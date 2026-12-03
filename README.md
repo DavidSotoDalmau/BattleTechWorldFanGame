@@ -29,3 +29,27 @@ GitHub Pages, Cloudflare Pages, Netlify, itch.io (HTML5), GitLab Pages: sube `in
 
 ## Licencias y créditos
 Los datos de sistemas estelares proceden de MegaMek Data © The MegaMek Team (CC BY-NC-SA 4.0, adaptados): uso **no comercial** y las adaptaciones se comparten con la misma licencia. Naves: BattleTechWiki (Sarna.net). BattleTech es marca de sus propietarios; proyecto de fans sin afiliación ni ánimo de lucro. No lo vendas ni lo monetices.
+
+## Desarrollo / arquitectura
+
+El juego se distribuye como **un único `index.html`**, pero se desarrolla en `src/`:
+
+```
+src/index.template.html   esqueleto (head, body, huecos {{CSS}} {{JS_CORE}} …)
+src/css/main.css          estilos
+src/data/*.json           diccionario i18n (ES/EN/DE) y datos de sistemas estelares
+src/js/core/*.js          reglas, datos, IA, resolución, campaña, MechWarrior  (script 1)
+src/js/ui/*.js            interfaz y módulos: hub, taller, mapa, BattleSpace,
+                          trabajos locales, CityTech, AeroTech, incursiones, motor i18n (script 2)
+src/manifest.json         orden de carga de los ficheros JS
+tools/build.js            une todo en index.html (sin dependencias)
+tests/                    pruebas de humo con jsdom
+```
+
+Comandos: `node tools/build.js` (o `npm run build`) genera `index.html`; `npm install && npm test` construye y ejecuta las pruebas.
+
+Son *scripts clásicos concatenados* (no módulos ES): comparten ámbito global, así que el orden de `manifest.json` importa (el motor i18n va siempre el último).
+
+Los módulos se enganchan al núcleo con `HOOK` (`src/js/core/01-utils.js`) en lugar de reasignar funciones:
+`HOOK.on('days', n=>…)`, `'hub:before'`, `'hub:after'`, `'view:company|contracts|market'` (filtran el HTML),
+`'fc:finish'` y `'battle:result'` (pueden interceptar devolviendo `true`).

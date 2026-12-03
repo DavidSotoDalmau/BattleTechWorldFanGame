@@ -1,0 +1,76 @@
+/* ================= IA ================= */
+function foesOf(u){return B.units.filter(x=>x.side!==u.side&&isAlive(x));}
+function idealRange(u){let s=0,w=0;u.d.wp.forEach(([k],i)=>{if(!weaponOK(u,i))return;const W=WPN[k],e=W.dmg*(W.cl||1)*.7+1;s+=W.r[1]*e;w+=e;});return w?clamp(Math.round(s/w)-1,2,8):1;}
+function shouldRetreat(u){return hpOf(u)<.33||!u.d.wp.some((x,i)=>weaponOK(u,i));}
+function aiMoveUnit(u){
+  if(!canAct(u))return;
+  if(u.prone){standUp(u);return;}
+  const foes=foesOf(u);if(!foes.length)return;
+  const near=(q,r)=>Math.min(...foes.map(f=>hdist({q,r},f)));
+  const nearest=()=>foes.reduce((a,b)=>hdist(u,a)<=hdist(u,b)?a:b);
+  const retreat=u.side==='e'&&shouldRetreat(u);
+  if(retreat&&isEdge(B.map,u.q,u.r)){retire(u);return;}
+  const ideal=retreat?99:idealRange(u),modes=['walk'];
+  if(runMP(u)>walkMP(u))modes.push('run');if(jumpMP(u))modes.push('jump');
+  let best=null;
+  const tgtF=nearest(),maxR=u.d.wp.reduce((m,[w],i)=>weaponOK(u,i)?Math.max(m,WPN[w].r[1]):m,0),inRange0=hdist(u,tgtF)<=maxR;
+  for(const mode of modes){
+    const cells=reachFor(u,mode);cells.set(hk(u.q,u.r),{q:u.q,r:u.r,f:u.f,c:0,hx:0,prev:null});
+    for(const [k,s] of cells){
+      let sc;
+      if(retreat)sc=-edgeDist(B.map,s.q,s.r)*3+near(s.q,s.r)*.3;
+      else{
+        const d=near(s.q,s.r);sc=-Math.abs(d-ideal)*2;
+        if(d<=1&&ideal>2)sc-=3;
+        const t=B.map.t[k]||'c';sc+=t==='lw'?1:t==='hw'?1.5:t==='wa'?-1:BLD[t]?(u.kind==='inf'?2.5:.4):0;
+        if(d<=u.d.wp.reduce((m,[w])=>Math.max(m,WPN[w].r[1]),0)&&!losInfo({q:s.q,r:s.r},tgtF).block)sc+=1.5;
+        sc+=.1*tmm(s.hx||0);
+        if(s.c===0&&s.hx===0&&mode==='walk'&&d<=maxR)sc+=1.2;
+      }
+      if(mode==='run')sc-=(inRange0?2.4:.4)+(u.heat>=5?1:0);if(mode==='jump')sc-=inRange0?1.6:.8;
+      if(!best||sc>best.sc)best={sc,mode,s};
+    }
+  }
+  if(!best)return;
+  if(best.s.c===0&&best.s.hx===0&&best.mode!=='jump'){standStill(u);}
+  else applyMove(u,best.mode,best.s);
+  // orientar hacia el enemigo más cercano
+  const tf=foes.reduce((a,b)=>hdist(u,a)<=hdist(u,b)?a:b);
+  let guard=0;
+  while(!retreat&&guard++<6&&u.mpLeft>0){
+    const rel=relAng(u,u.f,tf);if(Math.abs(rel)<=120.01)break;rotate(u,rel>0?1:-1);
+  }
+  if(retreat&&isEdge(B.map,u.q,u.r))retire(u);
+}
+function aiMoveSide(side){for(const u of B.units.filter(x=>x.side===side&&isAlive(x)&&!x.done))aiMoveUnit(u);}
+function planFire(u,t,budget){
+  if(u.kind)budget=99;
+  const los=losInfo(u,t),opts=[];
+  u.d.wp.forEach(([k],i)=>{const th=toHitW(u,t,i,los);if(th.ok){const p=P2(th.need);opts.push({i,heat:WPN[k].heat*(WPN[k].ultra?2:1),e:expDmg(k,p,u),p});}});
+  opts.sort((a,b)=>b.e/(b.heat+.6)-a.e/(a.heat+.6));
+  const sel=[];let heat=u.heat+u.turnHeat-dissip(u);let tot=0;
+  for(const o of opts){if(o.heat===0||heat+o.heat<=budget||(o.e>=8&&heat+o.heat<=budget+4)){sel.push(o.i);heat+=o.heat;tot+=o.e;}}
+  return {sel,e:tot};
+}
+function aiFireSide(side){
+  for(const u of B.units.filter(x=>x.side===side&&canAct(x))){
+    let best=null;const tw0=u.tw||0;
+    for(const tw of (u.kind?[0]:[0,-1,1])){u.tw=tw;
+      for(const t of foesOf(u)){if(hdist(u,t)>24)continue;if(B.zell&&!B.dezgra&&u.side==='e'&&t.id!==u.duel)continue;const pl=planFire(u,t,12);if(!pl.sel.length)continue;
+        const sc=pl.e*(1+(1-hpOf(t))*.6)+(t.prone||immobile(t)?1:0)-(tw?.01:0);if(!best||sc>best.sc)best={sc,t,sel:pl.sel,tw};}}
+    u.tw=best?best.tw:tw0;
+    if(best)setDecl(u,best.t,best.sel);
+  }
+}
+function setDecl(u,t,ws){B.decl=B.decl.filter(d=>d.a!==u.id);if(ws.length)B.decl.push({a:u.id,t:t.id,ws});}
+function aiPhysSide(side){
+  for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone)){
+    let best=null;
+    for(const t of foesOf(u)){
+      for(const type of ['punch','kick']){const th=toHitPhys(u,t,type);if(!th.ok)continue;
+        const dm=type==='kick'?Math.ceil(u.d.t/5):Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
+    }
+    if(best)B.pdecl=B.pdecl.filter(d=>d.a!==u.id).concat({a:u.id,t:best.t.id,type:best.type});
+  }
+}
+

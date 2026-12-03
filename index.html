@@ -176,6 +176,15 @@ canvas{display:block;position:absolute;inset:0;touch-action:none;user-select:non
 'use strict';
 /* ================= utilidades ================= */
 const $=(s,r=document)=>r.querySelector(s);
+/* Puntos de extensión: los módulos se enganchan aquí en vez de reasignar funciones.
+   on(evt,fn) registra · emit(evt,...a) avisa a todos (errores aislados) ·
+   filter(evt,valor,...a) encadena el valor por cada manejador · first(evt,...a) devuelve el primer resultado verdadero (interceptar).
+   Eventos: days(n) · hub:before · hub:after · view:company|contracts|market(html) · fc:finish(res,why) · battle:result(res) */
+const HOOK=(()=>{const H={};const l=e=>H[e]||(H[e]=[]);return{
+  on(e,f){l(e).push(f);},
+  emit(e,...a){l(e).forEach(f=>{try{f(...a);}catch(x){console.error('HOOK',e,x);}});},
+  filter(e,v,...a){return l(e).reduce((v2,f)=>f(v2,...a),v);},
+  first(e,...a){for(const f of l(e)){const r=f(...a);if(r)return r;}return false;}};})();
 let LD=[0,0];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)],d6=()=>1+rnd(6),r2=()=>{const a=d6(),b=d6();LD=[a,b];return a+b;};
 const fmt=n=>Math.round(n).toLocaleString(window.__loc||'es-ES');
@@ -1304,6 +1313,7 @@ function addDays(n){
     if(S.day%30===0){S.warriors.forEach(w=>{if(w.edge==null)w.edge=edgeMax(w);if(w.edge<edgeMax(w))w.edge++;if((w.tr||[]).includes('deuda'))S.cb-=2000;});const cost=S.warriors.length*1500+S.techs*1000+S.mechs.reduce((a,m)=>a+MECHS[m.key].t*250,0)+shipMonthly()+supMonthly()+(typeof aeroMonthly==='function'?aeroMonthly():0);S.cb-=cost;jlog(`Nómina y mantenimiento mensuales: -${fmt(cost)} C.`);}
   }
   if(S.day-S.mday>=30)genMarket();
+  HOOK.emit('days',n);
 }
 const CRITC={eng:150000,gyro:100000,sens:30000,cock:100000,life:20000,act:20000};
 function repairQuote(m){
@@ -1363,6 +1373,7 @@ function endBattle(res){B.over=res;B.phase='over';updUI();draw();if(B.quick)setT
 
 /* ================= batalla: resultado ================= */
 function showResult(res){
+  if(HOOK.first('battle:result',res))return;
   const c=S.contracts.find(x=>x.id===B.mission.contract),lines=[];
   const ps=B.units.filter(u=>u.side==='p'),es=B.units.filter(u=>u.side==='e');
   const eRating=es.reduce((a,u)=>a+uRating(u),0);
@@ -1431,22 +1442,23 @@ function topBar(){
   $('#top').style.display='';$('#top').innerHTML=`<div class="brand">BATTLETECH</div><div class="meta"><span>${dateStr()} · ${SYS[S.loc]?SYS[S.loc].n:''}</span><span><b>${fmt(S.cb)}</b> C</span><span>Rep. <b>${S.rep}</b></span></div><button class="btn sm" data-act="langcycle" aria-label="Idioma">${LANG.toUpperCase()}</button><button class="btn sm" data-act="theme" aria-label="Tema">◐</button>`;
 }
 function hubView(){
-  ensurePc();
+  ensurePc();HOOK.emit('hub:before');
   setTimeout(()=>{if(S&&S.news&&S.news.length&&!B&&!SB&&!$('#mroot').firstChild)showNews();},30);
   topBar();$('#view').className='';$('#nav').style.display='';
   const act=(TAB==='ta'||TAB==='di'||TAB==='cr')?'mas':TAB==='mrb'?'ct':TAB;
   $('#nav').innerHTML=Object.entries(HEADERS).map(([k,n])=>`<button data-act="tab" data-k="${k}" class="${act===k?'on':''}">${n}</button>`).join('');
   const v=$('#view');
-  if(TAB==='co')v.innerHTML=viewCompany();
+  if(TAB==='co')v.innerHTML=HOOK.filter('view:company',viewCompany());
   else if(TAB==='mp'){v.innerHTML=viewMap();mapSize();mapDraw();bindMap();}
-  else if(TAB==='ct')v.innerHTML=viewContracts();
+  else if(TAB==='ct')v.innerHTML=HOOK.filter('view:contracts',viewContracts());
   else if(TAB==='mrb')v.innerHTML=viewMrb();
   else if(TAB==='cr')v.innerHTML=viewChron();
   else if(TAB==='pe')v.innerHTML=viewPeople();
-  else if(TAB==='ma')v.innerHTML=viewMarket();
+  else if(TAB==='ma')v.innerHTML=HOOK.filter('view:market',viewMarket());
   else if(TAB==='ta')v.innerHTML=viewWorkshop();
   else if(TAB==='di')v.innerHTML=`<h2>Diario</h2><div class="card lg">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')||'<div>Sin entradas.</div>'}</div>`;
   else v.innerHTML=`<h2>Más</h2><div class="card">${LANGH()}</div><div class="field"><button class="btn" data-act="tab" data-k="ta" style="text-align:left"><b>Taller de diseño</b><br><span class="sub">Crea tus propios mechs.</span></button><button class="btn" data-act="tab" data-k="di" style="text-align:left"><b>Diario</b><br><span class="sub">Historial de la compañía.</span></button><button class="btn" data-act="tab" data-k="cr" style="text-align:left"><b>Crónica</b><br><span class="sub">Historia de la época y noticias.</span></button><button class="btn" data-act="tab" data-k="mrb" style="text-align:left"><b>La Junta (MRB)</b><br><span class="sub">Calificación, fianzas y revisión.</span></button><button class="btn" data-act="credits" style="text-align:left"><b>Créditos y licencias</b><br><span class="sub">Origen de los datos del mapa.</span></button><button class="btn" data-act="menu" style="text-align:left"><b>Menú principal</b><br><span class="sub">Tu progreso se guarda solo.</span></button></div>`;
+  HOOK.emit('hub:after');
 }
 function viewCompany(){
   const loc=S.mechs.filter(m=>m.sys===S.loc),tot=loc.reduce((a,m)=>a+repairQuote(m).cost,0),dmg=loc.filter(m=>repairQuote(m).work>0).length,ds=DROPS[S.ds];
@@ -3019,6 +3031,7 @@ const fcObjective=()=>({
 }[FC.k]);
 /* final */
 function fcFinish(res,why){
+  if(HOOK.first('fc:finish',res,why))return;
   if(!FC||FC.over)return;FC.over=true;
   const job=FC.job,k=FC.k,lines=[];let pay=0;
   const ps=FC.units.filter(u=>u.side==='p');
@@ -3107,8 +3120,8 @@ function armModal(){
 function eqCard(w){const e=eqOf(w);return `<div class="card"><h3>Equipo</h3><div class="sub">${eqLine(w)}</div><div class="sub">Básico: ${BASEKIT}.</div></div>`;}
 (function(){
   const _sh=sheetHTML;sheetHTML=function(w,r){return _sh(w,r)+(r?'':eqCard(w));};
-  const _vc=viewContracts;viewContracts=function(){return _vc().replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+jobsCard());};
-  const _vo=viewCompany;viewCompany=function(){return _vo()+jobsCard();};
+  HOOK.on('view:contracts',h=>h.replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+jobsCard()));
+  HOOK.on('view:company',h=>h+jobsCard());
   const _mg=migrate;migrate=function(){_mg();fcMig();};
 })();
 Object.assign(ACT,{
@@ -3198,8 +3211,8 @@ Object.assign(ACT,{
   depsup(d){const id=+d.id;if(!window.DEPS)window.DEPS=new Set();if(DEPS.has(id))DEPS.delete(id);else if(DEPS.size<4)DEPS.add(id);deployModal();}
 });
 (function(){
-  const _vm=viewMarket;viewMarket=function(){return _vm()+supMarket();};
-  const _hv=hubView;hubView=function(){if(S&&S.sup)S.sup.forEach(s=>{s.sys=S.loc;});return _hv();};
+  HOOK.on('view:market',h=>h+supMarket());
+  HOOK.on('hub:before',()=>{if(S&&S.sup)S.sup.forEach(s=>{s.sys=S.loc;});});
 })();
 
 /* ====== AEROTECH: cazas aeroespaciales ====== */
@@ -3649,8 +3662,8 @@ Object.assign(ACT,{
   atdone(){closeModal();AT=null;B=null;TAB='ct';show();}
 });
 (function(){
-  const _vm=viewMarket;viewMarket=function(){return _vm()+aeroMarket();};
-  const _vc=viewContracts;viewContracts=function(){return _vc().replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+aeroCard());};
+  HOOK.on('view:market',h=>h+aeroMarket());
+  HOOK.on('view:contracts',h=>h.replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+aeroCard()));
 })();
 
 /* ====== INCURSIONES EN LA CIUDAD (ground game) ====== */
@@ -3818,8 +3831,7 @@ function rcFight(p){
   const job={id:newId(),k:'ban',df:RC.df,rew:0,days:0,cl:S.raid.kind==='pir'?'Incursores piratas':'Tropas de '+FAC[S.raid.foe].n,raid:1};
   fcStart(job,ids);
 }
-const _fcFinishR=fcFinish;
-fcFinish=function(res,why){if(FC&&!FC.over&&FC.job&&FC.job.raid)return raidFootEnd(res,why);return _fcFinishR(res,why);};
+HOOK.on('fc:finish',(res,why)=>{if(FC&&!FC.over&&FC.job&&FC.job.raid){raidFootEnd(res,why);return true;}});
 function raidFootEnd(res,why){
   if(!FC||FC.over)return;FC.over=true;
   const lines=[],dead=[],ps=FC.units.filter(u=>u.side==='p');
@@ -3873,8 +3885,7 @@ function raidBattle(rk){
   blog('Combate urbano: los edificios (con su factor de construcción, FC) bloquean la línea de visión y pueden destruirse a disparos.');
   RC=null;newTurn();buildBattle();flushReport();
 }
-const _showResultR=showResult;
-showResult=function(res){if(B&&B.mission&&B.mission.raid)return raidResult(res);return _showResultR(res);};
+HOOK.on('battle:result',res=>{if(B&&B.mission&&B.mission.raid){raidResult(res);return true;}});
 function raidResult(res){
   const R=S.raid,lines=[],ps=B.units.filter(u=>u.side==='p'),es=B.units.filter(u=>u.side==='e');
   const eRating=es.reduce((a,u)=>a+uRating(u),0);let pay=0;
@@ -3934,10 +3945,10 @@ Object.assign(ACT,{
   rcabort(){closeModal();raidEnd('abort');}
 });
 (function(){
-  const _ad=addDays;addDays=function(n){const r=_ad(n);try{raidRoll(n);}catch(e){}return r;};
-  const _vo=viewCompany;viewCompany=function(){return raidCard()+_vo();};
-  const _vc=viewContracts;viewContracts=function(){return _vc().replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+raidCard());};
-  const _hv=hubView;hubView=function(){const r=_hv();try{if(S&&S.raid&&!S.raid.seen&&S.raid.sys===S.loc&&!B&&!RC&&!$('#mroot').innerHTML)raidAlert();}catch(e){}return r;};
+  HOOK.on('days',n=>raidRoll(n));
+  HOOK.on('view:company',h=>raidCard()+h);
+  HOOK.on('view:contracts',h=>h.replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+raidCard()));
+  HOOK.on('hub:after',()=>{if(S&&S.raid&&!S.raid.seen&&S.raid.sys===S.loc&&!B&&!RC&&!$('#mroot').innerHTML)raidAlert();});
 })();
 
 

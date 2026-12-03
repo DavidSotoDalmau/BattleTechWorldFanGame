@@ -1,0 +1,38 @@
+/* ================= batalla: resultado ================= */
+function showResult(res){
+  if(HOOK.first('battle:result',res))return;
+  const c=S.contracts.find(x=>x.id===B.mission.contract),lines=[];
+  const ps=B.units.filter(u=>u.side==='p'),es=B.units.filter(u=>u.side==='e');
+  const eRating=es.reduce((a,u)=>a+uRating(u),0);
+  let pay=0;
+  for(const u of ps){
+    if(u.kind){supAfter(u,lines);continue;}
+    const w=u.pilot;const mech=u.mech;
+    if(u.dead){S.mechs=S.mechs.filter(m=>m!==mech);lines.push(`<span class="bad">Perdido:</span> ${esc(uname(u))}.`);
+      if(w.pc){w.w=5;lines.push(`${esc(w.name)} sobrevive al derribo, gravemente herido${w.call?' («'+esc(w.call)+'»)':''}.`);}else if(w.w<6){if(r2()>=7){w.w=Math.min(5,w.w+1);lines.push(`${esc(w.name)} logró eyectarse.`);}else{w.w=6;lines.push(`${esc(w.name)} murió con su mech.`);}}}
+    else{mech.st={ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo};}
+    w.m++;if(res==='win')w.xp+=10;else w.xp+=3;
+  }
+  for(const u of es){if(u.dead){const killer=null;}}
+  const pcw=S.warriors.find(w=>w.pc);if(pcw&&pcw.w>=6){pcw.w=5;lines.push(`${esc(pcw.name)} es evacuado con vida in extremis.`);}
+  const dead=S.warriors.filter(w=>w.w>=6);dead.forEach(w=>{jlog(`${w.name} ha muerto en combate.`);const mm=S.mechs.find(m=>m.pilot===w.id);if(mm)mm.pilot=null;});
+  S.warriors=S.warriors.filter(w=>w.w<6);
+  if(res==='win'){
+    const df=DIFF[c.df];pay=Math.round(eRating*1200*df.p*repMul()*(c.foe==='clan'?1.25:1)/1000)*1000;S.cb+=pay;
+    lines.unshift(`<span class="ok">Victoria.</span> Cobras ${fmt(pay)} C.`);
+    if(B.clanFoe&&B.zell){if(!B.dezgra){const hb=Math.round(pay*.1);S.cb+=hb;S.rep=Math.min(100,S.rep+2);lines.push(`<span class="ok">Honor:</span> el Clan reconoce que venciste según el zellbrigen. Premio de honor: ${fmt(hb)} C.`);}else lines.push('<span class="bad">Rompiste el zellbrigen:</span> los Clanes te declararon <i>dezgra</i> y no hay premio de honor.');}
+    const rec=es.filter(u=>u.dead&&!u.kind&&!u.gone.CT&&!u.gone.H);const scrap=es.filter(u=>u.dead).length;
+    let got=0;rec.forEach(u=>{if(Math.random()*100<c.salv+20){const m={id:newId(),key:u.key,pilot:null,sys:S.loc,st:{ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo}};S.mechs.push(m);got++;lines.push(`Recuperado: ${esc(uname(u))} (dañado).`);}});
+    const sc=es.filter(u=>u.dead).reduce((a,u)=>a+(u.kind?(u.d.c||0):MECHS[u.key].c)*.05,0)*(c.salv/100+.3);S.cb+=Math.round(sc);if(scrap)lines.push(`Chatarra vendida: ${fmt(sc)} C.`);
+    c.done++;S.rep=Math.min(100,S.rep+3);
+    ps.forEach(u=>{if(!u.kind)u.pilot.xp+=3*(u.k||0);});
+    if(c.done>=c.types.length){const bonus=Math.round(pay*.25);S.cb+=bonus;S.rep=Math.min(100,S.rep+5);S.active=null;S.contracts=S.contracts.filter(x=>x!==c);lines.push(`<span class="ok">Contrato completado.</span> Bonificación: ${fmt(bonus)} C.`);if(c.bond){S.cb+=c.bond;lines.push(`Fianza devuelta por la Junta: ${fmt(c.bond)} C.`);}S.mrb.ok++;jlog(`Contrato con ${c.emp} completado.`);}
+    else lines.push(`Misión ${c.done}/${c.types.length} completada.`);
+  }else{
+    S.rep=Math.max(0,S.rep-(res==='lose'?8:5));S.active=null;S.contracts=S.contracts.filter(x=>x!==c);S.mrb.bad++;
+    lines.unshift(`<span class="bad">${res==='lose'?'Derrota.':res==='retreat'?'Retirada.':'Tiempo agotado.'}</span> El contrato con ${esc(c.emp)} queda anulado${c.bond?', la Junta retiene tu fianza de '+fmt(c.bond)+' C':''} y pierdes reputación.`);
+  }
+  if(c&&c.special&&!S.contracts.includes(c))c.gone=true;
+  mrbSync();addDays(5);jlog(`Misión ${res==='win'?'ganada':'fallida'} para ${c.emp}.`);save();
+  modal(`<h2>Informe de misión</h2><div class="lg">${lines.map(l=>`<div>${l}</div>`).join('')}</div><div class="btns"><button class="btn pri" data-act="home">Volver a la base</button></div>`,true);
+}

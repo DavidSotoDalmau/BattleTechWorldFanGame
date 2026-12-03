@@ -1,0 +1,38 @@
+{
+ "core": [
+  "js/core/00-prelude.js",
+  "js/core/01-utils.js",
+  "js/core/02-reglas-datos.js",
+  "js/core/03-estructura.js",
+  "js/core/04-hex.js",
+  "js/core/05-citytech-datos.js",
+  "js/core/06-estado.js",
+  "js/core/07-unidades.js",
+  "js/core/08-visibilidad.js",
+  "js/core/09-movimiento.js",
+  "js/core/10-ia.js",
+  "js/core/11-resolucion.js",
+  "js/core/12-turno.js",
+  "js/core/13-universo.js",
+  "js/core/14-mechwarrior-rpg.js",
+  "js/core/15-batalla-montaje.js",
+  "js/core/16-batalla-resultado.js"
+ ],
+ "ui": [
+  "js/ui/20-hub.js",
+  "js/ui/21-batalla-ui.js",
+  "js/ui/22-eventos.js",
+  "js/ui/23-registro.js",
+  "js/ui/24-dados.js",
+  "js/ui/25-taller.js",
+  "js/ui/26-mapa-estelar.js",
+  "js/ui/27-battlespace.js",
+  "js/ui/28-cronica.js",
+  "js/ui/29-mw-fichas.js",
+  "js/ui/30-trabajos-locales.js",
+  "js/ui/31-citytech-apoyo.js",
+  "js/ui/32-aerotech.js",
+  "js/ui/33-incursiones.js",
+  "js/ui/99-i18n-engine.js"
+ ]
+}

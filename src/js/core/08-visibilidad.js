@@ -1,0 +1,50 @@
+/* ================= visibilidad y puntería ================= */
+function losInfo(a,b){let c=0,m=0,bl=false;const low=!!(a.kind||b.kind);for(const h of hexLine(a,b)){const t=B.map.t[hk(h.q,h.r)];if(t==='lw'){c++;m+=1;}else if(t==='hw'){c++;m+=2;}else if(BLD[t]){if(BLD[t].h>=(low?1:2))bl=true;else m+=1;}}return {block:c>=3||bl,mod:m};}
+const immobile=u=>u.shut||u.unc||(legsGone(u)===2)||gyroDead(u)||(u.kind==='veh'&&u.mot>=3);
+function moveMods(a,t){
+  const parts=[],am={stand:0,walk:1,run:2,jump:3}[a.moved||'stand']||0;
+  if(am)parts.push(['Atacante '+({walk:'caminó',run:'corrió',jump:'saltó'}[a.moved]),am]);
+  if(immobile(t))parts.push(['Objetivo inmóvil',-4]);
+  else{const tm=tmm(t.hexes||0)+(t.moved==='jump'?1:0);if(tm)parts.push(['Movimiento del objetivo',tm]);}
+  if(t.prone){const d=hdist(a,t);parts.push([d===1?'Objetivo caído (cuerpo a cuerpo)':'Objetivo caído',d===1?-2:1]);}
+  const hm=heatMod(a.heat);if(hm)parts.push(['Calor',hm]);
+  return parts;
+}
+function sideOf(att,tgt){return arcOf(relAng(tgt,torso(tgt),att));}
+function toHitW(a,t,wi,los){
+  const [k,loc]=a.d.wp[wi],w=WPN[k],R=hdist(a,t);
+  if(!weaponOK(a,wi))return {ok:false,why:'Destruida'};
+  if(w.am&&ammoIdx(a,k)<0)return {ok:false,why:'Sin munición'};
+  if(R>w.r[2])return {ok:false,why:'Fuera de alcance'};
+  const arc=arcOf(relAng(a,torso(a),t));
+  const okArc=a.kind?(a.kind==='inf'||loc==='T'||(loc==='F'&&arc==='front')||(loc==='L'&&arc==='left')||(loc==='R'&&arc==='right')||(loc==='B'&&arc==='rear')):(arc==='front'||(arc==='left'&&loc==='LA')||(arc==='right'&&loc==='RA'));
+  if(!okArc)return {ok:false,why:'Fuera de arco'};
+  los=los||losInfo(a,t);if(los.block)return {ok:false,why:'Sin línea de visión'};
+  if(critAny(a,'sens')>=2)return {ok:false,why:'Sensores destruidos'};
+  const parts=[['Artillero',a.pilot.g],...moveMods(a,t)];
+  if(a.prone)parts.push(['Atacante caído',2]);
+  parts.push(['Alcance',R<=w.r[0]?0:R<=w.r[1]?2:4]);
+  if(w.min&&R<=w.min)parts.push(['Alcance mínimo',w.min-R+1]);
+  if(los.mod)parts.push(['Bosque / edificios',los.mod]);
+  if(a.sens)parts.push(['Sensores dañados',1]);
+  if(t.kind==='inf'){const tt=B.map.t[hk(t.q,t.r)];if(BLD[tt]||tt==='hw'||tt==='lw')parts.push(['Infantería a cubierto',1]);}
+  if(w.pl)parts.push(['Láser de pulsos',-2]);
+  if(critAny(a,'sens')===1)parts.push(['Sensores',2]);
+  if(loc==='LA'||loc==='RA'){const ac=critItems(a,loc,'act');const sh=ac.filter(x=>x.k==='shoulder').length;const o=ac.filter(x=>x.k==='upper'||x.k==='lower').length;if(sh)parts.push(['Hombro dañado',4]);if(o)parts.push(['Actuador de brazo',o]);}
+  const need=parts.reduce((s,p)=>s+p[1],0);
+  return {ok:need<=12,need,parts,why:need>12?'Imposible':''};
+}
+function toHitPhys(a,t,type){
+  if(a.kind||t.kind)return {ok:false,why:'No aplicable'};
+  if(hdist(a,t)!==1)return {ok:false,why:'No adyacente'};
+  if(arcOf(relAng(a,type==='kick'?a.f:torso(a),t))!=='front')return {ok:false,why:'Fuera de arco'};
+  if(a.prone)return {ok:false,why:'Atacante caído'};
+  if(type==='punch'&&(a.gone.LA&&a.gone.RA))return {ok:false,why:'Sin brazos'};
+  if(type==='kick'&&(a.gone.LL||a.gone.RL))return {ok:false,why:'Pierna destruida'};
+  const parts=[['Piloto',a.pilot.p],...moveMods(a,t)];
+  if(type==='kick')parts.push(['Patada',-2]);
+  const need=parts.reduce((s,p)=>s+p[1],0);
+  return {ok:need<=12,need,parts,why:need>12?'Imposible':''};
+}
+function expDmg(k,p,u){const w=WPN[k];if(w.inf&&u)return p*Math.max(1,Math.ceil(u.n*u.d.pd));if(w.cl){const e=w.st?w.cl:CL[w.cl].reduce((s,x,i)=>s+x*[1,2,3,4,5,6,5,4,3,2,1][i],0)/36;return p*e*w.dmg;}return p*w.dmg*(w.ultra?1.8:1);}
+

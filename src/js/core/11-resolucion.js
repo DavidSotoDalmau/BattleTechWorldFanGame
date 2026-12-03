@@ -1,0 +1,105 @@
+/* ================= resolución ================= */
+function assignDuels(){
+  const es=B.units.filter(u=>u.side==='e'&&isAlive(u)),ps=B.units.filter(u=>u.side==='p'&&isAlive(u)),claimed=new Set();
+  es.slice().sort((a,b)=>a.id-b.id).forEach(e=>{
+    const cur=e.duel&&U(e.duel);if(cur&&isAlive(cur)&&!claimed.has(e.duel)){claimed.add(e.duel);return;}
+    let best=null;for(const p of ps){if(claimed.has(p.id))continue;const d=hdist(e,p);if(!best||d<best.d)best={p,d};}
+    if(!best)for(const p of ps){const d=hdist(e,p);if(!best||d<best.d)best={p,d};}
+    e.duel=best?best.p.id:null;if(best)claimed.add(best.p.id);});
+}
+function resolveFire(){
+  if(B.zell&&!B.dezgra)assignDuels();
+  aiFireSide('e');
+  if(B.zell&&!B.dezgra){const cnt={};B.decl.filter(d=>U(d.a).side==='p').forEach(d=>{cnt[d.t]=(cnt[d.t]||0)+1;});
+    if(Object.values(cnt).some(n=>n>=2)){B.dezgra=true;blog('<b class="bad">¡Has roto el zellbrigen!</b> Concentraste el fuego sobre un mismo enemigo: los Clanes te declaran <i>dezgra</i> y atacarán sin restricciones.');}}
+  B.ev=[{k:'sec',t:'Fase de fuego · turno '+B.turn}];
+  const plan=B.decl.map(d=>{const a=U(d.a),t=U(d.t);const los=losInfo(a,t);
+    return {a,t,side:sideOf(a,t),items:d.ws.map(i=>({i,th:toHitW(a,t,i,los)}))};});
+  blogl(`<i>— Fuego, turno ${B.turn} —</i>`);
+  for(const p of plan){
+    for(const it of p.items){
+      if(!it.th.ok)continue;
+      const [k,wloc]=p.a.d.wp[it.i],w=WPN[k];
+      for(let sh=0;sh<(w.ultra?2:1);sh++){
+        if(w.am){const ix=ammoIdx(p.a,k);if(ix<0)continue;p.a.ammo[ix]--;}
+        p.a.turnHeat+=w.heat;
+        const roll=r2(),dice=LD.slice(),hit=roll>=it.th.need;
+        evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:w.n+(w.ultra?' (disparo '+(sh+1)+')':''),wl:wloc,need:it.th.need,parts:it.th.parts,dice,roll,hit});
+        if(!hit){blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: falla (${roll}/${it.th.need}).`);continue;}
+        const out={};const add=(loc,d)=>{out[loc]=(out[loc]||0)+d;};
+        if(w.cl){
+          let n;
+          if(w.st){n=w.cl;evt({k:'cl',w:w.n,size:w.cl,st:1,n});}
+          else{const rr=r2();n=CL[w.cl][rr-2];evt({k:'cl',w:w.n,size:w.cl,dice:LD.slice(),roll:rr,n});}
+          if(w.grp){let rem=n;while(rem>0){const g=Math.min(w.grp,rem);add(hitAt(p.t,p.side,g*w.dmg,false,w),g*w.dmg);rem-=g;}}
+          else for(let m=0;m<n;m++)add(hitAt(p.t,p.side,w.dmg,false,w),w.dmg);
+          blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: ${n} misiles. ${Object.entries(out).map(([l,d])=>l+' '+d).join(', ')}.`);
+        }else if(w.inf){const dm=Math.max(1,Math.ceil(p.a.n*p.a.d.pd)),gs=w.gs||5;let rem=dm;while(rem>0){const g=Math.min(gs,rem);add(hitAt(p.t,p.side,g,false,w),g);rem-=g;}blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: ${dm} puntos de daño.`);
+        }else{add(hitAt(p.t,p.side,w.dmg,false,w),w.dmg);blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: impacto en ${Object.keys(out)[0]} (${w.dmg}).`);}
+      }
+    }
+  }
+  for(const u of B.units){if(isAlive(u)&&!u.kind&&u.dmgPhase>=20&&!u.prone){blog(`${ln(u)} recibió ${u.dmgPhase} de daño en la fase.`);psr(u,0,'daño 20+');}u.dmgPhase=0;}
+  B.decl=[];
+}
+function resolvePhys(){
+  aiPhysSide('e');
+  B.ev=[{k:'sec',t:'Cuerpo a cuerpo · turno '+B.turn}];
+  blogl(`<i>— Cuerpo a cuerpo —</i>`);
+  const plan=B.pdecl.map(d=>({a:U(d.a),t:U(d.t),type:d.type}));
+  plan.forEach(p=>p.th=toHitPhys(p.a,p.t,p.type));
+  const atk=(p,label)=>{const roll=r2(),dice=LD.slice(),hit=roll>=p.th.need;
+    evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:label,wl:'',need:p.th.need,parts:p.th.parts,dice,roll,hit});return hit;};
+  for(const p of plan){
+    if(!p.th.ok)continue;
+    if(p.type==='kick'){
+      if(!atk(p,'Patada')){blogl(`${ln(p.a)} patada → ${ln(p.t)}: falla.`);if(isAlive(p.a))psr(p.a,0,'patada fallida');continue;}
+      const d=Math.ceil(p.a.d.t/5),die=d6(),loc=die<=3?'RL':'LL';
+      evt({k:'loc1',table:'Patada',die,loc,dmg:d,u:p.t.d.n,us:p.t.side});
+      applyDmgTracked(p.t,loc,false,d);blogl(`${ln(p.a)} patada → ${ln(p.t)}: ${LOCN[loc]} (${d}).`);
+      if(isAlive(p.t)&&!p.t.prone)psr(p.t,0,'patada');
+    }else{
+      const d=Math.ceil(p.a.d.t/10);
+      for(const arm of ['LA','RA']){
+        if(p.a.gone[arm]||critItems(p.a,arm,'act').some(x=>x.k==='shoulder'))continue;
+        if(!atk(p,'Puñetazo '+(arm==='LA'?'izq.':'der.'))){blogl(`${ln(p.a)} puñetazo → ${ln(p.t)}: falla.`);continue;}
+        const die=d6(),loc=PUNCH[die];
+        evt({k:'loc1',table:'Puñetazo',die,loc,dmg:d,u:p.t.d.n,us:p.t.side});
+        applyDmgTracked(p.t,loc,false,d);if(loc==='H'&&isAlive(p.t))pilotHit(p.t,1,'puñetazo en la cabeza');
+        blogl(`${ln(p.a)} puñetazo → ${ln(p.t)}: ${LOCN[loc]} (${d}).`);
+      }
+    }
+  }
+  for(const u of B.units){if(isAlive(u)&&!u.kind&&u.dmgPhase>=20&&!u.prone)psr(u,0,'daño 20+');u.dmgPhase=0;}
+  B.pdecl=[];
+}
+const shutNeed=h=>h>=30?99:h>=26?10:h>=22?8:h>=18?6:4;
+const ammoNeed=h=>h>=28?8:h>=23?6:4;
+function heatPhase(){
+  const n0=B.ev?B.ev.length:0;evt({k:'sec',t:'Fase de calor · turno '+B.turn});
+  const hev={k:'heat',rows:[]};evt(hev);
+  for(const u of B.units){
+    if(!isAlive(u)||u.kind)continue;
+    const h0=u.heat,gen=u.turnHeat+critAny(u,'eng')*5,dis=dissip(u);
+    u.heat=clamp(h0+gen-dis,0,40);u.turnHeat=0;
+    if(gen>0||h0>0)hev.rows.push({side:u.side,n:u.d.n,h0,gen,dis,h1:u.heat});
+    if(u.unc){const need=[3,5,7,10,11][Math.max(0,u.pilot.w-1)],rr=r2();chk(u,'Recuperar la consciencia',need,LD.slice(),rr,'despierta','sigue inconsciente');if(rr>=need){u.unc=false;blogl(`${ln(u)}: el piloto despierta.`);}}
+    if(u.shut){
+      if(u.heat<14){u.shut=false;blog(`${ln(u)} se reinicia (calor bajo).`);}
+      else{const need=shutNeed(u.heat),rr=r2();chk(u,'Reinicio tras el apagado (calor '+u.heat+')',need,LD.slice(),rr,'se reinicia','sigue apagado');if(rr>=need){u.shut=false;blogl(`${ln(u)} se reinicia.`);}}
+    }else if(u.heat>=14){
+      if(u.heat>=30){u.shut=true;blog(`${ln(u)} se apaga automáticamente (calor ${u.heat}).`);}
+      else{const need=shutNeed(u.heat),rr=r2();chk(u,'Evitar el apagado (calor '+u.heat+')',need,LD.slice(),rr,'sigue operativo','se apaga');if(rr<need){u.shut=true;blogl(`${ln(u)} se apaga por sobrecalentamiento (calor ${u.heat}).`);}}
+    }
+    if(u.heat>=19){
+      const need=ammoNeed(u.heat),rr=r2();chk(u,'Evitar explosión de munición (calor '+u.heat+')',need,LD.slice(),rr,'a salvo','¡explota!');
+      if(rr<need){
+        const bins=u.d.am.map((a,i)=>i).filter(i=>u.ammo[i]>0&&!u.gone[u.d.am[i][1]]);
+        if(bins.length){const i=pick(bins),[k,loc]=u.d.am[i],sh=u.ammo[i];u.ammo[i]=0;blog(`${ln(u)}: ¡explosión de munición por calor!`);pilotHit(u,2,'explosión');applyDmg(u,loc,false,sh*ammoPer(k),{pierce:true});}
+      }
+    }
+  }
+  if(B.ev){if(!hev.rows.length){const i=B.ev.indexOf(hev);if(i>=0)B.ev.splice(i,1);}
+    if(B.ev.length===n0+1)B.ev.pop();}
+}
+
