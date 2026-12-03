@@ -46,7 +46,7 @@ function viewWorkshop(){
   const cats=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&(dkey()>=305101||!MECHS[k].clan)).sort((a,b)=>MECHS[a].n.localeCompare(MECHS[b].n)||MECHS[a].v.localeCompare(MECHS[b].v));
   const list=(S.customs||[]).map(c=>{const key='C'+c.id,used=S.mechs.filter(m=>m.key===key).length;
     const wsm={};c.wp.forEach(([w])=>wsm[w]=(wsm[w]||0)+1);const ws=Object.entries(wsm).map(([w,n])=>(n>1?n+'× ':'')+WPN[w].n).join(', ')||'sin armas';
-    return `<div class="card"><div class="rowh"><div><h3>${esc(c.n)} <small>${esc(c.v)}</small></h3><div class="sub">${c.t} t · mov ${c.w}/${Math.ceil(c.w*1.5)}${c.j?'/'+c.j:''} · ${c.clan?'Clan':'Esfera Interior'} · ${used} fabricado(s)</div></div><b>${fmt(c.c)} C</b></div>
+    return `<div class="card"><div class="rowh"><div><h3>${esc(c.n)} <small>${esc(c.v)}</small></h3><div class="sub">${c.t} t · mov ${c.w}/${Math.ceil(c.w*1.5)}${c.j?'/'+c.j:''} · ${c.clan?'Clan':'Esfera Interior'} · ${used} fabricado(s)</div></div><b>${fmt(c.c)} C</b></div>${(()=>{const q=buildQuote('C'+c.id);return q.saved>0?`<div class="sub ok"><span>Con piezas del almacén:</span> <b>${fmt(q.cost)} C</b> (−${fmt(q.saved)} C)</div>`:'';})()}
     <div class="sub">${ws}</div><div class="btns"><button class="btn pri sm" data-act="dbuild" data-id="${c.id}">Fabricar (${Math.max(3,Math.ceil(c.t/10))} d)</button><button class="btn sm" data-act="dedit" data-id="${c.id}">Editar</button><button class="btn sm dan" data-act="ddel" data-id="${c.id}">Eliminar</button></div></div>`;}).join('');
   return `<h2>Taller</h2><p class="sub">Diseña tus propios mechs: chasis, motor, blindaje, disipadores y armas, con las reglas de peso y de ranuras. Fabricarlos cuesta C-bills y unos días.</p>
   <div class="card"><h3>Nuevo diseño</h3><label class="l">Partir de <select id="dbase"><option value="">Chasis vacío</option>${cats.map(k=>`<option value="${k}">${esc(MECHS[k].n)} ${esc(MECHS[k].v)} (${MECHS[k].t} t)${MECHS[k].clan?' · Clan':''}</option>`).join('')}</select></label>
@@ -106,8 +106,8 @@ Object.assign(ACT,{
     Object.assign(rec,{n:String(D.n).trim(),v:String(D.v).trim()||'CUS',clan:D.clan,t:D.t,w:D.w,j:D.j,hs:D.hs,dh:D.dh||D.clan,ff:D.ff,ar:{...D.ar},wp:D.wp.map(x=>[...x]),am:D.am.map(x=>[...x]),c:st.cost,af:st.arP});
     regCustoms();DV='list';DES=null;save();dRender();
     if(used)toast('Ya hay mechs fabricados con la versión anterior; se ha guardado como un diseño nuevo.');},
-  dbuild(d){const c=S.customs.find(x=>x.id==d.id),key='C'+c.id;if(MECHS[key].c>S.cb)return toast('Fondos insuficientes.');
-    S.cb-=MECHS[key].c;S.mechs.push(mkMech(key));const days=Math.max(3,Math.ceil(c.t/10));addDays(days);jlog(`Fabricas un ${c.n} ${c.v} (${days} días).`);save();dRender();},
+  dbuild(d){const c=S.customs.find(x=>x.id==d.id),key='C'+c.id,stk=whStock(),q=buildPlan(key,stk);if(q.cost>S.cb)return toast('Fondos insuficientes.');
+    const w=wh();w.arm=stk.arm;w.isp=stk.isp;w.loc=stk.loc;w.wep=stk.wep;w.cmp=stk.cmp;S.cb-=q.cost;S.mechs.push(mkMech(key));const days=Math.max(3,Math.ceil(c.t/10));addDays(days);jlog(`Fabricas un ${c.n} ${c.v} (${days} días).`);save();dRender();},
   ddel(d){const key='C'+d.id;if(S.mechs.some(m=>m.key===key))return toast('Hay mechs fabricados con este diseño.');
     S.customs=S.customs.filter(c=>c.id!=d.id);delete MECHS[key];delete LC[key];save();dRender();}
 });

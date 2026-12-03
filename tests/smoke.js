@@ -87,6 +87,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("wh().hulks.length===0&&wh().arm>0"),'desguazar un chasis da piezas');
   E("whAdd({arm:99999,isp:0,loc:0,wep:{},cmp:{}})");ok(E("whUsedN()<=whCap()"),'el almacén respeta su capacidad');
   E("ACT.wh();closeModal()");
+  E("S.wh=null;S.customs=S.customs||[];(function(){const D=emptyDesign();D.n='Prueba';D.wp=[['ML','RA'],['ML','LA']];fillArmor(D,.5);const st=dstats(D);const rec={id:newId(),n:'Prueba',v:'T-1',clan:false,t:D.t,w:D.w,j:D.j,hs:D.hs,dh:false,ff:false,ar:{...D.ar},wp:D.wp.map(x=>[...x]),am:[],c:st.cost,af:st.arP};S.customs.push(rec);regCustoms();window.__ck='C'+rec.id;})()");
+  E("whAdd({arm:500,isp:100,loc:2,ieq:0,wep:{ML:2},cmp:{eng:1}})");
+  ok(E("buildQuote(__ck).saved>0&&buildQuote(__ck).cost<MECHS[__ck].c"),'el taller aprovecha las piezas del almacén');
+  const nm=E("S.mechs.length");E("S.cb=9e7;ACT.dbuild({id:S.customs[S.customs.length-1].id});closeModal()");
+  ok(E("S.mechs.length")===nm+1&&E("wh().wep.ML||0")===0,'fabricar consume piezas del almacén');
+  E("S.sup=[];S.cb=9e7;ACT.supb({k:'IRFP',kd:'inf'});S.sup[0].st={n:10};wh().ieq=30;window.__c0=supPlan(S.sup[0],{ieq:0,arm:0,isp:0}).cost");
+  ok(E("supRepairCost(S.sup[0])<__c0"),'el equipo de infantería abarata reponer bajas');
+  E("(()=>{const u=mkVeh(1,'e','SCRP',{name:'x',g:4,p:5,w:0});u.dead=true;u.ar={F:12,L:8,R:8,B:5,T:5};u.is={F:3,L:3,R:3,B:3,T:3};window.__vu=u})()");
+  ok(E("(()=>{const l=[];const r=salvageVeh(__vu,100,l);return !!r||l.length>0})()"),'se rescatan vehículos enemigos');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

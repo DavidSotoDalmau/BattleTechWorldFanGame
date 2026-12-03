@@ -1,18 +1,18 @@
 /* ================= almacén de la nave: piezas y chasis recuperados ================= */
 const CMPN={eng:'Motor',gyro:'Giroscopio',sens:'Sensores',cock:'Cabina',life:'Soporte vital'};
-const mkWh=()=>({arm:0,isp:0,loc:0,wep:{},cmp:{},hulks:[]});
+const mkWh=()=>({arm:0,isp:0,loc:0,ieq:0,wep:{},cmp:{},hulks:[]});
 const wh=()=>{if(!S.wh)S.wh=mkWh();return S.wh;};
-const whStock=()=>{const w=wh();return {arm:w.arm,isp:w.isp,loc:w.loc,wep:{...w.wep},cmp:{...w.cmp}};};
+const whStock=()=>{const w=wh();return {arm:w.arm,isp:w.isp,loc:w.loc,ieq:w.ieq||0,wep:{...w.wep},cmp:{...w.cmp}};};
 const stSum=o=>Object.values(o||{}).reduce((a,v)=>a+(+v||0),0);
 const mechLabel=k=>MECHS[k].n+' '+MECHS[k].v;
 function stCond(st,key){const f=freshState(key);let a=0,b=0;for(const l of LOCS){a+=Math.max(0,st.is[l]||0);b+=f.is[l];}return b?a/b:0;}
-const whUsed=()=>{const w=wh();return Math.ceil(w.arm/150)+Math.ceil(w.isp/80)+w.loc+stSum(w.wep)/2+Object.values(w.cmp).reduce((a,v)=>a+v,0)+w.hulks.reduce((a,h)=>a+Math.ceil(MECHS[h.key].t/25),0);};
+const whUsed=()=>{const w=wh();return Math.ceil((w.ieq||0)/20)+Math.ceil(w.arm/150)+Math.ceil(w.isp/80)+w.loc+stSum(w.wep)/2+Object.values(w.cmp).reduce((a,v)=>a+v,0)+w.hulks.reduce((a,h)=>a+Math.ceil(MECHS[h.key].t/25),0);};
 const whCap=()=>10+3*DROPS[S.ds].bays;
 const whUsedN=()=>Math.ceil(whUsed());
-function partVal(w){return w.arm*120+w.isp*500+w.loc*50000+Object.entries(w.wep).reduce((a,[k,n])=>a+n*WPN[k].c/WPN[k].sl,0)+Object.entries(w.cmp).reduce((a,[k,n])=>a+n*(CRITC[k]||0),0);}
+function partVal(w){return (w.ieq||0)*3000+w.arm*120+w.isp*500+w.loc*50000+Object.entries(w.wep).reduce((a,[k,n])=>a+n*WPN[k].c/WPN[k].sl,0)+Object.entries(w.cmp).reduce((a,[k,n])=>a+n*(CRITC[k]||0),0);}
 /* piezas aprovechables de un chasis dañado; pct = calidad de la recuperación (0-100) */
 function salvageParts(st,key,pct){
-  const f=clamp(pct/100,.2,1),d=MECHS[key],out={arm:0,isp:0,loc:0,wep:{},cmp:{}};
+  const f=clamp(pct/100,.2,1),d=MECHS[key],out={arm:0,isp:0,loc:0,ieq:0,wep:{},cmp:{}};
   out.arm=Math.floor(stSum(st.ar)*f*.7);out.isp=Math.floor(stSum(st.is)*f*.4);
   for(const l of LOCS){if(l==='CT'||l==='H'||st.gone[l]||(st.is[l]||0)<=0)continue;if(Math.random()<.3*f+.1)out.loc++;}
   const lay=layout(key),seen=new Set(),bad=new Set();
@@ -21,19 +21,20 @@ function salvageParts(st,key,pct){
   if(!st.gone.CT)for(const [k,p] of [['eng',.35],['gyro',.3],['sens',.3],['cock',.25],['life',.25]])if(Math.random()<p*f)out.cmp[k]=(out.cmp[k]||0)+1;
   return out;
 }
-const partsText=p=>{const t=[];if(p.arm)t.push(p.arm+' pts de blindaje');if(p.isp)t.push(p.isp+' de estructura');if(p.loc)t.push(p.loc+' sección(es) de chasis');
+const partsText=p=>{const t=[];if(p.ieq)t.push(p.ieq+' juegos de equipo de infantería');if(p.arm)t.push(p.arm+' pts de blindaje');if(p.isp)t.push(p.isp+' de estructura');if(p.loc)t.push(p.loc+' sección(es) de chasis');
   for(const [k,n] of Object.entries(p.wep))t.push(n+' × '+WPN[k].n);for(const [k,n] of Object.entries(p.cmp))t.push(n+' × '+CMPN[k]);return t.join(', ');};
-const partsHTML=p=>{const t=[];if(p.arm)t.push(`<span>${p.arm} pts de blindaje</span>`);if(p.isp)t.push(`<span>${p.isp} de estructura</span>`);if(p.loc)t.push(`<span>${p.loc} sección(es) de chasis</span>`);
+const partsHTML=p=>{const t=[];if(p.ieq)t.push(`<span>${p.ieq} juegos de equipo de infantería</span>`);if(p.arm)t.push(`<span>${p.arm} pts de blindaje</span>`);if(p.isp)t.push(`<span>${p.isp} de estructura</span>`);if(p.loc)t.push(`<span>${p.loc} sección(es) de chasis</span>`);
   for(const [k,n] of Object.entries(p.wep))t.push(`${n} × <span>${WPN[k].n}</span>`);for(const [k,n] of Object.entries(p.cmp))t.push(`${n} × <span>${CMPN[k]}</span>`);return t.join(', ');};
 /* añade piezas al almacén; lo que no cabe se vende al 40 % */
 function whAdd(p){
-  const w=wh();w.arm+=p.arm;w.isp+=p.isp;w.loc+=p.loc;for(const [k,n] of Object.entries(p.wep))w.wep[k]=(w.wep[k]||0)+n;for(const [k,n] of Object.entries(p.cmp))w.cmp[k]=(w.cmp[k]||0)+n;
+  const w=wh();w.arm+=p.arm;w.isp+=p.isp;w.loc+=p.loc;w.ieq=(w.ieq||0)+(p.ieq||0);for(const [k,n] of Object.entries(p.wep))w.wep[k]=(w.wep[k]||0)+n;for(const [k,n] of Object.entries(p.cmp))w.cmp[k]=(w.cmp[k]||0)+n;
   return whTrim();
 }
 function whTrim(){
   const w=wh();let sold=0,g=0;
   while(whUsed()>whCap()&&g++<400){
-    if(w.arm>0){const q=Math.min(w.arm,Math.max(60,Math.ceil(whUsed()-whCap())*150));w.arm-=q;sold+=q*120*.4;}
+    if((w.ieq||0)>0){const q=Math.min(w.ieq,Math.max(10,Math.ceil(whUsed()-whCap())*20));w.ieq-=q;sold+=q*3000*.4;}
+    else if(w.arm>0){const q=Math.min(w.arm,Math.max(60,Math.ceil(whUsed()-whCap())*150));w.arm-=q;sold+=q*120*.4;}
     else if(w.isp>0){const q=Math.min(w.isp,Math.max(30,Math.ceil(whUsed()-whCap())*80));w.isp-=q;sold+=q*500*.4;}
     else{const wk=Object.keys(w.wep).find(k=>w.wep[k]>0);if(wk){w.wep[wk]--;sold+=WPN[wk].c/WPN[wk].sl*.4;continue;}
       const ck=Object.keys(w.cmp).find(k=>w.cmp[k]>0);if(ck){w.cmp[ck]--;sold+=(CRITC[ck]||0)*.4;continue;}
@@ -87,7 +88,7 @@ function hulkMerge(a,b){
   A.st=st;w.hulks=w.hulks.filter(x=>x!==B2);jlog(`Fusionas dos chasis de ${mechLabel(A.key)}: queda al ${Math.round(stCond(st,A.key)*100)} % de estructura.`);save();whModal();
 }
 function whSellParts(){
-  const w=wh(),v=Math.round(partVal(w)*.4);if(!v)return;S.cb+=v;w.arm=0;w.isp=0;w.loc=0;w.wep={};w.cmp={};jlog(`Vendes las piezas del almacén por ${fmt(v)} C.`);save();topBar();whModal();
+  const w=wh(),v=Math.round(partVal(w)*.4);if(!v)return;S.cb+=v;w.arm=0;w.isp=0;w.loc=0;w.ieq=0;w.wep={};w.cmp={};jlog(`Vendes las piezas del almacén por ${fmt(v)} C.`);save();topBar();whModal();
 }
 /* captura de un enemigo destruido: chasis entero, chasis en mal estado o solo piezas */
 function salvageEnemy(u,pct,lines){
@@ -96,4 +97,34 @@ function salvageEnemy(u,pct,lines){
     if(cond>=.6){S.mechs.push({id:newId(),key:u.key,pilot:null,sys:S.loc,st});lines.push(`Recuperado: ${nm} (dañado).`);return null;}
     wh().hulks.push({id:newId(),key:u.key,st});lines.push(`Chasis recuperado: ${nm} al ${Math.round(cond*100)} % de estructura. Va al almacén.`);return null;}
   return salvageParts(st,u.key,pct);
+}
+
+/* vehículos e infantería enemigos */
+function vehCond(u){const d=u.d;let c=0,m=0;for(const k of Object.keys(d.ar)){c+=Math.max(0,u.ar[k]||0);m+=d.ar[k];}for(const k of Object.keys(d.is)){c+=Math.max(0,u.is[k]||0)*2;m+=d.is[k]*2;}return m?clamp(c/m,0,1):0;}
+function salvageVeh(u,pct,lines){
+  const d=u.d,f=clamp(pct/100,.2,1),cond=vehCond(u),nm=esc(uname(u));
+  if(cond>=.5&&S.sup.length<supCap()&&Math.random()*100<pct){S.sup.push({id:newId(),key:u.key,kind:'veh',sys:S.loc,st:{ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo},m:0});lines.push(`Vehículo capturado: ${nm}.`);return null;}
+  const out={arm:Math.floor(stSum(u.ar)*f*.5),isp:Math.floor(stSum(u.is)*f*.3),loc:0,ieq:0,wep:{},cmp:{}};
+  d.wp.forEach(([k],i)=>{if(!(u.wout||[]).includes(i)&&Math.random()<f*.5)out.wep[k]=(out.wep[k]||0)+1;});
+  return out;
+}
+const salvageInf=(u,pct)=>({arm:0,isp:0,loc:0,ieq:Math.floor(u.d.n0*clamp(pct/100,.2,1)*.5),wep:{},cmp:{}});
+/* taller: las piezas del almacén rebajan la fabricación de un diseño propio */
+function buildPlan(key,stk){
+  const m=MECHS[key],use={arm:0,isp:0,loc:0,wep:{},cmp:{}};let saved=0;const mul=1+m.t/100;
+  for(const [k] of m.wp)if((stk.wep[k]||0)>0){stk.wep[k]--;use.wep[k]=(use.wep[k]||0)+1;saved+=WPN[k].c*mul;}
+  const CV={eng:400000,gyro:100000,sens:30000,cock:100000,life:20000};
+  for(const k of Object.keys(CV))if((stk.cmp[k]||0)>0){stk.cmp[k]--;use.cmp[k]=1;saved+=CV[k]*mul;}
+  const f=freshState(key),ar=stSum(f.ar),is=stSum(f.is),ua=Math.min(ar,stk.arm),ui=Math.min(is,stk.isp);stk.arm-=ua;stk.isp-=ui;use.arm=ua;use.isp=ui;saved+=(ua*300+ui*1000)*mul;
+  const ul=Math.min(2,stk.loc);stk.loc-=ul;use.loc=ul;saved+=ul*50000;
+  saved=Math.round(saved);const cost=Math.max(Math.round(m.c*.35/1000)*1000,m.c-saved);
+  return {cost,saved:m.c-cost,use};
+}
+const buildQuote=key=>buildPlan(key,whStock());
+function supPlan(s,stk){
+  const d=supDef(s);
+  if(s.kind==='inf'){const miss=d.n0-(s.st&&s.st.n!=null?s.st.n:d.n0),per=d.c*.8/d.n0,u=Math.min(miss,stk.ieq||0);stk.ieq=(stk.ieq||0)-u;return {cost:Math.round(Math.max(0,miss*per-u*per)/1000)*1000,saved:Math.round(u*per)};}
+  let ma=0,mi=0;if(s.st){for(const k of Object.keys(d.ar))ma+=Math.max(0,d.ar[k]-(s.st.ar[k]||0));for(const k of Object.keys(d.is))mi+=Math.max(0,d.is[k]-(s.st.is[k]||0));}
+  const base=d.c*(1-supCond(s))*.4,tot=ma+2*mi||1,ua=Math.min(ma,stk.arm),ui=Math.min(mi,stk.isp);stk.arm-=ua;stk.isp-=ui;
+  const frac=Math.min(1,(ua+2*ui)/tot);return {cost:Math.round(base*(1-frac)/1000)*1000,saved:Math.round(base*frac)};
 }

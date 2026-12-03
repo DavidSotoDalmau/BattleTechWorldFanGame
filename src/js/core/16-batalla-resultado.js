@@ -27,7 +27,11 @@ function showResult(res){
     const salvB=tk&&tk.ok?25:0;
     if(mt.id==='rec'){const rb=Math.round(pay*(tk&&tk.ok?.35:.1));S.cb+=rb;lines.push(tk&&tk.ok?`Tecnología recuperada intacta: ${fmt(rb)} C extra.`:`Solo rescatas chatarra tecnológica: ${fmt(rb)} C extra.`);}
     const scrap=es.filter(u=>u.dead).length,sp=c.salv+salvB,tot={arm:0,isp:0,loc:0,wep:{},cmp:{}};
-    es.filter(u=>u.dead&&!u.kind).forEach(u=>{const pr=salvageEnemy(u,sp,lines);if(pr){tot.arm+=pr.arm;tot.isp+=pr.isp;tot.loc+=pr.loc;for(const k in pr.wep)tot.wep[k]=(tot.wep[k]||0)+pr.wep[k];for(const k in pr.cmp)tot.cmp[k]=(tot.cmp[k]||0)+pr.cmp[k];}});
+    tot.ieq=0;const addP=pr=>{if(!pr)return;tot.arm+=pr.arm;tot.isp+=pr.isp;tot.loc+=pr.loc;tot.ieq+=pr.ieq||0;for(const k in pr.wep)tot.wep[k]=(tot.wep[k]||0)+pr.wep[k];for(const k in pr.cmp)tot.cmp[k]=(tot.cmp[k]||0)+pr.cmp[k];};
+    es.filter(u=>u.dead&&!u.kind).forEach(u=>addP(salvageEnemy(u,sp,lines)));
+    es.filter(u=>u.dead&&u.kind==='veh').forEach(u=>addP(salvageVeh(u,sp,lines)));
+    es.filter(u=>u.kind==='inf'&&(u.dead||u.n<=0)).forEach(u=>addP(salvageInf(u,sp)));
+    ps.filter(u=>u.dead&&!u.kind).forEach(u=>{const k0=lines.length;addP(salvageEnemy(u,sp+10,lines));if(lines.length>k0)lines[lines.length-1]=lines[lines.length-1].replace(/^Recuperado:/,'Recuperas el pecio de tu').replace(/^Chasis recuperado:/,'Chasis propio recuperado:');});
     {const txt=partsText(tot);if(txt){const sold=whAdd(tot);lines.push(`<span>Piezas recuperadas al almacén:</span> ${partsHTML(tot)}.`);if(sold)lines.push(`El almacén está lleno: vendes el excedente por ${fmt(sold)} C.`);}else whTrim();}
     const sc=es.filter(u=>u.dead).reduce((a,u)=>a+(u.kind?(u.d.c||0):MECHS[u.key].c)*.05,0)*(c.salv/100+.3);S.cb+=Math.round(sc);if(scrap)lines.push(`Chatarra vendida: ${fmt(sc)} C.`);
     c.done++;S.rep=Math.min(100,S.rep+3);
