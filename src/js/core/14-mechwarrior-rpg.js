@@ -139,5 +139,5 @@ function doRepair(ids){
   S.cb-=cost;ms.forEach(m=>m.st=freshState(m.key));const days=Math.max(1,Math.ceil(work/(S.techs*80)));addDays(days);
   jlog(`Reparaciones: ${ms.length} mech(s), ${fmt(cost)} C y ${days} día(s).`);save();show();
 }
-function toast(m){modal(`<p>${esc(m)}</p><div class="btns"><button class="btn pri" data-act="close">Entendido</button></div>`);}
+function toast(m){modal(`<p>${esc(m)}</p><div class="btns"><button class="btn pri" data-act="close">Entendido</button></div>`,false,true);}
 

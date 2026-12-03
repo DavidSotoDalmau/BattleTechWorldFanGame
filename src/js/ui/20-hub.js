@@ -1,7 +1,7 @@
 /* ================= interfaz: hub ================= */
 const NAVI={co:'M12 3l7 3v5c0 5-3 8-7 10c-4-2-7-5-7-10V6z',mp:'M12 3a9 9 0 100 18a9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',ct:'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',pe:'M12 4a4 4 0 100 8a4 4 0 000-8zM4 20c0-4 4-6 8-6s8 2 8 6',ma:'M3 7l9-4l9 4v10l-9 4l-9-4zM3 7l9 4l9-4M12 11v10',mas:'M5 12h.01M12 12h.01M19 12h.01'};
 const HEADERS={co:'Compañía',mp:'Mapa',ct:'Contratos',pe:'Personal',ma:'Mercado',mas:'Más'};
-function modal(h,lock){const r=$('#mroot');r.innerHTML=`<div class="modal" ${lock?'data-lock="1"':'data-act="bg"'}><div>${h}</div></div>`;}
+function modal(h,lock,ctr){const r=$('#mroot');r.innerHTML=`<div class="modal${ctr?' mc':''}" ${lock?'data-lock="1"':'data-act="bg"'}><div>${h}</div></div>`;}
 function closeModal(){$('#mroot').innerHTML='';}
 function bar(f){return `<div class="bar"><i class="${f>.66?'':f>.33?'warn':'bad'}" style="width:${pct(f)}"></i></div>`;}
 function dollHTML(st,key){
@@ -60,12 +60,44 @@ function hubView(){
   else v.innerHTML=`<h2>Más</h2><div class="card">${LANGH()}</div><div class="field"><button class="btn" data-act="tab" data-k="ta" style="text-align:left"><b>Taller de diseño</b><br><span class="sub">Crea tus propios mechs.</span></button><button class="btn" data-act="tab" data-k="di" style="text-align:left"><b>Diario</b><br><span class="sub">Historial de la compañía.</span></button><button class="btn" data-act="tab" data-k="cr" style="text-align:left"><b>Crónica</b><br><span class="sub">Historia de la época y noticias.</span></button><button class="btn" data-act="tab" data-k="mrb" style="text-align:left"><b>La Junta (MRB)</b><br><span class="sub">Calificación, fianzas y revisión.</span></button><button class="btn" data-act="credits" style="text-align:left"><b>Créditos y licencias</b><br><span class="sub">Origen de los datos del mapa.</span></button><button class="btn" data-act="menu" style="text-align:left"><b>Menú principal</b><br><span class="sub">Tu progreso se guarda solo.</span></button></div>`;
   HOOK.emit('hub:after');
 }
+/* sala de control de la nave de descenso: ventana al planeta y consola de mandos */
+function bridgeView(){
+  const ds=DROPS[S.ds],ks=['tem','des','arc','vol','pan','alt'],bk=BIOFIX[S.loc]||ks[hashS(String(S.loc))%6],pal=(BIOMES[bk]&&BIOMES[bk].pal)||{c:'#4f8a52',wa:'#2f6f99'},rg=GFX.rng(GFX.hashStr('bridge'+S.loc));
+  const base=bk==='tem'?'#4f8a52':pal.c,lit=GFX.shade(base,.35),dark=GFX.shade(base,-.55),sea=pal.wa||'#2f6f99';
+  let st='';for(let k=0;k<70;k++){const a=.25+rg()*.7;st+=`<circle cx="${(rg()*320).toFixed(1)}" cy="${(rg()*150).toFixed(1)}" r="${(.3+rg()*.9).toFixed(2)}" fill="#dfe9ff" opacity="${a.toFixed(2)}"/>`;}
+  let cl='';for(let k=0;k<7;k++)cl+=`<ellipse cx="${(60+rg()*220).toFixed(0)}" cy="${(40+rg()*100).toFixed(0)}" rx="${(18+rg()*34).toFixed(0)}" ry="${(2+rg()*3.5).toFixed(1)}" fill="#fff" opacity="${(.12+rg()*.2).toFixed(2)}"/>`;
+  let lands='';for(let k=0;k<6;k++)lands+=`<ellipse cx="${(80+rg()*190).toFixed(0)}" cy="${(50+rg()*90).toFixed(0)}" rx="${(14+rg()*30).toFixed(0)}" ry="${(8+rg()*14).toFixed(0)}" fill="${rg()<.5?GFX.shade(base,-.18):GFX.shade(base,.12)}" opacity=".85"/>`;
+  const stn=hasStation(S.loc)?`<g transform="translate(66 30)" opacity=".95"><rect x="-9" y="-1.2" width="18" height="2.4" fill="#aeb8c4"/><rect x="-2" y="-5" width="4" height="10" fill="#d2d8e0"/><rect x="-12" y="-3" width="3" height="6" fill="#4a79b8"/><rect x="9" y="-3" width="3" height="6" fill="#4a79b8"/></g>`:'';
+  const own=OWN(S.loc),fn=own&&FAC[own]?FAC[own].n:'Sin dueño';
+  const out=S.cityDay===S.day,act=S.contracts.find(c=>c.id===S.active);
+  const ic=(d)=>`<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  return `<div class="bridge">
+  <div class="bwin"><svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Vista del planeta desde el puente">
+    <defs><radialGradient id="pg" cx=".3" cy=".28" r=".95"><stop offset="0" stop-color="${lit}"/><stop offset=".55" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
+    <radialGradient id="pa" cx=".5" cy=".5" r=".5"><stop offset=".9" stop-color="#8fc7ff" stop-opacity=".0"/><stop offset=".97" stop-color="#8fc7ff" stop-opacity=".5"/><stop offset="1" stop-color="#8fc7ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pt" cx=".18" cy=".2" r=".95"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#02050a" stop-opacity=".8"/></radialGradient>
+    <clipPath id="pc"><circle cx="228" cy="132" r="96"/></clipPath></defs>
+    <rect width="320" height="150" fill="#04070d"/>${st}
+    <circle cx="228" cy="132" r="104" fill="url(#pa)"/>
+    <g clip-path="url(#pc)"><circle cx="228" cy="132" r="96" fill="${sea}"/><g class="blands">${lands}</g><circle cx="228" cy="132" r="96" fill="url(#pg)" opacity=".78"/><g class="bclouds">${cl}</g><circle cx="228" cy="132" r="96" fill="url(#pt)"/></g>
+    ${stn}
+    <circle cx="40" cy="26" r="6" fill="#9a9488"/><circle cx="38" cy="24" r="6" fill="#02050a" opacity=".35"/>
+    <path d="M0 150V128l40-10 60 6 40-4 30 6 30 2 20 8v14z" fill="#0c1218"/><path d="M0 150v-14l50-8 70 4 70-2 70 4 60 6v10z" fill="#141c24"/>
+  </svg>
+  <div class="bro bl"><small>Sistema</small><b>${esc(SYS[S.loc].n)}</b><span>${esc(fn)}</span></div>
+  <div class="bro br"><small>Fecha</small><b>${esc(dateStr())}</b></div>
+  <div class="bmull"></div></div>
+  <div class="bplate"><div><b>${esc(ds.n)}</b> <span class="sub">DropShip · ${ds.t} t · ${ds.bays} bahías${S.js?' · JumpShip: '+esc(JUMPS[S.js].n):''}</span></div></div>
+  <div class="bcon">
+    <button class="bk" data-act="tab" data-k="mp"><i class="led g"></i>${ic(NAVI.mp)}<b>Navegar</b><span>Trazar ruta de salto</span></button>
+    <button class="bk" data-act="tab" data-k="ct"><i class="led ${act?'a':'g'}"></i>${ic(NAVI.ct)}<b>Contratos</b><span>${act?`${S.contracts.length} ofertas · contrato activo`:`${S.contracts.length} ofertas · sin contrato activo`}</span></button>
+    <button class="bk ${out?'dim':''}" data-act="city"><i class="led ${out?'r':'g'}"></i>${ic('M4 20V9l5-3 5 3v11M14 20V4l6 3v13M8 12h2M8 15h2M17 11h1M17 14h1')}<b>Salir a la ciudad</b><span>${out?'Ya has salido hoy':'Encuentros y problemas (1 día)'}</span></button>
+    <div class="bk bwait"><i class="led g"></i>${ic('M12 4a8 8 0 100 16a8 8 0 000-16zM12 8v4l3 2')}<b>Esperar</b><span class="bws"><button class="btn sm" data-act="wait" data-n="1">1 día</button><button class="btn sm" data-act="wait" data-n="7">1 semana</button></span></div>
+  </div></div>`;
+}
 function viewCompany(){
   const loc=S.mechs.filter(m=>m.sys===S.loc),tot=loc.reduce((a,m)=>a+repairQuote(m).cost,0),dmg=loc.filter(m=>repairQuote(m).work>0).length,ds=DROPS[S.ds];
-  return `<h2>Compañía</h2><p class="sub">Base actual: <b>${esc(SYS[S.loc].n)}</b> · ${S.mechs.length} mechs (${loc.length} aquí) · ${S.warriors.length} pilotos · ${S.techs} técnicos</p>
-  <div class="card rowh"><div><b>${ds.n}</b> <span class="sub">DropShip</span><div class="sub">${ds.t} t · ${ds.bays} bahías de mechs${S.js?' · JumpShip propio: '+JUMPS[S.js].n:''}</div></div><button class="btn sm" data-act="tab" data-k="mp">Mapa</button></div>
-  <div class="card rowh"><div><b>Vida en ${esc(SYS[S.loc].n)}</b><div class="sub">Sal a la ciudad: encuentros, contactos y problemas (1 día).</div></div><button class="btn sm pri" data-act="city">Salir</button></div>
-  <div class="card rowh"><div><b>Esperar</b><div class="sub">Deja pasar el tiempo en ${esc(SYS[S.loc].n)}: curas heridas (1 por semana) y el mercado se renueva a los 30 días. La nómina se cobra cada 30 días.</div></div><div class="btns" style="margin:0"><button class="btn sm" data-act="wait" data-n="1">1 día</button><button class="btn sm" data-act="wait" data-n="7">1 semana</button></div></div>
+  return `<h2>Sala de control</h2>${bridgeView()}<h3 class="bayh">Bahía de mechs <small>${S.mechs.length} mechs (${loc.length} aquí) · ${S.warriors.length} pilotos · ${S.techs} técnicos</small></h3>
   ${dmg?`<div class="card"><b>${dmg} mech(s) con daños o sin munición</b><div class="sub">Reparar todo: ${fmt(tot)} C</div><div class="btns"><button class="btn pri" data-act="repall">Reparar todo</button></div></div>`:''}
   ${S.mechs.map(m=>{const d=MECHS[m.key],here=m.sys===S.loc,q=repairQuote(m),hp=stHp(m.st,m.key);
     const free=S.warriors.filter(w=>!S.mechs.some(x=>x.pilot===w.id&&x!==m));
