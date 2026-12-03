@@ -26,7 +26,7 @@ function showResult(res){
     const sc=es.filter(u=>u.dead).reduce((a,u)=>a+(u.kind?(u.d.c||0):MECHS[u.key].c)*.05,0)*(c.salv/100+.3);S.cb+=Math.round(sc);if(scrap)lines.push(`Chatarra vendida: ${fmt(sc)} C.`);
     c.done++;S.rep=Math.min(100,S.rep+3);
     ps.forEach(u=>{if(!u.kind)u.pilot.xp+=3*(u.k||0);});
-    if(c.done>=c.types.length){const bonus=Math.round(pay*.25);S.cb+=bonus;S.rep=Math.min(100,S.rep+5);S.active=null;S.contracts=S.contracts.filter(x=>x!==c);lines.push(`<span class="ok">Contrato completado.</span> Bonificación: ${fmt(bonus)} C.`);if(c.bond){S.cb+=c.bond;lines.push(`Fianza devuelta por la Junta: ${fmt(c.bond)} C.`);}S.mrb.ok++;jlog(`Contrato con ${c.emp} completado.`);}
+    if(c.done>=c.types.length){const bonus=Math.round(pay*.25);S.cb+=bonus;S.rep=Math.min(100,S.rep+5);S.active=null;S.contracts=S.contracts.filter(x=>x!==c);lines.push(`<span class="ok">Contrato completado.</span> Bonificación: ${fmt(bonus)} C.`);{const rt=Math.round((c.tcost||0)*(c.trans||0)/100);if(rt>0){S.cb+=rt;lines.push(`Gastos de transporte de regreso abonados: ${fmt(rt)} C.`);}}if(c.bond){S.cb+=c.bond;lines.push(`Fianza devuelta por la Junta: ${fmt(c.bond)} C.`);}S.mrb.ok++;jlog(`Contrato con ${c.emp} completado.`);}
     else lines.push(`Misión ${c.done}/${c.types.length} completada.`);
   }else{
     S.rep=Math.max(0,S.rep-(res==='lose'?8:5));S.active=null;S.contracts=S.contracts.filter(x=>x!==c);S.mrb.bad++;

@@ -146,6 +146,8 @@ function planTrip(a,b,via){
       P={D,straight:hyp(a,b),jumps,hops,stops,out,inn,days,fee,fuel,cost:fee+fuel,via};}}
   if(_pc.size>500)_pc.clear();_pc.set(ck,P);return P;
 }
+/* el contratante adelanta el transporte hacia su sistema: se descuenta del fondo necesario para salir */
+const trAdv=(dest,P)=>{const c=S.contracts.find(x=>x.id===S.active);return c&&c.sys===dest&&!c.paid&&c.trans>0&&P?Math.round(P.cost*c.trans/100):0;};
 const riskAt=id=>clamp((.03+Math.hypot(SYS[id].x,SYS[id].y)/2500+((OWN(id)==='IND'||!inhab(id))?.04:0))*navFactor(),.02,.2);
 let TRV=null;
 function autoPirates(where){
@@ -190,6 +192,7 @@ function travelStep(){
 function travelFinish(){
   const T=TRV,P=T.P,from=T.from,dest=T.dest,ids=T.ids,ev=T.ev,X=T.X;
   const total=Math.ceil(T.days+X.days),spent=P.cost+X.cost;
+  {const ac=S.contracts.find(x=>x.id===S.active);if(ac&&!ac.paid)ac.tcost=(ac.tcost||0)+spent;}
   S.cb-=spent;S.loc=dest;S.sel=dest;
   S.mechs.forEach(m=>{if(m.sys===from&&ids.includes(m.id))m.sys=dest;});
   S.mechs.forEach(m=>{if(m.sys!==dest&&m.pilot)m.pilot=null;});
@@ -199,7 +202,7 @@ function travelFinish(){
   const c=S.contracts.find(x=>x.id===S.active);
   if(c&&c.sys===dest){
     if(S.day>c.due){ev.push({k:'txt',t:`<b class="bad">Llegas tarde:</b> ${esc(c.emp)} rescinde el contrato${c.bond?' y la Junta retiene tu fianza de '+fmt(c.bond)+' C':''}.`});S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);if(S.mrb)S.mrb.bad++;}
-    else if(!c.paid&&c.trans>0){const r=Math.round(P.cost*c.trans/100);S.cb+=r;c.paid=true;ev.push({k:'txt',t:`${esc(c.emp)} te reembolsa el ${c.trans} % del transporte: <b>${fmt(r)} C</b>.`});}
+    else if(!c.paid&&c.trans>0){const r=Math.round((c.tcost||P.cost)*c.trans/100);S.cb+=r;c.paid=true;ev.push({k:'txt',t:`${esc(c.emp)} te reembolsa el ${c.trans} % del transporte: <b>${fmt(r)} C</b>.`});}
     else ev.push({k:'txt',t:'Has llegado a tiempo al destino del contrato.'});
   }
   mrbSync();jlog(`Viaje a ${SYS[dest].n}: ${total} días, ${fmt(spent)} C.`);save();

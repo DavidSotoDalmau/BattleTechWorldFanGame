@@ -9,7 +9,7 @@ function migrate(){
   S.mechs.forEach(m=>{m.sys=(m.sys!=null&&sysKey(m.sys))||S.loc;});
   if(!S.mrb){S.rep=Math.max(S.rep,40);S.mrb={rel:S.rep,exp:expLevel(),rev:S.day,ok:0,bad:0};}
   const pool=SYSK.filter(q=>inhab(q)&&EMPN[OWN(q)]&&POP(q)>=2e6);
-  (S.contracts||[]).forEach(c=>{const q=c.sys&&sysKey(c.sys);if(!q){c.sys=(c.id===S.active)?S.loc:pick(pool);c.emp=empOf(OWN(c.sys));}else c.sys=q;if(c.trans==null)c.trans=50;if(!c.due)c.due=S.day+60;});
+  (S.contracts||[]).forEach(c=>{const q=c.sys&&sysKey(c.sys);if(!q){c.sys=(c.id===S.active)?S.loc:pick(pool);c.emp=empOf(OWN(c.sys));}else c.sys=q;if(c.trans==null)c.trans=50;if(!c.tv2){c.tv2=1;c.trans=Math.max(c.trans,75);}if(!c.due)c.due=S.day+60;});
   S.news=S.news||[];S.specials=S.specials||[];if(S.tlk==null)S.tlk=dkey();
   S.cityDay=S.cityDay==null?-1:S.cityDay;[...S.warriors,...(S.recruits||[])].forEach(w=>{if(!w.at){const c=rpgGen(true);w.at=c.at;w.sk=c.sk;w.tr=c.tr;w.life=c.life;}if(w.edge==null)w.edge=edgeMax(w);});
   S.roles=S.roles||{};ensurePc();autoRoles(false);
@@ -140,7 +140,7 @@ function mapInfo(){
       h+=`<div style="margin-top:8px"><b>Ruta de salto</b> <span class="sub">(${P.jumps} salto${P.jumps>1?'s':''}, cada uno de 30 ly o menos)</span></div>
       <div style="max-height:170px;overflow:auto;margin-top:4px"><table><tr><td></td><td class="sub">Tramo</td><td class="sub">Dist.</td><td class="sub">Recarga</td></tr>${legs}</table></div>
       ${via.length?`<div style="margin-top:6px"><span class="sub">Paradas:</span> ${via.map((k,i)=>`<button class="btn sm" data-act="mvx" data-i="${i}" style="margin:2px 4px 0 0">${i+1}. ${esc(SYS[k].n)} ✕</button>`).join('')}</div>`:''}
-      <table style="margin-top:8px"><tr><td>Longitud de la ruta</td><td>${Math.round(P.D)} ly (recta: ${Math.round(P.straight)})</td></tr><tr><td>Tiempo estimado</td><td>${P.days} días</td></tr><tr><td>Pasaje</td><td>${P.fee?fmt(P.fee)+' C':'incluido (JumpShip propio)'}</td></tr><tr><td>Combustible</td><td>${fmt(P.fuel)} C</td></tr><tr><td><b>Total</b></td><td><b>${fmt(P.cost)} C</b></td></tr></table>
+      <table style="margin-top:8px"><tr><td>Longitud de la ruta</td><td>${Math.round(P.D)} ly (recta: ${Math.round(P.straight)})</td></tr><tr><td>Tiempo estimado</td><td>${P.days} días</td></tr><tr><td>Pasaje</td><td>${P.fee?fmt(P.fee)+' C':'incluido (JumpShip propio)'}</td></tr><tr><td>Combustible</td><td>${fmt(P.fuel)} C</td></tr><tr><td><b>Total</b></td><td><b>${fmt(P.cost)} C</b></td></tr>${adv?`<tr><td>Lo paga el contratante</td><td><b class="ok">−${fmt(adv)} C</b> (se abona al llegar)</td></tr>`:''}</table>
       <div class="btns"><button class="btn pri" data-act="mtrip">Saltar hasta ${esc(q.n)}${P.jumps>1?' ('+P.jumps+' saltos)':''}</button>${P.jumps>1?`<button class="btn" data-act="mhop">Solo el 1.er salto → ${esc(SYS[P.hops[1]].n)}</button>`:''}</div>`;}
     h+=`<div class="btns" style="margin-top:6px"><button class="btn sm ${MV&&MV.wpm?'pri':''}" data-act="mwp">${MV&&MV.wpm?'Tocando paradas: pulsa para terminar':'+ Añadir parada intermedia'}</button>${via.length?'<button class="btn sm" data-act="mvclr">Quitar paradas</button>':''}</div>`;}
   return h+'</div>';
@@ -160,7 +160,7 @@ function shipyardModal(){
 }
 function travelModal(){
   const dest=TR.dest,P=planTrip(S.loc,dest,TR.via),ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc);
-  const n=TR.ids.size,over=n>ds.bays,poor=P.cost>S.cb;
+  const n=TR.ids.size,over=n>ds.bays,adv=trAdv(dest,P),poor=P.cost-adv>S.cb;
   modal(`<h3>Viaje a ${esc(SYS[dest].n)}</h3><div class="sub">${P.jumps} salto(s)${(TR.via||[]).length?' con '+TR.via.length+' parada(s) intermedia(s)':''} · ~${P.days} días · ${fmt(P.cost)} C (pasaje ${fmt(P.fee)} + combustible ${fmt(P.fuel)}).</div>
   <div class="sub ${over?'bad':''}" style="margin:6px 0">Mechs a bordo: <b>${n}/${ds.bays}</b>. Los que no subas se quedan en el hangar de ${esc(SYS[S.loc].n)}.</div>
   ${here.map(m=>{const w=S.warriors.find(x=>x.id===m.pilot);return `<label class="card rowh" style="align-items:center"><span><b>${esc(mechName(m))}</b><div class="sub">${w?esc(w.name):'sin piloto'} · ${pct(stHp(m.st,m.key))}</div></span><input type="checkbox" data-act="tb" data-id="${m.id}" data-chg="1" ${TR.ids.has(m.id)?'checked':''} ${(pcMech()&&pcMech().id===m.id)?'disabled':''}></label>`;}).join('')||'<div class="sub">No hay mechs tuyos aquí.</div>'}
@@ -193,7 +193,7 @@ Object.assign(ACT,{
   mtrip(){const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc).sort((a,b)=>rating(b.key)-rating(a.key));
     {const pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:S.sel,via:(MV&&MV.via)||[],ids:new Set(o.slice(0,ds.bays).map(m=>m.id))};}travelModal();},
   tb(d,el){const id=+d.id;const pm=pcMech();if(pm&&pm.id===id&&!el.checked){toast('Tu mech de comandante siempre viaja contigo.');TR.ids.add(id);travelModal();return;}if(el.checked)TR.ids.add(id);else TR.ids.delete(id);travelModal();},
-  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(TR.ids.size>ds.bays||P.cost>S.cb)return;
+  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(TR.ids.size>ds.bays||P.cost-trAdv(dest,P)>S.cb)return;
     const ev=doTravel(dest,[...TR.ids]);
     modal(`<h2>Diario de viaje</h2>${reportHTML(ev)}<div class="btns last"><button class="btn pri" data-act="rtrip">Continuar ▶</button></div>`,true);},
   rtrip(){closeModal();hubView();},
@@ -236,7 +236,7 @@ Object.assign(ACT,{
   mtrip(){if(!S.sel||S.sel===S.loc)return;const P=planTrip(S.loc,S.sel,MV&&MV.via);if(!P)return toast('No hay ruta de salto hasta ese sistema.');
     const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc).sort((a,b)=>rating(b.key)-rating(a.key));
     {const pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:S.sel,via:(MV&&MV.via)||[],ids:new Set(o.slice(0,ds.bays).map(m=>m.id))};}travelModal();},
-  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(!P||TR.ids.size>ds.bays||P.cost>S.cb)return;
+  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(!P||TR.ids.size>ds.bays||P.cost-trAdv(dest,P)>S.cb)return;
     const ev=doTravel(dest,[...TR.ids]);
     modal(`<h2>Diario de viaje</h2>${reportHTML(ev)}<div class="btns last"><button class="btn pri" data-act="rtrip">Continuar ▶</button></div>`,true);},
   rtrip(){closeModal();MV=null;hubView();},

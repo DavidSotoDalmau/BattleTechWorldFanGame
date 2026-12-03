@@ -52,7 +52,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   }
   E("S.contracts[0].sys=S.loc;S.active=S.contracts[0].id;S.contracts[0].types=['raid'];S.contracts[0].done=0;const g=genMap;window.genMap=(W,H)=>g(W,H,'vol');startBattle(S.mechs.slice(0,2).map(m=>m.id),true);window.genMap=g");
   ok(E("B&&B.map.biome==='vol'"),'batalla en escenario volcánico');
-  E("(()=>{const u=B.units.find(x=>x.side==='p'),e=B.units.find(x=>x.side==='e');u.q=3;u.r=3;e.q=7;e.r=3;B.map.t[hk(5,3)]='mt';window.__a=[u,e]})()");
+  E("(()=>{const u=B.units.find(x=>x.side==='p'),e=B.units.find(x=>x.side==='e');u.q=3;u.r=3;e.q=7;e.r=3;B.map.t[hk(3,3)]='c';B.map.t[hk(7,3)]='c';B.map.t[hk(4,3)]='c';B.map.t[hk(6,3)]='c';B.map.t[hk(5,3)]='mt';window.__a=[u,e]})()");
   ok(E("losInfo(__a[0],__a[1]).block"),'montaña bloquea la visión');
   E("B.map.t[hk(__a[0].q,__a[0].r)]='la';__a[0].turnHeat=0;B.map.t[hk(__a[0].q,__a[0].r)]='la';heatPhase()");
   ok(E("JSON.stringify(B.log).includes('lava')"),'la lava calienta');
@@ -65,6 +65,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("(()=>{const u=mkInf(99,'e','ELEM',{name:'x',g:3,p:4,w:0});infHit(u,8,{});window.__el=u})()");
   ok(E("__el.n===4"),'elemental resiste: 8 de daño = 1 baja');
   E("B=null");
+  E("S.active=S.contracts[0].id;S.contracts[0].paid=false;S.contracts[0].trans=100;S.contracts[0].tcost=0");
+  ok(E("(()=>{const c=S.contracts[0],o=S.loc;const d=SYSK.find(k=>k!==o&&planTrip(o,k));const P=planTrip(o,d);c.sys=d;return trAdv(d,P)===P.cost&&P.cost>0})()"),'el contratante adelanta el 100 % del transporte');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
