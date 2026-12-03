@@ -22,6 +22,7 @@ function sbStart(){
   const me=sbMake('p',S.ds,DROPS[S.ds].n+' (tu nave)',3,9,2,clamp(5-expLevel()-(roleLvl('nav','spc')>=3?1:0),2,5));me.f=1;SB.ships.push(me);
   cls.forEach((c,i)=>{const e=sbMake('e',c,'Pirata '+DROPS[c].n+' «'+names[i]+'»',19+rnd(3),cls.length===1?9:5+i*8,4,5);SB.ships.push(e);});
   SB.ships.filter(x=>x.side==='e').forEach(e=>{const o=SB.ships[0];const rel=relAng(e,0,o);e.f=Math.round(rel/60+6)%6;});
+  HOOK.emit('sb:start');
   SB.ui.sel=me.id;sbNewTurn();sbBuildView();
 }
 function sbNewTurn(){SB.turn++;SB.phase='move';SB.decl=[];SB.ev=[];
@@ -43,7 +44,7 @@ function sbBay(a,b,t){
 }
 function sbAiMove(x){
   const foes=SB.ships.filter(y=>y.side!==x.side&&sbAlive(y));if(!foes.length)return;
-  const flee=x.si/x.siMax<.35;let best=null;
+  const flee=x.runs||x.si/x.siMax<.35;let best=null;
   for(const df of [0,1,-1,2,-2,3]){const c1=Math.abs(df);if(c1>x.tp)continue;const f=(x.f+df+6)%6;
     for(let k=-(x.tp-c1);k<=x.tp-c1;k++){
       const vq=x.vq+k*DIRS[f][0],vr=x.vr+k*DIRS[f][1];if(sbSpeed(vq,vr)>8)continue;
@@ -58,7 +59,7 @@ function sbAiMove(x){
   if(best){x.plan={f:best.f,vq:best.vq,vr:best.vr,tp:0};}
 }
 function sbApplyMove(){
-  for(const x of SB.ships.filter(sbAlive)){if(x.side==='e')sbAiMove(x);}
+  for(const x of SB.ships.filter(sbAlive)){if(x.side==='e'||x.ai)sbAiMove(x);}
   SB.ev=[{k:'sec',t:'Movimiento · turno '+SB.turn}];
   for(const x of SB.ships.filter(sbAlive)){const pl=x.plan;x.f=pl.f;x.vq=pl.vq;x.vr=pl.vr;x.q+=x.vq;x.r+=x.vr;
     if(!sbIn(x.q,x.r)){x.fled=true;SB.ev.push({k:'txt',t:`<b class="${x.side}">${esc(x.name)}</b> sale del mapa y abandona el combate.`});}}
@@ -68,8 +69,8 @@ function sbApplyMove(){
   sbAiFire();
 }
 function sbAiFire(){
-  for(const x of SB.ships.filter(y=>y.side==='e'&&sbAlive(y))){
-    x.bays.forEach((b,i)=>{let best=null;for(const t of SB.ships.filter(y=>y.side==='p'&&sbAlive(y))){const a=sbBay(x,b,t);if(a.ok){const sc=b.ff*P2(a.need)*(2-t.si/t.siMax);if(!best||sc>best.sc)best={sc,t};}}
+  for(const x of SB.ships.filter(y=>(y.side==='e'||y.ai)&&sbAlive(y))){
+    x.bays.forEach((b,i)=>{let best=null;for(const t of SB.ships.filter(y=>y.side!==x.side&&sbAlive(y))){const a=sbBay(x,b,t);if(a.ok){const sc=b.ff*P2(a.need)*(2-t.si/t.siMax);if(!best||sc>best.sc)best={sc,t};}}
       if(best)SB.decl.push({a:x.id,bay:i,t:best.t.id});});}
 }
 function sbAutoPlayer(){const me=sbPlayer();SB.decl=SB.decl.filter(d=>d.a!==me.id);
@@ -103,7 +104,8 @@ function sbCheck(){
   if(me.si<=0)SB.over='lose';
   else if(me.fled)SB.over='escape';
   else if(!live.some(x=>x.side==='e'))SB.over='win';
-  else if(SB.turn>=12)SB.over='draw';
+  else if(SB.turn>=(SB.maxT||12))SB.over='draw';
+  HOOK.emit('sb:check');
 }
 function sbReport(){
   const ev=SB.ev;SB.ev=[];
@@ -112,6 +114,7 @@ function sbReport(){
 }
 /* --- resultado y regreso al viaje --- */
 function sbEnd(res){
+  HOOK.emit('sb:pre-end',res);if(HOOK.first('sb:end',res))return;
   const me=sbPlayer(),T=TRV,lines=[];
   const rep=Math.round(Object.keys(me.arMax).reduce((a,k)=>a+(me.arMax[k]-me.ar[k]),0)*400+(me.siMax-me.si)*3000);
   T.ev.push({k:'sec',t:'Combate espacial'});
@@ -184,7 +187,7 @@ function sbDraw(){
 function sbBars(x){return Object.keys(x.ar).map(k=>`<div class="sub" style="display:flex;gap:6px;align-items:center"><span style="width:56px">${ARCN[k]}</span><div class="bar" style="flex:1;margin:3px 0"><i class="${x.ar[k]/x.arMax[k]>.66?'':x.ar[k]/x.arMax[k]>.33?'warn':'bad'}" style="width:${pct(x.ar[k]/x.arMax[k])}"></i></div><b>${x.ar[k]}/${x.arMax[k]}</b></div>`).join('');}
 function sbUI(){
   if(!SB)return;const me=sbPlayer(),en=SB.ships.filter(x=>x.side==='e');
-  const h1=$('#sh1'),h2=$('#sh2');if(h1)h1.textContent='Turno '+SB.turn+'/12';if(h2)h2.textContent=SB.over?'Combate terminado':SB.phase==='move'?'Movimiento':'Fuego';
+  const h1=$('#sh1'),h2=$('#sh2');if(h1)h1.textContent='Turno '+SB.turn+'/'+(SB.maxT||12);if(h2)h2.textContent=SB.over?'Combate terminado':SB.phase==='move'?'Movimiento':'Fuego';
   let h=`<div class="rowh"><div><b class="p">${esc(me.name)}</b><div class="sub">Estructura ${me.si}/${me.siMax} · habilidad de artillería ${me.skill}</div></div><span class="sub">Vel. ${sbSpeed(me.vq,me.vr)} hex/turno</span></div>${sbBars(me)}`;
   if(SB.phase==='move'&&!SB.over){
     const pl=me.plan,e=sbPlanEnd(me),inside=sbIn(e.q,e.r);

@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s);
 /* Puntos de extensión: los módulos se enganchan aquí en vez de reasignar funciones.
    on(evt,fn) registra · emit(evt,...a) avisa a todos (errores aislados) ·
    filter(evt,valor,...a) encadena el valor por cada manejador · first(evt,...a) devuelve el primer resultado verdadero (interceptar).
-   Eventos: days(n) · hub:before · hub:after · view:company|contracts|market(html) · fc:finish(res,why) · battle:result(res) */
+   Eventos: days(n) · hub:before · hub:after · view:company|contracts|market(html) · fc:finish(res,why) · battle:result(res) · sb:start · sb:check · sb:pre-end(res) · sb:end(res) (interceptar) */
 const HOOK=(()=>{const H={};const l=e=>H[e]||(H[e]=[]);return{
   on(e,f){l(e).push(f);},
   emit(e,...a){l(e).forEach(f=>{try{f(...a);}catch(x){console.error('HOOK',e,x);}});},

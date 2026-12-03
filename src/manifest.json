@@ -33,6 +33,7 @@
   "js/ui/31-citytech-apoyo.js",
   "js/ui/32-aerotech.js",
   "js/ui/33-incursiones.js",
+  "js/ui/34-warships.js",
   "js/ui/99-i18n-engine.js"
  ]
 }

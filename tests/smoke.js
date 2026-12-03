@@ -31,6 +31,21 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("RC.turn=RC.max;rcEnemyPhase()");ok(!E("!!RC"),'fin por tiempo cierra incursión');E("closeModal()");
   for(const rk of ['hg','ds']){start();E(`raidBattle('${rk}')`);ok(E("!!B&&B.units.length>1"),'batalla '+rk);
     E("B.units.filter(u=>u.side==='e').forEach(u=>u.dead=true);endBattle('win');showResult('win')");E("ACT.home()");ok(!E("!!S.raid"),'incursión '+rk+' resuelta');}
+  console.log('WarShips');
+  E("S.era=3060;S.cb=9e9;ACT.wsb({k:'LOL'})");ok(E("!!S.ws&&S.ws.k==='LOL'"),'compra de WarShip');
+  E("TAB='ct';hubView()");ok(text('view').includes('Operaciones navales'),'tarjeta de operaciones navales');
+  for(const k of ['esc','int','blk']){
+    E(`S.wjobs={sys:S.loc,day:S.day,list:[{id:newId(),k:'${k}',df:1,rew:1000000,days:1,cl:'X'}]};wsStart(S.wjobs.list[0].id)`);
+    ok(E("!!SB&&SB.ships.length>=2"),'misión naval '+k+' arranca');
+    E("sbAiMove(sbPlayer());ACT.sbgo();closeModal();ACT.sbauto();ACT.sbfire();closeModal();SB.over='win';ACT.sbcont()");E("closeModal()");
+    ok(E("SB")===null&&E("S.ws.m")>0,'misión naval '+k+' termina y se contabiliza');
+  }
+  E("S.wjobs={sys:S.loc,day:S.day,list:[{id:newId(),k:'int',df:1,rew:1,days:1,cl:'X'}]};wsStart(S.wjobs.list[0].id);sbPlayer().si=0;SB.over='lose';ACT.sbcont();closeModal()");
+  ok(E("S.ws")===null,'WarShip destruido se pierde');
+  E("ACT.wsb({k:'FOX'});TRV={enc:{where:'X'},X:{cost:0,days:0},ev:[],ids:[]};sbStart()");
+  ok(E("SB.ships.some(x=>x.esc&&x.ai)"),'WarShip escolta en emboscada');
+  E("SB.ships.find(x=>x.esc).si=50;SB.over='win';HOOK.emit('sb:pre-end','win')");
+  ok(E("S.ws&&S.ws.d&&S.ws.d.si>=50"),'daños del escolta persisten');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
