@@ -193,3 +193,5 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
 .rs{background-image:radial-gradient(90% 40% at 50% 0,rgba(210,178,95,.07),transparent 70%)}
 .fgs rect{fill:rgba(255,255,255,.025);stroke-width:1.6}
 .fgs text{font-family:'Big Shoulders Display','Arial Narrow',sans-serif;letter-spacing:.04em}
+/* controles siempre a mano: el panel de acciones del combate a pie se queda pegado abajo */
+.fcpanel{position:sticky;bottom:0;z-index:4;background-color:var(--panel);box-shadow:0 -10px 18px -8px rgba(0,0,0,.6)}

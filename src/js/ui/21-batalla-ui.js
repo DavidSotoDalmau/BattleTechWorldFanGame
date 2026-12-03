@@ -158,12 +158,14 @@ function tap(px,py){
   updUI();draw();
 }
 function heatBar(h){return `<div class="heat">${Array.from({length:30},(_,i)=>`<i class="${i<h?(i>=13?'hot':'on'):''}"></i>`).join('')}</div>`;}
-function unitInfo(u,full,noW){
+function unitInfo(u,full,noW,part){
   const mv=`${walkMP(u)}/${runMP(u)}${jumpMP(u)?'/'+jumpMP(u):''}`;
   const head=`<div class="rowh"><div class="who">${avW(u.pilot,38)}<div><b class="${u.side}">${esc(uname(u))}</b> <span class="sub">${u.kind==='inf'?esc(u.d.v):u.d.t+' t'} · ${esc(u.pilot.name)} (${u.pilot.g}/${u.pilot.p})</span></div></div><span class="sub">MP ${mv}</span></div>`;
-  if(u.kind)return head+kindSheet(u,noW);
+  if(u.kind)return part==='head'?head:part==='body'?kindSheet(u,noW):head+kindSheet(u,noW);
+  if(part==='head')return head+`<div class="sub">Calor ${u.heat}${u.prone?' · caído':''}${u.shut?' · apagado':''} · estado ${pct(hpOf(u))}</div>`;
   if(!full)return head+`<div class="sub">Calor ${u.heat}${u.prone?' · caído':''}${u.shut?' · apagado':''} · estado ${pct(hpOf(u))}</div>`;
   const mine=u.side==='p',open=!mine||B.ui.fch!==false;
+  if(part==='body')return (mine?`<div class="btns" style="margin:4px 0 0"><button class="btn sm" data-act="fch">Ficha ${open?'▾':'▸'}</button></div>`:'')+(open?recordSheet(u,true,noW):'');
   return head+(mine?`<div class="btns" style="margin:4px 0 0"><button class="btn sm" data-act="fch">Ficha ${open?'▾':'▸'}</button></div>`:'')+(open?recordSheet(u,true,noW):`<div class="sub">Calor ${u.heat} · estado ${pct(hpOf(u))}</div>`);
 }
 function updUI(){
@@ -179,16 +181,17 @@ function updUI(){
     if(sel&&isAlive(sel)&&canAct(sel)&&!sel.kind)h+=torsoRow(sel);
     if(B.phase==='move'){
       if(sel&&isAlive(sel)){
-        h+=unitInfo(sel,true);
+        h+=unitInfo(sel,true,false,'head');
         if(sel.prone&&!sel.done)h+=`<div class="btns"><button class="btn pri" data-act="stand">Levantarse</button></div>`;
         else if(!sel.done){
           h+=`<div class="btns"><button class="btn ${ui.mode==='walk'?'on':''}" data-act="mode" data-m="walk" ${walkMP(sel)?'':'disabled'}>Caminar</button><button class="btn ${ui.mode==='run'?'on':''}" data-act="mode" data-m="run" ${runMP(sel)?'':'disabled'}>Correr</button>${jumpMP(sel)?`<button class="btn ${ui.mode==='jump'?'on':''}" data-act="mode" data-m="jump">Saltar</button>`:''}<button class="btn" data-act="still">Quieto</button>${isEdge(B.map,sel.q,sel.r)?`<button class="btn dan" data-act="retire">Retirarse</button>`:''}</div>${ui.mode?'<div class="sub">Toca una casilla azul. Avanzar o retroceder en línea recta no cuesta giro; girar cuesta 1 PM por cada 60°.</div>':''}`;
         }else h+=`<div class="btns"><button class="btn" data-act="rot" data-d="-1" ${sel.mpLeft>0?'':'disabled'}>⟲ Girar</button><button class="btn" data-act="rot" data-d="1" ${sel.mpLeft>0?'':'disabled'}>Girar ⟳</button>${isEdge(B.map,sel.q,sel.r)?`<button class="btn dan" data-act="retire">Retirarse</button>`:''}</div><div class="sub">Ya ha movido. Girar cuesta 1 PM.</div>`;
       }else h+=`<div class="sub">Selecciona uno de tus mechs en el mapa o en la lista.</div>`;
       h+=`<div class="btns last"><button class="btn pri" data-act="endmove">Terminar movimiento ▶</button></div>`;
+      if(sel&&isAlive(sel))h+=unitInfo(sel,true,false,'body');
     }else if(B.phase==='fire'){
       if(sel&&isAlive(sel)){
-        h+=unitInfo(sel,true,true);
+        h+=unitInfo(sel,true,true,'head');
         const t=ui.tgt&&U(ui.tgt);
         if(t&&isAlive(t)){
           const los=losInfo(sel,t);let heat=sel.heat+sel.turnHeat-dissip(sel),tot=0;
@@ -200,15 +203,17 @@ function updUI(){
         }else h+=`<div class="sub">Toca un enemigo para elegir objetivo.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo.</div>`;
       h+=`<div class="btns last"><button class="btn" data-act="autofire">Fuego automático</button><button class="btn pri" data-act="resfire">Resolver fuego ▶</button></div>`;
+      if(sel&&isAlive(sel))h+=unitInfo(sel,true,true,'body');
     }else if(B.phase==='phys'){
       if(sel&&isAlive(sel)){
-        h+=unitInfo(sel,true,true);const t=ui.tgt&&U(ui.tgt);
+        h+=unitInfo(sel,true,true,'head');const t=ui.tgt&&U(ui.tgt);
         if(t){h+=`<div class="sub">Objetivo: <b class="e">${esc(uname(t))}</b></div><div class="btns">`;
           for(const type of ['punch','kick']){const th=toHitPhys(sel,t,type);h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${type==='kick'?'Patada':'Puñetazo'} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
           h+=`<button class="btn" data-act="undecl">Quitar</button></div>`;}
         else h+=`<div class="sub">Toca un enemigo adyacente.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo adyacente.</div>`;
       h+=`<div class="btns last"><button class="btn pri" data-act="resphys">Resolver cuerpo a cuerpo ▶</button></div>`;
+      if(sel&&isAlive(sel))h+=unitInfo(sel,true,true,'body');
     }
     if(info&&isAlive(info)&&info.side==='e'&&B.phase!=='fire')h+=`<hr style="border:0;border-top:1px solid var(--line)">${unitInfo(info,true,true)}`;
     else if(info&&isAlive(info)&&info.side==='e'&&B.phase==='fire')h+=`<hr style="border:0;border-top:1px solid var(--line)">${unitInfo(info,true,true)}`;
