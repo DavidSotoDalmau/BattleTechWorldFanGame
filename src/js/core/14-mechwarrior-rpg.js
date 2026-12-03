@@ -100,13 +100,13 @@ function genContracts(){
   const choose=list=>{for(let t=0;t<90;t++){const k=pick(list);if(used.has(k))continue;if(Math.random()<Math.exp(-hyp(S.loc,k)/220)||t>80){used.add(k);return k;}}return pick(list);};
   const nWar=Math.min(wars.length,Math.random()<.7?3:2);
   const mk=(sys,w)=>{const df=DIFF[Math.min(3,rnd(4))],n=1+rnd(3),urb=Math.random()<urbP(sys),types=Array.from({length:n},()=>pick(MTYPES.filter(t=>!!t.urban===urb)).id);
-    let own=OWN(sys),foe='is',cl=null,ctx='',emp;
+    let own=OWN(sys),foe='is',cl=null,ctx='',emp,ef='PIR';
     if(w){const nm=a=>FAC[a]?FAC[a].n:a;
-      if(w.clan){foe='clan';cl=w.clan;const is=isClan(w.prev)?w.nw:w.prev;emp=empOf(is);
+      if(w.clan){foe='clan';cl=w.clan;ef=w.clan;const is=isClan(w.prev)?w.nw:w.prev;emp=empOf(is);
         ctx=(warName(K)||'Guerra Clan')+(isClan(w.prev)?': liberación frente al '+nm(cl):': defensa frente al '+nm(cl));}
-      else{const att=w.nw,def=w.prev,side=Math.random()<.5?def:att;emp=empOf(side);ctx=(warName(K)||'Conflicto')+': '+nm(def)+' y '+nm(att)+' se disputan el sistema';}}
+      else{const att=w.nw,def=w.prev,side=Math.random()<.5?def:att;emp=empOf(side);ef=side===att?def:att;ctx=(warName(K)||'Conflicto')+': '+nm(def)+' y '+nm(att)+' se disputan el sistema';}}
     else emp=empOf(own);
-    return {id:newId(),sys,emp,df:DIFF.indexOf(df),types,done:0,salv:pick([20,30,40,50,60]),foe,cl,ctx,trans:pick([0,50,100]),est:Math.round(ref*df.f*1200*df.p*repMul()*(foe==='clan'?1.25:1)/1000)*1000};};
+    return {id:newId(),sys,emp,df:DIFF.indexOf(df),types,done:0,salv:pick([20,30,40,50,60]),foe,cl,ef,ctx,trans:pick([0,50,100]),est:Math.round(ref*df.f*1200*df.p*repMul()*(foe==='clan'?1.25:1)/1000)*1000};};
   const picks=wars.slice().sort(()=>Math.random()-.5);
   for(const x of picks){if(S.contracts.length>=nWar)break;if(used.has(x.id))continue;used.add(x.id);S.contracts.push(mk(x.id,x.w));}
   while(S.contracts.length<5)S.contracts.push(mk(choose(pool),null));

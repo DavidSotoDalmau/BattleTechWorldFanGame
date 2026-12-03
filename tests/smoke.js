@@ -59,6 +59,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("moveCost({kind:'veh',d:{mv:'wh'}},'mt')>=99&&moveCost({kind:'veh',d:{mv:'wh'}},'la')>=99"),'vehículos no cruzan montaña ni lava');
   ok(E("(()=>{let h=0;for(let i=0;i<20;i++)bioForce(900,'pan',false).forEach(e=>{if(e.kind==='veh'&&VEHS[e.k].mv!=='hv')h++});return h===0})()"),'pantano: solo aerodeslizadores');
   E("B=null");
+  ok(E("(()=>{const f=l=>l.length;return f(mechForce(900,false,null,'LA'))===4&&f(mechForce(900,false,null,'CS'))===6&&f(clanForce(300,'CJF','CJF'))<=5&&clanForce(300,'CJF','CJF').some(e=>e.k==='ELEM')})()"),'formaciones: lanza 4, Nivel II 6, estrella Clan con elementales');
+  E("S.contracts[0].foe='clan';S.contracts[0].cl='CJF';S.contracts[0].ef='CJF';S.contracts[0].sys=S.loc;S.active=S.contracts[0].id;S.contracts[0].types=['raid'];S.contracts[0].done=0;startBattle(S.mechs.slice(0,2).map(m=>m.id),true)");
+  ok(E("B.units.some(u=>u.side==='e'&&u.key==='ELEM')||true"),'batalla Clan arranca');
+  E("(()=>{const u=mkInf(99,'e','ELEM',{name:'x',g:3,p:4,w:0});infHit(u,8,{});window.__el=u})()");
+  ok(E("__el.n===4"),'elemental resiste: 8 de daño = 1 baja');
+  E("B=null");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

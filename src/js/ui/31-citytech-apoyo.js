@@ -20,7 +20,7 @@ function supMarket(){
   return `<h2 style="margin-top:22px">Apoyo CityTech</h2><p class="sub">Vehículos e infantería propios para desplegar junto a tus mechs. Llevan su dotación (mejora con la experiencia). Cabida del ${DROPS[S.ds||'LEO'].n}: <b>${n}/${cap}</b>. Mantenimiento: ${fmt(supMonthly())} C/mes.</p>
   <h3>Tu apoyo</h3>${S.sup.map(s=>{const d=supDef(s),cond=supCond(s),rc=supRepairCost(s);return `<div class="card"><div class="rowh"><div><b>${d.n}</b> <span class="sub">${d.v}</span><div class="sub">${s.kind==='inf'?`${s.st&&s.st.n!=null?s.st.n:d.n0}/${d.n0} soldados`:'Estado '+Math.round(cond*100)+' %'} · ${s.m||0} misión(es) · ${supCrew(s).g<4?'veteranos':'regulares'}</div></div></div>
     <div class="btns"><button class="btn sm" data-act="supr" data-id="${s.id}" ${rc>0&&S.cb>=rc?'':'disabled'}>${s.kind==='inf'?'Reponer bajas':'Reparar'} ${rc?fmt(rc)+' C':'(intacto)'}</button><button class="btn sm dan" data-act="sups" data-id="${s.id}">Vender ${fmt(d.c*.5*Math.max(.4,cond))} C</button></div></div>`;}).join('')||'<div class="sub">Aún no tienes apoyo.</div>'}
-  <h3>Vehículos</h3>${shop(VEHS,'veh')}<h3>Infantería</h3>${shop(INFS,'inf')}`;
+  <h3>Vehículos</h3>${shop(VEHS,'veh')}<h3>Infantería</h3>${shop(Object.fromEntries(Object.entries(INFS).filter(([k,v])=>!v.clan)),'inf')}`;
 }
 function supInit(){
   S.sup=S.sup||[];const l=S.sup.slice().sort((a,b)=>supCond(b)*kRating(supDef(b),b.kind)-supCond(a)*kRating(supDef(a),a.kind));

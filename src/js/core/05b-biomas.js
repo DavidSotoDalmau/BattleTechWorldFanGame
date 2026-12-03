@@ -53,11 +53,31 @@ function genMap(W=15,H=17,bio='tem'){
 }
 /* el enemigo adapta su fuerza al terreno: aerodeslizadores en desierto y pantano, infantería en las montañas */
 const BIOFORCE={des:{mech:.6,inf:.25,mv:['hv','hv','hv','tr']},pan:{mech:.65,inf:.4,mv:['hv']},arc:{mech:.6,inf:.35,mv:['tr']},alt:{mech:.55,inf:.7,mv:['tr']}};
-function bioForce(target,bio,cln,cl){
+function bioForce(target,bio,cln,cl,ef){
   const cf=BIOFORCE[bio];
-  if(!cf||cln)return enemyList(target,cln,cl).map(k=>({k,kind:'mech'}));
-  const out=enemyList(target*cf.mech,false,cl).map(k=>({k,kind:'mech'}));let rest=target*(1-cf.mech),g=0;
-  const vk=Object.keys(VEHS).filter(k=>cf.mv.includes(VEHS[k].mv)),ik=Object.keys(INFS);
+  if(cln)return clanForce(target,cl,ef);
+  if(!cf)return mechForce(target,false,cl,ef).map(k=>({k,kind:'mech'}));
+  const out=mechForce(target*cf.mech,false,cl,ef).map(k=>({k,kind:'mech'}));let rest=target*(1-cf.mech),g=0;
+  const vk=Object.keys(VEHS).filter(k=>cf.mv.includes(VEHS[k].mv)),ik=Object.keys(INFS).filter(k=>!INFS[k].clan);
   while(rest>25&&g++<40&&out.length<12){const inf=Math.random()<cf.inf,k=pick(inf?ik:vk),r=kRating(inf?INFS[k]:VEHS[k],inf?'inf':'veh');if(r>rest*1.4&&out.length>=3)continue;out.push({k,kind:inf?'inf':'veh'});rest-=r;}
+  return out;
+}
+
+/* tamaño de formación por facción: lanza (4), estrella Clan (5), Nivel II de ComStar y la Palabra de Blake (6) */
+const FORM={CS:{n:'Nivel II',size:6},WOB:{n:'Nivel II',size:6},PIR:{n:'Banda',size:4},_clan:{n:'Estrella',size:5},_def:{n:'Lanza',size:4}};
+const formOf=ef=>FORM[ef]||(ef&&isClan(ef)?FORM._clan:FORM._def);
+function mechForce(target,clan,cl,ef){
+  const f=formOf(ef),keys=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&!!MECHS[k].clan===!!clan),pool=clan&&cl&&CLANPREF[cl]?CLANPREF[cl].filter(k=>MECHS[k]):keys;
+  const avg=pool.reduce((a,k)=>a+rating(k),0)/pool.length,nf=clamp(Math.round(target/(avg*f.size*.8)),1,2),pts=f.size*nf,share=target/pts,out=[];
+  for(let i=0;i<pts;i++){let c=pool.filter(k=>rating(k)<=share*1.3);if(!c.length)c=[pool.slice().sort((a,b)=>rating(a)-rating(b))[0]];out.push(pick(c));}
+  return out;
+}
+function clanForce(target,cl,ef){
+  /* los Clanes ajustan la fuerza a la del rival (zellbrigen): hasta una Estrella completa de mechs y Elementales */
+  const f=formOf(ef),out=[],pool=cl&&CLANPREF[cl]?CLANPREF[cl].filter(k=>MECHS[k]):Object.keys(MECHS).filter(k=>MECHS[k].clan),er=kRating(INFS.ELEM,'inf');
+  const avg=pool.reduce((a,k)=>a+rating(k),0)/pool.length,m=clamp(Math.round(target*.7/avg),1,f.size-1),e=clamp(Math.round((target-m*avg*.9)/er)+1,1,f.size-m);
+  const share=Math.max(target/(m+e*.35),1);
+  for(let i=0;i<m;i++){let c=pool.filter(k=>rating(k)<=share*1.3);if(!c.length)c=[pool.slice().sort((a,b)=>rating(a)-rating(b))[0]];out.push({k:pick(c),kind:'mech'});}
+  for(let i=0;i<e;i++)out.push({k:'ELEM',kind:'inf'});
   return out;
 }
