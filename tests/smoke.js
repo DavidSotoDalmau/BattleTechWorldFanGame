@@ -68,6 +68,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("S.active=S.contracts[0].id;S.contracts[0].paid=false;S.contracts[0].trans=100;S.contracts[0].tcost=0");
   ok(E("(()=>{const c=S.contracts[0],o=S.loc;const d=SYSK.find(k=>k!==o&&planTrip(o,k));const P=planTrip(o,d);c.sys=d;return trAdv(d,P)===P.cost&&P.cost>0})()"),'el contratante adelanta el 100 % del transporte');
   ok(E("(()=>{const c=S.contracts.find(x=>x.sys!==S.loc&&planTrip(S.loc,x.sys));if(!c)return true;return dueDays(c)>=planTrip(S.loc,c.sys).days*2+21})()"),'el plazo cubre el viaje con margen');
+  ok(E("(()=>{TAB='mp';S.sel=SYSK.find(k=>k!==S.loc&&planTrip(S.loc,k));hubView();return document.getElementById('view').textContent.includes('Ruta de salto')||document.getElementById('view').textContent.includes('Jump route')})()"),'el mapa muestra la ruta de salto sin errores');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
