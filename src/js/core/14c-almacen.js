@@ -128,3 +128,13 @@ function supPlan(s,stk){
   const base=d.c*(1-supCond(s))*.4,tot=ma+2*mi||1,ua=Math.min(ma,stk.arm),ui=Math.min(mi,stk.isp);stk.arm-=ua;stk.isp-=ui;
   const frac=Math.min(1,(ua+2*ui)/tot);return {cost:Math.round(base*(1-frac)/1000)*1000,saved:Math.round(base*frac)};
 }
+
+/* piezas sueltas de un trato (p. ej. regatear repuestos) */
+function lootParts(){
+  const pool=['ML','SL','MG','AC5','LRM10','SRM4','SRM2','LRM5'].filter(k=>WPN[k]),out={arm:40+rnd(80),isp:Math.random()<.5?15+rnd(26):0,loc:Math.random()<.15?1:0,ieq:0,wep:{},cmp:{}};
+  if(Math.random()<.4){const k=pick(pool);out.wep[k]=1;}
+  if(Math.random()<.3){out.cmp[pick(Object.keys(CMPN))]=1;}
+  return out;
+}
+const partsLines=p=>{const L=[];if(p.arm)L.push(`Además rescatas ${p.arm} pts de blindaje para el almacén.`);if(p.isp)L.push(`Además rescatas ${p.isp} de estructura para el almacén.`);if(p.loc)L.push(`Además rescatas ${p.loc} sección de chasis para el almacén.`);
+  for(const k of Object.keys(p.wep))L.push(`Además rescatas ${WPN[k].n} para el almacén.`);for(const k of Object.keys(p.cmp))L.push(`Además rescatas ${CMPN[k]} para el almacén.`);return L;};

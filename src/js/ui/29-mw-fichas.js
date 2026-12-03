@@ -67,7 +67,7 @@ function applyFx(fx,a){
   if(fx.skill){const k=pick(SKEYS);a.sk[k]=Math.min(7,(a.sk[k]||0)+1);L.push(`${a.name} mejora: ${SKL[k][0]}.`);}
   if(fx.recruit){const r=mkWarrior();r.disc=1;S.recruits.push(r);L.push(`${r.name} se ofrece a unirse (oferta en Personal).`);}
   if(fx.rumor&&S.contracts.length){const c=pick(S.contracts);c.est=Math.round(c.est*1.3/1000)*1000;c.rumor=1;L.push(`La oferta de ${c.emp} en ${SYS[c.sys].n} paga ahora un 30 % más.`);}
-  if(fx.patch){const ms=S.mechs.filter(m=>m.sys===S.loc&&repairQuote(m).work>0);if(ms.length){const m=pick(ms),f=freshState(m.key);for(const l of LOCS){const mx=f.ar[l],cur=m.st.ar[l];if(!m.st.gone[l])m.st.ar[l]=cur+Math.ceil((mx-cur)*.4);const mr=f.ar[l+'r'];if(mr!==undefined&&!m.st.gone[l])m.st.ar[l+'r']=m.st.ar[l+'r']+Math.ceil((mr-m.st.ar[l+'r'])*.4);}L.push(`Reparas parte del blindaje de ${mechName(m)}.`);}}
+  if(fx.patch){{const lp=lootParts();whAdd(lp);partsLines(lp).forEach(t=>L.push(t));}const ms=S.mechs.filter(m=>m.sys===S.loc&&repairQuote(m).work>0);if(ms.length){const m=pick(ms),f=freshState(m.key);for(const l of LOCS){const mx=f.ar[l],cur=m.st.ar[l];if(!m.st.gone[l])m.st.ar[l]=cur+Math.ceil((mx-cur)*.4);const mr=f.ar[l+'r'];if(mr!==undefined&&!m.st.gone[l])m.st.ar[l+'r']=m.st.ar[l+'r']+Math.ceil((mr-m.st.ar[l+'r'])*.4);}L.push(`Reparas parte del blindaje de ${mechName(m)}.`);}}
   mrbSync();return L;
 }
 function sceneModal(){
