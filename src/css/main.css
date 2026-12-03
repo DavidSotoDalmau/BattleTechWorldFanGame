@@ -234,3 +234,19 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
 @media (prefers-reduced-motion:reduce){.modal.mc>div{animation:none}}
 @media (min-width:520px){.bcon{grid-template-columns:repeat(4,1fr)}}
 .bws .btn{white-space:nowrap;padding-left:9px;padding-right:9px}.bws{flex-wrap:wrap}
+.fal{position:absolute;top:1px;left:2px;z-index:3;font:700 11px/1 sans-serif;padding:1px 3px;border-radius:6px;background:#2a3140;color:#9fb4d9}
+.fal.a{background:#a1262a;color:#fff}
+.fic{font-size:24px;line-height:1;font-weight:400}
+.cmap{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#0f1522}
+.cmap .poi{cursor:pointer}
+.cmap .poi rect.pb{transition:fill .15s,stroke .15s}
+.cmap .poi:hover rect.pb,.cmap .poi:focus rect.pb{stroke:#ffd166;stroke-width:2}
+.cmap .poi.cl{cursor:not-allowed;opacity:.38}
+.cmap .poi.vs rect.pb{stroke:#4aa86b;stroke-width:1.5}
+.cmap text{font-family:'Big Shoulders Display',system-ui,sans-serif;pointer-events:none}
+.cslots{display:flex;gap:6px;margin:8px 0}
+.cslots span{flex:1;text-align:center;padding:5px 2px;border:1px solid var(--line);border-radius:8px;font-size:12px;color:var(--ink2)}
+.cslots span.on{background:#d9a441;color:#10141c;border-color:#d9a441;font-weight:700}
+.cslots span.dn{opacity:.5;text-decoration:line-through}
+.fcg2.tm{font-size:26px;color:#ffd166;text-shadow:0 0 6px #000,0 0 3px #000}
+.fcg2.tm.dn{color:#7be09a}

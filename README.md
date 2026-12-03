@@ -55,7 +55,7 @@ src/css/main.css          estilos
 src/data/*.json           diccionario i18n (ES/EN/DE) y datos de sistemas estelares
 src/js/core/*.js          reglas, datos, IA, resolución, campaña, MechWarrior  (script 1)
 src/js/ui/*.js            interfaz y módulos: hub, taller, mapa, BattleSpace,
-                          trabajos locales, CityTech, AeroTech, incursiones, motor i18n (script 2)
+                          trabajos locales, mapa de ciudad, CityTech, AeroTech, incursiones, motor i18n (script 2)
 src/manifest.json         orden de carga de los ficheros JS
 tools/build.js            une todo en index.html (sin dependencias)
 tests/                    pruebas de humo con jsdom
@@ -68,3 +68,10 @@ Son *scripts clásicos concatenados* (no módulos ES): comparten ámbito global,
 Los módulos se enganchan al núcleo con `HOOK` (`src/js/core/01-utils.js`) en lugar de reasignar funciones:
 `HOOK.on('days', n=>…)`, `'hub:before'`, `'hub:after'`, `'view:company|contracts|market'` (filtran el HTML),
 `'fc:finish'` y `'battle:result'` (pueden interceptar devolviendo `true`).
+
+## Ciudad y trabajos locales (novedades)
+
+- **Salir a la ciudad** abre un mapa del distrito con ~15 lugares (cafetería, discoteca, bar de copas, casino, callejón del mercado negro, chatarrería, armería…). Un día fuera da 3 franjas (mañana, tarde, noche); algunos sitios solo abren a ciertas horas y cada visita lanza un evento propio con tiradas de habilidad.
+- Los eventos pueden dar rumores, reclutas, piezas, equipo y **trabajos especiales** que se añaden al tablón.
+- Nuevos trabajos a pie: **Infiltración y robo de datos**, **Sabotaje** (ambos con sigilo: guardias dormidos, detección por tirada de Sigilo, ruido, alarma y refuerzos; +25 % si no saltas la alarma) y **Defensa de instalación** (9 rondas de oleadas).
+- Nueva habilidad **Sigilo** (DES).

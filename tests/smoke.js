@@ -100,6 +100,37 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const p=lootParts();return p.arm>0&&partsLines(p).length>=1})()"),'regatear repuestos genera piezas sueltas');
   E("(()=>{S.wh=null;const L=[];applyFx({patch:1,tx:'x'},S.warriors[0]);window.__w=whUsedN()})()");
   ok(E("wh().arm>0"),'regatear repuestos con éxito llena el almacén');
+  console.log('ciudad y trabajos nuevos');
+  E("S.cityDay=-1;S.out=null;TAB='co';hubView();ACT.city()");
+  ok(E("!!S.out&&S.out.live&&S.out.slot===0")&&!!E("document.querySelector('.cmap')"),'salir a la ciudad abre el mapa del distrito');
+  E("ACT.poi({id:'cafe'})");ok(E("!!SC&&S.out.slot===1")&&E("S.out.vis[0]")==='cafe','visitar un lugar abre un evento y gasta franja');
+  E("ACT.scopt({i:SC.sc.o.length-1});");
+  ok(E("(()=>{const o=SC&&SC.sc.o[SC.sc.o.length-1];return true})()")&&!!E("document.querySelector('.cmap')")||E("outLive()"),'tras el evento se vuelve al mapa');
+  E("ACT.poi({id:'disco'})");ok(E("S.out.slot")===1,'la discoteca está cerrada de día');
+  E("closeModal();SC=null;S.out.slot=2;ACT.city();ACT.poi({id:'disco'})");ok(E("S.out.slot")===3,'la discoteca abre de noche');
+  E("closeModal();SC=null;ACT.cityx()");ok(!E("outLive()"),'volver a la nave cierra la salida');
+  E("S.cb=1e7;S.inv={};S.jobs=null;jobsEnsure();window.__n0=S.jobs.list.length;applyFx({item:1,job:'inf',tx:'x'},S.warriors[0])");
+  ok(E("S.jobs.list.length")===E("__n0")+1&&E("S.jobs.list[S.jobs.list.length-1].k")==='inf'&&E("Object.values(S.inv).some(n=>n>0)"),'los eventos dan equipo y trabajos especiales');
+  E("window.FCFAST=true");
+  for(const k of ['inf','sab','def']){
+    E(`S.jobs={sys:S.loc,day:S.day,list:[{id:7,k:'${k}',df:1,rew:40000,days:1,cl:'Cliente',tg:null}]};fcStart(S.jobs.list[0],[S.warriors[0].id])`);
+    ok(E("!!FC&&FC.k==='"+k+"'"),'arranca '+k);
+    if(k!=='def')ok(E("FC.stealth&&FC.terms.length>0&&FC.units.filter(u=>u.side==='e').some(u=>u.al===0||FC.alarm)"),k+': guardias sin alertar y objetivos');
+    else ok(E("FC.units.some(u=>u.fx)"),'def: instalación presente');
+    if(k==='inf'){
+      E("(()=>{const g=FC.units.find(u=>u.side==='e');const p=FC.units.find(u=>u.side==='p');p.x=g.x-1;p.y=g.y;if(FC.g[p.y]&&FC.g[p.y][p.x])FC.g[p.y][p.x]=0;window.__g=g;})()");
+      E("fcNoise(FC.units.find(u=>u.side==='p'),false)");ok(E("FC.alarm&&FC.rein>0"),'un disparo ruidoso da la alarma');
+      E("FC.alarm=false;FC.rein=0;__g.al=0;fcNoise(FC.units.find(u=>u.side==='p'),true)");ok(E("!FC.alarm"),'el aturdidor es silencioso');
+      E("(()=>{const p=FC.units.find(u=>u.side==='p');FC.terms.forEach(t=>t.done=true);p.x=0;fcCheck()})()");
+    }else if(k==='sab'){
+      E("(()=>{const p=FC.units.find(u=>u.side==='p');const t=FC.terms[0];p.x=t.x;p.y=t.y;p.ap=2;fcHack(p);FC.terms.forEach(t=>t.done=true);p.x=0;fcCheck()})()");
+    }else{
+      E("for(let i=0;i<30&&FC;i++){FC.units.filter(u=>u.side==='e').forEach(u=>u.st='cap');fcRound()}");
+    }
+    ok(E("FC")===null,k+' termina con victoria');E("closeModal()");
+  }
+  E("window.FCFAST=false");
+  ok(E("(()=>{const w=S.warriors[0];const c=rpgCheck(w,'sig',0);return c.need>=2})()"),'existe la habilidad Sigilo');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

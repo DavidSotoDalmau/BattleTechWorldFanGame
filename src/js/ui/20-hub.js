@@ -69,7 +69,7 @@ function bridgeView(){
   let lands='';for(let k=0;k<6;k++)lands+=`<ellipse cx="${(80+rg()*190).toFixed(0)}" cy="${(50+rg()*90).toFixed(0)}" rx="${(14+rg()*30).toFixed(0)}" ry="${(8+rg()*14).toFixed(0)}" fill="${rg()<.5?GFX.shade(base,-.18):GFX.shade(base,.12)}" opacity=".85"/>`;
   const stn=hasStation(S.loc)?`<g transform="translate(66 30)" opacity=".95"><rect x="-9" y="-1.2" width="18" height="2.4" fill="#aeb8c4"/><rect x="-2" y="-5" width="4" height="10" fill="#d2d8e0"/><rect x="-12" y="-3" width="3" height="6" fill="#4a79b8"/><rect x="9" y="-3" width="3" height="6" fill="#4a79b8"/></g>`:'';
   const own=OWN(S.loc),fn=own&&FAC[own]?FAC[own].n:'Sin dueño';
-  const out=S.cityDay===S.day,act=S.contracts.find(c=>c.id===S.active);
+  const out=S.cityDay===S.day&&!outLive(),act=S.contracts.find(c=>c.id===S.active);
   const ic=(d)=>`<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   return `<div class="bridge">
   <div class="bwin"><svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Vista del planeta desde el puente">
@@ -91,7 +91,7 @@ function bridgeView(){
   <div class="bcon">
     <button class="bk" data-act="tab" data-k="mp"><i class="led g"></i>${ic(NAVI.mp)}<b>Navegar</b><span>Trazar ruta de salto</span></button>
     <button class="bk" data-act="tab" data-k="ct"><i class="led ${act?'a':'g'}"></i>${ic(NAVI.ct)}<b>Contratos</b><span>${act?`${S.contracts.length} ofertas · contrato activo`:`${S.contracts.length} ofertas · sin contrato activo`}</span></button>
-    <button class="bk ${out?'dim':''}" data-act="city"><i class="led ${out?'r':'g'}"></i>${ic('M4 20V9l5-3 5 3v11M14 20V4l6 3v13M8 12h2M8 15h2M17 11h1M17 14h1')}<b>Salir a la ciudad</b><span>${out?'Ya has salido hoy':'Encuentros y problemas (1 día)'}</span></button>
+    <button class="bk ${out?'dim':''}" data-act="city"><i class="led ${out?'r':'g'}"></i>${ic('M4 20V9l5-3 5 3v11M14 20V4l6 3v13M8 12h2M8 15h2M17 11h1M17 14h1')}<b>Salir a la ciudad</b><span>${out?'Ya has salido hoy':outLive()?'Seguir por el distrito':'Mapa del distrito: 3 visitas (1 día)'}</span></button>
     <div class="bk bwait"><i class="led g"></i>${ic('M12 4a8 8 0 100 16a8 8 0 000-16zM12 8v4l3 2')}<b>Esperar</b><span class="bws"><button class="btn sm" data-act="wait" data-n="1">1 día</button><button class="btn sm" data-act="wait" data-n="7">1 semana</button></span></div>
   </div></div>`;
 }

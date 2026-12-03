@@ -36,5 +36,5 @@ function startBattle(ids,quick){
   battlePrep(mt,map);
   newTurn();buildBattle();if(!quick){flushReport();if(B.prep&&B.prep.length)prepModal();}
 }
-function endBattle(res){B.over=res;B.phase='over';updUI();draw();if(B.quick)setTimeout(()=>showResult(res),400);}
+function endBattle(res){B.over=res;B.phase='over';updUI();draw();if(B.quick)setTimeout(()=>{if(B&&!B.reported&&B.over===res){B.reported=true;showResult(res);}},400);}
 

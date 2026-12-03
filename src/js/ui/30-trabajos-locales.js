@@ -23,16 +23,23 @@ const JK={
   ban:{n:'Limpieza de bandidos',b:22000,d:1},
   esc:{n:'Escolta de VIP',b:26000,d:1},
   crg:{n:'Recuperar cargamento',b:34000,d:1},
-  hos:{n:'Rescate de rehenes',b:42000,d:2}
+  hos:{n:'Rescate de rehenes',b:42000,d:2},
+  inf:{n:'Infiltración y robo de datos',b:38000,d:2},
+  sab:{n:'Sabotaje',b:36000,d:2},
+  def:{n:'Defensa de instalación',b:30000,d:1}
 };
 const JDIFF=['Rutina','Peligroso','Muy peligroso','Letal'],JM=[1,1.7,2.6,3.8];
 const CLIENTS=['Alguacil del distrito','Compañía minera Vega','Oficina del Magistrado','Casa mercantil Delacroix','Cooperativa agrícola local','Hermandad de transportistas','Consejo municipal','Naviera Okada'];
+function jobMake(k,df,bonus,cl){
+  if(df==null){const r=Math.random();df=r<.35?0:r<.7?1:r<.9?2:3;}
+  return {id:newId(),k,df,rew:Math.round(JK[k].b*JM[df]*(.85+Math.random()*.3)*(bonus||1)/500)*500,days:JK[k].d,cl:cl||pick(CLIENTS),tg:k==='bnt'?pick(FIRST)+' '+pick(LAST):null};
+}
 function jobGen(){
   const n=inhab(S.loc)?4+rnd(3):2+rnd(2),L=[],ks=Object.keys(JK);
-  for(let i=0;i<n;i++){const k=pick(ks),r=Math.random(),df=r<.35?0:r<.7?1:r<.9?2:3;
-    L.push({id:newId(),k,df,rew:Math.round(JK[k].b*JM[df]*(.85+Math.random()*.3)/500)*500,days:JK[k].d,cl:pick(CLIENTS),tg:k==='bnt'?pick(FIRST)+' '+pick(LAST):null});}
+  for(let i=0;i<n;i++)L.push(jobMake(pick(ks)));
   S.jobs={sys:S.loc,day:S.day,list:L};
 }
+const STL=k=>k==='inf'||k==='sab';
 function jobsEnsure(){if(!S.jobs||S.jobs.sys!==S.loc||S.day-S.jobs.day>=7){jobGen();save();}return S.jobs.list;}
 function jobDesc(j){
   switch(j.k){
@@ -40,6 +47,9 @@ function jobDesc(j){
     case 'ban':return `Una banda se ha atrincherado cerca de ${esc(j.cl)}. Acaba con todos (o hazles rendirse).`;
     case 'esc':return `Lleva a un representante de ${esc(j.cl)} hasta la salida del otro lado de la zona. Habrá emboscadas y refuerzos.`;
     case 'crg':return `Bandidos robaron un cargamento de ${esc(j.cl)}. Recógelo y llévalo hasta tu punto de extracción.`;
+    case 'inf':return `${esc(j.cl)} quiere los datos de un terminal protegido. Entra sin ser visto, hackéalo y sal por donde has venido. Si saltas la alarma, llegarán refuerzos. Sin alarma, +25 %.`;
+    case 'sab':return `${esc(j.cl)} paga por inutilizar dos generadores de un rival. Sigilo, cargas y salida limpia. Sin alarma, +25 %.`;
+    case 'def':return `Protege una instalación de ${esc(j.cl)} durante 9 rondas frente a oleadas de asaltantes. Si cae, el trabajo fracasa.`;
     default:return `Rehenes de ${esc(j.cl)} están retenidos. Libéralos y escóltalos hasta la salida.`;
   }
 }
@@ -92,7 +102,7 @@ function fcLine(a,b){
     if(x0===x1&&y0===y1)break;const v=FC.g[y0][x0];if(v===1)wall=true;else if(v===2)crate=true;}
   return {wall,crate};
 }
-function fcMv(u){return Math.max(1,3-(u.slow?1:0)-(u.carry?1:0));}
+function fcMv(u){return Math.max(1,3-(u.slow?1:0)-(u.carry?1:0)-(u.sn?1:0));}
 function fcReach(u){
   const m=new Map([[u.x+','+u.y,0]]),q=[[u.x,u.y,0]],mv=fcMv(u);
   while(q.length){const [x,y,d]=q.shift();if(d>=mv)continue;
@@ -129,15 +139,16 @@ function fcShoot(a,t){
     fcLogAdd({t:'atk',sd:a.side,n:a.n,tn:t.n,wp:th.fw.n+(n>1?` (disparo ${s+1})`:''),parts:th.parts+(s?`, ráfaga +${s}`:''),need,dice,roll,ok,raw,av:t.av,dmg});
     if(ok&&dmg>0)fcHurt(t,dmg,!!th.fw.nl);
   }
-  a.aim=0;return true;
+  a.sn=0;fcNoise(a,!!th.fw.nl);a.aim=0;return true;
 }
 function fcMelee(a,t){
   if(a.ap<1||fd(a,t)!==1)return false;a.ap--;
-  const df=(t.cv?1:0)+(a.ch.w?Math.floor(a.ch.w/2):0),c=rpgCheck(a.ch,'arm',df),roll=r2(),dice=LD.slice(),ok=roll>=c.need;let raw=0,dmg=0;
-  if(ok){raw=2+rnd(3)+Math.max(0,attrBonus(a.ch,'BOD'));dmg=Math.max(0,raw-Math.floor(t.av/2));}
+  const sneak=t.al===0,df=(t.cv?1:0)+(a.ch.w?Math.floor(a.ch.w/2):0)-(sneak?3:0),c=rpgCheck(a.ch,'arm',df),roll=r2(),dice=LD.slice(),ok=roll>=c.need;let raw=0,dmg=0;
+  if(ok){raw=2+rnd(3)+Math.max(0,attrBonus(a.ch,'BOD'))+(sneak?99:0);dmg=Math.max(0,raw-Math.floor(t.av/2));}
   fcLogAdd({t:'atk',sd:a.side,n:a.n,tn:t.n,wp:'Cuerpo a cuerpo (no letal)',parts:df?`+${df}`:'sin modificadores',need:c.need,dice,roll,ok,raw,av:Math.floor(t.av/2),dmg});
   if(ok&&dmg>0)fcHurt(t,dmg,true);
-  a.aim=0;return true;
+  if(sneak&&t.st==='ok')fcAlert(t,'Un guardia ha notado el ataque.');
+  a.sn=0;a.aim=0;return true;
 }
 function fcMove(u,x,y){
   const r=fcReach(u);if(u.ap<1||!r.has(x+','+y))return false;
@@ -157,6 +168,7 @@ function fcHeal(u){
 /* IA */
 function fcAI(u){
   const F=FC;
+  if(u.al===0){fcGuard(u);return;}
   // moral
   if(u.hp<=u.mhp*.4){
     const need=u.ob?8:7,roll=r2(),dice=LD.slice(),ok=roll>=need;
@@ -182,7 +194,7 @@ function fcAI(u){
 }
 const fcCheckSoft=()=>false;
 function fcClient(c){
-  if(c.st!=='ok'||c.bound)return;
+  if(c.st!=='ok'||c.bound||c.fx)return;
   const r=fcReach(c),ex=FC.k==='esc'?FC.C-1:0,ey=FC.R>>1,foes=FC.units.filter(u=>u.side==='e'&&u.st==='ok');
   let bt=null,bs=1e9;
   for(const k of r.keys()){const [x,y]=k.split(',').map(Number);let sc=Math.abs(x-ex)*2+Math.abs(y-ey)*.4;
@@ -194,7 +206,9 @@ function fcClient(c){
 }
 /* flujo de turnos */
 function fcRound(){
-  FC.round++;if(FC.round>FC.max){fcFinish('time');return;}
+  FC.round++;if(FC.round>FC.max){if(FC.k==='def')fcFinish('win');else fcFinish('time');return;}
+  if(FC.k==='def'&&FC.round%2===1)fcSpawn(1+(FC.df>1?1:0)+(FC.round>=5?1:0),'¡Una oleada de asaltantes llega por el borde derecho!');
+  if(FC.rein&&FC.round===FC.rein){FC.rein=0;fcSpawn(2+(FC.df>1?1:0),'<b>¡Refuerzos de seguridad por el borde derecho!</b>');}
   if((FC.k==='esc'&&(FC.round===2||FC.round===4))||(FC.k==='hos'&&FC.round===3)){
     const n=FC.k==='esc'?1+(FC.df>1?1:0):1,fs=[];
     for(let i=0;i<n;i++){const y=pick([0,FC.R-1,1,FC.R-2]);const spots=[[FC.C-1,y],[FC.C-2,y],[FC.C-1,y===0?1:y-1]].filter(([x,yy])=>FC.g[yy][x]===0&&!fcAt(x,yy));
@@ -205,6 +219,47 @@ function fcRound(){
   FC.first=pa>=ea?'p':'e';FC.second=false;
   fcLogAdd({t:'init',pa,pd,ea,ed,first:FC.first,round:FC.round});
   fcPhase(FC.first);
+}
+function fcSpawn(n,msg){
+  let c=0;for(let i=0;i<n;i++){const y=pick([0,FC.R-1,1,FC.R-2,FC.R>>1]);const spots=[[FC.C-1,y],[FC.C-2,y],[FC.C-1,y===0?1:y-1]].filter(([x,yy])=>FC.g[yy][x]===0&&!fcAt(x,yy));
+    if(spots.length){const [x,yy]=spots[0],e=fcFoe(x,yy,false);FC.units.push(e);c++;}}
+  if(c)fcTxt(msg.startsWith('<')?msg:'<b>'+msg+'</b>');
+}
+/* sigilo */
+function fcAlert(g,why){
+  if(g.al!==0)return;g.al=1;
+  if(!FC.alarm){FC.alarm=true;FC.rein=FC.round+3;fcTxt('<b class="e">¡ALARMA!</b> '+why+' Llegarán refuerzos en 3 rondas.');}else fcTxt('<b>'+esc(g.n)+'</b> da la voz de alarma.');
+  FC.units.forEach(o=>{if(o.side==='e'&&o.st==='ok'&&o.al===0&&fd(o,g)<=5)o.al=1;});
+}
+function fcNoise(a,nl){
+  if(!FC.stealth||nl)return;
+  const gs=FC.units.filter(o=>o.side==='e'&&o.st==='ok'&&o.al===0&&fd(o,a)<=7);
+  if(gs.length)fcAlert(gs[0],'El disparo ha alertado a los guardias.');
+}
+function fcDetect(){
+  if(!FC.stealth||FC.round<2)return;
+  const ps=FC.units.filter(u=>u.side==='p'&&u.st==='ok');
+  FC.units.filter(g=>g.side==='e'&&g.st==='ok'&&g.al===0).forEach(g=>{
+    if(g.al!==0)return;
+    let vis=null,bd=99;for(const p of ps){const d=fd(g,p);if(d<=5&&d<bd&&!fcLine(g,p).wall){bd=d;vis=p;}}
+    if(!vis)return;
+    let df=(bd<=2?1:bd<=3?0:bd<=4?-1:-2)+(vis.sn?-2:0)+(vis.mvd&&!vis.sn?1:0)+(vis.cv?-1:0)+(vis.av>=3?1:0);
+    const c=rpgCheck(vis.ch,'sig',df),roll=r2(),dice=LD.slice(),ok=roll>=c.need;
+    fcLogAdd({t:'chk',n:vis.n,lbl:'Sigilo ante '+g.n,need:c.need,dice,roll,ok,res:ok?'pasa inadvertido':'¡le han visto!'});
+    if(!ok)fcAlert(g,esc(vis.n)+' ha sido descubierto.');
+  });
+}
+function fcGuard(u){
+  const r=fcReach(u);if(Math.random()<.5&&r.size){const k=pick([...r.keys()].filter(q=>{const [x,y]=q.split(',').map(Number);return Math.abs(x-u.x)<=1&&Math.abs(y-u.y)<=1;}));if(k){const [x,y]=k.split(',').map(Number);u.x=x;u.y=y;}}
+}
+function fcHack(u){
+  const tm=FC.terms.find(t=>!t.done&&Math.max(Math.abs(t.x-u.x),Math.abs(t.y-u.y))<=1);
+  if(!tm||u.ap<1)return 'Sin objetivo a tu lado';
+  u.ap--;const sab=FC.k==='sab',c=rpgCheck(u.ch,sab?'arm':'tec',sab?0:(FC.df>1?1:0)),roll=r2(),dice=LD.slice(),ok=roll>=c.need;
+  fcLogAdd({t:'chk',n:u.n,lbl:sab?'Colocar la carga':'Hackear el terminal',need:c.need,dice,roll,ok,res:ok?(sab?'carga colocada':'datos copiados'):'falla y hace ruido'});
+  if(ok){tm.done=true;fcTxt(`<b>${esc(u.n)}</b> ${sab?'coloca la carga en un generador':'copia los datos del terminal'}.`+(FC.terms.every(t=>t.done)?' <b>¡Objetivo completo! Sal por el borde izquierdo.</b>':''));}
+  else{const g=FC.units.filter(o=>o.side==='e'&&o.st==='ok'&&o.al===0&&fd(o,u)<=6)[0];if(g)fcAlert(g,'Un ruido ha delatado a '+esc(u.n)+'.');}
+  return null;
 }
 function fcPhase(side){
   if(FC.over)return;
@@ -221,6 +276,7 @@ function fcPhaseDone(side){
 }
 function fcEnemyPhase(){
   const F=FC;F.phase='e';F.busy=true;
+  fcDetect();
   const q=F.units.filter(u=>u.side==='e'&&u.st==='ok');q.forEach(u=>{u.ap=2;u.aim=0;u.cv=0;u.mvd=0;});
   const step=i=>{if(FC!==F||F.over)return;
     if(i>=q.length){F.busy=false;fcPhaseDone('e');return;}
@@ -245,6 +301,8 @@ function fcCheck(){
   if(!FC||FC.over)return true;
   const ps=FC.units.filter(u=>u.side==='p'),cl=FC.units.find(u=>u.side==='c');
   if(!ps.some(u=>u.st==='ok')){fcFinish('lose');return true;}
+  if(FC.k==='def'&&cl.st!=='ok'){fcFinish('lose','client');return true;}
+  if(STL(FC.k)&&FC.terms.every(t=>t.done)&&ps.some(u=>u.st==='ok'&&u.x<=0)){fcFinish('win');return true;}
   if(FC.k==='esc'||FC.k==='hos'){
     if(cl.st!=='ok'){fcFinish('lose','client');return true;}
     if(!cl.bound&&(FC.k==='esc'?cl.x>=FC.C-1:cl.x<=0)){fcFinish('win');return true;}
@@ -264,7 +322,7 @@ function fcFoe(x,y,ob){
 }
 function fcStart(job,ids){
   const C=11,R=9;
-  FC={job,k:job.k,df:job.df,C,R,g:fcMap(C,R),round:0,log:[],uid:0,units:[],phase:null,sel:null,mode:null,over:false,cargo:null,max:job.k==='esc'||job.k==='hos'?14:20,busy:false};
+  FC={job,k:job.k,df:job.df,C,R,g:fcMap(C,R),round:0,log:[],uid:0,units:[],phase:null,sel:null,mode:null,over:false,cargo:null,max:job.k==='esc'||job.k==='hos'?14:job.k==='def'?9:STL(job.k)?22:20,busy:false,stealth:STL(job.k),alarm:false,terms:[],rein:0};
   const ws=ids.map(id=>S.warriors.find(w=>w.id===id)).filter(Boolean),ys=[R>>1,(R>>1)-2,(R>>1)+2,1,R-2];
   ws.forEach((w,i)=>{const e=eqOf(w),mhp=6+((w.at&&w.at.BOD)||5),hp=Math.max(3,mhp-w.w);
     FC.units.push({id:++FC.uid,side:'p',ch:w,wr:w,n:w.name.split(' ')[0],x:i%2?1:0,y:ys[i],ap:0,st:'ok',aim:0,cv:0,mvd:0,wi:0,carry:0,hp,hp0:hp,mhp,av:FA[e.ar].av,slow:FA[e.ar].slow||0,wa:[e.a,e.s],kit:e.kit});});
@@ -286,6 +344,18 @@ function fcStart(job,ids){
     let cp=null;for(let t=0;t<30&&!cp;t++){const [x,y]=take(C-4,C-2);if(!fcAt(x,y))cp=[x,y];}
     cp=cp||[C-2,R>>1];FC.g[cp[1]][cp[0]]=0;FC.cargo={x:cp[0],y:cp[1]};
   }
+  else if(STL(k)){
+    const n=3+Math.floor(df*.7);
+    for(let i=0;i<n;i++){const [a,b]=take(6,C-1);const e=fcFoe(a,b,false);e.al=0;FC.units.push(e);}
+    const nt=k==='sab'?2:1;
+    for(let i=0;i<nt;i++){let tp=null;for(let t=0;t<40&&!tp;t++){const [x,y]=take(C-4,C-2);if(!fcAt(x,y)&&!FC.terms.some(q=>q.x===x&&q.y===y))tp=[x,y];}tp=tp||[C-2,(R>>1)+i];FC.g[tp[1]][tp[0]]=0;FC.terms.push({x:tp[0],y:tp[1],done:false});}
+  }
+  else if(k==='def'){
+    const y=R>>1;FC.g[y][1]=0;FC.g[y][2]=0;
+    FC.units.push({id:++FC.uid,side:'c',ch:{name:'Instalación de '+job.cl,at:{DEX:5,BOD:4},sk:{},tr:[],w:0},n:'Instalación',ic:'⚙',fx:1,x:1,y,ap:0,st:'ok',aim:0,cv:0,mvd:0,wi:0,carry:0,hp:14+df*2,mhp:14+df*2,av:1,wa:['pist'],bound:false});
+    FC.units.filter(u=>u.side==='p').forEach((u,i)=>{u.x=3;u.y=[y,y-1,y+1][i]!=null?[y,y-1,y+1][i]:y;FC.g[u.y][3]=0;});
+    for(let i=0;i<2+Math.floor(df*.7);i++){const [a,b]=take(C-4,C-1);FC.units.push(fcFoe(a,b,false));}
+  }
   // las posiciones de unidades no pueden solaparse
   const occ=new Set();FC.units.forEach(u=>{let key=u.x+','+u.y;while(occ.has(key)){u.y=(u.y+1)%R;key=u.x+','+u.y;}occ.add(key);});
   closeModal();
@@ -297,7 +367,10 @@ const fcObjective=()=>({
   ban:'Objetivo: neutralizar a todos los bandidos.',
   esc:'Objetivo: que el VIP (amarillo) llegue vivo al borde derecho.',
   crg:'Objetivo: recoger el cargamento (▣) y llevarlo al borde izquierdo.',
-  hos:'Objetivo: libera al rehén (amarillo, adyacente) y escóltalo al borde izquierdo.'
+  hos:'Objetivo: libera al rehén (amarillo, adyacente) y escóltalo al borde izquierdo.',
+  inf:'Objetivo: llega sin ser visto al terminal (◈), hackéalo y vuelve al borde izquierdo. Los guardias duermen (z) hasta que te detecten.',
+  sab:'Objetivo: coloca cargas en los dos generadores (◈) y vuelve al borde izquierdo. Evita la alarma.',
+  def:'Objetivo: resiste 9 rondas y que la instalación (⚙) siga en pie.'
 }[FC.k]);
 /* final */
 function fcFinish(res,why){
@@ -308,6 +381,7 @@ function fcFinish(res,why){
   if(res==='win'){
     if(k==='bnt'){const alive=FC.obj.st==='cap';pay=Math.round(job.rew*(alive?1:.55)/500)*500;lines.push(`${esc(job.tg)} ${alive?'entregado <b>vivo</b>: cobras la recompensa completa':'abatido: cobras el 55 % de la recompensa'}.`);}
     else pay=job.rew;
+    if(STL(k)&&!FC.alarm){pay=Math.round(pay*1.25/500)*500;lines.push('<span class="ok">Sin dar la alarma: +25 % de bonificación.</span>');ps.forEach(u=>{if(u.wr&&u.st==='ok')u.wr.xp=(u.wr.xp||0)+2;});}
     S.cb+=pay;lines.unshift(`<span class="ok">Trabajo cumplido.</span> ${esc(job.cl)} te paga <b>${fmt(pay)} C</b>.`);
     if(Math.random()<.5){const pool=[...Object.keys(FW).filter(x=>FW[x].c>0).map(x=>['w',x]),...Object.keys(FA).filter(x=>FA[x].c>0).map(x=>['a',x])],[t,it]=pick(pool);S.inv=S.inv||{};S.inv[it]=(S.inv[it]||0)+1;lines.push(`Botín: <b>${esc((t==='w'?FW:FA)[it].n)}</b> (a la Armería).`);}
   }else if(res==='lose'){
@@ -351,21 +425,22 @@ function fcRender(){
   for(let y=0;y<FC.R;y++)for(let x=0;x<FC.C;x++){
     const v=FC.g[y][x],u=FC.units.find(q=>q.x===x&&q.y===y&&q.st==='ok'),dead=!u&&FC.units.find(q=>q.x===x&&q.y===y&&q.st!=='ok'&&q.st!=='fled');
     let c='ft k'+v;
-    const ex=(FC.k==='esc'&&x===FC.C-1)||((FC.k==='crg'||FC.k==='hos')&&x===0);if(ex)c+=' ex';
+    const ex=(FC.k==='esc'&&x===FC.C-1)||((FC.k==='crg'||FC.k==='hos')&&x===0)||(STL(FC.k)&&x===0&&FC.terms.every(t=>t.done));if(ex)c+=' ex';
     if(reach.has(x+','+y)&&!u)c+=' rc';if(sel&&sel.x===x&&sel.y===y)c+=' sl';if(u&&tg.has(u.id))c+=' tg';
     let inner='';
     if(FC.cargo&&FC.cargo.x===x&&FC.cargo.y===y)inner+='<span class="fcg2">▣</span>';
+    const tm=FC.terms&&FC.terms.find(q=>q.x===x&&q.y===y);if(tm)inner+=`<span class="fcg2 tm${tm.done?' dn':''}">${tm.done?'✔':'◈'}</span>`;
     if(dead)inner+=`<i class="fu x">${dead.st==='cap'?'⛓':'✕'}</i>`;
-    if(u){inner+=`<i class="fu ${u.side}${u.ob?' ob':''}${u.cv?' cv':''}">${u.bound?'⛓':avW(u.ch||{name:u.n+'#'+u.id},44)}</i><s class="fhb"><b style="width:${Math.round(100*u.hp/u.mhp)}%"></b></s>${u.carry?'<em style="left:1px;right:auto">▣</em>':''}${tg.has(u.id)?`<em>${tg.get(u.id)}</em>`:''}`;}
+    if(u){inner+=`<i class="fu ${u.side}${u.ob?' ob':''}${u.cv?' cv':''}">${u.ic?`<b class="fic">${u.ic}</b>`:u.bound?'⛓':avW(u.ch||{name:u.n+'#'+u.id},44)}</i>${FC.stealth&&u.side==='e'?`<span class="fal ${u.al===0?'z':'a'}">${u.al===0?'z':'!'}</span>`:''}<s class="fhb"><b style="width:${Math.round(100*u.hp/u.mhp)}%"></b></s>${u.carry?'<em style="left:1px;right:auto">▣</em>':''}${tg.has(u.id)?`<em>${tg.get(u.id)}</em>`:''}`;}
     grid+=`<div class="${c}" data-act="fxt" data-x="${x}" data-y="${y}" style="width:${S0}px;height:${S0}px">${inner}</div>`;
   }
   const wi=sel?sel.wi:0,fw=sel?FW[sel.wa[wi]]:null;
-  const panel=sel?`<div class="card fcpanel" style="margin:6px 0"><div class="rowh"><div><b>${esc(sel.n)}</b> <span class="sub">PG ${sel.hp}/${sel.mhp} · blindaje ${sel.av} · PA ${sel.ap}/2${sel.cv?' · en cobertura':''}${sel.aim?' · apuntando':''}${sel.carry?' · lleva carga':''}</span></div></div>
+  const panel=sel?`<div class="card fcpanel" style="margin:6px 0"><div class="rowh"><div><b>${esc(sel.n)}</b> <span class="sub">PG ${sel.hp}/${sel.mhp} · blindaje ${sel.av} · PA ${sel.ap}/2${sel.cv?' · en cobertura':''}${sel.aim?' · apuntando':''}${sel.carry?' · lleva carga':''}${sel.sn?' · en sigilo':''}</span></div></div>
   <div class="btns" style="margin-top:6px">${sel.wa.map((w,i)=>`<button class="btn sm ${i===wi?'on':''}" data-act="fxw" data-i="${i}">${esc(FW[w].n)}</button>`).join('')}</div>
-  <div class="btns" style="margin-top:6px"><button class="btn sm" data-act="fxaim" ${mine?'':'disabled'}>Apuntar</button><button class="btn sm" data-act="fxcov" ${mine?'':'disabled'}>Cobertura</button><button class="btn sm ${FC.mode==='melee'?'on':''}" data-act="fxmel" ${mine?'':'disabled'}>Cuerpo a cuerpo</button><button class="btn sm" data-act="fxkit" ${mine&&sel.kit>0?'':'disabled'}>Botiquín (${sel.kit})</button>${FC.units.some(c=>c.bound&&fd(sel,c)<=1)?`<button class="btn sm pri" data-act="fxfree" ${mine?'':'disabled'}>Liberar</button>`:''}<button class="btn sm" data-act="fxskip" ${mine?'':'disabled'}>Pasar</button></div>
+  <div class="btns" style="margin-top:6px"><button class="btn sm" data-act="fxaim" ${mine?'':'disabled'}>Apuntar</button><button class="btn sm" data-act="fxcov" ${mine?'':'disabled'}>Cobertura</button><button class="btn sm ${FC.mode==='melee'?'on':''}" data-act="fxmel" ${mine?'':'disabled'}>Cuerpo a cuerpo</button><button class="btn sm" data-act="fxkit" ${mine&&sel.kit>0?'':'disabled'}>Botiquín (${sel.kit})</button>${FC.units.some(c=>c.bound&&fd(sel,c)<=1)?`<button class="btn sm pri" data-act="fxfree" ${mine?'':'disabled'}>Liberar</button>`:''}${FC.stealth?`<button class="btn sm ${sel.sn?'on':''}" data-act="fxsn" ${mine?'':'disabled'}>Sigilo</button>${FC.terms.some(t=>!t.done&&fd(sel,t)<=1)?`<button class="btn sm pri" data-act="fxhack" ${mine?'':'disabled'}>${FC.k==='sab'?'Colocar carga':'Hackear'}</button>`:''}`:''}<button class="btn sm" data-act="fxskip" ${mine?'':'disabled'}>Pasar</button></div>
   <div class="sub" style="margin-top:6px">${FC.mode==='melee'?'Toca un enemigo adyacente (daño no letal).':'Toca una casilla azul para moverte (hasta '+fcMv(sel)+') o un enemigo con % para disparar con '+esc(fw.n)+'.'}</div></div>`:'';
   const alive=FC.units.filter(u=>u.side==='p');
-  r.innerHTML=`<div class="fch"><div><b>${JK[FC.k].n}</b> <span class="chip">${JDIFF[FC.df]}</span><div class="sub">Ronda ${FC.round}/${FC.max} · ${FC.phase==='p'?'<b class="p">Tu turno</b>':'<b class="e">Turno enemigo…</b>'}</div></div><div style="display:flex;gap:6px"><button class="btn sm" data-act="fxlog">Tiradas</button><button class="btn sm dan" data-act="fxab">${FC.confAb?'¿Seguro?':'Abandonar'}</button></div></div>
+  r.innerHTML=`<div class="fch"><div><b>${JK[FC.k].n}</b> <span class="chip">${JDIFF[FC.df]}</span><div class="sub">Ronda ${FC.round}/${FC.max}${FC.stealth?(FC.alarm?' · <b class="e">ALARMA</b>':' · <b class="p">Sin alarma</b>'):''} · ${FC.phase==='p'?'<b class="p">Tu turno</b>':'<b class="e">Turno enemigo…</b>'}</div></div><div style="display:flex;gap:6px"><button class="btn sm" data-act="fxlog">Tiradas</button><button class="btn sm dan" data-act="fxab">${FC.confAb?'¿Seguro?':'Abandonar'}</button></div></div>
   <div class="sub" style="margin-bottom:6px">${fcObjective()}</div><div class="fcg" style="grid-template-columns:repeat(${FC.C},${S0}px)">${grid}</div>${panel}
   <div class="btns" style="margin:6px 0"><button class="btn pri" data-act="fxend" ${FC.phase==='p'&&!FC.busy?'':'disabled'}>Terminar turno</button>${alive.map(u=>`<button class="btn sm ${FC.sel===u.id?'on':''}" data-act="fxsel" data-id="${u.id}" ${u.st==='ok'?'':'disabled'}>${esc(u.n)} ${u.hp}/${u.mhp}</button>`).join('')}</div>
   <div class="fllog">${FC.log.slice(0,7).map(fcLogH).join('')}</div>`;
@@ -416,6 +491,8 @@ Object.assign(ACT,{
   fxcov(){const u=FC&&FC.units.find(q=>q.id===FC.sel);if(u&&u.ap>0){u.ap--;u.cv=1;fcTxt(`<b>${esc(u.n)}</b> se pone a cubierto (+2 para quien le dispare).`);fcAfter();}},
   fxmel(){if(FC){FC.mode=FC.mode==='melee'?null:'melee';fcRender();}},
   fxkit(){const u=FC&&FC.units.find(q=>q.id===FC.sel);if(!u)return;const m=fcHeal(u);if(m){fcTxt(m+'.');fcRender();}else fcAfter();},
+  fxsn(){const u=FC&&FC.units.find(q=>q.id===FC.sel);if(u&&FC.stealth){u.sn=!u.sn;fcRender();}},
+  fxhack(){const u=FC&&FC.units.find(q=>q.id===FC.sel);if(!u)return;const m=fcHack(u);if(m){fcTxt(m+'.');fcRender();}else fcAfter();},
   fxfree(){const u=FC&&FC.units.find(q=>q.id===FC.sel),c=FC&&FC.units.find(q=>q.bound&&u&&fd(u,q)<=1);if(u&&c&&u.ap>0){u.ap--;c.bound=false;fcTxt(`<b>${esc(u.n)}</b> libera al rehén. ¡Que llegue al borde izquierdo!`);fcAfter();}},
   fxskip(){const u=FC&&FC.units.find(q=>q.id===FC.sel);if(u){u.ap=0;fcAfter();}},
   fxend(){fxEnd();},
