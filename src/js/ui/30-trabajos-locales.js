@@ -356,7 +356,7 @@ function fcRender(){
     let inner='';
     if(FC.cargo&&FC.cargo.x===x&&FC.cargo.y===y)inner+='<span class="fcg2">▣</span>';
     if(dead)inner+=`<i class="fu x">${dead.st==='cap'?'⛓':'✕'}</i>`;
-    if(u){inner+=`<i class="fu ${u.side}${u.ob?' ob':''}${u.cv?' cv':''}">${u.bound?'⛓':esc(u.n[0])}</i><s class="fhb"><b style="width:${Math.round(100*u.hp/u.mhp)}%"></b></s>${u.carry?'<em style="left:1px;right:auto">▣</em>':''}${tg.has(u.id)?`<em>${tg.get(u.id)}</em>`:''}`;}
+    if(u){inner+=`<i class="fu ${u.side}${u.ob?' ob':''}${u.cv?' cv':''}">${u.bound?'⛓':avW(u.ch||{name:u.n+'#'+u.id},44)}</i><s class="fhb"><b style="width:${Math.round(100*u.hp/u.mhp)}%"></b></s>${u.carry?'<em style="left:1px;right:auto">▣</em>':''}${tg.has(u.id)?`<em>${tg.get(u.id)}</em>`:''}`;}
     grid+=`<div class="${c}" data-act="fxt" data-x="${x}" data-y="${y}" style="width:${S0}px;height:${S0}px">${inner}</div>`;
   }
   const wi=sel?sel.wi:0,fw=sel?FW[sel.wa[wi]]:null;

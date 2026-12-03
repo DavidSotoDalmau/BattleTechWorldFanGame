@@ -10,9 +10,21 @@ function dollHTML(st,key){
     const cls=st.gone[l]?'gone':cur/mx>.66?'ok':cur/mx>.33?'warn':'bad';
     return `<div class="${cls}" style="grid-row:${pos[l][0]};grid-column:${pos[l][1]}"><b>${short[l]}</b>${st.gone[l]?'X':a+(r!==undefined?'+'+r:'')}<i>${st.is[l]} E</i></div>`;}).join('')}</div>`;
 }
+const MIMG={};
+/* miniatura cenital del mech (la misma silueta del mapa táctico) sobre fondo de hangar */
+function mechImg(key,sz){
+  const k=key+'|'+sz;if(MIMG[k]!==undefined)return MIMG[k];
+  try{const d=MECHS[key];if(!d)return '';const r=2,cv=document.createElement('canvas');cv.width=cv.height=sz*r;const c=cv.getContext('2d');if(!c||!cv.toDataURL)return '';
+    const g=c.createLinearGradient(0,0,sz*r,sz*r);g.addColorStop(0,'#27405a');g.addColorStop(1,'#101c27');c.fillStyle=g;c.fillRect(0,0,sz*r,sz*r);
+    c.strokeStyle='rgba(255,255,255,.09)';c.lineWidth=1.2;for(let i=0;i<3;i++)for(let j=0;j<3;j++){const x=(i*.55+(j%2?.27:0)-.1)*sz*r,y=(j*.5-.05)*sz*r,s=sz*r*.17;c.beginPath();for(let a=0;a<6;a++){const t=Math.PI/3*a;c[a?'lineTo':'moveTo'](x+s*Math.cos(t),y+s*Math.sin(t));}c.closePath();c.stroke();}
+    c.save();c.scale(r,r);c.translate(sz/2,sz/2);const s=sz/(SZ*1.55);c.scale(s,s);c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=6;c.shadowOffsetY=3;
+    mechSprite(c,{d,f:0,tw:0,is:null,pilot:{w:0},moved:'stand',side:'p',heat:0},'#5d9be0');c.restore();
+    return MIMG[k]=`<img class="mpt" width="${sz}" height="${sz}" alt="" src="${cv.toDataURL()}">`;}
+  catch(e){return MIMG[k]='';}
+}
 function mechDetail(m){
   const d=MECHS[m.key];
-  modal(`<h3>${esc(d.n)} <small>${esc(d.v)} · ${d.t} t</small></h3><div class="sub">Movimiento ${d.w}/${Math.ceil(d.w*1.5)}${d.j?' · salto '+d.j:''} · ${d.hs}${d.dh?' dobles':''} disipadores · valor ${fmt(d.c)} C${d.clan?' · Clan':''}${d.custom?' · diseño propio':''}</div>${recordSheet({key:m.key,...m.st})}
+  modal(`<div class="who big">${mechImg(m.key,84)}<div><h3>${esc(d.n)} <small>${esc(d.v)} · ${d.t} t</small></h3><div class="sub">Movimiento ${d.w}/${Math.ceil(d.w*1.5)}${d.j?' · salto '+d.j:''} · ${d.hs}${d.dh?' dobles':''} disipadores · valor ${fmt(d.c)} C${d.clan?' · Clan':''}${d.custom?' · diseño propio':''}</div></div></div>${recordSheet({key:m.key,...m.st})}
   <div class="btns last"><button class="btn" data-act="close">Cerrar</button></div>`);
 }
 function menuView(){
@@ -57,7 +69,7 @@ function viewCompany(){
   ${dmg?`<div class="card"><b>${dmg} mech(s) con daños o sin munición</b><div class="sub">Reparar todo: ${fmt(tot)} C</div><div class="btns"><button class="btn pri" data-act="repall">Reparar todo</button></div></div>`:''}
   ${S.mechs.map(m=>{const d=MECHS[m.key],here=m.sys===S.loc,q=repairQuote(m),hp=stHp(m.st,m.key);
     const free=S.warriors.filter(w=>!S.mechs.some(x=>x.pilot===w.id&&x!==m));
-    return `<div class="card"><div class="rowh"><div><h3>${esc(d.n)} <small>${esc(d.v)}</small></h3><div class="sub">${d.t} t · mov ${d.w}/${Math.ceil(d.w*1.5)}${d.j?'/'+d.j:''}${here?'':' · <b class="warn">en '+esc(SYS[m.sys]?SYS[m.sys].n:'?')+'</b>'}</div></div><button class="btn sm" data-act="mech" data-id="${m.id}">Detalle</button></div>${bar(hp)}
+    return `<div class="card"><div class="rowh"><div class="who">${mechImg(m.key,60)}<div><h3>${esc(d.n)} <small>${esc(d.v)}</small></h3><div class="sub">${d.t} t · mov ${d.w}/${Math.ceil(d.w*1.5)}${d.j?'/'+d.j:''}${here?'':' · <b class="warn">en '+esc(SYS[m.sys]?SYS[m.sys].n:'?')+'</b>'}</div></div></div><button class="btn sm" data-act="mech" data-id="${m.id}">Detalle</button></div>${bar(hp)}
     ${here?`<label class="l">Piloto <select data-act="assign" data-id="${m.id}"><option value="">— sin piloto —</option>${free.map(w=>`<option value="${w.id}" ${m.pilot===w.id?'selected':''}>${esc(w.name)} (${w.g}/${w.p}${w.w?' · '+w.w+' her.':''})</option>`).join('')}</select></label>
     ${q.work?`<div class="sub">Reparación: ${fmt(q.cost)} C · ${q.days} d</div><div class="btns"><button class="btn sm" data-act="repair" data-id="${m.id}">Reparar</button></div>`:'<div class="sub ok">Operativo</div>'}`:'<div class="sub">Guardado en el hangar; no viaja contigo.</div>'}</div>`;}).join('')||'<div class="card">No tienes mechs. Compra uno en el mercado.</div>'}`;
 }

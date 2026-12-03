@@ -92,7 +92,10 @@ const GFX=(()=>{
     if(!e){const mw=(1.5*(W-1)+2)*SZS,mh=Math.sqrt(3)*(H+.5)*SZS,pad=SZS*2,c=mk((mw+pad*2)*RS,(mh+pad*2)*RS),g=c.getContext('2d');
       if(!g)return;g.scale(RS,RS);g.translate(pad,pad);const R=rng(5),col=atm?'150,185,130':'120,165,195';
       for(let x=0;x<W;x++)for(let y=0;y<H;y++){const h=fromOff(x,y),[px,py]=toPx(h.q,h.r),X=px*SZS,Y=py*SZS;
-        hexPath(g,X,Y,SZS-.5);const rg=g.createRadialGradient(X,Y,0,X,Y,SZS);rg.addColorStop(0,`rgba(${col},${.035+R()*.02})`);rg.addColorStop(1,`rgba(${col},.0)`);g.fillStyle=rg;g.fill();
+        if(atm){const z=hashStr('z'+(x>>1)+','+(y>>1))%100,kind=z<14?'lw':z<22?'ro':z<26?'hw':z<31?'wa':'c';
+          g.drawImage(tile(kind,(x*3+y)&3,SZS),X-SZS,Y-Math.sqrt(3)/2*SZS,2*SZS,Math.sqrt(3)*SZS);hexPath(g,X,Y,SZS-.5);g.fillStyle='rgba(6,14,18,.34)';g.fill();}
+        else{hexPath(g,X,Y,SZS-.5);const rg=g.createRadialGradient(X,Y,0,X,Y,SZS);rg.addColorStop(0,`rgba(${col},${.035+R()*.02})`);rg.addColorStop(1,`rgba(${col},.0)`);g.fillStyle=rg;g.fill();}
+        hexPath(g,X,Y,SZS-.5);
         g.strokeStyle=`rgba(${col},.2)`;g.lineWidth=1;g.stroke();
         g.fillStyle=`rgba(${col},.55)`;for(let i=0;i<6;i+=3){const a=Math.PI/3*i;g.fillRect(X+Math.cos(a)*SZS-1,Y+Math.sin(a)*SZS-1,2,2);}
         g.fillStyle=`rgba(${col},.25)`;g.fillRect(X-1,Y-1,2,2);}
@@ -204,7 +207,27 @@ const GFX=(()=>{
     else{cx.fillStyle='rgba(180,230,255,.7)';cx.fillRect(L*.25,-Wd*.12,L*.2,Wd*.24);}
     cx.restore();
   }
-  return {hashStr,rng,shade,rgba,tile,terrain,spaceBG,spaceGrid,cityTile,avatar,empty,ship};
+  /* caza aeroespacial (ala delta) y vehículo terrestre visto desde arriba */
+  function fighter(cx,X,Y,f,col,S,thrust){
+    const L=S*1.05,Wd=S*.78;cx.save();cx.translate(X,Y);cx.rotate((-90+60*f)*Math.PI/180);
+    const fl=cx.createLinearGradient(-L*.5,0,-L*1.2,0);fl.addColorStop(0,'rgba(140,230,255,.85)');fl.addColorStop(1,'rgba(140,230,255,0)');
+    cx.fillStyle=fl;cx.beginPath();cx.moveTo(-L*.45,-Wd*.16);cx.lineTo(-L*(.8+(thrust?.4:.1)),0);cx.lineTo(-L*.45,Wd*.16);cx.fill();
+    const g=cx.createLinearGradient(0,-Wd,0,Wd);g.addColorStop(0,shade(col,.4));g.addColorStop(.5,col);g.addColorStop(1,shade(col,-.5));
+    cx.beginPath();cx.moveTo(L,0);cx.lineTo(L*.1,Wd*.22);cx.lineTo(-L*.55,Wd);cx.lineTo(-L*.4,Wd*.2);cx.lineTo(-L*.6,0);cx.lineTo(-L*.4,-Wd*.2);cx.lineTo(-L*.55,-Wd);cx.lineTo(L*.1,-Wd*.22);cx.closePath();
+    cx.fillStyle=g;cx.fill();cx.strokeStyle='rgba(0,0,0,.7)';cx.lineWidth=1.1;cx.stroke();
+    cx.fillStyle='rgba(190,235,255,.85)';cx.beginPath();cx.ellipse(L*.3,0,L*.2,Wd*.1,0,0,7);cx.fill();
+    cx.strokeStyle='rgba(255,255,255,.25)';cx.lineWidth=.8;cx.beginPath();cx.moveTo(L*.8,0);cx.lineTo(-L*.4,0);cx.stroke();cx.restore();
+  }
+  function tank(cx,X,Y,col,S,aa){
+    const w=S*1.05,h=S*.72;cx.save();cx.translate(X,Y);
+    cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(-w/2+2,-h/2+3,w,h);
+    cx.fillStyle='#20242a';cx.fillRect(-w/2,-h/2-3,w,5);cx.fillRect(-w/2,h/2-2,w,5);
+    const g=cx.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,shade(col,.3));g.addColorStop(1,shade(col,-.45));cx.fillStyle=g;cx.fillRect(-w/2,-h/2,w,h);cx.strokeStyle='rgba(0,0,0,.6)';cx.lineWidth=1;cx.strokeRect(-w/2,-h/2,w,h);
+    if(aa){cx.strokeStyle='#e4e8e2';cx.lineWidth=1.5;cx.beginPath();cx.arc(0,0,h*.35,0,7);cx.moveTo(0,0);cx.lineTo(w*.28,-h*.4);cx.stroke();}
+    else{cx.fillStyle=shade(col,-.15);cx.beginPath();cx.arc(-w*.05,0,h*.3,0,7);cx.fill();cx.stroke();cx.fillStyle='#1c2026';cx.fillRect(0,-1.6,w*.55,3.2);}
+    cx.restore();
+  }
+  return {hashStr,rng,shade,rgba,tile,terrain,spaceBG,spaceGrid,cityTile,avatar,empty,ship,fighter,tank};
 })();
 /* retrato de un guerrero o piloto (objeto con name, pc, w) */
 const avW=(w,sz)=>w?GFX.avatar((w.name||'')+(w.call||''),{sz:sz||48,pc:!!w.pc,w:w.w||0,alt:w.name}):GFX.empty(sz||48);
