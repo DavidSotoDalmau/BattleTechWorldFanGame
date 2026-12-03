@@ -46,6 +46,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("SB.ships.some(x=>x.esc&&x.ai)"),'WarShip escolta en emboscada');
   E("SB.ships.find(x=>x.esc).si=50;SB.over='win';HOOK.emit('sb:pre-end','win')");
   ok(E("S.ws&&S.ws.d&&S.ws.d.si>=50"),'daños del escolta persisten');
+  console.log('biomas');
+  for(const b of ['tem','des','arc','vol','pan','alt']){
+    ok(E(`(()=>{const m=genMap(15,17,'${b}');return Object.keys(m.t).length===255&&m.biome==='${b}'})()`),'bioma '+b+' se genera');
+  }
+  E("S.contracts[0].sys=S.loc;S.active=S.contracts[0].id;S.contracts[0].types=['raid'];S.contracts[0].done=0;const g=genMap;window.genMap=(W,H)=>g(W,H,'vol');startBattle(S.mechs.slice(0,2).map(m=>m.id),true);window.genMap=g");
+  ok(E("B&&B.map.biome==='vol'"),'batalla en escenario volcánico');
+  E("(()=>{const u=B.units.find(x=>x.side==='p'),e=B.units.find(x=>x.side==='e');u.q=3;u.r=3;e.q=7;e.r=3;B.map.t[hk(5,3)]='mt';window.__a=[u,e]})()");
+  ok(E("losInfo(__a[0],__a[1]).block"),'montaña bloquea la visión');
+  E("B.map.t[hk(__a[0].q,__a[0].r)]='la';__a[0].turnHeat=0;B.map.t[hk(__a[0].q,__a[0].r)]='la';heatPhase()");
+  ok(E("JSON.stringify(B.log).includes('lava')"),'la lava calienta');
+  ok(E("moveCost({kind:'veh',d:{mv:'wh'}},'mt')>=99&&moveCost({kind:'veh',d:{mv:'wh'}},'la')>=99"),'vehículos no cruzan montaña ni lava');
+  E("B=null");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

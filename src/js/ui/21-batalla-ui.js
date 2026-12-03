@@ -92,13 +92,13 @@ function draw(){
   cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=C('--bg');cx.fillRect(0,0,B.cw,B.ch);
   cx.save();cx.translate(B.v.x,B.v.y);cx.scale(B.v.s,B.v.s);
   const hexPath=(x,y,s=SZ)=>{cx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i;cx[i?'lineTo':'moveTo'](x+s*Math.cos(a),y+s*Math.sin(a));}cx.closePath();};
-  const col={c:C('--tclear'),lw:C('--tlw'),hw:C('--thw'),ro:C('--trough'),wa:C('--twater'),rd:'#5b616b',ru:'#7a7468',bl:'#6a717b',bm:'#6a717b',bh:'#6a717b',bx:'#6a717b'};
+  const col={c:C('--tclear'),lw:C('--tlw'),hw:C('--thw'),ro:C('--trough'),wa:C('--twater'),hl:'#7a8a62',mt:'#6a6560',la:'#a8400c',ic:'#a8d4e8',sw:'#3c5a3e',dp:'#b0a070',rd:'#5b616b',ru:'#7a7468',bl:'#6a717b',bm:'#6a717b',bh:'#6a717b',bx:'#6a717b'};
   for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){
     const {q,r}=fromOff(x,y),[px,py]=toPx(q,r),X=px*SZ,Y=py*SZ,t=B.map.t[hk(q,r)]||'c';
-    const tex=GFX.terrain(cx,t,X,Y,x,y,SZ);
+    const tex=GFX.terrain(cx,t,X,Y,x,y,SZ,B.map.biome);
     if(!tex){hexPath(X,Y);cx.fillStyle=col[t];cx.fill();cx.strokeStyle=C('--hex');cx.lineWidth=1;cx.stroke();}
     cx.fillStyle=C('--hex');cx.globalAlpha=.9;
-    if(tex&&(t==='c'||t==='lw'||t==='hw'||t==='ro'||t==='wa')){}
+    if(tex&&(t==='c'||t==='lw'||t==='hw'||t==='ro'||t==='wa'||LV[t]||t==='la'||t==='ic'||t==='sw'||t==='dp')){if(LV[t]){cx.fillStyle='rgba(255,255,255,.8)';cx.font='bold 9px sans-serif';cx.textAlign='center';cx.fillText('▲'+LV[t],X,Y+SZ*.72);}}
     else if(t==='lw'||t==='hw'){const n=t==='lw'?2:4;for(let i=0;i<n;i++){cx.beginPath();cx.arc(X+(i%2?9:-9)*(n>2?1:.5),Y+(i<2?-6:8),t==='hw'?8:6,0,7);cx.fillStyle=t==='hw'?C('--ok'):C('--hex');cx.globalAlpha=.55;cx.fill();}}
     else if(t==='ro'){cx.fillStyle=C('--ink2');cx.globalAlpha=.5;for(const [dx,dy] of [[-10,6],[6,8],[0,-8]]){cx.beginPath();cx.moveTo(X+dx,Y+dy-6);cx.lineTo(X+dx-6,Y+dy+4);cx.lineTo(X+dx+6,Y+dy+4);cx.fill();}}
     else if(t==='wa'){cx.strokeStyle=C('--friend');cx.globalAlpha=.6;cx.lineWidth=1.5;for(const dy of [-6,6]){cx.beginPath();cx.moveTo(X-12,Y+dy);cx.quadraticCurveTo(X-6,Y+dy-5,X,Y+dy);cx.quadraticCurveTo(X+6,Y+dy+5,X+12,Y+dy);cx.stroke();}}

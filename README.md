@@ -21,6 +21,9 @@ Compra cazas en la pestaña Mercado (hasta las bahías de cazas de tu DropShip) 
 ## WarShips (3050+)
 Desde el año 3050 el **Astillero** (pestaña Mercado) vende WarShips —corbeta Fox, destructor Lola III y crucero Avalon— y, tras derrotar buques enemigos, puede ofrecerte su **casco capturado** (también Clan: Whirlwind, Aegis) a precio reducido. Solo puedes tener uno. En Contratos aparecen las **operaciones navales** (escolta de convoy, interceptar flotilla, ruptura de bloqueo Clan), que se juegan con el motor de BattleSpace pilotando tu WarShip; si es destruido, lo pierdes. Además escolta tu nave en las emboscadas piratas como aliado controlado por la IA. Las estadísticas son simplificadas.
 
+## Escenarios y biomas
+Las misiones en campo abierto usan un bioma según el planeta (con una variante secundaria): llanuras, desierto, tundra, campo volcánico, pantano y tierras altas. Terreno nuevo: colinas (nivel 1) y montañas (nivel 2) que bloquean la visión y dan ventaja de altura, ríos de lava (+5 de calor por turno), hielo (tirada de pilotaje al correr), pantano y terreno blando (frenan a los vehículos) y poblados con edificios y carretera. El calor ambiental cambia la disipación.
+
 ## Aspecto
 Todo el apartado gráfico es procedural (sin imágenes externas): losetas texturizadas para cada terreno (césped, bosques, rocas, agua, asfalto, solares), ciudad de las incursiones, fondo de nebulosa con rejilla holográfica en el espacio, siluetas de naves y **retratos SVG generados a partir del nombre** (cada persona siempre tiene la misma cara; el casco neuronal, las vendas y las cicatrices cambian de una a otra). El código está en `src/js/ui/19-gfx.js`.
 

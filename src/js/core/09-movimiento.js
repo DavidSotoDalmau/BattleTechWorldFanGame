@@ -31,6 +31,7 @@ function applyMove(u,mode,st){
   u.mpLeft=mode==='jump'?99:Math.max(0,(mode==='walk'?walkMP(u):runMP(u))-st.c);
   if(!u.kind)u.turnHeat+=mode==='walk'?1:mode==='run'?2:Math.max(3,st.hx);
   bldEnter(u);
+  if(!u.kind&&mode==='run'&&B.map.t[hk(u.q,u.r)]==='ic'){blog(`${ln(u)} corre sobre hielo.`);psr(u,0,'hielo');}
 }
 function standStill(u){u.moved='stand';u.hexes=0;u.done=true;u.mpLeft=walkMP(u);}
 function rotate(u,dir){if(u.mpLeft<=0)return;u.f=(u.f+dir+6)%6;if(u.moved!=='jump')u.mpLeft--;}

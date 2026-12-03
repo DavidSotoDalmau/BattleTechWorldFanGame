@@ -11,7 +11,7 @@ function mkUnit(id,side,mech,pilot,key,st){
 function startBattle(ids,quick){
   const c=S.contracts.find(x=>x.id===S.active)||null;
   const mt=MTYPES.find(t=>t.id===c.types[c.done]);
-  const map=mt.urban?genCity(15,17):genMap(15,17),units=[];let uid=0;
+  const map=mt.urban?genCity(15,17):genMap(15,17,bioFor(S.loc,mt)),units=[];let uid=0;
   const mine=S.mechs.filter(m=>ids.includes(m.id));
   mine.forEach(m=>units.push(mkUnit(++uid,'p',m,S.warriors.find(w=>w.id===m.pilot),m.key,m.st)));
   const sup=supUnits();sup.forEach(u=>{u.id=++uid;units.push(u);});
@@ -25,6 +25,7 @@ function startBattle(ids,quick){
   place(units.filter(u=>u.side==='e'),eRows,3);
   B={map,units,turn:0,phase:'move',first:'p',init:{p:0,e:0},decl:[],pdecl:[],log:[],ev:[],quick:!!quick,pendingAI:false,mission:{...mt,contract:c.id},ui:{sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'},v:{x:0,y:0,s:1},uid};
   blog(`Misión: ${mt.n} para ${c.emp}. ${mt.d}`);
+  if(map.biome&&BIOMES[map.biome]&&!mt.urban)blog(`<b>Escenario: ${BIOMES[map.biome].n}.</b> ${BIOMES[map.biome].d}`);
   if(mt.urban){blog('Combate urbano: los edificios (con su factor de construcción, FC) bloquean la línea de visión y pueden destruirse a disparos; un mech que entra en un edificio lo daña y, si pesa más que su FC, lo derrumba sobre sí mismo. Toca un edificio en la fase de fuego para dispararle.');
     if(mt.obj==='dem'){const ks=Object.keys(map.bd).filter(k=>{const [qq,rr]=k.split(',').map(Number),o=toOff(qq,rr);return o.y>=3&&o.y<=8&&o.x>=3&&o.x<=11;});const cand=(ks.length?ks:Object.keys(map.bd)).sort((a,b)=>map.bd[b].cf-map.bd[a].cf);const tk=cand[rnd(Math.min(4,cand.length))];if(tk){map.bd[tk].obj=true;B.mission.tgt=tk;blog('Objetivo: derriba el edificio marcado con ★.');}}}
   B.clanFoe=cln;B.zell=cln&&window.ZELL!==false;B.dezgra=false;B.clanCode=c.cl||null;

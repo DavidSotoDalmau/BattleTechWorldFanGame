@@ -6,6 +6,7 @@
   "js/core/03-estructura.js",
   "js/core/04-hex.js",
   "js/core/05-citytech-datos.js",
+  "js/core/05b-biomas.js",
   "js/core/06-estado.js",
   "js/core/07-unidades.js",
   "js/core/08-visibilidad.js",

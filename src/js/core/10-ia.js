@@ -22,7 +22,7 @@ function aiMoveUnit(u){
       else{
         const d=near(s.q,s.r);sc=-Math.abs(d-ideal)*2;
         if(d<=1&&ideal>2)sc-=3;
-        const t=B.map.t[k]||'c';sc+=t==='lw'?1:t==='hw'?1.5:t==='wa'?-1:BLD[t]?(u.kind==='inf'?2.5:.4):0;
+        const t=B.map.t[k]||'c';sc+=t==='lw'?1:t==='hw'?1.5:t==='wa'?-1:t==='hl'?1:t==='mt'?1.5:t==='la'?-4:t==='ic'||t==='sw'?-.5:BLD[t]?(u.kind==='inf'?2.5:.4):0;
         if(d<=u.d.wp.reduce((m,[w])=>Math.max(m,WPN[w].r[1]),0)&&!losInfo({q:s.q,r:s.r},tgtF).block)sc+=1.5;
         sc+=.1*tmm(s.hx||0);
         if(s.c===0&&s.hx===0&&mode==='walk'&&d<=maxR)sc+=1.2;

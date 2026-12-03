@@ -1,5 +1,5 @@
 /* ================= visibilidad y puntería ================= */
-function losInfo(a,b){let c=0,m=0,bl=false;const low=!!(a.kind||b.kind);for(const h of hexLine(a,b)){const t=B.map.t[hk(h.q,h.r)];if(t==='lw'){c++;m+=1;}else if(t==='hw'){c++;m+=2;}else if(BLD[t]){if(BLD[t].h>=(low?1:2))bl=true;else m+=1;}}return {block:c>=3||bl,mod:m};}
+function losInfo(a,b){let c=0,m=0,bl=false;const low=!!(a.kind||b.kind),top=Math.max(lvlAt(B.map,a.q,a.r),lvlAt(B.map,b.q,b.r));for(const h of hexLine(a,b)){const t=B.map.t[hk(h.q,h.r)];if((LV[t]||0)>top)bl=true;if(t==='lw'){c++;m+=1;}else if(t==='hw'){c++;m+=2;}else if(BLD[t]){if(BLD[t].h>=(low?1:2))bl=true;else m+=1;}}return {block:c>=3||bl,mod:m};}
 const immobile=u=>u.shut||u.unc||(legsGone(u)===2)||gyroDead(u)||(u.kind==='veh'&&u.mot>=3);
 function moveMods(a,t){
   const parts=[],am={stand:0,walk:1,run:2,jump:3}[a.moved||'stand']||0;
@@ -26,6 +26,7 @@ function toHitW(a,t,wi,los){
   parts.push(['Alcance',R<=w.r[0]?0:R<=w.r[1]?2:4]);
   if(w.min&&R<=w.min)parts.push(['Alcance mínimo',w.min-R+1]);
   if(los.mod)parts.push(['Bosque / edificios',los.mod]);
+  {const la=lvlAt(B.map,a.q,a.r),lt=lvlAt(B.map,t.q,t.r);if(lt>la)parts.push(['Objetivo en altura',1]);else if(la>lt)parts.push(['Atacante en altura',-1]);}
   if(a.sens)parts.push(['Sensores dañados',1]);
   if(t.kind==='inf'){const tt=B.map.t[hk(t.q,t.r)];if(BLD[tt]||tt==='hw'||tt==='lw')parts.push(['Infantería a cubierto',1]);}
   if(w.pl)parts.push(['Láser de pulsos',-2]);

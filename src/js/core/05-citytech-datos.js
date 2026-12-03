@@ -48,10 +48,16 @@ function moveCost(u,t){
   if(t==='c'||t==='rd')return 1;
   if(u.kind==='veh'){const m=u.d.mv;
     if(t==='lw')return m==='hv'?1:m==='wh'?3:2;
+    if(t==='hl')return m==='hv'?1:m==='tr'?2:3;
+    if(t==='dp')return m==='hv'?1:m==='tr'?2:3;
+    if(t==='ic')return m==='wh'?2:1;
+    if(t==='sw')return m==='hv'?1:m==='tr'?3:99;
+    if(t==='la')return m==='hv'?1:99;
+    if(t==='mt')return 99;
     if(t==='ro')return m==='tr'?2:m==='hv'?1:99;
     if(t==='ru')return m==='tr'?2:m==='hv'?2:99;
     return 99;}
-  if(u.kind==='inf'){return t==='hw'||t==='ro'||t==='wa'?2:1;}
+  if(u.kind==='inf'){if(t==='la')return 99;return t==='hw'||t==='ro'||t==='wa'||t==='hl'||t==='dp'||t==='sw'?2:t==='mt'?3:1;}
   return COST[t]||1;
 }
 function bproxy(id){
@@ -200,15 +206,5 @@ function kindSheet(u,noW){
   const MOT=['operativo','−1 PM','movimiento a la mitad','inmovilizado'][u.mot||0];
   const rows=Object.keys(u.fresh.ar).map(l=>`<div class="rowh"><span class="sub">${LOCV[l]}${u.gone&&u.gone[l]?' (destruida)':''}</span><span>blindaje ${u.ar[l]}/${u.fresh.ar[l]} · estructura ${u.is[l]}/${u.fresh.is[l]}</span></div>`).join('');
   return `<div class="sub">${esc(u.d.v)} · motor: <b class="${u.mot?'warn':''}">${MOT}</b>${u.sens?' · sensores dañados':''}</div>${rows}${noW?'':wl}`;
-}
-
-function genMap(W=15,H=17){
-  const M={W,H,t:{}},all=[];
-  for(let x=0;x<W;x++)for(let y=0;y<H;y++){const {q,r}=fromOff(x,y);all.push([q,r]);M.t[hk(q,r)]='c';}
-  const blob=(type,cnt,sz)=>{for(let i=0;i<cnt;i++){let [q,r]=pick(all);const n=sz+rnd(sz);
-    for(let j=0;j<n;j++){if(inMap(M,q,r)&&(M.t[hk(q,r)]==='c'||type==='hw'))M.t[hk(q,r)]=type;const d=pick(DIRS);q+=d[0];r+=d[1];}}};
-  blob('lw',6,8);blob('hw',3,5);blob('ro',4,5);blob('wa',2,5);
-  for(const [q,r] of all){const o=toOff(q,r);if(o.y<=1||o.y>=H-2)M.t[hk(q,r)]='c';}
-  return M;
 }
 

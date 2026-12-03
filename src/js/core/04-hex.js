@@ -17,5 +17,5 @@ function arcOf(rel){const a=Math.abs(rel);return a<=60.01?'front':a<=120.01?(rel
 const inMap=(M,q,r)=>{const o=toOff(q,r);return o.x>=0&&o.x<M.W&&o.y>=0&&o.y<M.H;};
 const isEdge=(M,q,r)=>{const o=toOff(q,r);return o.x===0||o.y===0||o.x===M.W-1||o.y===M.H-1;};
 const edgeDist=(M,q,r)=>{const o=toOff(q,r);return Math.min(o.x,o.y,M.W-1-o.x,M.H-1-o.y);};
-const COST={c:1,lw:2,hw:3,ro:2,wa:2,rd:1,ru:2,bl:2,bm:2,bh:3,bx:4};
+const COST={hl:2,mt:3,la:3,ic:1,sw:2,dp:1,c:1,lw:2,hw:3,ro:2,wa:2,rd:1,ru:2,bl:2,bm:2,bh:3,bx:4};
 

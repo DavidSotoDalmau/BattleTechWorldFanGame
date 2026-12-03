@@ -19,7 +19,7 @@ const psrMod=u=>critAny(u,'gyro')*3+legsGone(u)*5+critItems(u,'LL','act').length
 const heatMod=h=>h>=24?4:h>=17?3:h>=13?2:h>=8?1:0;
 const tmm=h=>h<=2?0:h<=4?1:h<=6?2:h<=9?3:h<=17?4:h<=24?5:6;
 const uname=u=>u.d.n+' '+u.d.v;
-const dissip=u=>u.d.hs*(u.d.dh?2:1);
+const dissip=u=>Math.max(0,u.d.hs*(u.d.dh?2:1)+bioHeat());
 const ln=u=>`<b class="${u.side}">${esc(u.d.n)}</b>`;
 function unitAt(q,r){return B.units.find(u=>isAlive(u)&&u.q===q&&u.r===r);}
 const U=id=>typeof id==='string'?bproxy(id):B.units.find(u=>u.id===id);
