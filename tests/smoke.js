@@ -57,6 +57,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("B.map.t[hk(__a[0].q,__a[0].r)]='la';__a[0].turnHeat=0;B.map.t[hk(__a[0].q,__a[0].r)]='la';heatPhase()");
   ok(E("JSON.stringify(B.log).includes('lava')"),'la lava calienta');
   ok(E("moveCost({kind:'veh',d:{mv:'wh'}},'mt')>=99&&moveCost({kind:'veh',d:{mv:'wh'}},'la')>=99"),'vehículos no cruzan montaña ni lava');
+  ok(E("(()=>{let h=0;for(let i=0;i<20;i++)bioForce(900,'pan',false).forEach(e=>{if(e.kind==='veh'&&VEHS[e.k].mv!=='hv')h++});return h===0})()"),'pantano: solo aerodeslizadores');
   E("B=null");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

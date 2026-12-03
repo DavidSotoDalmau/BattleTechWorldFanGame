@@ -18,7 +18,7 @@ function startBattle(ids,quick){
   const target=(mine.reduce((a,m)=>a+rating(m.key),0)+sup.reduce((a,u)=>a+kRating(u.d,u.kind),0))*DIFF[c.df].f*(c.foe==='clan'?.5*(window.ZELL===false?1:.8):1);
   const skill=[[5,6],[4,5],[4,5],[3,4]][Math.min(3,Math.max(0,c.df+rnd(2)-(c.df>1?0:0)))];
   const cln=c.foe==='clan';const crewOf=()=>({name:cln?'Guerrero Clan':'Enemigo',g:cln?3+(c.df>=2?0:rnd(2)):clamp(skill[0]+rnd(2),2,6),p:cln?4:clamp(skill[1]+rnd(2),3,6),w:0});
-  (mt.urban&&!cln?urbanForce(target):enemyList(target,cln,c.cl).map(k=>({k,kind:'mech'}))).forEach(e=>units.push(e.kind==='veh'?mkVeh(++uid,'e',e.k,crewOf()):e.kind==='inf'?mkInf(++uid,'e',e.k,crewOf()):mkUnit(++uid,'e',null,crewOf(),e.k,freshState(e.k))));
+  (mt.urban&&!cln?urbanForce(target):bioForce(target,map.biome,cln,c.cl)).forEach(e=>units.push(e.kind==='veh'?mkVeh(++uid,'e',e.k,crewOf()):e.kind==='inf'?mkInf(++uid,'e',e.k,crewOf()):mkUnit(++uid,'e',null,crewOf(),e.k,freshState(e.k))));
   const place=(list,rows,f)=>{const taken=new Set();for(const u of list){let tries=0,x,y,k;do{x=1+rnd(map.W-2);y=rows[rnd(rows.length)];k=x+','+y;tries++;}while((taken.has(k)||BLD[map.t[hk(fromOff(x,y).q,fromOff(x,y).r)]])&&tries<80);taken.add(k);const h=fromOff(x,y);u.q=h.q;u.r=h.r;u.f=f;}};
   const eRows=['amb','def','cdef','dem'].includes(mt.id)?[3,4,5]:[0,1];
   place(units.filter(u=>u.side==='p'),[map.H-1,map.H-2],0);
@@ -26,6 +26,7 @@ function startBattle(ids,quick){
   B={map,units,turn:0,phase:'move',first:'p',init:{p:0,e:0},decl:[],pdecl:[],log:[],ev:[],quick:!!quick,pendingAI:false,mission:{...mt,contract:c.id},ui:{sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'},v:{x:0,y:0,s:1},uid};
   blog(`Misión: ${mt.n} para ${c.emp}. ${mt.d}`);
   if(map.biome&&BIOMES[map.biome]&&!mt.urban)blog(`<b>Escenario: ${BIOMES[map.biome].n}.</b> ${BIOMES[map.biome].d}`);
+  if(!mt.urban&&BIOFORCE[map.biome]&&!cln)blog('El enemigo adapta su fuerza al terreno.');
   if(mt.urban){blog('Combate urbano: los edificios (con su factor de construcción, FC) bloquean la línea de visión y pueden destruirse a disparos; un mech que entra en un edificio lo daña y, si pesa más que su FC, lo derrumba sobre sí mismo. Toca un edificio en la fase de fuego para dispararle.');
     if(mt.obj==='dem'){const ks=Object.keys(map.bd).filter(k=>{const [qq,rr]=k.split(',').map(Number),o=toOff(qq,rr);return o.y>=3&&o.y<=8&&o.x>=3&&o.x<=11;});const cand=(ks.length?ks:Object.keys(map.bd)).sort((a,b)=>map.bd[b].cf-map.bd[a].cf);const tk=cand[rnd(Math.min(4,cand.length))];if(tk){map.bd[tk].obj=true;B.mission.tgt=tk;blog('Objetivo: derriba el edificio marcado con ★.');}}}
   B.clanFoe=cln;B.zell=cln&&window.ZELL!==false;B.dezgra=false;B.clanCode=c.cl||null;
