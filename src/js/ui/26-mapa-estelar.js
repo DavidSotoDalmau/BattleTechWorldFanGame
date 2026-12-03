@@ -180,7 +180,7 @@ Object.assign(ACT,{
   bgo(){if(!BUILD.picks.length)return;const left=BUILD.cb-BUILD.picks.reduce((a,k)=>a+MECHS[k].c,0),b=BUILD;BUILD=null;startCampaign(null,b.name,{mechs:b.picks,cb:left},b.era);},
   buy(d){const e=S.market[d.i];if(e.price>S.cb)return toast('Fondos insuficientes.');e.m.sys=S.loc;S.cb-=e.price;S.mechs.push(e.m);S.market.splice(d.i,1);jlog(`Compras ${mechName(e.m)} por ${fmt(e.price)} C en ${SYS[S.loc].n}.`);save();hubView();},
   repall(){doRepair(S.mechs.filter(m=>m.sys===S.loc).map(m=>m.id));},
-  acceptc(d){const c=S.contracts.find(x=>x.id==d.id);S.active=c.id;c.due=S.day+(c.sys===S.loc?30:Math.ceil(planTrip(S.loc,c.sys).days*1.6)+14);jlog(`Aceptas un contrato de ${c.emp} en ${SYS[c.sys].n}.`);save();hubView();},
+  acceptc(d){const c=S.contracts.find(x=>x.id==d.id);S.active=c.id;c.due=S.day+dueDays(c);jlog(`Aceptas un contrato de ${c.emp} en ${SYS[c.sys].n}.`);save();hubView();},
   newc(){genContracts();addDays(S.loc===HUB()?0:3);save();hubView();topBar();},
   deploy(){const c=S.contracts.find(x=>x.id===S.active);if(!c)return;
     if(S.loc!==c.sys)return toast(`El contrato está en ${SYS[c.sys].n}. Viaja hasta allí desde el mapa.`);
@@ -210,7 +210,7 @@ Object.assign(ACT,{
     const why=reqOk(c);if(why)return toast(why+'.');
     const bond=bondFor(c);if(bond>0&&bond>S.cb)return toast(`La Junta exige una fianza de ${fmt(bond)} C y no tienes fondos suficientes.`);
     const P=c.sys===S.loc?null:planTrip(S.loc,c.sys);if(c.sys!==S.loc&&!P)return toast('No hay ruta de salto hasta ese sistema.');
-    S.cb-=bond;c.bond=bond;S.active=c.id;c.due=S.day+(P?Math.ceil(P.days*1.6)+14:30);
+    S.cb-=bond;c.bond=bond;S.active=c.id;c.due=S.day+dueDays(c);
     jlog(`Aceptas un contrato de ${c.emp} en ${SYS[c.sys].n} (fianza ${fmt(bond)} C).`);save();hubView();},
   cancelc(){const c=S.contracts.find(x=>x.id===S.active);if(!c)return;const back=(c.done===0&&c.bond)?Math.round(c.bond*.5):0;
     S.cb+=back;S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);S.mrb.bad++;mrbSync();if(!S.contracts.length)genContracts();save();hubView();

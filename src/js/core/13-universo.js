@@ -148,6 +148,8 @@ function planTrip(a,b,via){
 }
 /* el contratante adelanta el transporte hacia su sistema: se descuenta del fondo necesario para salir */
 const trAdv=(dest,P)=>{const c=S.contracts.find(x=>x.id===S.active);return c&&c.sys===dest&&!c.paid&&c.trans>0&&P?Math.round(P.cost*c.trans/100):0;};
+/* plazo de un contrato: el doble del viaje previsto (cubre tormentas, piratas y esperas) más tres semanas */
+const dueDays=c=>{if(!c||c.sys===S.loc)return 30;const P=planTrip(S.loc,c.sys);return P?Math.ceil(P.days*2)+21:90;};
 const riskAt=id=>clamp((.03+Math.hypot(SYS[id].x,SYS[id].y)/2500+((OWN(id)==='IND'||!inhab(id))?.04:0))*navFactor(),.02,.2);
 let TRV=null;
 function autoPirates(where){
