@@ -16,6 +16,7 @@
   "js/core/12-turno.js",
   "js/core/13-universo.js",
   "js/core/14-mechwarrior-rpg.js",
+  "js/core/14b-pruebas.js",
   "js/core/15-batalla-montaje.js",
   "js/core/16-batalla-resultado.js"
  ],

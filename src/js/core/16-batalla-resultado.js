@@ -3,7 +3,7 @@ function showResult(res){
   if(HOOK.first('battle:result',res))return;
   const c=S.contracts.find(x=>x.id===B.mission.contract),lines=[];
   const ps=B.units.filter(u=>u.side==='p'),es=B.units.filter(u=>u.side==='e');
-  const eRating=es.reduce((a,u)=>a+uRating(u),0);
+  const eRating=es.reduce((a,u)=>a+uRating(u),0),xp0=new Map(S.warriors.map(w=>[w.id,w.xp||0])),mt=MTYPES.find(t=>t.id===B.mission.id)||{};
   let pay=0;
   for(const u of ps){
     if(u.kind){supAfter(u,lines);continue;}
@@ -21,8 +21,13 @@ function showResult(res){
     const df=DIFF[c.df];pay=Math.round(eRating*1200*df.p*repMul()*(c.foe==='clan'?1.25:1)/1000)*1000;S.cb+=pay;
     lines.unshift(`<span class="ok">Victoria.</span> Cobras ${fmt(pay)} C.`);
     if(B.clanFoe&&B.zell){if(!B.dezgra){const hb=Math.round(pay*.1);S.cb+=hb;S.rep=Math.min(100,S.rep+2);lines.push(`<span class="ok">Honor:</span> el Clan reconoce que venciste según el zellbrigen. Premio de honor: ${fmt(hb)} C.`);}else lines.push('<span class="bad">Rompiste el zellbrigen:</span> los Clanes te declararon <i>dezgra</i> y no hay premio de honor.');}
+    const tk=skillTest('tec',mt.id==='rec'?0:1);
+    if(tk){lines.push(testLine(tk));if(tk.ok){const dm=ps.filter(u=>!u.kind&&!u.dead&&u.mech).sort((a,b)=>Object.keys(b.fresh.ar).reduce((x,l)=>x+b.fresh.ar[l]-b.ar[l],0)-Object.keys(a.fresh.ar).reduce((x,l)=>x+a.fresh.ar[l]-a.ar[l],0))[0];
+      if(dm&&Object.keys(dm.fresh.ar).some(l=>dm.ar[l]<dm.fresh.ar[l])){dm.mech.st.ar={...dm.fresh.ar};lines.push(`Reparación de campaña: ${esc(uname(dm))} recupera todo el blindaje.`);}}}
+    const salvB=tk&&tk.ok?25:0;
+    if(mt.id==='rec'){const rb=Math.round(pay*(tk&&tk.ok?.35:.1));S.cb+=rb;lines.push(tk&&tk.ok?`Tecnología recuperada intacta: ${fmt(rb)} C extra.`:`Solo rescatas chatarra tecnológica: ${fmt(rb)} C extra.`);}
     const rec=es.filter(u=>u.dead&&!u.kind&&!u.gone.CT&&!u.gone.H);const scrap=es.filter(u=>u.dead).length;
-    let got=0;rec.forEach(u=>{if(Math.random()*100<c.salv+20){const m={id:newId(),key:u.key,pilot:null,sys:S.loc,st:{ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo}};S.mechs.push(m);got++;lines.push(`Recuperado: ${esc(uname(u))} (dañado).`);}});
+    let got=0;rec.forEach(u=>{if(Math.random()*100<c.salv+20+salvB){const m={id:newId(),key:u.key,pilot:null,sys:S.loc,st:{ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo}};S.mechs.push(m);got++;lines.push(`Recuperado: ${esc(uname(u))} (dañado).`);}});
     const sc=es.filter(u=>u.dead).reduce((a,u)=>a+(u.kind?(u.d.c||0):MECHS[u.key].c)*.05,0)*(c.salv/100+.3);S.cb+=Math.round(sc);if(scrap)lines.push(`Chatarra vendida: ${fmt(sc)} C.`);
     c.done++;S.rep=Math.min(100,S.rep+3);
     ps.forEach(u=>{if(!u.kind)u.pilot.xp+=3*(u.k||0);});
@@ -33,6 +38,7 @@ function showResult(res){
     lines.unshift(`<span class="bad">${res==='lose'?'Derrota.':res==='retreat'?'Retirada.':'Tiempo agotado.'}</span> El contrato con ${esc(c.emp)} queda anulado${c.bond?', la Junta retiene tu fianza de '+fmt(c.bond)+' C':''} y pierdes reputación.`);
   }
   if(c&&c.special&&!S.contracts.includes(c))c.gone=true;
+  {const g=S.warriors.map(w=>[w,(w.xp||0)-(xp0.get(w.id)||0)]).filter(a=>a[1]>0);if(g.length)lines.push(`Experiencia: ${g.map(([w,x])=>esc(w.name)+' +'+x).join(', ')}.`);}
   mrbSync();addDays(5);jlog(`Misión ${res==='win'?'ganada':'fallida'} para ${c.emp}.`);save();
   modal(`<h2>Informe de misión</h2><div class="lg">${lines.map(l=>`<div>${l}</div>`).join('')}</div><div class="btns"><button class="btn pri" data-act="home">Volver a la base</button></div>`,true);
 }

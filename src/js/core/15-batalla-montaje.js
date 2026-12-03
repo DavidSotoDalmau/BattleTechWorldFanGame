@@ -33,7 +33,8 @@ function startBattle(ids,quick){
   B.clanFoe=cln;B.zell=cln&&window.ZELL!==false;B.dezgra=false;B.clanCode=c.cl||null;
   if(cln){const ne=units.filter(u=>u.side==='e').length,st=Math.floor(ne/5),rest=ne%5;
     blog(`${FAC[c.cl]?FAC[c.cl].n:'Clan'}: ${st?st+' Estrella'+(st>1?'s':''):''}${st&&rest?' y ':''}${rest?rest+' punto'+(rest>1?'s':'')+' de refuerzo':''}${B.zell?'. Aceptas el zellbrigen: duelos uno a uno.':'. Sin honor: atacarán todos a la vez.'}`);}
-  newTurn();buildBattle();if(!quick)flushReport();
+  battlePrep(mt,map);
+  newTurn();buildBattle();if(!quick){flushReport();if(B.prep&&B.prep.length)prepModal();}
 }
 function endBattle(res){B.over=res;B.phase='over';updUI();draw();if(B.quick)setTimeout(()=>showResult(res),400);}
 

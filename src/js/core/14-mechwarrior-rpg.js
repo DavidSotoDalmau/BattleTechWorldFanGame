@@ -51,7 +51,7 @@ function autoRoles(force,cmdId){
     let best=null;for(const w of S.warriors){const l=skillLevel(w,k)+attrBonus(w,SKL[k][1]);if(!best||l>best.l)best={w,l};}
     S.roles[r]=best?best.w.id:null;}
 }
-const initBonus=()=>{const w=roleW('cmd');return w?((skillLevel(w,'ldr')>=3?1:0)+(skillLevel(w,'tac')>=4?1:0)):0;};
+const initBonus=()=>{const w=roleW('cmd');return (w?((skillLevel(w,'ldr')>=3?1:0)+(skillLevel(w,'tac')>=4?1:0)):0)+(B&&B.turn===1?(B.prepInit||0):0);};
 const navFactor=()=>1-.05*Math.min(6,roleLvl('nav','spc'));
 const techDisc=()=>1-.03*roleLvl('tec','tec');
 const medLvl=()=>roleLvl('med','med');
@@ -62,7 +62,9 @@ const EMP=['Casa Davion','Casa Steiner','Casa Kurita','Casa Liao','Casa Marik','
 const MTYPES=[{id:'raid',n:'Incursión',obj:'destroy',d:'Destruye o expulsa a todas las fuerzas enemigas.'},{id:'amb',n:'Emboscada',obj:'destroy',d:'El enemigo despliega cerca. Destruye o expulsa a todos.'},{id:'def',n:'Defensa de posición',obj:'survive',turns:8,d:'Resiste 8 turnos o elimina al enemigo.'},
  {id:'urb',n:'Combate urbano',obj:'destroy',urban:true,d:'Ciudad: los edificios bloquean la visión y pueden derrumbarse. El enemigo usa mechs, vehículos e infantería. Destruye o expulsa a todos.'},
  {id:'cdef',n:'Defensa de la ciudad',obj:'survive',turns:8,urban:true,d:'Aguanta 8 turnos entre los edificios o elimina al enemigo.'},
- {id:'dem',n:'Demolición',obj:'dem',turns:10,urban:true,d:'Derriba el edificio marcado con ★ (o elimina al enemigo) en 10 turnos.'}];
+ {id:'dem',n:'Demolición',obj:'dem',turns:10,urban:true,d:'Derriba el edificio marcado con ★ (o elimina al enemigo) en 10 turnos.'},
+ {id:'sur',n:'Supervivencia',obj:'survive',turns:10,d:'Terreno hostil y sin respaldo: aguanta 10 turnos o elimina al enemigo. Antes del combate hay pruebas de Supervivencia y Percepción.'},
+ {id:'rec',n:'Recuperación tecnológica',obj:'destroy',d:'Asegura un convoy con tecnología enemiga: tu mejor Técnico decide cuánto material recuperas.'}];
 const DIFF=[{n:'Fácil',f:.7,p:.8},{n:'Normal',f:.95,p:1},{n:'Difícil',f:1.2,p:1.35},{n:'Brutal',f:1.5,p:1.8}];
 const PACKS={
   bal:{n:'Lanza equilibrada',d:'Phoenix Hawk, Shadow Hawk, Wolverine y Wasp. 1.200.000 C.',mechs:['PXH1','SHD2H','WVR6R','WSP1A'],cb:1200000},

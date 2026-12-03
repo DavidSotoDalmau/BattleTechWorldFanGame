@@ -24,6 +24,9 @@ Desde el año 3050 el **Astillero** (pestaña Mercado) vende WarShips —corbeta
 ## Escenarios y biomas
 Las misiones en campo abierto usan un bioma según el planeta (con una variante secundaria): llanuras, desierto, tundra, campo volcánico, pantano y tierras altas. Terreno nuevo: colinas (nivel 1) y montañas (nivel 2) que bloquean la visión y dan ventaja de altura, ríos de lava (+5 de calor por turno), hielo (tirada de pilotaje al correr), pantano y terreno blando (frenan a los vehículos) y poblados con edificios y carretera. El calor ambiental cambia la disipación.
 
+## Pruebas de habilidad en misiones
+Antes de cada combate, tu mejor Percepción hace un reconocimiento (±iniciativa en el primer turno) y, en biomas hostiles o misiones de Supervivencia, tu mejor Supervivencia protege a la compañía del calor o del terreno. Tras ganar, tu mejor Técnico puede hacer reparaciones de campaña y subir la probabilidad de recuperar mechs. Misiones nuevas: Supervivencia y Recuperación tecnológica. Cada prueba da experiencia al personaje, y el informe de misión muestra la XP ganada.
+
 ## Aspecto
 Todo el apartado gráfico es procedural (sin imágenes externas): losetas texturizadas para cada terreno (césped, bosques, rocas, agua, asfalto, solares), ciudad de las incursiones, fondo de nebulosa con rejilla holográfica en el espacio, siluetas de naves y **retratos SVG generados a partir del nombre** (cada persona siempre tiene la misma cara; el casco neuronal, las vendas y las cicatrices cambian de una a otra). El código está en `src/js/ui/19-gfx.js`.
 

@@ -69,6 +69,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const c=S.contracts[0],o=S.loc;const d=SYSK.find(k=>k!==o&&planTrip(o,k));const P=planTrip(o,d);c.sys=d;return trAdv(d,P)===P.cost&&P.cost>0})()"),'el contratante adelanta el 100 % del transporte');
   ok(E("(()=>{const c=S.contracts.find(x=>x.sys!==S.loc&&planTrip(S.loc,x.sys));if(!c)return true;return dueDays(c)>=planTrip(S.loc,c.sys).days*2+21})()"),'el plazo cubre el viaje con margen');
   ok(E("(()=>{TAB='mp';S.sel=SYSK.find(k=>k!==S.loc&&planTrip(S.loc,k));hubView();return document.getElementById('view').textContent.includes('Ruta de salto')||document.getElementById('view').textContent.includes('Jump route')})()"),'el mapa muestra la ruta de salto sin errores');
+  E("S.contracts[0].sys=S.loc;S.active=S.contracts[0].id;S.contracts[0].types=['sur','rec'];S.contracts[0].done=0;S.contracts[0].foe='is';S.contracts[0].ef='LA';const g2=genMap;window.genMap=(W,H)=>g2(W,H,'des');startBattle(S.mechs.slice(0,2).map(m=>m.id),true);window.genMap=g2");
+  ok(E("B.mission.id==='sur'&&Array.isArray(B.prep)&&B.prep.length>=1&&B.units.filter(u=>u.side==='p').length>0"),'misión de supervivencia: pruebas previas');
+  E("(()=>{S.warriors.forEach(w=>w.xp=0);B.units.filter(u=>u.side==='e').forEach(u=>u.dead=true);endBattle('win');showResult('win')})()");
+  ok(E("S.warriors.some(w=>w.xp>=10)&&document.getElementById('mroot').textContent.includes('Experiencia')"),'el informe muestra la experiencia ganada');
+  E("closeModal();ACT.home&&ACT.home()");
+  E("B=null");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
