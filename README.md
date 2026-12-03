@@ -21,6 +21,9 @@ Compra cazas en la pestaña Mercado (hasta las bahías de cazas de tu DropShip) 
 ## WarShips (3050+)
 Desde el año 3050 el **Astillero** (pestaña Mercado) vende WarShips —corbeta Fox, destructor Lola III y crucero Avalon— y, tras derrotar buques enemigos, puede ofrecerte su **casco capturado** (también Clan: Whirlwind, Aegis) a precio reducido. Solo puedes tener uno. En Contratos aparecen las **operaciones navales** (escolta de convoy, interceptar flotilla, ruptura de bloqueo Clan), que se juegan con el motor de BattleSpace pilotando tu WarShip; si es destruido, lo pierdes. Además escolta tu nave en las emboscadas piratas como aliado controlado por la IA. Las estadísticas son simplificadas.
 
+## Aspecto
+Todo el apartado gráfico es procedural (sin imágenes externas): losetas texturizadas para cada terreno (césped, bosques, rocas, agua, asfalto, solares), ciudad de las incursiones, fondo de nebulosa con rejilla holográfica en el espacio, siluetas de naves y **retratos SVG generados a partir del nombre** (cada persona siempre tiene la misma cara; el casco neuronal, las vendas y las cicatrices cambian de una a otra). El código está en `src/js/ui/19-gfx.js`.
+
 ## Idiomas
 Español, English y Deutsch. Cambia con el botón ES/EN/DE de la barra superior, en la pestaña «Más» o en la pantalla de inicio. La elección se recuerda. El idioma por defecto sigue al del navegador.
 

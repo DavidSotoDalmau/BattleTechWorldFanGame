@@ -19,6 +19,7 @@
   "js/core/16-batalla-resultado.js"
  ],
  "ui": [
+  "js/ui/19-gfx.js",
   "js/ui/20-hub.js",
   "js/ui/21-batalla-ui.js",
   "js/ui/22-eventos.js",

@@ -95,9 +95,11 @@ function draw(){
   const col={c:C('--tclear'),lw:C('--tlw'),hw:C('--thw'),ro:C('--trough'),wa:C('--twater'),rd:'#5b616b',ru:'#7a7468',bl:'#6a717b',bm:'#6a717b',bh:'#6a717b',bx:'#6a717b'};
   for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){
     const {q,r}=fromOff(x,y),[px,py]=toPx(q,r),X=px*SZ,Y=py*SZ,t=B.map.t[hk(q,r)]||'c';
-    hexPath(X,Y);cx.fillStyle=col[t];cx.fill();cx.strokeStyle=C('--hex');cx.lineWidth=1;cx.stroke();
+    const tex=GFX.terrain(cx,t,X,Y,x,y,SZ);
+    if(!tex){hexPath(X,Y);cx.fillStyle=col[t];cx.fill();cx.strokeStyle=C('--hex');cx.lineWidth=1;cx.stroke();}
     cx.fillStyle=C('--hex');cx.globalAlpha=.9;
-    if(t==='lw'||t==='hw'){const n=t==='lw'?2:4;for(let i=0;i<n;i++){cx.beginPath();cx.arc(X+(i%2?9:-9)*(n>2?1:.5),Y+(i<2?-6:8),t==='hw'?8:6,0,7);cx.fillStyle=t==='hw'?C('--ok'):C('--hex');cx.globalAlpha=.55;cx.fill();}}
+    if(tex&&(t==='c'||t==='lw'||t==='hw'||t==='ro'||t==='wa')){}
+    else if(t==='lw'||t==='hw'){const n=t==='lw'?2:4;for(let i=0;i<n;i++){cx.beginPath();cx.arc(X+(i%2?9:-9)*(n>2?1:.5),Y+(i<2?-6:8),t==='hw'?8:6,0,7);cx.fillStyle=t==='hw'?C('--ok'):C('--hex');cx.globalAlpha=.55;cx.fill();}}
     else if(t==='ro'){cx.fillStyle=C('--ink2');cx.globalAlpha=.5;for(const [dx,dy] of [[-10,6],[6,8],[0,-8]]){cx.beginPath();cx.moveTo(X+dx,Y+dy-6);cx.lineTo(X+dx-6,Y+dy+4);cx.lineTo(X+dx+6,Y+dy+4);cx.fill();}}
     else if(t==='wa'){cx.strokeStyle=C('--friend');cx.globalAlpha=.6;cx.lineWidth=1.5;for(const dy of [-6,6]){cx.beginPath();cx.moveTo(X-12,Y+dy);cx.quadraticCurveTo(X-6,Y+dy-5,X,Y+dy);cx.quadraticCurveTo(X+6,Y+dy+5,X+12,Y+dy);cx.stroke();}}
     else if(BLD[t])drawBld(cx,X,Y,t,(B.map.bd||{})[hk(q,r)],SZ);else if(t==='rd')drawRoad(cx,X,Y,x,y,SZ);else if(t==='ru')drawRubble(cx,X,Y,x,y,SZ);
@@ -158,7 +160,7 @@ function tap(px,py){
 function heatBar(h){return `<div class="heat">${Array.from({length:30},(_,i)=>`<i class="${i<h?(i>=13?'hot':'on'):''}"></i>`).join('')}</div>`;}
 function unitInfo(u,full,noW){
   const mv=`${walkMP(u)}/${runMP(u)}${jumpMP(u)?'/'+jumpMP(u):''}`;
-  const head=`<div class="rowh"><div><b class="${u.side}">${esc(uname(u))}</b> <span class="sub">${u.kind==='inf'?esc(u.d.v):u.d.t+' t'} · ${esc(u.pilot.name)} (${u.pilot.g}/${u.pilot.p})</span></div><span class="sub">MP ${mv}</span></div>`;
+  const head=`<div class="rowh"><div class="who">${avW(u.pilot,38)}<div><b class="${u.side}">${esc(uname(u))}</b> <span class="sub">${u.kind==='inf'?esc(u.d.v):u.d.t+' t'} · ${esc(u.pilot.name)} (${u.pilot.g}/${u.pilot.p})</span></div></div><span class="sub">MP ${mv}</span></div>`;
   if(u.kind)return head+kindSheet(u,noW);
   if(!full)return head+`<div class="sub">Calor ${u.heat}${u.prone?' · caído':''}${u.shut?' · apagado':''} · estado ${pct(hpOf(u))}</div>`;
   const mine=u.side==='p',open=!mine||B.ui.fch!==false;

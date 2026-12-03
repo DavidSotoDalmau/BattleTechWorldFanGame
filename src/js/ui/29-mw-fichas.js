@@ -13,7 +13,7 @@ function sheetHTML(w,recruit){
 }
 function sheetModal(id,recruit){
   const w=(recruit?S.recruits:S.warriors).find(x=>x.id==id);if(!w)return;
-  modal(`<h3>${esc(w.name)}${w.call?' «'+esc(w.call)+'»':''}</h3>${w.pc?'<div class="sub"><b>Protagonista · MechWarrior sin edad</b>: dirige la compañía y pilota tu primer mech.</div>':''}<div class="sub">Artillería ${w.g} · Pilotaje ${w.p} · ${w.w} herida(s) · ${w.xp} XP${recruit?' · recluta':''}</div>${sheetHTML(w,recruit)}<div class="btns last"><button class="btn pri" data-act="close">Cerrar</button></div>`);
+  modal(`<div class="who big">${avW(w,76)}<h3>${esc(w.name)}${w.call?' «'+esc(w.call)+'»':''}</h3></div>${w.pc?'<div class="sub"><b>Protagonista · MechWarrior sin edad</b>: dirige la compañía y pilota tu primer mech.</div>':''}<div class="sub">Artillería ${w.g} · Pilotaje ${w.p} · ${w.w} herida(s) · ${w.xp} XP${recruit?' · recluta':''}</div>${sheetHTML(w,recruit)}<div class="btns last"><button class="btn pri" data-act="close">Cerrar</button></div>`);
 }
 /* --- escenas de rol --- */
 const SCENES=[
@@ -78,7 +78,7 @@ function sceneModal(){
     <div class="btns last">${!ev.ok&&!SC.used&&(a.edge==null?edgeMax(a):a.edge)>0?`<button class="btn" data-act="scedge">Gastar Suerte y repetir (${a.edge==null?edgeMax(a):a.edge})</button>`:''}<button class="btn pri" data-act="sccont">Continuar</button></div>`;}
   else body=`<label class="l">Quién actúa <select data-act="scact" data-chg="1">${S.warriors.map(w=>`<option value="${w.id}" ${w.id===a.id?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
     ${sc.o.map((o,i)=>{if(o.none)return `<button class="btn" style="width:100%;margin-top:8px" data-act="scopt" data-i="${i}">${esc(o.t)}</button>`;const c=rpgCheck(a,o.sk,o.d);return `<button class="btn" style="width:100%;margin-top:8px;text-align:left" data-act="scopt" data-i="${i}"><b>${esc(o.t)}</b><br><span class="sub">${SKL[o.sk][0]} · necesitas ${c.need}+ (${pct(c.p)}) · ${c.parts}</span></button>`;}).join('')}`;
-  modal(`<h2>${esc(sc.t)}</h2><div class="sub">${esc(SYS[S.loc].n)}</div><p>${esc(sc.tx)}</p>${body}`,true);
+  modal(`<h2>${esc(sc.t)}</h2><div class="who">${avW(a,48)}<div><div class="sub">${esc(SYS[S.loc].n)}</div><b>${esc(a.name)}</b></div></div><p>${esc(sc.tx)}</p>${body}`,true);
 }
 function sceneRoll(o){const a=S.warriors.find(w=>w.id===SC.actor);const c=rpgCheck(a,o.sk,o.d);SC.pend={o,ev:rpgRoll(a,c)};}
 /* --- negociación de contratos --- */

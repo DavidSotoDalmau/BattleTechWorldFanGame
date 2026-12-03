@@ -9,13 +9,13 @@
   :root:not([data-theme="light"]){
     --bg:#101922;--bg2:#17232e;--panel:#1b2a37;--ink:#e4e8e2;--ink2:#9fb0bb;--line:#2e4151;
     --brass:#d2b25f;--friend:#5d9be0;--enemy:#e0675c;--ok:#5fb383;--warn:#e0a24a;--bad:#e0675c;
-    --tclear:#263a33;--tlw:#2f5236;--thw:#244a30;--trough:#4a4332;--twater:#25506b;--hex:#38514a;
+    --tclear:#3d5a46;--tlw:#4b7442;--thw:#32623a;--trough:#76633f;--twater:#2f6f99;--hex:#4a6b5d;
   }
 }
 :root[data-theme="dark"]{
   --bg:#101922;--bg2:#17232e;--panel:#1b2a37;--ink:#e4e8e2;--ink2:#9fb0bb;--line:#2e4151;
   --brass:#d2b25f;--friend:#5d9be0;--enemy:#e0675c;--ok:#5fb383;--warn:#e0a24a;--bad:#e0675c;
-  --tclear:#263a33;--tlw:#2f5236;--thw:#244a30;--trough:#4a4332;--twater:#25506b;--hex:#38514a;
+  --tclear:#3d5a46;--tlw:#4b7442;--thw:#32623a;--trough:#76633f;--twater:#2f6f99;--hex:#4a6b5d;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0}
@@ -155,3 +155,37 @@ canvas{display:block;position:absolute;inset:0;touch-action:none;user-select:non
 .fl{font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line)}
 .fl .p{color:var(--friend)}.fl .e{color:var(--enemy)}
 .fllog{margin-bottom:16px}
+/* retratos */
+.who{display:flex;gap:10px;align-items:center;min-width:0}
+.who>div{min-width:0}
+.who.big{gap:14px;margin-bottom:6px}.who.big h3{font-size:24px}
+.av{flex:none;display:block;border-radius:7px;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 6px rgba(0,0,0,.35)}
+/* ===== pulido visual ===== */
+#top{box-shadow:0 1px 0 rgba(210,178,95,.28),0 6px 14px -8px rgba(0,0,0,.6)}
+.brand{display:flex;align-items:center;gap:8px}
+.brand .emb{width:24px;height:24px;flex:none}
+#view:not(.bt){background-image:radial-gradient(120% 60% at 50% 0,rgba(210,178,95,.06),transparent 60%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cg fill='none' stroke='%23808c96' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M28 2l26 15v30L28 62 2 47V17z'/%3E%3Cpath d='M28 62v35M2 47L-26 62M54 47l28 15'/%3E%3C/g%3E%3C/svg%3E");background-attachment:local}
+h2{position:relative;padding-bottom:8px;margin-bottom:14px}
+h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;background:repeating-linear-gradient(135deg,var(--brass) 0 5px,transparent 5px 9px);opacity:.85}
+.modal h2::after{width:36px;height:3px}
+.card{position:relative;border-radius:4px;background-image:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 45%);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 6px 14px -10px rgba(0,0,0,.55)}
+.card::before,.card::after{content:'';position:absolute;width:10px;height:10px;pointer-events:none;border:2px solid var(--brass);opacity:.75}
+.card::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:4px}
+.card::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:4px}
+.card .card{background-image:none;box-shadow:none}.card .card::before,.card .card::after{display:none}
+.btn{border-radius:4px;box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 1px 2px rgba(0,0,0,.3);transition:background-color .12s,border-color .12s,transform .06s}
+.btn:hover:not(:disabled){border-color:var(--brass)}
+.btn.pri{background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(0,0,0,.14));box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 2px 6px -2px rgba(0,0,0,.5)}
+.btn.pri:hover:not(:disabled){filter:brightness(1.08)}
+.btn:focus-visible,#nav button:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.chip{border-radius:3px;border-left:3px solid var(--brass)}
+#nav{box-shadow:0 -6px 14px -8px rgba(0,0,0,.6)}
+#nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 9px}
+#nav .ni{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+#nav button.on .ni{stroke:var(--brass);opacity:1}
+.modal>div{border-top:2px solid var(--brass);box-shadow:0 -12px 30px -10px rgba(0,0,0,.6)}
+.sheet{box-shadow:0 -8px 16px -10px rgba(0,0,0,.55)}
+.hud{box-shadow:0 1px 0 rgba(210,178,95,.22)}
+@keyframes mrise{from{transform:translateY(22px);opacity:.4}to{transform:none;opacity:1}}
+.modal>div{animation:mrise .18s ease-out}
+@media (prefers-reduced-motion:reduce){.modal>div{animation:none}.btn{transition:none}}

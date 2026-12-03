@@ -42,8 +42,8 @@ function aeroMarket(){
   S.aero=S.aero||[];S.apool=S.apool||[];const cap=aeroCap(),n=S.aero.length,yr=aeroYear();
   const shop=Object.entries(AFT).filter(([k,d])=>d.y<=yr).map(([k,d])=>`<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${aeroSum(d)}</div></div><button class="btn sm pri" data-act="aerb" data-k="${k}" ${S.cb>=d.c&&n<cap?'':'disabled'}>Comprar ${fmt(d.c)} C</button></div></div>`).join('');
   const own=S.aero.map(a=>{const d=AFT[a.key],cond=aeroCond(a),rc=aeroRepairCost(a),p=a.pil;
-    return `<div class="card"><div class="rowh"><div><b>${d.n}</b> <span class="sub">${d.v}</span><div class="sub">Estado ${Math.round(cond*100)} % · ${a.m||0} misión(es)</div>
-    <div class="sub">${p?`Piloto: ${esc(p.name)} · artillería ${p.g} · pilotaje ${p.p}${p.w?`<span> · ${p.w} herida(s)</span>`:''}${p.k?`<span> · ${p.k} derribo(s)</span>`:''}`:'<span class="warn">Sin piloto</span>'}</div></div></div>
+    return `<div class="card"><div class="rowh"><div class="who">${p?GFX.avatar(p.name,{sz:46,w:p.w||0,alt:p.name}):GFX.empty(46)}<div><b>${d.n}</b> <span class="sub">${d.v}</span><div class="sub">Estado ${Math.round(cond*100)} % · ${a.m||0} misión(es)</div>
+    <div class="sub">${p?`Piloto: ${esc(p.name)} · artillería ${p.g} · pilotaje ${p.p}${p.w?`<span> · ${p.w} herida(s)</span>`:''}${p.k?`<span> · ${p.k} derribo(s)</span>`:''}`:'<span class="warn">Sin piloto</span>'}</div></div></div></div>
     <div class="btns">${p?'':`<button class="btn sm pri" data-act="aerh" data-id="${a.id}" ${S.apool.length||S.cb>=30000?'':'disabled'}>${S.apool.length?'Asignar piloto de la reserva':'Contratar piloto 30.000 C'}</button>`}
     <button class="btn sm" data-act="aerr" data-id="${a.id}" ${rc>0&&S.cb>=rc?'':'disabled'}>Reparar ${rc?fmt(rc)+' C':'(intacto)'}</button><button class="btn sm dan" data-act="aers" data-id="${a.id}">Vender ${fmt(AFT[a.key].c*.5*Math.max(.4,cond))} C</button></div></div>`;}).join('')||'<div class="sub">Aún no tienes cazas.</div>';
   return `<h2 style="margin-top:22px">Hangar aeroespacial · AeroTech</h2><p class="sub">Cazas para misiones aéreas y aeroespaciales (en Contratos). Bahías de cazas del ${DROPS[S.ds||'LEO'].n}: <b>${n}/${cap}</b>. Mantenimiento: ${fmt(aeroMonthly())} C/mes. Pilotos de reserva: ${S.apool.length}.</p>
@@ -345,12 +345,10 @@ function atTap(px,py){
 function atDraw(){
   if(!AT||!AT.cv||!AT.cv.isConnected||!AT.cw)return;
   const cx=AT.cv.getContext('2d');if(!cx)return;const dpr=AT.dpr||1;
-  cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=AT.atm?'#18201a':'#0b131a';cx.fillRect(0,0,AT.cw,AT.ch);
-  if(!AT.atm)for(const [a,b,c] of AT.stars){cx.fillStyle=`rgba(200,220,235,${.15+c*.5})`;cx.fillRect(a*AT.cw,b*AT.ch,c>.8?2:1,c>.8?2:1);}
+  cx.setTransform(dpr,0,0,dpr,0,0);GFX.spaceBG(cx,AT,!!AT.atm);
   cx.save();cx.translate(AT.v.x,AT.v.y);cx.scale(AT.v.s,AT.v.s);
   const hp=(x,y,s=SZS)=>{cx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i;cx[i?'lineTo':'moveTo'](x+s*Math.cos(a),y+s*Math.sin(a));}cx.closePath();};
-  cx.strokeStyle=AT.atm?'rgba(150,180,130,.18)':'rgba(120,160,185,.16)';cx.lineWidth=1;
-  for(let x=0;x<SBW;x++)for(let y=0;y<SBH;y++){const h=fromOff(x,y),[px,py]=toPx(h.q,h.r);hp(px*SZS,py*SZS);cx.stroke();}
+  GFX.spaceGrid(cx,SBW,SBH,SZS,toPx,fromOff,!!AT.atm);
   const tri=(X,Y,f,col,al,fill)=>{const a=(-90+60*f)*Math.PI/180;cx.globalAlpha=al;cx.beginPath();cx.moveTo(X+Math.cos(a)*SZS*.8,Y+Math.sin(a)*SZS*.8);cx.lineTo(X+Math.cos(a+2.5)*SZS*.6,Y+Math.sin(a+2.5)*SZS*.6);cx.lineTo(X+Math.cos(a-2.5)*SZS*.6,Y+Math.sin(a-2.5)*SZS*.6);cx.closePath();if(fill){cx.fillStyle=col;cx.fill();}cx.strokeStyle=col;cx.lineWidth=2;cx.stroke();cx.globalAlpha=1;};
   const me=atSel();
   for(const x of AT.ents){
