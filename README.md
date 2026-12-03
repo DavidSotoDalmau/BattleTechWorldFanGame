@@ -12,6 +12,9 @@ Abre luego http://localhost:8000. Desde el móvil, en la misma wifi: `http://IP-
 
 Requiere Python 3 solo para la opción 2.
 
+## AeroTech (cazas aeroespaciales)
+Compra cazas en la pestaña Mercado (hasta las bahías de cazas de tu DropShip) y vuela misiones desde Contratos: patrulla de superioridad aérea, escolta de convoy, interdicción de DropShip y ataque a tierra con bombas. Movimiento vectorial por turnos (velocidad, empuje, sobreempuje, combustible), arcos de fuego, calor y daños críticos. Los pilotos mejoran y los cazas se reparan en el hangar.
+
 ## Idiomas
 Español, English y Deutsch. Cambia con el botón ES/EN/DE de la barra superior, en la pestaña «Más» o en la pantalla de inicio. La elección se recuerda. El idioma por defecto sigue al del navegador.
 
@@ -23,6 +26,3 @@ GitHub Pages, Cloudflare Pages, Netlify, itch.io (HTML5), GitLab Pages: sube `in
 
 ## Licencias y créditos
 Los datos de sistemas estelares proceden de MegaMek Data © The MegaMek Team (CC BY-NC-SA 4.0, adaptados): uso **no comercial** y las adaptaciones se comparten con la misma licencia. Naves: BattleTechWiki (Sarna.net). BattleTech es marca de sus propietarios; proyecto de fans sin afiliación ni ánimo de lucro. No lo vendas ni lo monetices.
-
-## Licencia y datos
-Proyecto de fans, sin ánimo de lucro. BattleTech es marca de sus propietarios. Los datos de mapa estelar proceden de MegaMek Data (CC BY-NC-SA 4.0), por lo que el uso es solo no comercial.
