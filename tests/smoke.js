@@ -111,6 +111,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("closeModal();SC=null;ACT.cityx()");ok(!E("outLive()"),'volver a la nave cierra la salida');
   E("S.cb=1e7;S.inv={};S.jobs=null;jobsEnsure();window.__n0=S.jobs.list.length;applyFx({item:1,job:'inf',tx:'x'},S.warriors[0])");
   ok(E("S.jobs.list.length")===E("__n0")+1&&E("S.jobs.list[S.jobs.list.length-1].k")==='inf'&&E("Object.values(S.inv).some(n=>n>0)"),'los eventos dan equipo y trabajos especiales');
+  E("S.jobs=null;jobsEnsure();applyFx({job:1,tx:'x'},S.warriors[0])");ok(E("S.jobs.list.every(j=>!!JK[j.k])"),'job:1 genera un trabajo válido');
   E("window.FCFAST=true");
   for(const k of ['inf','sab','def']){
     E(`S.jobs={sys:S.loc,day:S.day,list:[{id:7,k:'${k}',df:1,rew:40000,days:1,cl:'Cliente',tg:null}]};fcStart(S.jobs.list[0],[S.warriors[0].id])`);
