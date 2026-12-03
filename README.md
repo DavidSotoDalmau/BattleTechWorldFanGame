@@ -12,6 +12,9 @@ Abre luego http://localhost:8000. Desde el móvil, en la misma wifi: `http://IP-
 
 Requiere Python 3 solo para la opción 2.
 
+## Incursiones en la ciudad
+Con cierta probabilidad (unos pocos % por día en planetas habitados) la ciudad donde estás sufre una incursión pirata o una ofensiva de otra Casa. Cruzas a pie un mapa urbano aleatorio, esquivando patrullas (combate a pie por turnos), hasta uno de tres puntos: el hangar (pilotas tus mechs), tu DropShip (despliegas tu lanza) o el centro de control (despliegas tu apoyo CityTech). Alguna calle puede estar cortada; siempre hay ruta a al menos dos de los tres.
+
 ## AeroTech (cazas aeroespaciales)
 Compra cazas en la pestaña Mercado (hasta las bahías de cazas de tu DropShip) y vuela misiones desde Contratos: patrulla de superioridad aérea, escolta de convoy, interdicción de DropShip y ataque a tierra con bombas. Movimiento vectorial por turnos (velocidad, empuje, sobreempuje, combustible), arcos de fuego, calor y daños críticos. Los pilotos mejoran y los cazas se reparan en el hangar.
 
