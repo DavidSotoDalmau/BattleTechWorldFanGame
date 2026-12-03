@@ -17,6 +17,7 @@
   "js/core/13-universo.js",
   "js/core/14-mechwarrior-rpg.js",
   "js/core/14b-pruebas.js",
+  "js/core/14c-almacen.js",
   "js/core/15-batalla-montaje.js",
   "js/core/16-batalla-resultado.js"
  ],
@@ -37,6 +38,7 @@
   "js/ui/32-aerotech.js",
   "js/ui/33-incursiones.js",
   "js/ui/34-warships.js",
+  "js/ui/35-almacen.js",
   "js/ui/99-i18n-engine.js"
  ]
 }

@@ -98,12 +98,13 @@ function bridgeView(){
 function viewCompany(){
   const loc=S.mechs.filter(m=>m.sys===S.loc),tot=loc.reduce((a,m)=>a+repairQuote(m).cost,0),dmg=loc.filter(m=>repairQuote(m).work>0).length,ds=DROPS[S.ds];
   return `<h2>Sala de control</h2>${bridgeView()}<h3 class="bayh">Bahía de mechs <small>${S.mechs.length} mechs (${loc.length} aquí) · ${S.warriors.length} pilotos · ${S.techs} técnicos</small></h3>
+  ${whCard()}
   ${dmg?`<div class="card"><b>${dmg} mech(s) con daños o sin munición</b><div class="sub">Reparar todo: ${fmt(tot)} C</div><div class="btns"><button class="btn pri" data-act="repall">Reparar todo</button></div></div>`:''}
   ${S.mechs.map(m=>{const d=MECHS[m.key],here=m.sys===S.loc,q=repairQuote(m),hp=stHp(m.st,m.key);
     const free=S.warriors.filter(w=>!S.mechs.some(x=>x.pilot===w.id&&x!==m));
     return `<div class="card"><div class="rowh"><div class="who">${mechImg(m.key,60)}<div><h3>${esc(d.n)} <small>${esc(d.v)}</small></h3><div class="sub">${d.t} t · mov ${d.w}/${Math.ceil(d.w*1.5)}${d.j?'/'+d.j:''}${here?'':' · <b class="warn">en '+esc(SYS[m.sys]?SYS[m.sys].n:'?')+'</b>'}</div></div></div><button class="btn sm" data-act="mech" data-id="${m.id}">Detalle</button></div>${bar(hp)}
     ${here?`<label class="l">Piloto <select data-act="assign" data-id="${m.id}"><option value="">— sin piloto —</option>${free.map(w=>`<option value="${w.id}" ${m.pilot===w.id?'selected':''}>${esc(w.name)} (${w.g}/${w.p}${w.w?' · '+w.w+' her.':''})</option>`).join('')}</select></label>
-    ${q.work?`<div class="sub">Reparación: ${fmt(q.cost)} C · ${q.days} d</div><div class="btns"><button class="btn sm" data-act="repair" data-id="${m.id}">Reparar</button></div>`:'<div class="sub ok">Operativo</div>'}`:'<div class="sub">Guardado en el hangar; no viaja contigo.</div>'}</div>`;}).join('')||'<div class="card">No tienes mechs. Compra uno en el mercado.</div>'}`;
+    ${q.work?`<div class="sub">Reparación: ${fmt(q.cost)} C · ${q.days} d${q.saved?` <span>· el almacén aporta ${fmt(q.saved)} C</span>`:''}</div><div class="btns"><button class="btn sm" data-act="repair" data-id="${m.id}">Reparar</button></div>`:'<div class="sub ok">Operativo</div>'}`:'<div class="sub">Guardado en el hangar; no viaja contigo.</div>'}</div>`;}).join('')||'<div class="card">No tienes mechs. Compra uno en el mercado.</div>'}`;
 }
 function reqOk(c){if(c.noreq)return '';const r=reqOf(c.df),m=S.mrb;if(m.exp<r.exp)return `La Junta exige experiencia ${EXPN[r.exp]} o superior`;if(m.rel<r.rel)return `La Junta exige fiabilidad ${relLetter(r.rel)} o mejor`;return '';}
 const reqTxt=c=>{const r=reqOf(c.df);return `${EXPN[r.exp]}+ · fiabilidad ${r.rel?relLetter(r.rel)+'+':'sin mínimo'}`;};

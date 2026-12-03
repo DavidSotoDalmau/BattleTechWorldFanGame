@@ -26,8 +26,9 @@ function showResult(res){
       if(dm&&Object.keys(dm.fresh.ar).some(l=>dm.ar[l]<dm.fresh.ar[l])){dm.mech.st.ar={...dm.fresh.ar};lines.push(`Reparación de campaña: ${esc(uname(dm))} recupera todo el blindaje.`);}}}
     const salvB=tk&&tk.ok?25:0;
     if(mt.id==='rec'){const rb=Math.round(pay*(tk&&tk.ok?.35:.1));S.cb+=rb;lines.push(tk&&tk.ok?`Tecnología recuperada intacta: ${fmt(rb)} C extra.`:`Solo rescatas chatarra tecnológica: ${fmt(rb)} C extra.`);}
-    const rec=es.filter(u=>u.dead&&!u.kind&&!u.gone.CT&&!u.gone.H);const scrap=es.filter(u=>u.dead).length;
-    let got=0;rec.forEach(u=>{if(Math.random()*100<c.salv+20+salvB){const m={id:newId(),key:u.key,pilot:null,sys:S.loc,st:{ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo}};S.mechs.push(m);got++;lines.push(`Recuperado: ${esc(uname(u))} (dañado).`);}});
+    const scrap=es.filter(u=>u.dead).length,sp=c.salv+salvB,tot={arm:0,isp:0,loc:0,wep:{},cmp:{}};
+    es.filter(u=>u.dead&&!u.kind).forEach(u=>{const pr=salvageEnemy(u,sp,lines);if(pr){tot.arm+=pr.arm;tot.isp+=pr.isp;tot.loc+=pr.loc;for(const k in pr.wep)tot.wep[k]=(tot.wep[k]||0)+pr.wep[k];for(const k in pr.cmp)tot.cmp[k]=(tot.cmp[k]||0)+pr.cmp[k];}});
+    {const txt=partsText(tot);if(txt){const sold=whAdd(tot);lines.push(`<span>Piezas recuperadas al almacén:</span> ${partsHTML(tot)}.`);if(sold)lines.push(`El almacén está lleno: vendes el excedente por ${fmt(sold)} C.`);}else whTrim();}
     const sc=es.filter(u=>u.dead).reduce((a,u)=>a+(u.kind?(u.d.c||0):MECHS[u.key].c)*.05,0)*(c.salv/100+.3);S.cb+=Math.round(sc);if(scrap)lines.push(`Chatarra vendida: ${fmt(sc)} C.`);
     c.done++;S.rep=Math.min(100,S.rep+3);
     ps.forEach(u=>{if(!u.kind)u.pilot.xp+=3*(u.k||0);});

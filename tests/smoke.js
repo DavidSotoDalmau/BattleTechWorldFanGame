@@ -75,6 +75,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("S.warriors.some(w=>w.xp>=10)&&document.getElementById('mroot').textContent.includes('Experiencia')"),'el informe muestra la experiencia ganada');
   E("closeModal();ACT.home&&ACT.home()");
   E("B=null");
+  console.log('almacén');
+  E("S.wh=null;S.cb=5000000;const m0=S.mechs[0];m0.st=freshState(m0.key);for(const l of LOCS){m0.st.ar[l]=Math.max(0,m0.st.ar[l]-10);}window.__q0=repairQuote(m0).cost;whAdd({arm:400,isp:0,loc:0,wep:{},cmp:{}})");
+  ok(E("repairQuote(S.mechs[0]).cost<__q0&&repairQuote(S.mechs[0]).saved>0"),'las piezas del almacén abaratan la reparación');
+  E("doRepair([S.mechs[0].id])");ok(E("wh().arm<400"),'la reparación consume el blindaje del almacén');
+  E("(()=>{const k=S.mechs[0].key;const st=()=>{const f=freshState(k);f.is.LA=0;f.gone.LA=true;return f};wh().hulks.push({id:newId(),key:k,st:st()},{id:newId(),key:k,st:freshState(k)})})()");
+  const n0=E("S.mechs.length");
+  E("hulkMerge(wh().hulks[0].id,wh().hulks[1].id)");ok(E("wh().hulks.length===1&&!wh().hulks[0].st.gone.LA"),'fusionar chasis aprovecha lo mejor de cada uno');
+  E("hulkRestore(wh().hulks[0].id);closeModal()");ok(E("S.mechs.length")===n0+1&&E("wh().hulks.length")===0,'restaurar un chasis crea un mech');
+  E("S.ds='OVL';S.wh=null;wh().hulks.push({id:newId(),key:S.mechs[0].key,st:freshState(S.mechs[0].key)});hulkScrap(wh().hulks[0].id);closeModal()");
+  ok(E("wh().hulks.length===0&&wh().arm>0"),'desguazar un chasis da piezas');
+  E("whAdd({arm:99999,isp:0,loc:0,wep:{},cmp:{}})");ok(E("whUsedN()<=whCap()"),'el almacén respeta su capacidad');
+  E("ACT.wh();closeModal()");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

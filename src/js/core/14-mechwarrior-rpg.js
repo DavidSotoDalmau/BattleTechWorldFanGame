@@ -124,22 +124,5 @@ function addDays(n){
   HOOK.emit('days',n);
 }
 const CRITC={eng:150000,gyro:100000,sens:30000,cock:100000,life:20000,act:20000};
-function repairQuote(m){
-  const d=MECHS[m.key],f=freshState(m.key),st=m.st;let ar=0,is=0,crits=0,gone=0,cost=0;
-  for(const l of LOCS){ar+=f.ar[l]-st.ar[l]+((f.ar[l+'r']||0)-(st.ar[l+'r']||0));is+=f.is[l]-st.is[l];if(st.gone[l])gone++;
-    const L=layout(m.key)[l];for(const s of st.crit[l]||[]){crits++;const it=L[s];cost+=it.t==='w'?WPN[d.wp[it.i][0]].c/WPN[d.wp[it.i][0]].sl:it.t==='a'?0:CRITC[it.t]||0;}}
-  d.am.forEach(([k,,t],i)=>{const miss=t*WPN[k].am-st.ammo[i];cost+=Math.max(0,miss)*WPN[k].at/WPN[k].am;});
-  cost+=ar*120+is*500+gone*50000;
-  const work=ar+3*is+15*crits+60*gone,miss=d.am.some(([k,,t],i)=>st.ammo[i]<t*WPN[k].am);
-  return {cost:Math.round(cost*techDisc()),work:work+(miss?5:0),days:work||miss?Math.max(1,Math.ceil((work+5)/(Math.max(1,S.techs)*80))):0};
-}
-function doRepair(ids){
-  const ms=S.mechs.filter(m=>ids.includes(m.id)),qs=ms.map(repairQuote),cost=qs.reduce((a,q)=>a+q.cost,0),work=qs.reduce((a,q)=>a+q.work,0);
-  if(!S.techs){toast('Necesitas al menos un técnico.');return;}
-  if(cost>S.cb){toast('Fondos insuficientes.');return;}
-  if(!work)return;
-  S.cb-=cost;ms.forEach(m=>m.st=freshState(m.key));const days=Math.max(1,Math.ceil(work/(S.techs*80)));addDays(days);
-  jlog(`Reparaciones: ${ms.length} mech(s), ${fmt(cost)} C y ${days} día(s).`);save();show();
-}
 function toast(m){modal(`<p>${esc(m)}</p><div class="btns"><button class="btn pri" data-act="close">Entendido</button></div>`,false,true);}
 
