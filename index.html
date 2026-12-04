@@ -6170,7 +6170,6 @@ Object.assign(ACT,{
     save();topBar();closeModal();modal(`<h3>${LT(L3('Resultado de la apuesta','Bet result','Wettergebnis'))}</h3><p>${esc(t)}</p><div class="btns last"><button class="btn pri" data-act="solarena">${LT(L3('Volver a las arenas','Back to the arenas','Zurück zu den Arenen'))}</button></div>`,true);}
 });
 /* ====== CIUDAD CAMINABLE: mapa de calles por el que mueves a tu personaje ====== */
-const CTS=16;
 /* lugares singulares de las capitales. rep = reputación (o prestigio) exigida; tier decide las opciones de la escena */
 const CAPS={
  newavalon:{th:'FS',lm:[
@@ -6199,78 +6198,118 @@ const PRI=['puerto','cafe','mercado','taberna','clinica','armeria','chatar','hpg
 const THEMES={FS:['#1d2a44','#2a3d63'],CC:['#27332a','#3a4a38'],DC:['#331e22','#47292e'],LA:['#1f2c3d','#33465e'],FWL:['#2a2236','#3c3150']};
 const effRep=()=>S.rep+(S.sol&&S.sol.champ?20:0)+(S.sol?Math.floor((S.sol.fame||0)/10):0);
 let CW=null;
+
+/* ---- generación: red de calles irregular, río con puentes, parques, plaza y edificios ---- */
+const CVW=480,CVH=330;
 function cityGen(id){
-  const cap=CAPS[id],pop=POP(id),rng=GFX.rng(GFX.hashStr('city'+id));
-  let bx=3,by=2;if(cap){bx=6;by=4;}else if(pop>=1e8){bx=5;by=3;}else if(pop>=1e7){bx=4;by=3;}else if(pop>=1e6){bx=4;by=2;}
-  const W=bx*4+1,H=by*4+1,blocks=[];
-  for(let j=0;j<by;j++)for(let i=0;i<bx;i++)blocks.push({i,j,x:i*4+1,y:j*4+1,t:'res'});
-  const take=(i,j)=>{const b=blocks.find(q=>q.i===i&&q.j===j);return b&&b.t==='res'?b:null;};
-  const lms=[];
-  if(cap)cap.lm.forEach(l=>{const b=take(l.bp[0],l.bp[1])||blocks.find(q=>q.t==='res');if(b){b.t='lm';b.id=l.id;b.lm=l;lms.push(b);}});
-  const avail=PRI.filter(k=>{const p=POIS.find(x=>x.id===k);return p&&(!p.only||p.only===id);});
-  const free=blocks.filter(b=>b.t==='res');for(let k=free.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[free[k],free[r]]=[free[r],free[k]];}
+  const cap=CAPS[id],pop=POP(id),rng=GFX.rng(GFX.hashStr('city2'+id));
+  let NC=4,NR=3;if(cap){NC=8;NR=6;}else if(pop>=1e8){NC=7;NR=5;}else if(pop>=1e7){NC=6;NR=4;}else if(pop>=1e6){NC=5;NR=4;}
+  const river=pop>=1e7||cap?(NC>=8?5:NC-3):-1,M=16,sx=(CVW-2*M)/(NC-1),sy=(CVH-2*M)/(NR-1);
+  const nodes=[],nid=(i,j)=>j*NC+i;
+  for(let j=0;j<NR;j++)for(let i=0;i<NC;i++){const edge=i===0||j===0||i===NC-1||j===NR-1;const jx=(rng()-.5)*sx*(edge?.12:.42),jy=(rng()-.5)*sy*(edge?.12:.42);
+    nodes.push({x:M+i*sx+(i===0||i===NC-1?0:jx),y:M+j*sy+(j===0||j===NR-1?0:jy)});}
+  // aristas: pts = lista de nodos por los que pasa (las puertas se insertan después)
+  const E={},ek=(t,i,j)=>t+i+','+j;
+  for(let j=0;j<NR;j++)for(let i=0;i<NC-1;i++)E[ek('H',i,j)]={pts:[nid(i,j),nid(i+1,j)],k:'H',i,j,alive:true};
+  for(let j=0;j<NR-1;j++)for(let i=0;i<NC;i++)E[ek('V',i,j)]={pts:[nid(i,j),nid(i,j+1)],k:'V',i,j,alive:true};
+  const bridges=[];
+  if(river>=0){const rows=[];for(let j=0;j<NR;j++)rows.push(j);for(let k=rows.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[rows[k],rows[r]]=[rows[r],rows[k]];}
+    const keep=new Set(rows.slice(0,NR>=5?3:2));for(let j=0;j<NR;j++){const e=E[ek('H',river,j)];if(keep.has(j))bridges.push(e);else e.alive=false;}}
+  const cells=[];
+  for(let j=0;j<NR-1;j++)for(let i=0;i<NC-1;i++){
+    const p=[nodes[nid(i,j)],nodes[nid(i+1,j)],nodes[nid(i+1,j+1)],nodes[nid(i,j+1)]];
+    cells.push({i,j,p,t:i===river?'water':'res',cx:(p[0].x+p[1].x+p[2].x+p[3].x)/4,cy:(p[0].y+p[1].y+p[2].y+p[3].y)/4,edges:[E[ek('H',i,j)],E[ek('V',i+1,j)],E[ek('H',i,j+1)],E[ek('V',i,j)]]});}
+  const at=(i,j)=>cells.find(c=>c.i===i&&c.j===j);
+  const take=(i,j)=>{const c=at(i,j);return c&&c.t==='res'?c:null;};
+  if(cap){const c=at(3,Math.floor((NR-1)/2));if(c)c.t='plaza';}
+  if(cap)cap.lm.forEach(l=>{const c=take(l.bp[0],l.bp[1])||cells.find(q=>q.t==='res');if(c){c.t='lm';c.id=l.id;c.lm=l;}});
+  const avail=PRI.filter(k=>{const q=POIS.find(x=>x.id===k);return q&&(!q.only||q.only===id);});
+  const free=cells.filter(c=>c.t==='res');for(let k=free.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[free[k],free[r]]=[free[r],free[k]];}
   const n=Math.max(3,Math.min(avail.length,free.length-(cap?2:1)));
   avail.slice(0,n).forEach((pid,k)=>{free[k].t='poi';free[k].id=pid;});
-  free.slice(n).forEach((b,k)=>{if(k%2===0)b.t='park';});
-  const walk=[];for(let y=0;y<H;y++){walk.push([]);for(let x=0;x<W;x++)walk[y].push(x%4===0||y%4===0);}
-  blocks.forEach(b=>{b.ex=b.x+1;b.ey=b.y+3;if(b.t==='park'||b.t==='res')for(let y=b.y;y<b.y+3;y++)for(let x=b.x;x<b.x+3;x++)if(b.t==='park')walk[y][x]=true;});
-  const pb=blocks.find(b=>b.id==='puerto')||blocks.find(b=>b.t==='poi')||blocks[0];
-  return {id,W,H,blocks,walk,cap,start:{x:pb.ex,y:pb.ey},th:(cap&&cap.th)||OWN(id),rng:GFX.rng(GFX.hashStr('trees'+id))};
+  free.slice(n).forEach((c,k)=>{if(k%2===0)c.t='park';});
+  // puertas: punto medio de un lado vivo de la manzana (se prefiere el sur)
+  cells.filter(c=>c.t==='poi'||c.t==='lm').forEach(c=>{
+    const order=[2,0,3,1];let e=null,side=0;for(const s2 of order){if(c.edges[s2].alive){e=c.edges[s2];side=s2;break;}}
+    if(e.pts.length===2){const a=nodes[e.pts[0]],b=nodes[e.pts[1]];nodes.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,door:true});e.pts=[e.pts[0],nodes.length-1,e.pts[1]];}
+    c.door=e.pts[1];c.side=side;});
+  const adj=nodes.map(()=>[]);
+  Object.values(E).filter(e=>e.alive).forEach(e=>{for(let k=0;k<e.pts.length-1;k++){const a=e.pts[k],b=e.pts[k+1],d=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y);adj[a].push([b,d]);adj[b].push([a,d]);}});
+  const pb=cells.find(c=>c.id==='puerto')||cells.find(c=>c.door!=null);
+  return {id,NC,NR,river,nodes,E,adj,cells,blocks:cells,bridges,cap,start:pb.door,th:(cap&&cap.th)||OWN(id),W:CVW,H:CVH};
 }
-function cityBfs(m,a,b){
-  const q=[[a.x,a.y]],prev={},k=(x,y)=>x+','+y;prev[k(a.x,a.y)]=null;
-  while(q.length){const [x,y]=q.shift();if(x===b.x&&y===b.y)break;
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=m.W||ny>=m.H||!m.walk[ny][nx]||k(nx,ny) in prev)continue;prev[k(nx,ny)]=[x,y];q.push([nx,ny]);}}
-  if(!(k(b.x,b.y) in prev))return null;
-  const path=[];let c=[b.x,b.y];while(c){path.unshift({x:c[0],y:c[1]});c=prev[k(c[0],c[1])];}return path;
+function cityPath(m,a,b){
+  if(a===b)return [a];const dist={[a]:0},prev={},open=[a],done=new Set();
+  while(open.length){open.sort((x,y)=>dist[x]-dist[y]);const u=open.shift();if(done.has(u))continue;done.add(u);if(u===b)break;
+    for(const [v,d] of m.adj[u]){const nd=dist[u]+d;if(dist[v]==null||nd<dist[v]){dist[v]=nd;prev[v]=u;open.push(v);}}}
+  if(dist[b]==null)return null;const path=[];let c=b;while(c!=null){path.unshift(c);c=prev[c];}return path;
 }
-function blockAt(m,x,y){return m.blocks.find(b=>x>=b.x&&x<b.x+3&&y>=b.y&&y<b.y+3);}
+const bl=(c,u,v)=>{const p=c.p,x1=p[0].x+(p[1].x-p[0].x)*u,y1=p[0].y+(p[1].y-p[0].y)*u,x2=p[3].x+(p[2].x-p[3].x)*u,y2=p[3].y+(p[2].y-p[3].y)*u;return [x1+(x2-x1)*v,y1+(y2-y1)*v];};
+const bq=(c,u0,v0,u1,v1)=>[bl(c,u0,v0),bl(c,u1,v0),bl(c,u1,v1),bl(c,u0,v1)].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
+function inQuad(p,x,y){let ins=false;for(let i=0,j=3;i<4;j=i++){const a=p[i],b=p[j];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)ins=!ins;}return ins;}
+function cellAt(m,x,y){return m.cells.find(c=>inQuad(c.p,x,y));}
 function cityDraw(m,o){
-  const sl=o.slot,night=sl===2,T=CTS,th=THEMES[m.th]||['#222b36','#2f3a48'],sky=['#1b2a3a','#2a2a3a','#0a0d18'][sl],tint=['rgba(255,220,140,.06)','rgba(255,150,80,.12)','rgba(10,20,60,.35)'][sl];
-  let s=`<rect width="${m.W*T}" height="${m.H*T}" fill="#232b36"/>`;
-  for(let y=0;y<m.H;y+=4)s+=`<path d="M0 ${y*T+T/2} H${m.W*T}" stroke="#4a5568" stroke-width="1" stroke-dasharray="6 5" opacity=".5"/>`;
-  for(let x=0;x<m.W;x+=4)s+=`<path d="M${x*T+T/2} 0 V${m.H*T}" stroke="#4a5568" stroke-width="1" stroke-dasharray="6 5" opacity=".5"/>`;
-  const tr=GFX.rng(GFX.hashStr('t'+m.id));
-  m.blocks.forEach(b=>{
-    const x=b.x*T,y=b.y*T,w=3*T,h=3*T;
-    if(b.t==='park'){s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#25402b"/>`;for(let k=0;k<4;k++)s+=`<circle cx="${x+6+tr()*(w-12)}" cy="${y+6+tr()*(h-12)}" r="${4+tr()*3}" fill="#3a7a48"/>`;s+=`<circle cx="${x+w/2}" cy="${y+h/2}" r="4" fill="#3a6f9a"/>`;return;}
-    if(b.t==='res'){s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${th[0]}"/>`;for(let k=0;k<3;k++){const bx=x+3+k*15,by=y+4+(k%2)*8;s+=`<rect x="${bx}" y="${by}" width="12" height="${14+(k%2)*8}" fill="${th[1]}"/><rect x="${bx+3}" y="${by+3}" width="3" height="3" fill="${night?'#ffd98a':'#0a0e16'}" opacity="${night?.8:.5}"/>`;}return;}
-    const lm=b.t==='lm',p=lm?{id:b.id,n:LT(b.lm.n),ic:b.lm.ic,col:b.lm.col,s:[0,1,2]}:POIS.find(q=>q.id===b.id);
-    const open=p.s.includes(sl),vis=!lm&&o.vis.includes(p.id),lock=lm&&effRep()<b.lm.rep;
-    s+=`<g class="poi${open&&!lock?'':' cl'}${vis?' vs':''}" data-bid="${b.id}"><rect class="pb" x="${x}" y="${y}" width="${w}" height="${h}" rx="${lm?6:4}" fill="${p.col}" stroke="${lm?'#ffd166':'#0b0f17'}" stroke-width="${lm?2:1}"/>`;
-    for(let k=0;k<3;k++)s+=`<rect x="${x+4+k*14}" y="${y+3}" width="8" height="4" fill="${night&&open?'#ffd98a':'#0a0e16'}" opacity="${night&&open?.9:.5}"/>`;
-    s+=`<text x="${x+w/2}" y="${y+h/2+9}" font-size="${lm?24:20}" text-anchor="middle">${p.ic}</text>${lock?`<text x="${x+w-8}" y="${y+12}" font-size="11" text-anchor="middle">🔒</text>`:''}</g>`;
-    s+=`<rect x="${b.ex*T+2}" y="${b.ey*T+3}" width="${T-4}" height="3" fill="${open&&!lock?'#e8c36a':'#555'}"/>`;
+  const sl=o.slot,night=sl===2,th=THEMES[m.th]||['#222b36','#2f3a48'],tint=['rgba(255,220,140,.06)','rgba(255,150,80,.12)','rgba(10,20,60,.35)'][sl];
+  const rg=GFX.rng(GFX.hashStr('dr'+m.id));let s=`<rect width="${CVW}" height="${CVH}" fill="#242c37"/>`;
+  const pl=a=>a.map(i=>m.nodes[i].x.toFixed(1)+','+m.nodes[i].y.toFixed(1)).join(' ');
+  if(m.river>=0){const L=[],R=[];for(let j=0;j<m.NR;j++){L.push(m.nodes[j*m.NC+m.river]);R.push(m.nodes[j*m.NC+m.river+1]);}
+    const pts=L.concat(R.reverse()).map(q=>q.x.toFixed(1)+','+q.y.toFixed(1)).join(' ');s+=`<polygon points="${pts}" fill="#1f4a6e" stroke="#2f6f99" stroke-width="3" stroke-linejoin="round"/>`;
+    for(let k=0;k<7;k++){const j=Math.floor(rg()*(m.NR-1)),c=m.cells.find(q=>q.i===m.river&&q.j===j);if(c){const [x,y]=bl(c,.2+rg()*.6,.2+rg()*.6);s+=`<path d="M${x-6} ${y} q3 -2 6 0 t6 0" stroke="#4d8fc0" stroke-width="1" fill="none" opacity=".6"/>`;}}}
+  // calles
+  Object.values(m.E).filter(e=>e.alive).forEach(e=>{
+    const ptsS=e.pts.map(i=>m.nodes[i].x.toFixed(1)+','+m.nodes[i].y.toFixed(1)).join(' '),main=(e.k==='H'&&e.j%3===0)||(e.k==='V'&&e.i%3===0)||e.i===0||e.j===0;
+    const isBr=m.bridges.includes(e);
+    s+=`<polyline points="${ptsS}" fill="none" stroke="${isBr?'#6f7886':'#3a4352'}" stroke-width="${isBr?9:main?8:6}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if(isBr)s+=`<polyline points="${ptsS}" fill="none" stroke="#9aa5b5" stroke-width="1" stroke-dasharray="3 3"/>`;
+    else s+=`<polyline points="${ptsS}" fill="none" stroke="#566176" stroke-width="1" stroke-dasharray="5 5" opacity=".6"/>`;});
+  m.cells.forEach(c=>{
+    if(c.t==='water')return;
+    const ins=bq(c,.07,.07,.93,.93);
+    if(c.t==='park'){s+=`<polygon points="${ins}" fill="#25402b"/>`;for(let k=0;k<6;k++){const [x,y]=bl(c,.18+rg()*.64,.18+rg()*.64);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3+rg()*3).toFixed(1)}" fill="${rg()<.5?'#3a7a48':'#2f6a3c'}"/>`;}const [px,py]=bl(c,.5,.5);s+=`<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="7" ry="4.5" fill="#3a6f9a"/>`;return;}
+    if(c.t==='plaza'){s+=`<polygon points="${ins}" fill="#6a6f78"/><polygon points="${bq(c,.2,.2,.8,.8)}" fill="#7d838e"/>`;const [px,py]=bl(c,.5,.5);s+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9" fill="#3a6f9a" stroke="#c9ccd2" stroke-width="2"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="#cfe6f5"/>`;return;}
+    s+=`<polygon points="${ins}" fill="${c.t==='res'?th[0]:'#2d3542'}"/>`;
+    if(c.t==='res'){const cn=3+Math.floor(rg()*3);for(let k=0;k<cn;k++){const u=.12+rg()*.5,v=.12+rg()*.5,w=.14+rg()*.2,h=.14+rg()*.2,u1=Math.min(.88,u+w),v1=Math.min(.88,v+h);
+      s+=`<polygon points="${bq(c,u+.02,v+.025,u1+.02,v1+.025)}" fill="#000" opacity=".3"/><polygon points="${bq(c,u,v,u1,v1)}" fill="${rg()<.5?th[1]:th[0]}" stroke="#0b0f17" stroke-width=".6"/>`;
+      if(night){const [wx,wy]=bl(c,(u+u1)/2,(v+v1)/2);s+=`<rect x="${(wx-1.5).toFixed(1)}" y="${(wy-1.5).toFixed(1)}" width="3" height="3" fill="#ffd98a" opacity=".8"/>`;}}return;}
+    const lm=c.t==='lm',p=lm?{id:c.id,n:LT(c.lm.n),ic:c.lm.ic,col:c.lm.col,s:[0,1,2]}:POIS.find(q=>q.id===c.id);
+    const open=p.s.includes(sl),vis=!lm&&o.vis.includes(p.id),lock=lm&&effRep()<c.lm.rep,k=lm?.1:.16;
+    s+=`<g class="poi${open&&!lock?'':' cl'}${vis?' vs':''}"><polygon points="${bq(c,k+.02,k+.03,1-k+.02,1-k+.03)}" fill="#000" opacity=".35"/><polygon class="pb" points="${bq(c,k,k,1-k,1-k)}" fill="${p.col}" stroke="${lm?'#ffd166':'#0b0f17'}" stroke-width="${lm?2:1}" stroke-linejoin="round"/>`;
+    for(let w=0;w<3;w++){const [wx,wy]=bl(c,.28+w*.22,k+.06);s+=`<rect x="${(wx-3).toFixed(1)}" y="${wy.toFixed(1)}" width="6" height="3" fill="${night&&open?'#ffd98a':'#0a0e16'}" opacity="${night&&open?.9:.5}"/>`;}
+    const [ix,iy]=bl(c,.5,.55);s+=`<text x="${ix.toFixed(1)}" y="${(iy+7).toFixed(1)}" font-size="${lm?22:19}" text-anchor="middle">${p.ic}</text>${lock?`<text x="${bl(c,.86,.2)[0].toFixed(1)}" y="${bl(c,.86,.2)[1].toFixed(1)}" font-size="10" text-anchor="middle">🔒</text>`:''}</g>`;
+    const d=m.nodes[c.door];s+=`<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="3.2" fill="${open&&!lock?'#e8c36a':'#666'}" stroke="#10141c" stroke-width="1"/>`;
   });
-  s+=`<rect width="${m.W*T}" height="${m.H*T}" fill="${tint}" pointer-events="none"/>`;
+  s+=`<rect width="${CVW}" height="${CVH}" fill="${tint}" pointer-events="none"/>`;
   return s;
 }
 function cityWalkRender(){
-  const o=S.out,m=CW.m,left=3-o.slot,T=CTS,pos=o.pos||m.start,sl=o.slot;
+  const o=S.out,m=CW.m,left=3-o.slot,sl=o.slot,pos=m.nodes[o.node];
   const cap=m.cap?`<div class="sub" style="margin-bottom:4px">${LT(L3('Capital','Capital','Hauptstadt'))} · ${LT(L3('prestigio','standing','Ansehen'))} ${effRep()}</div>`:'';
   modal(`<h2>${esc(SYS[S.loc].n)}</h2>${cap}
   <div class="cslots">${SLOTN.map((n,i)=>`<span class="${i===sl?'on':i<sl?'dn':''}">${n}</span>`).join('')}</div>
-  <svg class="cmap" id="cwsvg" data-act="cwalk" viewBox="0 0 ${m.W*T} ${m.H*T}" role="img" aria-label="${LT(L3('Mapa de la ciudad','City map','Stadtplan'))}">${cityDraw(m,o)}<g id="cav" transform="translate(${pos.x*T+T/2} ${pos.y*T+T/2})"><circle r="6" fill="#ffd24d" stroke="#10141c" stroke-width="2"/><circle r="2.2" fill="#10141c"/></g></svg>
+  <svg class="cmap" id="cwsvg" data-act="cwalk" viewBox="0 0 ${CVW} ${CVH}" role="img" aria-label="${LT(L3('Mapa de la ciudad','City map','Stadtplan'))}">${cityDraw(m,o)}<g id="cav" transform="translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)})"><circle r="7" fill="#ffd24d" stroke="#10141c" stroke-width="2.2"/><circle r="2.4" fill="#10141c"/></g></svg>
   <p class="sub" id="cwcap" style="margin-top:8px">${LT(L3('Toca un edificio o una calle para caminar hasta allí. Cada visita ocupa una franja del día (te quedan '+left+'). Algunos sitios solo abren a ciertas horas.','Tap a building or a street to walk there. Each visit takes one slot of the day ('+left+' left). Some places only open at certain hours.','Tippe auf ein Gebäude oder eine Straße, um dorthin zu gehen. Jeder Besuch belegt einen Tagesabschnitt ('+left+' übrig). Manche Orte öffnen nur zu bestimmten Zeiten.'))}</p>
   <div class="btns last"><button class="btn pri" data-act="cityx">${LT(L3('Volver a la nave','Back to the ship','Zurück zum Schiff'))}</button></div>`,true);
 }
 function cityWalkMap(){
   if(!CW||CW.id!==S.loc)CW={id:S.loc,m:cityGen(S.loc),tok:0};
-  const o=S.out;if(!o.pos||o.sys!==S.loc){o.pos={...CW.m.start};o.sys=S.loc;}
-  cityWalkRender();
+  const o=S.out;if(o.node==null||o.sys!==S.loc||o.node>=CW.m.nodes.length){o.node=CW.m.start;o.sys=S.loc;}
+  CW.moving=false;cityWalkRender();
 }
 function cityCap(t){const e=document.getElementById('cwcap');if(e)e.textContent=t;}
-function cityGoto(tx,ty,onArrive){
+function cityGoto(node,onArrive){
   if(!CW||!outLive())return;const m=CW.m,o=S.out;if(CW.moving)return;
-  const path=cityBfs(m,o.pos,{x:tx,y:ty});if(!path||path.length<2){if(onArrive)onArrive();return;}
-  const my=++CW.tok;CW.moving=true;let i=1;
-  const step=()=>{
-    if(CW.tok!==my)return;const p=path[i],av=document.getElementById('cav');
-    if(av)av.setAttribute('transform',`translate(${p.x*CTS+CTS/2} ${p.y*CTS+CTS/2})`);
-    o.pos={x:p.x,y:p.y};i++;
-    if(i<path.length)setTimeout(step,CW.fast?0:60);else{CW.moving=false;save();if(onArrive)onArrive();}
-  };
-  setTimeout(step,CW.fast?0:60);
+  const path=cityPath(m,o.node,node);if(!path||path.length<2){if(onArrive)onArrive();return;}
+  const my=++CW.tok;CW.moving=true;
+  const finish=()=>{o.node=node;CW.moving=false;save();if(onArrive)onArrive();};
+  if(CW.fast){const av=document.getElementById('cav');if(av){const p=m.nodes[node];av.setAttribute('transform',`translate(${p.x} ${p.y})`);}finish();return;}
+  let k=0,t0=null;const segs=[];for(let i=0;i<path.length-1;i++){const a=m.nodes[path[i]],b=m.nodes[path[i+1]];segs.push([a,b,Math.hypot(b.x-a.x,b.y-a.y)]);}
+  const total=segs.reduce((x,y)=>x+y[2],0),dur=Math.max(350,total/140*1000);
+  const frame=ts=>{
+    if(CW.tok!==my)return;if(t0==null)t0=ts;let d=Math.min(1,(ts-t0)/dur)*total,i=0;while(i<segs.length-1&&d>segs[i][2]){d-=segs[i][2];i++;}
+    const [a,b,L]=segs[i],f=L?Math.min(1,d/L):1,x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f,av=document.getElementById('cav');
+    if(av)av.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    if(ts-t0<dur)requestAnimationFrame(frame);else finish();};
+  requestAnimationFrame(frame);
 }
 function lmEnter(b){
   const lm=b.lm,o=S.out;
@@ -6310,22 +6349,25 @@ Object.assign(ACT,{
     else{S.rep=Math.max(0,S.rep-1);save();modal(`<h3>${esc(LT(b.lm.n))}</h3>${reportHTML([ev])}<p>${LT(L3('Te sorprenden y te acompañan a la salida. Tu reputación sufre un poco.','You are caught and escorted out. Your reputation suffers slightly.','Man ertappt dich und begleitet dich hinaus. Dein Ruf leidet ein wenig.'))}</p><div class="btns last"><button class="btn pri" data-act="lmback">${LT(L3('Volver','Back','Zurück'))}</button></div>`,true);}},
   lmforce(d){const b=CW.m.blocks.find(x=>x.id===d.id),o=S.out;closeModal();if(o.slot>=3)return cityBack();o.slot++;o.vis.push(b.id);save();startScene(lmScene(b.lm));}
 });
-function cityTap(tx,ty){
-  const m=CW.m,o=S.out;if(tx<0||ty<0||tx>=m.W||ty>=m.H)return;
-  const b=blockAt(m,tx,ty);
-  if(b&&(b.t==='poi'||b.t==='lm')){
-    const p=b.t==='lm'?{n:LT(b.lm.n),s:[0,1,2]}:POIS.find(q=>q.id===b.id);
-    cityCap(`${LT(L3('Hacia','Heading to','Auf dem Weg zu'))}: ${LT(typeof p.n==='string'?p.n:p.n)}`);
-    cityGoto(b.ex,b.ey,()=>{
-      if(!outLive())return;
-      if(b.t==='lm')return lmEnter(b);
-      ACT.poi({id:b.id});
-    });
+
+function cityTap(x,y){
+  const m=CW.m;if(x<0||y<0||x>CVW||y>CVH)return;
+  const c=cellAt(m,x,y);
+  if(c&&(c.t==='poi'||c.t==='lm')){
+    const p=c.t==='lm'?{n:LT(c.lm.n)}:POIS.find(q=>q.id===c.id);
+    cityCap(`${LT(L3('Hacia','Heading to','Auf dem Weg zu'))}: ${p.n}`);
+    cityGoto(c.door,()=>{if(!outLive())return;if(c.t==='lm')return lmEnter(c);ACT.poi({id:c.id});});
     return;
   }
-  if(b&&b.t==='res'){cityCap(LT(L3('Viviendas particulares.','Private homes.','Privatwohnungen.')));return;}
-  if(m.walk[ty][tx])cityGoto(tx,ty);
+  if(c&&c.t==='res'){cityCap(LT(L3('Viviendas y comercios particulares.','Private homes and shops.','Privatwohnungen und Läden.')));return;}
+  if(c&&c.t==='water'){cityCap(LT(L3('El río: cruza por un puente.','The river: cross by a bridge.','Der Fluss: Überquere ihn auf einer Brücke.')));return;}
+  let best=null,bd=1e9;m.nodes.forEach((n,i)=>{const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;best=i;}});
+  if(best!=null&&bd<40)cityGoto(best);
 }
+{const _cw=ACT.cwalk;ACT.cwalk=function(d,el,e){
+  if(!CW||!outLive()||!e)return;const svg=document.getElementById('cwsvg');if(!svg)return;
+  const r=svg.getBoundingClientRect();if(!r.width)return;
+  cityTap((e.clientX-r.left)/r.width*CVW,(e.clientY-r.top)/r.height*CVH);};}
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';
 const I18N=(function(){
