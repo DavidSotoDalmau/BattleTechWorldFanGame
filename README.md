@@ -101,6 +101,9 @@ En el sistema Solaris, la Sala de control ofrece las **Arenas**: duelos 1 contra
 ## Lanza en servicio (modo carrera)
 Mientras sirves a una unidad, las misiones no te sueltan solo: te acompaña la lanza (hasta 3 compañeros; si la unidad no tiene mechs suficientes, se asignan compañeros temporales que no se guardan). Como **Cadete** solo mandas tu mech y el resto lo lleva la **IA** (movimiento, fuego y cuerpo a cuerpo, marcados en verde azulado); con el **primer ascenso** mandas toda la lanza y a partir de Teniente completas hasta 4 mechs.
 
+## Mech de reserva por rango
+Si pierdes tu mech en servicio, eliges el de reserva tú mismo: el peso máximo sube con el rango (Cadete 25 t, Alférez 35, Teniente 50, Capitán 65, Mayor 80).
+
 ## Órdenes, guarnición y patrulla
 En el modo carrera **no eliges contratos**: tu unidad te da una **orden** (1–2 misiones) y solo puedes cumplirla o desobedecer (−reputación y −puntos de carrera). Hay dos misiones de rutina nuevas, que también aparecen en los contratos normales:
 - **Guarnición**: al desplegar se tira por si hay ataque. Si no pasa nada, cobras la paga base y la misión se cierra sin combate; si suena la alarma, defiendes la posición contra una fuerza enemiga cercana.

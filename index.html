@@ -14260,7 +14260,7 @@ function careerAfter(res,ct,lines,ps){
   const k=cr();if(!k)return;const r0=crRank(k);
   if(res==='win'){k.pts+=1;k.wins=(k.wins||0)+1;if(!S.contracts.includes(ct))k.pts+=2;}else k.pts=Math.max(0,k.pts-2);
   ps.filter(u=>u.dead&&!u.kind&&u.mech&&u.mech.loan).forEach(u=>{const f=Math.round(MECHS[u.key].c*.03/1000)*1000;S.cb-=f;k.pts=Math.max(0,k.pts-3);S.rep=Math.max(0,S.rep-4);lines.push(`<span class="bad">Mech de la unidad perdido: ${esc(MECHS[u.key].n)}. ${esc(k.emp)} te descuenta ${fmt(f)} C y anota el incidente.</span>`);});
-  if(!pcMech()&&S.pcId){const key=pick(['LCT1V','STG3R','WSP1A','COM2D']),m=mkMech(key,true);m.loan=true;m.pilot=S.pcId;m.sys=S.loc;S.mechs.push(m);lines.push(`${esc(k.emp)} te asigna un mech de reserva: ${esc(MECHS[key].n)}.`);}
+  if(!pcMech()&&S.pcId){k.spare=1;lines.push(`${esc(k.emp)} te deja elegir un mech de reserva según tu rango (hasta ${spareCap(k)} t). Lo eliges al volver a la base.`);}
   const r1=crRank(k);if(r1>r0){S.rep=Math.min(100,S.rep+3);lines.push(`<span class="ok">Ascenso. Ahora eres ${CRANK[r1][0]}. Tu sueldo sube.</span>`);}
 }
 const _crGC=genContracts;
@@ -14287,8 +14287,21 @@ const CRTMP=['WSP1A','STG3R','COM2D','HBK4G','PXH1','WVR6R','LCT1V','SHD2H'],CRN
   if(al.length)blog(LT(L3('<b>Tu lanza:</b> como cadete solo mandas tu mech; la IA lleva a '+al.map(u=>esc(uname(u))).join(', ')+'.','<b>Your lance:</b> as a cadet you command only your own mech; the AI flies '+al.map(u=>esc(uname(u))).join(', ')+'.','<b>Deine Lanze:</b> Als Kadett befehligst du nur deinen eigenen Mech; die KI steuert '+al.map(u=>esc(uname(u))).join(', ')+'.')));
   else if(tmp.length)blog(LT(L3('<b>Tu lanza:</b> la unidad te asigna compañeros de lanza; ahora los mandas tú.','<b>Your lance:</b> the unit assigns you lance-mates; you command them now.','<b>Deine Lanze:</b> Die Einheit teilt dir Lanzenkameraden zu; du befehligst sie jetzt.')));
   return r;};}
+/* mech de reserva: el peso máximo que puedes elegir sube con el rango */
+const SPARECAP=[25,35,50,65,80],spareCap=k=>SPARECAP[Math.min(4,crRank(k))];
+function spareList(k){const cap=spareCap(k);return Object.keys(MECHS).filter(x=>!MECHS[x].clan&&!MECHS[x].custom&&MECHS[x].t>=20&&MECHS[x].t<=cap).sort((a,b)=>MECHS[b].t-MECHS[a].t||MECHS[a].n.localeCompare(MECHS[b].n));}
+function spareModal(){
+  const k=cr();if(!k||!k.spare||pcMech()||!S.pcId)return;const cap=spareCap(k);
+  modal(`<h3>${LT(L3('Elige tu mech de reserva','Choose your reserve mech','Wähle deinen Reserve-Mech'))}</h3><p class="sub">${esc(k.emp)}: ${LT(L3('como '+CRANK[crRank(k)][0]+' puedes elegir un mech de hasta '+cap+' t. Con más rango podrás elegir más pesado.','as '+CRANK[crRank(k)][0]+' you may pick a mech up to '+cap+' t. With higher rank you can pick heavier ones.','als '+CRANK[crRank(k)][0]+' darfst du einen Mech bis '+cap+' t wählen. Mit höherem Rang kannst du schwerere wählen.'))}</p>
+  <div style="max-height:48vh;overflow:auto">${spareList(k).map(x=>`<div class="card rowh" style="align-items:center"><div class="who">${mechImg(x,44)}<div><b>${esc(MECHS[x].n)} ${esc(MECHS[x].v)}</b><div class="sub">${MECHS[x].t} t · mov ${MECHS[x].w}${MECHS[x].j?'/saltos '+MECHS[x].j:''}</div></div></div><button class="btn sm pri" data-act="sparepick" data-k="${x}">${LT(L3('Elegir','Choose','Wählen'))}</button></div>`).join('')}</div>`,true);
+}
+ACT.sparenow=function(){spareModal();};
+ACT.sparepick=function(d){const k=cr();if(!k||!k.spare||pcMech()||!MECHS[d.k]||MECHS[d.k].t>spareCap(k))return;
+  const m=mkMech(d.k,true);m.loan=true;m.pilot=S.pcId;m.sys=S.loc;S.mechs.push(m);k.spare=0;jlog(`${k.emp} te asigna un mech de reserva: ${MECHS[d.k].n}.`);save();closeModal();TAB='co';show();};
+{const _h2=ACT.home;ACT.home=function(d,el){_h2(d,el);setTimeout(()=>{if(S&&!B&&!$('#mroot').firstChild)spareModal();},120);};}
 HOOK.on('view:company',h=>{
   const k=cr();if(!k)return h;
+  if(k.spare&&!pcMech())h=`<div class="card"><div class="rowh"><h3>${LT(L3('Sin mech','No mech','Kein Mech'))}</h3><button class="btn pri" data-act="sparenow">${LT(L3('Elegir mech de reserva','Choose reserve mech','Reserve-Mech wählen'))}</button></div></div>`+h;
   const r=crRank(k),nx=CRANK[r+1],need=careerNeed(),pc=Math.min(100,Math.round(S.cb/need*100));
   const bar=(p)=>`<div style="height:6px;border-radius:3px;background:var(--line);margin:4px 0 8px"><i style="display:block;height:100%;width:${p}%;border-radius:3px;background:var(--brass)"></i></div>`;
   const card=`<div class="card"><div class="rowh"><h3>Carrera: ${CRANK[r][0]}</h3><span class="chip">${esc(k.emp)}</span></div>
