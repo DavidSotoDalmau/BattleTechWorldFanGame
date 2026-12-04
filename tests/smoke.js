@@ -114,7 +114,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("S.jobs=null;jobsEnsure();applyFx({job:1,tx:'x'},S.warriors[0])");ok(E("S.jobs.list.every(j=>!!JK[j.k])"),'job:1 genera un trabajo válido');
   E("window.FCFAST=true");
   for(const k of ['inf','sab','def']){
-    E(`S.jobs={sys:S.loc,day:S.day,list:[{id:7,k:'${k}',df:1,rew:40000,days:1,cl:'Cliente',tg:null}]};fcStart(S.jobs.list[0],[S.warriors[0].id])`);
+    E(`S.jobs={sys:S.loc,day:S.day,list:[{id:7,k:'${k}',df:1,rew:40000,days:1,cl:'Cliente',tg:null}]};fcStart(S.jobs.list[0],S.warriors.slice(0,3).map(w=>w.id))`);
     ok(E("!!FC&&FC.k==='"+k+"'"),'arranca '+k);
     if(k!=='def')ok(E("FC.stealth&&FC.terms.length>0&&FC.units.filter(u=>u.side==='e').some(u=>u.al===0||FC.alarm)"),k+': guardias sin alertar y objetivos');
     else ok(E("FC.units.some(u=>u.fx)"),'def: instalación presente');
