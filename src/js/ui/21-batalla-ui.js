@@ -113,6 +113,7 @@ function draw(){
   for(const d of lines){const a=U(d.a),t=U(d.t),[x1,y1]=toPx(a.q,a.r),[x2,y2]=toPx(t.q,t.r);cx.beginPath();cx.moveTo(x1*SZ,y1*SZ);cx.lineTo(x2*SZ,y2*SZ);cx.strokeStyle=C('--warn');cx.lineWidth=3;cx.setLineDash([8,5]);cx.stroke();cx.setLineDash([]);}
   const su=ui.sel&&U(ui.sel);
   if(su&&isAlive(su)){const [sx,sy]=toPx(su.q,su.r),a0=(-90+60*torso(su)-60)*Math.PI/180;cx.beginPath();cx.moveTo(sx*SZ,sy*SZ);cx.arc(sx*SZ,sy*SZ,SZ*30,a0,a0+Math.PI*2/3);cx.closePath();cx.fillStyle=C('--brass');cx.globalAlpha=.12;cx.fill();cx.globalAlpha=1;}
+  if(B.mission.wps&&typeof drawWps==='function')drawWps();
   // unidades
   for(const u of B.units){
     const [px,py]=toPx(u.q,u.r),X=px*SZ,Y=py*SZ;

@@ -20,7 +20,7 @@ function startBattle(ids,quick){
   const cln=c.foe==='clan';const crewOf=()=>({name:cln?'Guerrero Clan':'Enemigo',g:cln?3+(c.df>=2?0:rnd(2)):clamp(skill[0]+rnd(2),2,6),p:cln?4:clamp(skill[1]+rnd(2),3,6),w:0});
   (mt.urban&&!cln?urbanForce(target,c.ef||'IS'):bioForce(target,map.biome,cln,c.cl,c.ef||(cln?c.cl:'IS'))).forEach(e=>units.push(e.kind==='veh'?mkVeh(++uid,'e',e.k,crewOf()):e.kind==='inf'?mkInf(++uid,'e',e.k,crewOf()):mkUnit(++uid,'e',null,crewOf(),e.k,freshState(e.k))));
   const place=(list,rows,f)=>{const taken=new Set();for(const u of list){let tries=0,x,y,k;do{x=1+rnd(map.W-2);y=rows[rnd(rows.length)];k=x+','+y;tries++;}while((taken.has(k)||BLD[map.t[hk(fromOff(x,y).q,fromOff(x,y).r)]])&&tries<80);taken.add(k);const h=fromOff(x,y);u.q=h.q;u.r=h.r;u.f=f;}};
-  const eRows=['amb','def','cdef','dem'].includes(mt.id)?[3,4,5]:[0,1];
+  const eRows=['amb','def','cdef','dem'].includes(mt.id)||mt.gar?[3,4,5]:[0,1];
   place(units.filter(u=>u.side==='p'),[map.H-1,map.H-2],0);
   place(units.filter(u=>u.side==='e'),eRows,3);
   B={map,units,turn:0,phase:'move',first:'p',init:{p:0,e:0},decl:[],pdecl:[],log:[],ev:[],quick:!!quick,pendingAI:false,mission:{...mt,contract:c.id},ui:{sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'},v:{x:0,y:0,s:1},uid};

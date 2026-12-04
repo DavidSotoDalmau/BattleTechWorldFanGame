@@ -49,6 +49,7 @@
     "js/ui/43-solaris.js",
     "js/ui/44-ciudad-mapa.js",
     "js/ui/45-lugares-arte.js",
+    "js/ui/46-misiones-rutina.js",
     "js/ui/99-i18n-engine.js"
   ]
 }
