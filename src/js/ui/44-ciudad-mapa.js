@@ -33,24 +33,29 @@ const CVW=480,CVH=330;
 function cityGen(id){
   const cap=CAPS[id],pop=POP(id),rng=GFX.rng(GFX.hashStr('city2'+id));
   let NC=4,NR=3;if(cap){NC=8;NR=6;}else if(pop>=1e8){NC=7;NR=5;}else if(pop>=1e7){NC=6;NR=4;}else if(pop>=1e6){NC=5;NR=4;}
-  const river=pop>=1e7||cap?(NC>=8?5:NC-3):-1,M=16,sx=(CVW-2*M)/(NC-1),sy=(CVH-2*M)/(NR-1);
+  const hasR=pop>=1e7||!!cap||(pop>=2e6&&rng()<.4),rowR=hasR&&rng()<.35,M=16,sx=(CVW-2*M)/(NC-1),sy=(CVH-2*M)/(NR-1);
+  const river=!hasR?-1:rowR?1+Math.floor(rng()*Math.max(1,NR-3)):2+Math.floor(rng()*Math.max(1,NC-4));
+  const wig=.12+rng()*.3,ph=rng()*6.28,fr=.9+rng()*.9;
   const nodes=[],nid=(i,j)=>j*NC+i;
   for(let j=0;j<NR;j++)for(let i=0;i<NC;i++){const edge=i===0||j===0||i===NC-1||j===NR-1;const jx=(rng()-.5)*sx*(edge?.12:.42),jy=(rng()-.5)*sy*(edge?.12:.42);
-    nodes.push({x:M+i*sx+(i===0||i===NC-1?0:jx),y:M+j*sy+(j===0||j===NR-1?0:jy)});}
+    let x=M+i*sx+(i===0||i===NC-1?0:jx),y=M+j*sy+(j===0||j===NR-1?0:jy);
+    if(hasR&&!rowR&&(i===river||i===river+1))x+=Math.sin(j*fr+ph)*sx*wig*(j===0||j===NR-1?.4:1);
+    if(hasR&&rowR&&(j===river||j===river+1))y+=Math.sin(i*fr+ph)*sy*wig*(i===0||i===NC-1?.4:1);
+    nodes.push({x,y});}
   // aristas: pts = lista de nodos por los que pasa (las puertas se insertan después)
   const E={},ek=(t,i,j)=>t+i+','+j;
   for(let j=0;j<NR;j++)for(let i=0;i<NC-1;i++)E[ek('H',i,j)]={pts:[nid(i,j),nid(i+1,j)],k:'H',i,j,alive:true};
   for(let j=0;j<NR-1;j++)for(let i=0;i<NC;i++)E[ek('V',i,j)]={pts:[nid(i,j),nid(i,j+1)],k:'V',i,j,alive:true};
   const bridges=[];
-  if(river>=0){const rows=[];for(let j=0;j<NR;j++)rows.push(j);for(let k=rows.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[rows[k],rows[r]]=[rows[r],rows[k]];}
-    const keep=new Set(rows.slice(0,NR>=5?3:2));for(let j=0;j<NR;j++){const e=E[ek('H',river,j)];if(keep.has(j))bridges.push(e);else e.alive=false;}}
+  if(river>=0){const N=rowR?NC:NR,rows=[];for(let j=0;j<N;j++)rows.push(j);for(let k=rows.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[rows[k],rows[r]]=[rows[r],rows[k]];}
+    const keep=new Set(rows.slice(0,N>=6?3:2));for(let j=0;j<N;j++){const e=rowR?E[ek('V',j,river)]:E[ek('H',river,j)];if(keep.has(j))bridges.push(e);else e.alive=false;}}
   const cells=[];
   for(let j=0;j<NR-1;j++)for(let i=0;i<NC-1;i++){
     const p=[nodes[nid(i,j)],nodes[nid(i+1,j)],nodes[nid(i+1,j+1)],nodes[nid(i,j+1)]];
-    cells.push({i,j,p,t:i===river?'water':'res',cx:(p[0].x+p[1].x+p[2].x+p[3].x)/4,cy:(p[0].y+p[1].y+p[2].y+p[3].y)/4,edges:[E[ek('H',i,j)],E[ek('V',i+1,j)],E[ek('H',i,j+1)],E[ek('V',i,j)]]});}
+    cells.push({i,j,p,t:(!rowR&&i===river)||(rowR&&j===river)?'water':'res',cx:(p[0].x+p[1].x+p[2].x+p[3].x)/4,cy:(p[0].y+p[1].y+p[2].y+p[3].y)/4,edges:[E[ek('H',i,j)],E[ek('V',i+1,j)],E[ek('H',i,j+1)],E[ek('V',i,j)]]});}
   const at=(i,j)=>cells.find(c=>c.i===i&&c.j===j);
   const take=(i,j)=>{const c=at(i,j);return c&&c.t==='res'?c:null;};
-  if(cap){const c=at(3,Math.floor((NR-1)/2));if(c)c.t='plaza';}
+  if(cap){const c=take(3,Math.floor((NR-1)/2))||cells.find(q=>q.t==='res');if(c)c.t='plaza';}
   if(cap)cap.lm.forEach(l=>{const c=take(l.bp[0],l.bp[1])||cells.find(q=>q.t==='res');if(c){c.t='lm';c.id=l.id;c.lm=l;}});
   const avail=PRI.filter(k=>{const q=POIS.find(x=>x.id===k);return q&&(!q.only||q.only===id);});
   const free=cells.filter(c=>c.t==='res');for(let k=free.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[free[k],free[r]]=[free[r],free[k]];}
@@ -65,7 +70,7 @@ function cityGen(id){
   const adj=nodes.map(()=>[]);
   Object.values(E).filter(e=>e.alive).forEach(e=>{for(let k=0;k<e.pts.length-1;k++){const a=e.pts[k],b=e.pts[k+1],d=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y);adj[a].push([b,d]);adj[b].push([a,d]);}});
   const pb=cells.find(c=>c.id==='puerto')||cells.find(c=>c.door!=null);
-  return {id,NC,NR,river,nodes,E,adj,cells,blocks:cells,bridges,cap,start:pb.door,th:(cap&&cap.th)||OWN(id),W:CVW,H:CVH};
+  return {id,NC,NR,river,rowR,nodes,E,adj,cells,blocks:cells,bridges,cap,start:pb.door,th:(cap&&cap.th)||OWN(id),W:CVW,H:CVH};
 }
 function cityPath(m,a,b){
   if(a===b)return [a];const dist={[a]:0},prev={},open=[a],done=new Set();
@@ -81,9 +86,9 @@ function cityDraw(m,o){
   const sl=o.slot,night=sl===2,th=THEMES[m.th]||['#222b36','#2f3a48'],tint=['rgba(255,220,140,.06)','rgba(255,150,80,.12)','rgba(10,20,60,.35)'][sl];
   const rg=GFX.rng(GFX.hashStr('dr'+m.id));let s=`<rect width="${CVW}" height="${CVH}" fill="#242c37"/>`;
   const pl=a=>a.map(i=>m.nodes[i].x.toFixed(1)+','+m.nodes[i].y.toFixed(1)).join(' ');
-  if(m.river>=0){const L=[],R=[];for(let j=0;j<m.NR;j++){L.push(m.nodes[j*m.NC+m.river]);R.push(m.nodes[j*m.NC+m.river+1]);}
+  if(m.river>=0){const L=[],R=[];if(m.rowR){for(let i=0;i<m.NC;i++){L.push(m.nodes[m.river*m.NC+i]);R.push(m.nodes[(m.river+1)*m.NC+i]);}}else for(let j=0;j<m.NR;j++){L.push(m.nodes[j*m.NC+m.river]);R.push(m.nodes[j*m.NC+m.river+1]);}
     const pts=L.concat(R.reverse()).map(q=>q.x.toFixed(1)+','+q.y.toFixed(1)).join(' ');s+=`<polygon points="${pts}" fill="#1f4a6e" stroke="#2f6f99" stroke-width="3" stroke-linejoin="round"/>`;
-    for(let k=0;k<7;k++){const j=Math.floor(rg()*(m.NR-1)),c=m.cells.find(q=>q.i===m.river&&q.j===j);if(c){const [x,y]=bl(c,.2+rg()*.6,.2+rg()*.6);s+=`<path d="M${x-6} ${y} q3 -2 6 0 t6 0" stroke="#4d8fc0" stroke-width="1" fill="none" opacity=".6"/>`;}}}
+    for(let k=0;k<7;k++){const wc=m.cells.filter(q=>q.t==='water'),c=wc[Math.floor(rg()*wc.length)];if(c){const [x,y]=bl(c,.2+rg()*.6,.2+rg()*.6);s+=`<path d="M${x-6} ${y} q3 -2 6 0 t6 0" stroke="#4d8fc0" stroke-width="1" fill="none" opacity=".6"/>`;}}}
   // calles
   Object.values(m.E).filter(e=>e.alive).forEach(e=>{
     const ptsS=e.pts.map(i=>m.nodes[i].x.toFixed(1)+','+m.nodes[i].y.toFixed(1)).join(' '),main=(e.k==='H'&&e.j%3===0)||(e.k==='V'&&e.i%3===0)||e.i===0||e.j===0;
@@ -129,7 +134,8 @@ function cityGoto(node,onArrive){
   if(!CW||!outLive())return;const m=CW.m,o=S.out;if(CW.moving)return;
   const path=cityPath(m,o.node,node);if(!path||path.length<2){if(onArrive)onArrive();return;}
   const my=++CW.tok;CW.moving=true;
-  const finish=()=>{o.node=node;CW.moving=false;save();if(onArrive)onArrive();};
+  let plen=0;for(let i=0;i<path.length-1;i++)plen+=Math.hypot(m.nodes[path[i]].x-m.nodes[path[i+1]].x,m.nodes[path[i]].y-m.nodes[path[i+1]].y);
+  const finish=()=>{o.node=node;CW.moving=false;save();if(!CW.fast&&cityEnc(plen))return;if(onArrive)onArrive();};
   if(CW.fast){const av=document.getElementById('cav');if(av){const p=m.nodes[node];av.setAttribute('transform',`translate(${p.x} ${p.y})`);}finish();return;}
   let k=0,t0=null;const segs=[];for(let i=0;i<path.length-1;i++){const a=m.nodes[path[i]],b=m.nodes[path[i+1]];segs.push([a,b,Math.hypot(b.x-a.x,b.y-a.y)]);}
   const total=segs.reduce((x,y)=>x+y[2],0),dur=Math.max(350,total/140*1000);
@@ -197,3 +203,38 @@ function cityTap(x,y){
   if(!CW||!outLive()||!e)return;const svg=document.getElementById('cwsvg');if(!svg)return;
   const r=svg.getBoundingClientRect();if(!r.width)return;
   cityTap((e.clientX-r.left)/r.width*CVW,(e.clientY-r.top)/r.height*CVH);};}
+
+/* ---- encuentros casuales en la calle (no gastan franja) ---- */
+function cityEncScene(){
+  const sc=(es,en,de)=>LT(L3(es,en,de)),famous=effRep()>=30;
+  const pool=[];
+  if(famous)pool.push({id:'enc_fan',t:sc('Un admirador','An admirer','Ein Bewunderer'),tx:sc('Un chaval te reconoce en plena calle: «¡Eres tú! ¡Vi tu último combate en las noticias!»','A kid recognises you in the street: “It’s you! I saw your last fight on the news!”','Ein Junge erkennt dich auf der Straße: „Du bist es! Ich habe deinen letzten Kampf in den Nachrichten gesehen!“'),o:[
+    {t:sc('Firmar un autógrafo','Sign an autograph','Ein Autogramm geben'),none:0,ok:{rep:1,tx:sc('La noticia corre por el barrio. Tu nombre suena un poco más.','Word spreads round the neighbourhood. Your name rings a little louder.','Die Nachricht verbreitet sich im Viertel. Dein Name klingt etwas lauter.')},ko:{tx:''},sk:'cal',d:0},
+    {t:sc('Charlar con él y su familia','Chat with him and his family','Mit ihm und seiner Familie plaudern'),sk:'cal',d:1,ok:{rumor:1,cb:8000,tx:sc('Su tío trabaja en el puerto y te cuenta quién busca lanzas, además de darte una propina.','His uncle works at the port and tells you who is hiring lances, and tips you.','Sein Onkel arbeitet im Hafen und erzählt dir, wer Lanzen sucht, und gibt dir ein Trinkgeld.')},ko:{tx:sc('Se pone tímido y se esconde tras su madre.','He turns shy and hides behind his mother.','Er wird schüchtern und versteckt sich hinter seiner Mutter.')}},
+    {t:sc('Seguir tu camino','Walk on','Weitergehen'),none:1}]});
+  pool.push({id:'enc_info',t:sc('Un informador','An informant','Ein Informant'),tx:sc('Un tipo de gabardina te corta el paso y baja la voz: «Sé de gente que paga bien por soldados discretos…»','A man in a trench coat blocks your way and lowers his voice: “I know people who pay well for discreet soldiers…”','Ein Mann im Trenchcoat versperrt dir den Weg und senkt die Stimme: „Ich kenne Leute, die diskrete Soldaten gut bezahlen …“'),o:[
+    {t:sc('Escucharle con atención','Hear him out','Ihn aufmerksam anhören'),sk:'neg',d:1,ok:{job:1,tx:sc('Te pasa un nombre y un lugar. Un trabajo nuevo se abre en Trabajos locales.','He hands you a name and a place. A new job appears under Local jobs.','Er nennt dir einen Namen und einen Ort. Ein neuer Job erscheint unter Lokale Aufträge.')},ko:{cb:-4000,tx:sc('Era un timador: te vende humo por 4.000 C.','He was a con man: he sells you smoke for 4,000 C.','Er war ein Betrüger: Er verkauft dir heiße Luft für 4.000 C.')}},
+    {t:sc('Ignorarle','Ignore him','Ihn ignorieren'),none:1}]});
+  pool.push({id:'enc_thief',t:sc('Un carterista','A pickpocket','Ein Taschendieb'),tx:sc('Notas un tirón en el cinturón: un chaval sale corriendo con tu cartera.','You feel a tug at your belt: a youth bolts off with your wallet.','Du spürst einen Ruck am Gürtel: Ein Junge rennt mit deiner Börse davon.'),o:[
+    {t:sc('Perseguirle','Chase him','Ihn verfolgen'),sk:'gun',d:1,ok:{rep:1,cb:3000,tx:sc('Lo alcanzas en un callejón; devuelve la cartera y algo más por el susto.','You catch him in an alley; he returns the wallet and a bit more for the fright.','Du holst ihn in einer Gasse ein; er gibt die Börse und etwas mehr zurück.')},ko:{cb:-6000,tx:sc('Se pierde entre la gente. Pierdes 6.000 C.','He vanishes into the crowd. You lose 6,000 C.','Er verschwindet in der Menge. Du verlierst 6.000 C.')}},
+    {t:sc('Dejarlo ir','Let him go','Ihn laufen lassen'),none:0,ok:{cb:-6000,tx:sc('Un mal trago. Pierdes 6.000 C.','A bad moment. You lose 6,000 C.','Ärgerlich. Du verlierst 6.000 C.')},ko:{tx:''},sk:'cal',d:-9}]});
+  pool.push({id:'enc_vet',t:sc('Un veterano','A veteran','Ein Veteran'),tx:sc('Un antiguo MechWarrior con una pierna biónica pide unas monedas junto a un puesto de comida.','A former MechWarrior with a bionic leg asks for coins by a food stall.','Ein ehemaliger MechWarrior mit Beinprothese bittet an einem Imbiss um Münzen.'),o:[
+    {t:sc('Invitarle a comer y hablar','Buy him a meal and talk','Ihn zum Essen einladen und reden'),sk:'ldr',d:1,ok:{recruit:1,cb:-2000,tx:sc('Aún conserva buenos reflejos. Quiere volver a un cockpit… contigo.','He still has sharp reflexes. He wants a cockpit again… with you.','Er hat noch scharfe Reflexe. Er will wieder in ein Cockpit … mit dir.')},ko:{cb:-2000,tx:sc('Come, agradece y se marcha sin más.','He eats, thanks you and leaves.','Er isst, dankt dir und geht.')}},
+    {t:sc('Darle unas monedas','Give him some coins','Ihm ein paar Münzen geben'),none:0,ok:{cb:-500,rep:0,tx:sc('Asiente con la cabeza, agradecido.','He nods, grateful.','Er nickt dankbar.')},ko:{tx:''},sk:'cal',d:-9},
+    {t:sc('Seguir tu camino','Walk on','Weitergehen'),none:1}]});
+  pool.push({id:'enc_find',t:sc('Un golpe de suerte','A stroke of luck','Ein Glücksfall'),tx:sc('Entre los adoquines brilla algo: una cartera olvidada en un banco.','Something glints between the paving stones: a wallet forgotten on a bench.','Zwischen den Pflastersteinen blitzt etwas: eine vergessene Börse auf einer Bank.'),o:[
+    {t:sc('Quedártela','Keep it','Behalten'),none:0,ok:{cb:12000,tx:sc('Dentro hay 12.000 C. Nadie mira.','Inside are 12,000 C. Nobody is watching.','Darin sind 12.000 C. Niemand sieht zu.')},ko:{tx:''},sk:'cal',d:-9},
+    {t:sc('Entregarla a la policía','Hand it to the police','Der Polizei übergeben'),none:0,ok:{rep:2,tx:sc('El dueño es un funcionario agradecido: tu nombre queda anotado.','The owner is a grateful official: your name is noted.','Der Besitzer ist ein dankbarer Beamter: Dein Name wird notiert.')},ko:{tx:''},sk:'cal',d:-9}]});
+  pool.push({id:'enc_brawl',t:sc('Pelea callejera','Street brawl','Straßenschlägerei'),tx:sc('Unos matones acosan a un tendero. La gente mira a otro lado.','Some thugs are harassing a shopkeeper. People look the other way.','Ein paar Schläger bedrängen einen Ladenbesitzer. Die Leute schauen weg.'),o:[
+    {t:sc('Intervenir','Step in','Eingreifen'),sk:'gun',d:1,ok:{rep:1,xp:6,tx:sc('Los espantas. El tendero te regala una cena y su gratitud.','You scare them off. The shopkeeper gives you a dinner and his thanks.','Du vertreibst sie. Der Ladenbesitzer schenkt dir ein Essen und seinen Dank.')},ko:{w:1,tx:sc('Te llevas unos golpes antes de que huyan.','You take a few blows before they flee.','Du steckst ein paar Schläge ein, bevor sie fliehen.')}},
+    {t:sc('Pasar de largo','Walk past','Vorbeigehen'),none:1}]});
+  if(Math.random()<.35){const r=stRumorScene();if(r)return r;}
+  return pick(pool);
+}
+function cityEnc(len,force){
+  const o=S&&S.out;if(!o||!outLive()||!S.warriors.length||SC||B)return false;
+  if(!force){if((o.enc||0)>=2||Math.random()>Math.min(.3,len/700))return false;}
+  o.enc=(o.enc||0)+1;const sc=cityEncScene();if(!sc)return false;
+  cityCap(LT(L3('Algo te sale al paso…','Something crosses your path…','Etwas kommt dir in den Weg…')));
+  startScene(sc);return true;
+}

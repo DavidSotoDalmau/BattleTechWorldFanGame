@@ -263,7 +263,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("S.out.slot===2&&S.out.vis.includes('cafe')"),'caminar a un lugar normal lo visita y ocupa una franja');
   E("SC=null;closeModal();S.rep=10;S.out.live=true;S.out.slot=0;ACT.city();CW.fast=true;window.__pb=CW.m.blocks.find(b=>b.id==='palav');cityTap(__pb.cx,__pb.cy)");await sleep(300);
   E("ACT.lmsneak({id:'palav'})");ok(E("document.getElementById('mroot').textContent.length>20"),'intentar colarse resuelve una prueba');
-  E("closeModal();SC=null;S.out.live=false;B=null;");
+  E("closeModal();SC=null;S.out.live=true;S.out.slot=0;S.out.enc=0;ACT.city();CW.fast=true;");
+  ok(E("(function(){const ks=new Set();let rc=0,rr=0;for(const k of SYSK){if(!inhab(k))continue;const m=cityGen(k);if(m.river>=0){rc++;ks.add(m.rowR?'r':'c');if(m.bridges.length<2)return false;}const w=m.cells.filter(c=>c.t==='water');if(m.river>=0&&!w.length)return false;}return rc>3&&ks.size===2;})()"),'hay ríos verticales y horizontales con puentes');
+  ok(E("(function(){for(const k of SYSK){if(!inhab(k))continue;const m=cityGen(k);for(const b of m.blocks.filter(b=>b.t==='poi'||b.t==='lm'))if(!cityPath(m,m.start,b.door))return false;}return true;})()"),'sigue todo conectado con los nuevos ríos');
+  E("cityEnc(1e9,true)");await sleep(100);
+  ok(E("!!SC&&S.out.enc===1&&S.out.slot===0"),'un encuentro callejero abre escena sin gastar franja');
+  const ids=E("(function(){const s=new Set();for(let i=0;i<80;i++){const sc=cityEncScene();s.add(sc.id.replace(/_.*/,'')+(sc.id.startsWith('rumor')?'':sc.id));}return [...s].length})()");
+  ok(ids>=4,'hay variedad de encuentros ('+ids+')');
+  E("SC=null;closeModal();S.out.live=false;B=null;");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
