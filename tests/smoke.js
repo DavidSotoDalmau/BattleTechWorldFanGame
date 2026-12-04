@@ -189,9 +189,16 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("S.career.indep&&S.name==='Test Co'&&S.mechs.length>=1&&S.mechs.every(m=>!m.loan)&&!!pcMech()&&S.warriors.every(w=>!w.loan)"),'te independizas con tu mech y sin personal prestado');
   ok(E("cr()===null"),'ya no hay modo carrera');
   E("localStorage.clear();S=null;ACT.career();ACT.ccgo();ACT.carjob({i:0});closeModal();TAB='co';hubView()");
-  ok(E("!stOk(STORY.sombra)&&!stOk(STORY.amara)&&!stOk(STORY.mando)&&stOk(STORY.primera)&&stOk(STORY.kestrel)")&&(text('view').includes('Bloqueada')||text('view').includes('Locked')),'las historias con requisitos aparecen bloqueadas');
+  ok(E("!stOk(STORY.sombra)&&!stOk(STORY.amara)&&!stOk(STORY.mando)&&stOk(STORY.primera)&&stOk(STORY.kestrel)"),'las historias con requisitos no están disponibles');
   ok(!text('view').includes('[object Object]'),'la bahía de mechs no muestra [object Object]');
   E("stG().done.kestrel=1;S.career.pts=40");ok(E("stOk(STORY.amara)&&stOk(STORY.mando)"),'se desbloquean al cumplir requisitos');
+  ok(E("Object.values(STORY).every(m=>m.ru&&m.ru.es&&m.ru.en&&m.ru.de)"),'todas las historias tienen rumor');
+  E("S.story.done={primera:1,kestrel:1,frontera:1,eco:1,sombra:1,amara:1};delete S.story.done.mando");
+  ok(E("(function(){let c=0;for(let i=0;i<60;i++){const r=stRumorScene();if(r&&r.id==='rumor_kaplan'||r&&r.id==='rumor_mando')c++;}return c>0;})()"),'los rumores solo ofrecen historias disponibles');
+  E("S.story.done={};S.story.cur=null;startScene(Object.assign({id:'x'},stRumorScene()));window.__sid=SC.sc.id;SC.actor=S.warriors[0].id;");
+  E("(function(){const sc=SC.sc;SC.pend={o:sc.o[0],ev:{ok:true}};})()");E("ACT.sccont()");E("ACT.scend()");await sleep(250);
+  ok(E("!!S.story.cur&&S.story.cur.mod===__sid.replace('rumor_','')"),'seguir un rumor inicia la historia');
+  E("closeModal();S.story.cur=null;");
   // historias: recorrer cada módulo con decisiones aleatorias
   for(const id of ['primera','kestrel','frontera','eco','sombra','amara','kaplan','mando']){
     let reached=0;

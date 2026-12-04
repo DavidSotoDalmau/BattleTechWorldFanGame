@@ -59,9 +59,8 @@ HOOK.on('view:company',h=>{
   if(!S||B||typeof STORY==='undefined')return h;const g=stG(),cu=g.cur;let b='';
   if(cu){const m=STORY[cu.mod],lost=cu.wait&&!S.contracts.some(x=>x.id===cu.wait);
     b=`<div class="sub">${esc(LT(m.n))}${cu.wait?' · '+LT(L3('esperando el resultado de la misión','waiting for the mission result','wartet auf das Missionsergebnis')):''}</div><div class="btns"><button class="btn pri" data-act="${lost?'stlost':'stcont'}">${lost?LT(L3('La misión se rescindió: continuar','Mission cancelled: continue','Mission abgebrochen: weiter')):LT(L3('Continuar la historia','Continue the story','Geschichte fortsetzen'))}</button></div>`;}
-  else{const av=Object.values(STORY).filter(stOk),lk=Object.values(STORY).filter(m=>!g.done[m.id]&&(!m.car||!!cr())&&m.req&&!m.req());
-    b=av.length?av.map(m=>`<div class="sub" style="margin-top:6px"><b>${esc(LT(m.n))}</b> · ${esc(LT(m.d))}</div><div class="btns"><button class="btn" data-act="stbegin" data-id="${m.id}">${LT(L3('Empezar','Start','Beginnen'))}</button></div>`).join(''):`<div class="sub">${LT(L3('Has completado todas las historias disponibles.','You have completed all available stories.','Du hast alle verfügbaren Geschichten abgeschlossen.'))}</div>`;
-    b+=lk.map(m=>`<div class="sub" style="margin-top:6px;opacity:.65"><b>${esc(LT(m.n))}</b> · ${LT(L3('Bloqueada:','Locked:','Gesperrt:'))} ${esc(LT(m.rq))}</div>`).join('');}
+  else{const n=Object.values(STORY).filter(stOk).length;
+    b=`<div class="sub">${LT(n?L3('Las historias llegan como rumores: sal a la ciudad y escucha. Quizá alguien te cuente algo.','Stories arrive as rumours: go into town and listen. Someone may tell you something.','Geschichten kommen als Gerüchte: Geh in die Stadt und hör zu. Vielleicht erzählt dir jemand etwas.'):L3('Has completado todas las historias disponibles.','You have completed all available stories.','Du hast alle verfügbaren Geschichten abgeschlossen.'))}</div>`;}
   const done=Object.keys(g.done).map(k=>STORY[k]&&`<span class="chip">${esc(LT(STORY[k].n))}</span>`).join('');
   return h.replace('<h3 class="bayh">',`<div class="card"><h3>${LT(L3('Historias','Stories','Geschichten'))}</h3>${b}${done?`<div style="margin-top:6px">${done}</div>`:''}</div><h3 class="bayh">`);
 });
@@ -79,3 +78,17 @@ Object.assign(ACT,{
   stclose(){closeModal();hubView();},
   stend(){const g=stG();g.cur=null;closeModal();hubView();}
 });
+
+/* --- rumores: las historias se ofrecen al salir a la ciudad --- */
+function stRumorScene(){
+  const g=stG();if(g.cur)return null;const av=Object.values(STORY).filter(m=>stOk(m)&&m.ru);if(!av.length)return null;
+  const m=pick(av);
+  return {id:'rumor_'+m.id,ok:()=>true,t:LT(L3('Un rumor','A rumour','Ein Gerücht')),tx:LT(m.ru),o:[
+    {t:LT(L3('Acercarte y preguntar','Step closer and ask','Näher kommen und nachfragen')),sk:'cal',d:0,
+     ok:{story:m.id,tx:LT(L3('Te cuentan lo suficiente para empezar a tirar del hilo.','They tell you enough to start pulling the thread.','Man erzählt dir genug, um den Faden aufzunehmen.'))},
+     ko:{tx:LT(L3('Nadie quiere hablar contigo. El rumor se enfría, pero seguirá circulando.','Nobody wants to talk to you. The rumour cools, but it will keep circulating.','Niemand will mit dir reden. Das Gerücht verebbt, kursiert aber weiter.'))}},
+    {t:LT(L3('Dejarlo correr','Let it go','Es auf sich beruhen lassen')),none:1}]};
+}
+{const _ps=poiScene;poiScene=function(p){if(Math.random()<.3){const r=stRumorScene();if(r)return r;}return _ps(p);};}
+{const _afx=applyFx;applyFx=function(fx,a){const L=_afx(fx,a);if(fx&&fx.story&&STORY[fx.story]&&stOk(STORY[fx.story])&&!stG().cur){window.__stGo=fx.story;L.push(LT(L3('Sigues la pista…','You follow the lead…','Du folgst der Spur…')));}return L;};}
+{const _se=ACT.scend;ACT.scend=function(d,el){_se(d,el);if(window.__stGo){const id=window.__stGo;window.__stGo=null;setTimeout(()=>{if(S&&!B&&!$('#mroot').firstChild)ACT.stbegin({id});},80);}};}

@@ -1,6 +1,6 @@
 /* ====== HISTORIAS: guiones. Cada nodo: x texto, o opciones, ms misión (win/lose), sw saltos por marca, end final ====== */
 const STORY={
-primera:{id:'primera',car:1,start:'a0',
+primera:{id:'primera',ru:L3("Dos cadetes comentan en voz baja que alguien está vendiendo rutas de patrulla a unos bandidos de las colinas de Kessel.","Two cadets whisper that someone is selling patrol routes to bandits in the Kessel hills.","Zwei Kadetten flüstern, jemand verkaufe Patrouillenrouten an Banditen in den Kessel-Hügeln."),car:1,start:'a0',
 n:L3('Primera sangre','First Blood','Erstes Blut'),
 d:L3('Tus primeras misiones de verdad: bandidos, un traidor en la unidad y una decisión que marcará tu carrera. Solo para quien sirve en una unidad.','Your first real missions: bandits, a traitor in the unit and a choice that will shape your career. Only for those serving in a unit.','Deine ersten echten Einsätze: Banditen, ein Verräter in der Einheit und eine Entscheidung, die deine Laufbahn prägt. Nur für Einheitsangehörige.'),
 nodes:{
@@ -41,7 +41,7 @@ a8:{x:L3("Dorsen cae, pero el dinero del chantaje te pesa en el bolsillo. Varga 
 a9:{x:L3("La operación sale mal. Varga te mira sin rencor: «Aprenderás. Pero no todos aprenden a tiempo.» La unidad anota el fracaso en tu expediente.","The operation goes wrong. Varga looks at you without resentment: “You'll learn. But not everyone learns in time.” The unit notes the failure on your record.","Der Einsatz geht schief. Varga sieht dich ohne Groll an: „Du wirst lernen. Aber nicht jeder lernt rechtzeitig.“ Die Einheit vermerkt das Scheitern in deiner Akte."),
  fx:{rep:-3},end:1}
 }},
-kestrel:{id:'kestrel',start:'b0',
+kestrel:{id:'kestrel',ru:L3("Una enfermera cuenta que el viejo Kestrel, mercenario retirado, pregunta por un piloto de confianza para un último encargo.","A nurse says old Kestrel, a retired mercenary, is asking for a trustworthy pilot for one last job.","Eine Pflegerin erzählt, der alte Kestrel, ein pensionierter Söldner, suche einen vertrauenswürdigen Piloten für einen letzten Auftrag."),start:'b0',
 n:L3('El último contrato de Kestrel','Kestrel’s Last Contract','Kestrels letzter Vertrag'),
 d:L3('Un viejo mercenario moribundo te encarga un último transporte. Lo que lleva el convoy vale más que la paga.','A dying old mercenary entrusts you with one last convoy. What it carries is worth more than the pay.','Ein sterbender alter Söldner vertraut dir einen letzten Konvoi an. Die Ladung ist mehr wert als die Bezahlung.'),
 nodes:{
@@ -85,7 +85,7 @@ b8:{x:L3("El convoy se pierde entre llamas. Pozo Seco cae. Cuando vuelves, Kestr
 b9:{x:L3("Kestrel te mira un buen rato y asiente. «Lo entiendo.» Murió esa semana. Nunca supiste si alguien llevó el convoy.","Kestrel looks at you a long while and nods. “I understand.” He died that week. You never learned whether anyone took the convoy.","Kestrel sieht dich lange an und nickt. „Ich verstehe.“ Er starb in dieser Woche. Du hast nie erfahren, ob jemand den Konvoi gefahren hat."),
  fx:{rep:-1},end:1}
 }},
-frontera:{id:'frontera',start:'c0',
+frontera:{id:'frontera',ru:L3("Un oficial de frontera presume de que el coronel Meridas busca mercenarios para un golpe de mano en Valle Hondo, y que paga el triple.","A border officer boasts that Colonel Meridas is looking for mercenaries for a raid on Deep Valley, paying triple.","Ein Grenzoffizier prahlt, Oberst Meridas suche Söldner für einen Handstreich auf Tiefental und zahle das Dreifache."),start:'c0',
 n:L3('Fuego en la frontera','Fire on the Border','Feuer an der Grenze'),
 d:L3('Una guerra de Casas, una orden terrible y una decisión: obedecer, desobedecer o cambiar de bando.','A war between Houses, a terrible order and a choice: obey, disobey or switch sides.','Ein Krieg zwischen Häusern, ein furchtbarer Befehl und eine Wahl: gehorchen, verweigern oder die Seite wechseln.'),
 nodes:{
@@ -122,7 +122,7 @@ c8:{x:L3("Meridas se retira derrotado. Kaplan cumple su palabra y paga. Pero el 
 c9:{x:L3("La operación fracasa. Las tropas se retiran en desorden y Valle Hondo se queda con sus muertos. Nadie quiere hablar de ello.","The operation fails. The troops withdraw in disorder and Deep Valley is left with its dead. Nobody wants to talk about it.","Der Einsatz scheitert. Die Truppen ziehen sich ungeordnet zurück und Tiefental bleibt mit seinen Toten zurück. Niemand will darüber sprechen."),
  fx:{rep:-4},end:1}
 }},
-eco:{id:'eco',start:'d0',
+eco:{id:'eco',ru:L3("Una chatarrera de manos curtidas dice vender las coordenadas de un depósito antiguo e intacto, si encuentra a quien se atreva a ir.","A weathered-handed salvager says she is selling the coordinates of an ancient, intact depot, if she finds someone brave enough to go.","Eine Schrotthändlerin mit wettergegerbten Händen sagt, sie verkaufe die Koordinaten eines uralten, intakten Depots, wenn sie jemanden findet, der sich traut."),start:'d0',
 n:L3('Eco de acero','Echo of Steel','Echo aus Stahl'),
 d:L3('Una chatarrera vende las coordenadas de un depósito perdido. Sobrevivir al desierto es lo fácil.','A salvager sells the coordinates of a lost depot. Surviving the wasteland is the easy part.','Eine Schrotthändlerin verkauft die Koordinaten eines verlorenen Depots. Die Wüste zu überleben ist der leichte Teil.'),
 nodes:{
@@ -151,7 +151,7 @@ d9:{x:L3("El desierto se traga la expedición. Lo que sea que durmiera bajo la a
  fx:{rep:-2},end:1}
 }}
 ,
-sombra:{id:'sombra',start:'e0',req:()=>stDone('primera'),
+sombra:{id:'sombra',ru:L3("Alguien comenta que Dorsen, aquel mayor de la unidad, vuelve a ser noticia, y que su nombre sigue asustando a la gente.","Someone remarks that Dorsen, that major from the unit, is in the news again, and his name still frightens people.","Jemand erwähnt, Dorsen, jener Major der Einheit, sei wieder in den Nachrichten, und sein Name schüchtere immer noch Leute ein."),start:'e0',req:()=>stDone('primera'),
 rq:L3('Completa «Primera sangre».','Complete “First Blood”.','Schließe „Erstes Blut“ ab.'),
 n:L3('La sombra de Dorsen','Dorsen’s Shadow','Dorsens Schatten'),
 d:L3('Lo que hiciste con Dorsen vuelve a por ti, de una forma u otra.','What you did about Dorsen comes back for you, one way or another.','Was du mit Dorsen getan hast, kommt in der einen oder anderen Form zurück.'),
@@ -185,7 +185,7 @@ e7:{x:L3("Dorsen cae y Lukas se rinde entre los restos. La sombra que te persegu
 e9:{x:L3("Dorsen se escurre entre tus dedos otra vez y tu nombre se hunde un poco más en los informes.","Dorsen slips through your fingers again and your name sinks a little deeper in the reports.","Dorsen entwischt dir erneut und dein Name sinkt in den Berichten ein Stück tiefer."),
  fx:{rep:-3},end:1}
 }},
-amara:{id:'amara',start:'f0',req:()=>stDone('kestrel'),
+amara:{id:'amara',ru:L3("Un viajero de Pozo Seco cuenta que allí vuelven a verse columnas armadas y que la hija de Kestrel pregunta por ti.","A traveller from Dry Well says armed columns are being seen there again and that Kestrel's daughter is asking about you.","Ein Reisender aus Trockenbrunnen berichtet, dort seien wieder bewaffnete Kolonnen zu sehen und Kestrels Tochter frage nach dir."),start:'f0',req:()=>stDone('kestrel'),
 rq:L3('Completa «El último contrato de Kestrel».','Complete “Kestrel’s Last Contract”.','Schließe „Kestrels letzter Vertrag“ ab.'),
 n:L3('La deuda de Amara','Amara’s Debt','Amaras Schuld'),
 d:L3('La hija de Kestrel vuelve a necesitarte. Lo que hiciste con el núcleo de datos lo cambia todo.','Kestrel’s daughter needs you again. What you did with the data core changes everything.','Kestrels Tochter braucht dich wieder. Was du mit dem Datenkern getan hast, ändert alles.'),
@@ -214,7 +214,7 @@ f5:{x:L3("La base cae. Amara, de pie entre los escombros, te mira largo rato. «
 f9:{x:L3("Pozo Seco arde sin que nadie acuda a salvarlo. Amara desaparece. Dicen que se unió a una compañía mercenaria del norte.","Dry Well burns with nobody coming to save it. Amara disappears. They say she joined a mercenary company in the north.","Trockenbrunnen brennt, ohne dass jemand zu Hilfe kommt. Amara verschwindet. Man sagt, sie habe sich einer Söldnerkompanie im Norden angeschlossen."),
  fx:{rep:-3},end:1}
 }},
-kaplan:{id:'kaplan',start:'g0',req:()=>stDone('frontera'),
+kaplan:{id:'kaplan',ru:L3("Un correo de la frontera trae una carta con el sello del comandante Kaplan: quiere hablar contigo.","A courier from the border brings a letter bearing Commander Kaplan's seal: he wants to talk to you.","Ein Kurier von der Grenze bringt einen Brief mit dem Siegel von Kommandeur Kaplan: Er will mit dir reden."),start:'g0',req:()=>stDone('frontera'),
 rq:L3('Completa «Fuego en la frontera».','Complete “Fire on the Border”.','Schließe „Feuer an der Grenze“ ab.'),
 n:L3('Cuentas con Kaplan','Accounts with Kaplan','Abrechnung mit Kaplan'),
 d:L3('El comandante Kaplan no ha olvidado lo que pasó en Valle Hondo, ni lo que hiciste.','Commander Kaplan has not forgotten what happened in Deep Valley, nor what you did.','Kommandeur Kaplan hat nicht vergessen, was in Tiefental geschah, noch was du getan hast.'),
@@ -258,7 +258,7 @@ g8:{x:L3("Kaplan asiente sin rencor. Le debes un favor que nunca cobrará.","Kap
 g9:{x:L3("La misión fracasa y Kaplan lo anota sin comentarios. La deuda sigue ahí.","The mission fails and Kaplan records it without comment. The debt is still there.","Die Mission scheitert und Kaplan vermerkt es kommentarlos. Die Schuld bleibt bestehen."),
  fx:{rep:-3},end:1}
 }},
-mando:{id:'mando',start:'h0',req:()=>stRank()>=3,
+mando:{id:'mando',ru:L3("Un criado del lord Hargrove recorre la ciudad buscando a un capitán de confianza para una escolta muy bien pagada.","A servant of Lord Hargrove walks the city looking for a trustworthy captain for a very well-paid escort.","Ein Diener von Lord Hargrove sucht in der Stadt einen vertrauenswürdigen Hauptmann für eine sehr gut bezahlte Eskorte."),start:'h0',req:()=>stRank()>=3,
 rq:L3('Alcanza el rango de Capitán o independízate.','Reach the rank of Captain or go independent.','Erreiche den Rang eines Hauptmanns oder mache dich selbstständig.'),
 n:L3('La novia del lord','The Lord’s Bride','Die Braut des Lords'),
 d:L3('Una escolta aparentemente sencilla a través de territorio en disputa. Quien manda, decide.','An apparently simple escort across disputed territory. Whoever commands, decides.','Eine scheinbar einfache Eskorte durch umkämpftes Gebiet. Wer befehligt, entscheidet.'),
