@@ -7,6 +7,7 @@ function showResult(res){
   let pay=0;
   if(typeof airAfter==='function')airAfter(lines);
   for(const u of ps){
+    if(u.tmp)continue;
     if(u.kind){supAfter(u,lines);continue;}
     const w=u.pilot;const mech=u.mech;
     if(u.dead){S.mechs=S.mechs.filter(m=>m!==mech);lines.push(`<span class="bad">Perdido:</span> ${esc(uname(u))}.`);

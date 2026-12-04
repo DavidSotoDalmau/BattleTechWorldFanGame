@@ -52,8 +52,8 @@ function planFire(u,t,budget){
   for(const o of opts){if(o.heat===0||heat+o.heat<=budget||(o.e>=8&&heat+o.heat<=budget+4)){sel.push(o.i);heat+=o.heat;tot+=o.e;}}
   return {sel,e:tot};
 }
-function aiFireSide(side){
-  for(const u of B.units.filter(x=>x.side===side&&canAct(x))){
+function aiFireSide(side,f){
+  for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&(!f||f(x)))){
     let best=null;const tw0=u.tw||0;
     for(const tw of (u.kind?[0]:[0,-1,1])){u.tw=tw;
       for(const t of foesOf(u)){if(hdist(u,t)>24)continue;if(B.zell&&!B.dezgra&&u.side==='e'&&t.id!==u.duel)continue;const pl=planFire(u,t,12);if(!pl.sel.length)continue;
@@ -63,8 +63,8 @@ function aiFireSide(side){
   }
 }
 function setDecl(u,t,ws){B.decl=B.decl.filter(d=>d.a!==u.id);if(ws.length)B.decl.push({a:u.id,t:t.id,ws});}
-function aiPhysSide(side){
-  for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone)){
+function aiPhysSide(side,f){
+  for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone&&(!f||f(x)))){
     let best=null;
     for(const t of foesOf(u)){
       for(const type of ['punch','kick','charge','dfa']){const th=toHitPhys(u,t,type);if(!th.ok)continue;

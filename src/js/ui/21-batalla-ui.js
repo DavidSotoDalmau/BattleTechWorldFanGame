@@ -119,7 +119,7 @@ function draw(){
     if(u.dead){cx.fillStyle=C('--ink2');cx.globalAlpha=.6;cx.font='bold 22px sans-serif';cx.textAlign='center';cx.fillText('✕',X,Y+8);cx.globalAlpha=1;continue;}
     if(u.retired)continue;
     cx.save();cx.translate(X,Y);
-    const color=u.side==='p'?C('--friend'):C('--enemy'),isSel=u.id===ui.sel;
+    const color=u.side==='p'?(u.ai?'#5fb3a0':C('--friend')):C('--enemy'),isSel=u.id===ui.sel;
     cx.globalAlpha=(u.shut||u.unc)?.6:1;
     // disco de suelo del bando
     cx.beginPath();cx.arc(0,0,SZ*.8,0,7);cx.fillStyle=color;cx.globalAlpha=((u.shut||u.unc)?.6:1)*.22;cx.fill();cx.globalAlpha=(u.shut||u.unc)?.6:1;
@@ -149,10 +149,10 @@ function tapHex(h){
   const u=unitAt(h.q,h.r),ui=B.ui;
   if(B.phase==='move'){
     if(ui.reach&&ui.sel&&ui.reach.has(hk(h.q,h.r))&&!u){const me=U(ui.sel);applyMove(me,ui.mode,ui.reach.get(hk(h.q,h.r)));ui.reach=null;ui.mode=null;blog(`${ln(me)} se mueve (${{walk:'camina',run:'corre',jump:'salta'}[me.moved]}).`);}
-    else if(u&&u.side==='p'&&canAct(u)||(u&&u.side==='p'&&u.prone)){ui.sel=u.id;ui.reach=null;ui.mode=null;ui.info=null;}
+    else if(u&&u.side==='p'&&!u.ai&&canAct(u)||(u&&u.side==='p'&&!u.ai&&u.prone)){ui.sel=u.id;ui.reach=null;ui.mode=null;ui.info=null;}
     else if(u){ui.info=u.id;}
   }else if(B.phase==='fire'||B.phase==='phys'){
-    if(u&&u.side==='p'){ui.sel=u.id;ui.tgt=null;ui.ws=new Set();ui.info=null;}
+    if(u&&u.side==='p'&&!u.ai){ui.sel=u.id;ui.tgt=null;ui.ws=new Set();ui.info=null;}
     else if(u&&ui.sel){ui.tgt=u.id;ui.info=u.id;const a=U(ui.sel);
       const ex=B.decl.find(d=>d.a===a.id&&d.t===u.id);
       ui.ws=new Set(ex?ex.ws:planFire(a,u,12).sel);}
@@ -177,7 +177,7 @@ function updUI(){
   const PH={move:'Movimiento',fire:'Fuego',phys:'Cuerpo a cuerpo',over:'Fin'};
   $('#h1').textContent=`Turno ${B.turn}`+(B.init&&B.phase!=='over'?` · Ini ${B.init.p}–${B.init.e}`:'');$('#h2').textContent=B.phase==='over'?'Misión terminada':`${PH[B.phase]} · ${B.mission.n}${B.mission.obj==='survive'||B.mission.obj==='dem'?` (${B.turn}/${B.mission.turns})`:''}`;
   let h='';
-  const ps=B.units.filter(u=>u.side==='p');
+  const ps=B.units.filter(u=>u.side==='p'&&!u.ai);
   if(B.phase==='over'){h=`<b>${{win:'Victoria',lose:'Derrota',retreat:'Retirada',timeout:'Tiempo agotado'}[B.over]}</b>`;}
   else{
     h+=`<div class="pk">${ps.map(u=>`<button class="btn sm ${u.id===ui.sel?'on':''}" data-act="pick" data-id="${u.id}" ${!isAlive(u)?'disabled':''}>${esc(u.d.n)}${u.done&&B.phase==='move'?' ✓':''}${B.decl.some(d=>d.a===u.id)||B.pdecl.some(d=>d.a===u.id)?' ◎':''}</button>`).join('')}</div>`;

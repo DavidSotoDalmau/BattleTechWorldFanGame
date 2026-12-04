@@ -10,6 +10,7 @@ function newTurn(){
   if(B.first==='e'){if(B.quick)aiMoveSide('e');else B.pendingAI=true;}
 }
 function endMove(){
+  for(const u of B.units.filter(x=>x.side==='p'&&x.ai&&isAlive(x)&&!x.done))aiMoveUnit(u);
   for(const u of B.units.filter(x=>x.side==='p'&&isAlive(x)&&!x.done)){u.moved='stand';}
   if(B.first==='p')aiMoveSide('e');
   B.phase='fire';B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;
@@ -31,7 +32,7 @@ function afterPhys(){
   newTurn();
 }
 function checkEnd(){
-  const p=B.units.some(u=>u.side==='p'&&isAlive(u)),e=B.units.some(u=>u.side==='e'&&isAlive(u));
+  const p=B.units.some(u=>u.side==='p'&&!u.ai&&isAlive(u)),e=B.units.some(u=>u.side==='e'&&isAlive(u));
   if(B.mission.obj==='dem'&&B.mission.tgt&&!(B.map.bd&&B.map.bd[B.mission.tgt]))return 'win';
   if(!e)return 'win';
   if(!p)return B.units.some(u=>u.side==='p'&&u.retired&&!u.dead)?'retreat':'lose';

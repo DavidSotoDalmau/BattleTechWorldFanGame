@@ -50,11 +50,32 @@ const _crGC=genContracts;
 genContracts=function(){_crGC();const k=cr();if(k)S.contracts.forEach(c=>{if(c.special||c.story)return;c.emp=k.emp;c.noreq=1;c.trans=100;c.est=Math.round(c.est*k.share/1000)*1000;});};
 const _crRP=repairPlan;
 repairPlan=function(m,stk){const q=_crRP(m,stk);if(m.loan&&cr())q.cost=0;return q;};
+/* en servicio: la lanza de la unidad te acompaña. Cadete: tú mandas solo tu mech y el resto lo lleva la IA; con el primer ascenso mandas toda la lanza */
+const CRTMP=['WSP1A','STG3R','COM2D','HBK4G','PXH1','WVR6R','LCT1V','SHD2H'],CRNM=['Halcón','Zorro','Cierzo','Brasa','Nieve','Roca','Lince','Bruma'];
+{const _sbc=startBattle;startBattle=function(ids,quick){
+  const c=S.contracts.find(x=>x.id===S.active),k=cr(),pm=pcMech();
+  if(!k||!c||c.arena||!pm)return _sbc(ids,quick);
+  const rk=crRank(k),sel=S.mechs.filter(m=>ids.includes(m.id)),real=[];
+  let list=[pm.id],ai=new Set();
+  if(rk===0){S.mechs.filter(m=>m!==pm&&m.loan&&m.pilot&&m.sys===S.loc&&m.st&&m.st.ar.CT>0).slice(0,3).forEach(m=>{list.push(m.id);ai.add(m.id);real.push(m);});}
+  else{list=sel.map(m=>m.id);if(!list.includes(pm.id))list.unshift(pm.id);}
+  const total=rk===0?3:rk===1?3:4,tmp=[],pool=CRTMP.filter(x=>MECHS[x]).sort(()=>Math.random()-.5);
+  while(list.length<total&&pool.length){const key=pool.pop(),m=mkMech(key,false);m.id='tmp'+(tmp.length+1);m.tmp=1;m.sys=S.loc;m.loan=true;S.mechs.push(m);tmp.push(m);list.push(m.id);if(rk===0)ai.add(m.id);}
+  let r;try{r=_sbc(list,quick);}finally{S.mechs=S.mechs.filter(m=>!m.tmp);}
+  if(!B)return r;
+  const nm=CRNM.slice().sort(()=>Math.random()-.5);
+  B.units.filter(u=>u.side==='p'&&u.mech&&u.mech.tmp).forEach(u=>{u.mech=null;u.tmp=1;u.pilot={name:nm.pop()||'Piloto',g:4,p:5,w:0,m:0,xp:0,sk:{},id:-1};});
+  B.units.filter(u=>u.side==='p'&&!u.kind&&((u.mech&&ai.has(u.mech.id))||(u.tmp&&rk===0))).forEach(u=>{u.ai=true;});
+  const al=B.units.filter(u=>u.ai);
+  if(al.length)blog(LT(L3('<b>Tu lanza:</b> como cadete solo mandas tu mech; la IA lleva a '+al.map(u=>esc(uname(u))).join(', ')+'.','<b>Your lance:</b> as a cadet you command only your own mech; the AI flies '+al.map(u=>esc(uname(u))).join(', ')+'.','<b>Deine Lanze:</b> Als Kadett befehligst du nur deinen eigenen Mech; die KI steuert '+al.map(u=>esc(uname(u))).join(', ')+'.')));
+  else if(tmp.length)blog(LT(L3('<b>Tu lanza:</b> la unidad te asigna compañeros de lanza; ahora los mandas tú.','<b>Your lance:</b> the unit assigns you lance-mates; you command them now.','<b>Deine Lanze:</b> Die Einheit teilt dir Lanzenkameraden zu; du befehligst sie jetzt.')));
+  return r;};}
 HOOK.on('view:company',h=>{
   const k=cr();if(!k)return h;
   const r=crRank(k),nx=CRANK[r+1],need=careerNeed(),pc=Math.min(100,Math.round(S.cb/need*100));
   const bar=(p)=>`<div style="height:6px;border-radius:3px;background:var(--line);margin:4px 0 8px"><i style="display:block;height:100%;width:${p}%;border-radius:3px;background:var(--brass)"></i></div>`;
   const card=`<div class="card"><div class="rowh"><h3>Carrera: ${CRANK[r][0]}</h3><span class="chip">${esc(k.emp)}</span></div>
+  <div class="sub">${r===0?'Mando: solo tu mech. El resto de la lanza lo lleva la IA hasta tu primer ascenso.':'Mando: toda la lanza bajo tus órdenes.'}</div>
   <div class="sub">Sueldo <b>${fmt(careerSal(k))}</b> C al mes · parte del pago de cada misión <b>${Math.round(k.share*100)}&nbsp;%</b></div>
   ${nx?`<div class="sub">Ascenso a ${nx[0]}: ${k.pts} de ${nx[1]} puntos</div>${bar(Math.min(100,Math.round((k.pts-CRANK[r][1])/(nx[1]-CRANK[r][1])*100)))}`:'<div class="sub ok">Has alcanzado el máximo rango.</div>'}
   <div class="sub">Ahorros ${fmt(S.cb)} C de ${fmt(need)} C necesarios para fundar tu compañía</div>${bar(pc)}
