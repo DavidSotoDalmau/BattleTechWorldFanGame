@@ -81,3 +81,9 @@ Los módulos se enganchan al núcleo con `HOOK` (`src/js/core/01-utils.js`) en l
 - La batalla usa **three.js** (incluido en el propio HTML, `src/vendor/three.min.js`, licencia MIT) con terreno en relieve por altura, bosques, rocas, lava, agua y edificios con ventanas, sombras y cámara orbital (arrastrar = girar, rueda o pellizco = zoom, dos dedos o botón derecho = desplazar).
 - Todos los chasis tienen un modelo procedural propio (`src/js/ui/37-mechs3d.js`, tabla `ARCH`): patas humanas o de ave, torso, cabeza y armas según su equipo real; los miembros destruidos desaparecen, los caídos se tumban y los destruidos quedan carbonizados. También hay vehículos e infantería.
 - El botón **3D/2D** de la esquina alterna con la vista clásica; sin WebGL se usa 2D automáticamente. La preferencia se recuerda.
+
+## Apoyo aéreo en combate terrestre
+
+- En el despliegue puedes asignar hasta 3 cazas operativos de tu hangar (con piloto y sin daños graves) como apoyo. Cada salida cuesta 300 C por tonelada.
+- En la fase de fuego, cada caza puede lanzar una **pasada de ataque** sobre un hexágono: ametralla ese hexágono y los dos contiguos en línea (tirada de artillería del piloto) y suelta hasta 2 bombas con riesgo de desvío. El enemigo responde con fuego antiaéreo, y el fuego amigo es posible. Tras 2 pasadas el caza vuelve a repostar.
+- Los daños, las bajas de pilotos y la experiencia se guardan en el hangar al terminar la misión; un caza derribado puede perderse con su piloto o salvarse eyectado.

@@ -5,6 +5,7 @@ function showResult(res){
   const ps=B.units.filter(u=>u.side==='p'),es=B.units.filter(u=>u.side==='e');
   const eRating=es.reduce((a,u)=>a+uRating(u),0),xp0=new Map(S.warriors.map(w=>[w.id,w.xp||0])),mt=MTYPES.find(t=>t.id===B.mission.id)||{};
   let pay=0;
+  if(typeof airAfter==='function')airAfter(lines);
   for(const u of ps){
     if(u.kind){supAfter(u,lines);continue;}
     const w=u.pilot;const mech=u.mech;

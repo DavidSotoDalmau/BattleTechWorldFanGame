@@ -126,6 +126,7 @@ function ovl3(){
   for(const d of lines){const a=U(d.a),t=U(d.t);if(!a||!t)continue;const [x1,z1]=toPx(a.q,a.r),[x2,z2]=toPx(t.q,t.r),y1=tile(a.q,a.r)+1.3,y2=tile(t.q,t.r)+1.2;
     const v=new THREE.Vector3(x2-x1,y2-y1,z2-z1),L=v.length(),o=new THREE.Mesh(CYLG,new THREE.MeshBasicMaterial({color:cssv('--warn')}));
     o.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.scale.set(.04,L,.04);R3.ovl.add(o);}
+  if(B.airFx&&B.phase==='fire')for(const a of B.airFx){if(!inMap(m,a.q,a.r))continue;const [x,z]=toPx(a.q,a.r),hx=new THREE.Mesh(hexG,ovm('#ff5a2a',{opacity:.45}));hx.scale.set(.95,.06,.95);hx.position.set(x,tile(a.q,a.r)+.05,z);R3.ovl.add(hx);}
   const su=ui.sel&&U(ui.sel);
   if(su&&isAlive(su)){const [x,z]=toPx(su.q,su.r),h=tile(su.q,su.r),a0=(-90+60*torso(su)-60)*Math.PI/180;
     const w=new THREE.Mesh(new THREE.CircleGeometry(14,24,-(a0+Math.PI*2/3),Math.PI*2/3).rotateX(-Math.PI/2),ovm(cssv('--brass'),{opacity:.12}));w.position.set(x,h+.06,z);R3.ovl.add(w);

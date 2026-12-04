@@ -139,6 +139,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("Object.keys(VEHS||{}).length===0||Object.keys(VEHS).every(k=>{const g=veh3({d:VEHS[k],kind:'veh',id:2},'#fff');return g.children.length>0;})"),'vehículos con modelo 3D');
   ok(E("worldHex(toPx(3,2)[0],toPx(3,2)[1]).q===3&&worldHex(toPx(3,2)[0],toPx(3,2)[1]).r===2"),'conversión mundo→hex coherente');
   ok(E("R3.ok===false||R3.ok===null"),'sin WebGL se usa la vista 2D');
+  console.log('apoyo aéreo');
+  E("S.aero=[{id:901,key:'CSR',pil:aeroPilotNew(),st:null,m:0},{id:902,key:'LTN',pil:aeroPilotNew(),st:null,m:0}];DEPA=new Set([901]);window.DEPA=DEPA");
+  ok(E("airDeployH().includes('Apoyo aéreo')"),'el despliegue ofrece apoyo aéreo');
+  E("S.cb=1e7;const c=S.contracts[0];S.active=c.id;c.sys=S.loc;c.types=['raid'];c.done=0;c.foe='is';c.df=1;startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();");
+  ok(E("B.air&&B.air.length===1&&B.air[0].id===901"),'el caza elegido se despliega en la batalla');
+  E("B.phase='fire';updUI();ACT.airsel({id:901})");ok(E("B.ui.air===901"),'se puede ordenar una pasada');
+  E("const t=B.units.find(u=>u.side==='e');window.__cb=S.cb;tapHex({q:t.q,r:t.r})");
+  ok(E("B.air[0].passes===1&&B.air[0].used===B.turn&&B.ui.air==null"),'la pasada consume la acción del turno');
+  E("closeModal();B.air[0].fled=false;B.air[0].gone=true;B.air[0].si=0;B.air[0].kills=1;showResult('win')");
+  ok(E("!S.aero.some(a=>a.id===901)")&&E("document.body.textContent.includes('Coste de las salidas aéreas')"),'el caza derribado se pierde o su piloto se eyecta, y se paga la salida');
+  E("closeModal();B=null;");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
