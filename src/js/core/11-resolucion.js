@@ -52,12 +52,13 @@ function resolvePhys(){
     evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:label,wl:'',need:p.th.need,parts:p.th.parts,dice,roll,hit});return hit;};
   for(const p of plan){
     if(!p.th.ok)continue;
+    if(p.type==='charge'||p.type==='dfa'||p.type==='push'){physSpecial(p,atk);continue;}
     if(p.type==='kick'){
       if(!atk(p,'Patada')){blogl(`${ln(p.a)} patada → ${ln(p.t)}: falla.`);if(isAlive(p.a))psr(p.a,0,'patada fallida');continue;}
       const d=Math.ceil(p.a.d.t/5),die=d6(),loc=die<=3?'RL':'LL';
       evt({k:'loc1',table:'Patada',die,loc,dmg:d,u:p.t.d.n,us:p.t.side});
-      applyDmgTracked(p.t,loc,false,d);blogl(`${ln(p.a)} patada → ${ln(p.t)}: ${LOCN[loc]} (${d}).`);
-      if(isAlive(p.t)&&!p.t.prone)psr(p.t,0,'patada');
+      if(p.t.kind==='veh'){hitAt(p.t,sideOf(p.a,p.t),d,true);blogl(`${ln(p.a)} patada → ${ln(p.t)}: impacto (${d}).`);}else{applyDmgTracked(p.t,loc,false,d);blogl(`${ln(p.a)} patada → ${ln(p.t)}: ${LOCN[loc]} (${d}).`);}
+      if(isAlive(p.t)&&!p.t.prone&&!p.t.kind)psr(p.t,0,'patada');
     }else{
       const d=Math.ceil(p.a.d.t/10);
       for(const arm of ['LA','RA']){
@@ -65,6 +66,7 @@ function resolvePhys(){
         if(!atk(p,'Puñetazo '+(arm==='LA'?'izq.':'der.'))){blogl(`${ln(p.a)} puñetazo → ${ln(p.t)}: falla.`);continue;}
         const die=d6(),loc=PUNCH[die];
         evt({k:'loc1',table:'Puñetazo',die,loc,dmg:d,u:p.t.d.n,us:p.t.side});
+        if(p.t.kind==='veh'){hitAt(p.t,sideOf(p.a,p.t),d,true);blogl(`${ln(p.a)} puñetazo → ${ln(p.t)}: impacto (${d}).`);continue;}
         applyDmgTracked(p.t,loc,false,d);if(loc==='H'&&isAlive(p.t))pilotHit(p.t,1,'puñetazo en la cabeza');
         blogl(`${ln(p.a)} puñetazo → ${ln(p.t)}: ${LOCN[loc]} (${d}).`);
       }
@@ -72,6 +74,33 @@ function resolvePhys(){
   }
   for(const u of B.units){if(isAlive(u)&&!u.kind&&u.dmgPhase>=20&&!u.prone)psr(u,0,'daño 20+');u.dmgPhase=0;}
   B.pdecl=[];
+}
+function clusters(t,sd,total){let rem=total;while(rem>0&&isAlive(t)){const c=Math.min(5,rem);hitAt(t,sd,c,true);rem-=c;}}
+function physSpecial(p,atk){
+  const a=p.a,t=p.t,sd=sideOf(a,t);
+  if(p.type==='push'){
+    if(!atk(p,'Empujón')){blogl(`${ln(a)} empujón → ${ln(t)}: falla.`);return;}
+    const [x1,y1]=toPx(a.q,a.r),[x2,y2]=toPx(t.q,t.r),ang=Math.atan2(y2-y1,x2-x1);
+    let best=null,bd=9;for(const [dq,dr] of DIRS){const [x,y]=toPx(t.q+dq,t.r+dr),da=Math.abs(Math.atan2(Math.sin(Math.atan2(y-y2,x-x2)-ang),Math.cos(Math.atan2(y-y2,x-x2)-ang)));if(da<bd){bd=da;best={q:t.q+dq,r:t.r+dr};}}
+    const ok=best&&inMap(B.map,best.q,best.r)&&!unitAt(best.q,best.r)&&!BLD[B.map.t[hk(best.q,best.r)]]&&B.map.t[hk(best.q,best.r)]!=='mt';
+    if(ok){t.q=best.q;t.r=best.r;blogl(`${ln(a)} empuja a ${ln(t)} un hexágono.`);if(isAlive(t)&&!t.prone)psr(t,0,'empujón');}
+    else blogl(`${ln(a)} empuja a ${ln(t)}, pero no tiene hueco para caer hacia atrás.`);
+    return;
+  }
+  if(p.type==='charge'){
+    if(!atk(p,'Carga')){blogl(`${ln(a)} carga → ${ln(t)}: falla.`);return;}
+    const d=Math.ceil(a.d.t/10)*Math.max(1,a.hexes||1),back=Math.ceil(t.d.t/10);
+    clusters(t,sd,d);blogl(`${ln(a)} carga → ${ln(t)}: ${d} puntos de daño.`);
+    if(isAlive(a)){clusters(a,'front',back);blogl(`${ln(a)} sufre ${back} puntos por el choque.`);}
+    if(isAlive(a)&&!a.prone)psr(a,0,'carga');if(isAlive(t)&&!t.prone&&!t.kind)psr(t,0,'carga');
+    return;
+  }
+  if(!atk(p,'Muerte desde el cielo')){blogl(`${ln(a)} salta sobre ${ln(t)} y falla.`);if(isAlive(a))fall(a,'ataque fallido desde el aire');return;}
+  const d=Math.ceil(a.d.t/10)*3,back=Math.ceil(a.d.t/5);
+  clusters(t,sd,d);blogl(`${ln(a)} cae sobre ${ln(t)}: ${d} puntos de daño.`);
+  let rem=back;while(rem>0&&isAlive(a)){const c=Math.min(5,rem);applyDmgTracked(a,pick(['LL','RL']),false,c);rem-=c;}
+  blogl(`${ln(a)} sufre ${back} puntos en las piernas.`);
+  if(isAlive(a)&&!a.prone)psr(a,0,'ataque desde el aire');if(isAlive(t)&&!t.prone&&!t.kind)psr(t,0,'muerte desde el cielo');
 }
 const shutNeed=h=>h>=30?99:h>=26?10:h>=22?8:h>=18?6:4;
 const ammoNeed=h=>h>=28?8:h>=23?6:4;

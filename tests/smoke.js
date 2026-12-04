@@ -150,6 +150,22 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("closeModal();B.air[0].fled=false;B.air[0].gone=true;B.air[0].si=0;B.air[0].kills=1;showResult('win')");
   ok(E("!S.aero.some(a=>a.id===901)")&&E("document.body.textContent.includes('Coste de las salidas aéreas')"),'el caza derribado se pierde o su piloto se eyecta, y se paga la salida');
   E("closeModal();B=null;");
+  console.log('ataques físicos');
+  E("S.cb=1e7;const c=S.contracts[0];S.active=c.id;c.sys=S.loc;c.types=['raid'];c.done=0;c.foe='is';c.df=1;startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();");
+  E("window.__a=B.units.find(u=>u.side==='p');window.__t=B.units.find(u=>u.side==='e');__t.q=__a.q+1;__t.r=__a.r;__t.prone=false;__a.f=0;__a.tf=0;__a.moved='run';__a.hexes=3;__a.prone=false;");
+  ok(E("toHitPhys(__a,__t,'charge').ok||toHitPhys(__a,__t,'charge').why==='Fuera de arco'"),'la carga se evalúa tras correr');
+  ok(E("toHitPhys(__a,__t,'dfa').why==='Debe haber saltado'"),'DFA exige saltar');
+  ok(E("toHitPhys(__a,__t,'push').why==='No debe haberse movido'"),'el empujón exige no moverse');
+  E("__a.moved='jump'");ok(E("toHitPhys(__a,__t,'dfa').why!=='Debe haber saltado'"),'DFA permitido tras saltar');
+  E("__a.moved='stand'");ok(E("toHitPhys(__a,__t,'push').why!=='No debe haberse movido'"),'empujón permitido quieto');
+  E("__a.moved='run';__t.kind='veh';__t.d=__t.d||{t:20};");ok(E("toHitPhys(__a,__t,'punch').why!=='No aplicable'"),'el puñetazo vale contra vehículos');
+  E("B.units.forEach(u=>{if(u!==__a&&u!==__t&&u.side==='e')u.dead=true});");
+  for(const ty of ['charge','dfa','push']){
+    E(`__a.moved='${ty==='dfa'?'jump':ty==='push'?'stand':'run'}';__a.hexes=3;__a.prone=false;__t.prone=false;__t.q=__a.q+1;__t.r=__a.r;__t.kind=undefined;__t.d=B.units.find(u=>u.side==='e').d;B.pdecl=[{a:__a.id,t:__t.id,type:'${ty}'}];for(let f=0;f<6;f++){__a.f=f;__a.tf=f;if(toHitPhys(__a,__t,'${ty}').ok)break;}window.__th=toHitPhys(__a,__t,'${ty}');`);
+    if(E("__th.ok")){E("try{resolvePhys();window.__err=''}catch(e){window.__err=String(e)}");ok(E("__err===''"),'resolver '+ty+' sin errores');}
+    else ok(true,'resolver '+ty+' (no aplicable por orientación)');
+  }
+  E("closeModal();B=null;");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

@@ -67,8 +67,8 @@ function aiPhysSide(side){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone)){
     let best=null;
     for(const t of foesOf(u)){
-      for(const type of ['punch','kick']){const th=toHitPhys(u,t,type);if(!th.ok)continue;
-        const dm=type==='kick'?Math.ceil(u.d.t/5):Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
+      for(const type of ['punch','kick','charge','dfa']){const th=toHitPhys(u,t,type);if(!th.ok)continue;
+        const dm=type==='kick'?Math.ceil(u.d.t/5):type==='charge'?Math.ceil(u.d.t/10)*Math.max(1,u.hexes||1)-Math.ceil(t.d.t/10)*.7:type==='dfa'?Math.ceil(u.d.t/10)*3-Math.ceil(u.d.t/5)*.8:Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
     }
     if(best)B.pdecl=B.pdecl.filter(d=>d.a!==u.id).concat({a:u.id,t:best.t.id,type:best.type});
   }

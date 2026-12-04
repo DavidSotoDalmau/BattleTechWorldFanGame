@@ -87,3 +87,6 @@ Los módulos se enganchan al núcleo con `HOOK` (`src/js/core/01-utils.js`) en l
 - En el despliegue puedes asignar hasta 3 cazas operativos de tu hangar (con piloto y sin daños graves) como apoyo. Cada salida cuesta 300 C por tonelada.
 - En la fase de fuego, cada caza puede lanzar una **pasada de ataque** sobre un hexágono: ametralla ese hexágono y los dos contiguos en línea (tirada de artillería del piloto) y suelta hasta 2 bombas con riesgo de desvío. El enemigo responde con fuego antiaéreo, y el fuego amigo es posible. Tras 2 pasadas el caza vuelve a repostar.
 - Los daños, las bajas de pilotos y la experiencia se guardan en el hangar al terminar la misión; un caza derribado puede perderse con su piloto o salvarse eyectado.
+
+## Ataques físicos
+Además de puñetazo y patada (ahora también contra vehículos), los mechs pueden **empujar** (quietos, −1), **cargar** (tras correr: daño = tonelaje/10 × hexágonos recorridos, el atacante recibe tonelaje del objetivo/10) y **Muerte desde el cielo** (tras saltar: tonelaje/10 × 3, el atacante recibe tonelaje/5 en las piernas; si falla, cae). Los botones aparecen en la fase de cuerpo a cuerpo según cómo se haya movido el mech, y la IA enemiga también carga y salta.

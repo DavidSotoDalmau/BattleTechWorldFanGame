@@ -36,14 +36,20 @@ function toHitW(a,t,wi,los){
   return {ok:need<=12,need,parts,why:need>12?'Imposible':''};
 }
 function toHitPhys(a,t,type){
-  if(a.kind||t.kind)return {ok:false,why:'No aplicable'};
+  if(a.kind||t.kind==='inf'||t.kind==='bld'||(t.kind&&type==='push'))return {ok:false,why:'No aplicable'};
   if(hdist(a,t)!==1)return {ok:false,why:'No adyacente'};
-  if(arcOf(relAng(a,type==='kick'?a.f:torso(a),t))!=='front')return {ok:false,why:'Fuera de arco'};
   if(a.prone)return {ok:false,why:'Atacante caído'};
-  if(type==='punch'&&(a.gone.LA&&a.gone.RA))return {ok:false,why:'Sin brazos'};
+  if((type==='punch'||type==='push')&&(a.gone.LA||a.gone.RA)&&(type==='push'||(a.gone.LA&&a.gone.RA)))return {ok:false,why:'Sin brazos'};
   if(type==='kick'&&(a.gone.LL||a.gone.RL))return {ok:false,why:'Pierna destruida'};
+  if(type==='charge'&&!(a.moved==='run'&&(a.hexes||0)>=1))return {ok:false,why:'Debe haber corrido'};
+  if(type==='dfa'&&a.moved!=='jump')return {ok:false,why:'Debe haber saltado'};
+  if(type==='dfa'&&(a.gone.LL||a.gone.RL))return {ok:false,why:'Pierna destruida'};
+  if(type==='push'&&a.moved!=='stand')return {ok:false,why:'No debe haberse movido'};
+  if(arcOf(relAng(a,type==='kick'?a.f:torso(a),t))!=='front')return {ok:false,why:'Fuera de arco'};
+  if((type==='charge'||type==='dfa')&&t.prone)return {ok:false,why:'Objetivo caído'};
   const parts=[['Piloto',a.pilot.p],...moveMods(a,t)];
   if(type==='kick')parts.push(['Patada',-2]);
+  if(type==='push')parts.push(['Empujón',-1]);
   const need=parts.reduce((s,p)=>s+p[1],0);
   return {ok:need<=12,need,parts,why:need>12?'Imposible':''};
 }

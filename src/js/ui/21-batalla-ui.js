@@ -212,7 +212,7 @@ function updUI(){
       if(sel&&isAlive(sel)){
         h+=unitInfo(sel,true,true,'head');const t=ui.tgt&&U(ui.tgt);
         if(t){h+=`<div class="sub">Objetivo: <b class="e">${esc(uname(t))}</b></div><div class="btns">`;
-          for(const type of ['punch','kick']){const th=toHitPhys(sel,t,type);h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${type==='kick'?'Patada':'Puñetazo'} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
+          for(const type of ['punch','kick','push','charge','dfa']){const th=toHitPhys(sel,t,type);if(!th.ok&&(th.why==='No aplicable'||((type==='charge'||type==='dfa')&&sel.moved!==(type==='dfa'?'jump':'run'))))continue;h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${{punch:'Puñetazo',kick:'Patada',push:'Empujón',charge:'Carga',dfa:'Muerte desde el cielo'}[type]} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
           h+=`<button class="btn" data-act="undecl">Quitar</button></div>`;}
         else h+=`<div class="sub">Toca un enemigo adyacente.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo adyacente.</div>`;
