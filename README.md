@@ -75,3 +75,9 @@ Los módulos se enganchan al núcleo con `HOOK` (`src/js/core/01-utils.js`) en l
 - Los eventos pueden dar rumores, reclutas, piezas, equipo y **trabajos especiales** que se añaden al tablón.
 - Nuevos trabajos a pie: **Infiltración y robo de datos**, **Sabotaje** (ambos con sigilo: guardias dormidos, detección por tirada de Sigilo, ruido, alarma y refuerzos; +25 % si no saltas la alarma) y **Defensa de instalación** (9 rondas de oleadas).
 - Nueva habilidad **Sigilo** (DES).
+
+## Combate de mechs en 3D
+
+- La batalla usa **three.js** (incluido en el propio HTML, `src/vendor/three.min.js`, licencia MIT) con terreno en relieve por altura, bosques, rocas, lava, agua y edificios con ventanas, sombras y cámara orbital (arrastrar = girar, rueda o pellizco = zoom, dos dedos o botón derecho = desplazar).
+- Todos los chasis tienen un modelo procedural propio (`src/js/ui/37-mechs3d.js`, tabla `ARCH`): patas humanas o de ave, torso, cabeza y armas según su equipo real; los miembros destruidos desaparecen, los caídos se tumban y los destruidos quedan carbonizados. También hay vehículos e infantería.
+- El botón **3D/2D** de la esquina alterna con la vista clásica; sin WebGL se usa 2D automáticamente. La preferencia se recuerda.

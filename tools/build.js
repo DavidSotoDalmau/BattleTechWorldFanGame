@@ -10,6 +10,7 @@ const html=rd('index.template.html')
   .replace('{{CSS}}',()=>rd('css/main.css'))
   .replace('{{I18N}}',()=>jsonTag('i18n','data/i18n.json'))
   .replace('{{SYSDATA}}',()=>jsonTag('sysdata','data/sysdata.json'))
+  .replace('{{THREE}}',()=>rd('vendor/three.min.js'))
   .replace('{{JS_CORE}}',()=>join(man.core))
   .replace('{{JS_UI}}',()=>join(man.ui));
 const out=process.argv[2]||path.join(__dirname,'..','index.html');

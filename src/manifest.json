@@ -40,6 +40,8 @@
   "js/ui/34-warships.js",
   "js/ui/35-almacen.js",
   "js/ui/36-ciudad.js",
+  "js/ui/37-mechs3d.js",
+  "js/ui/38-batalla3d.js",
   "js/ui/99-i18n-engine.js"
  ]
 }

@@ -141,7 +141,11 @@ function draw(){
 }
 function tap(px,py){
   if(!B||B.phase==='over')return;
-  const h=pxToHex(px,py);if(!inMap(B.map,h.q,h.r))return;
+  tapHex(pxToHex(px,py));
+}
+function tapHex(h){
+  if(!B||B.phase==='over')return;
+  if(!inMap(B.map,h.q,h.r))return;
   const u=unitAt(h.q,h.r),ui=B.ui;
   if(B.phase==='move'){
     if(ui.reach&&ui.sel&&ui.reach.has(hk(h.q,h.r))&&!u){const me=U(ui.sel);applyMove(me,ui.mode,ui.reach.get(hk(h.q,h.r)));ui.reach=null;ui.mode=null;blog(`${ln(me)} se mueve (${{walk:'camina',run:'corre',jump:'salta'}[me.moved]}).`);}

@@ -132,6 +132,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   }
   E("window.FCFAST=false");
   ok(E("(()=>{const w=S.warriors[0];const c=rpgCheck(w,'sig',0);return c.need>=2})()"),'existe la habilidad Sigilo');
+  console.log('3D');
+  ok(E("typeof THREE!=='undefined'&&typeof mech3==='function'"),'three.js y modelos cargados');
+  ok(E("Object.keys(MECHS).every(k=>{const d=MECHS[k],u={d,is:isOf(d.t),side:'p',f:0,id:1,pilot:{w:3}};const g=mech3(u,'#5d9be0');const p=mech3({...u,prone:true},'#e0675c');const w=mech3(u,'#e0675c',true);return g.children.length>0&&p&&w&&g.userData.h>0;})"),'todos los chasis tienen modelo 3D');
+  ok(E("(()=>{const d=MECHS.AS7D||Object.values(MECHS).find(m=>m.n==='Atlas');const is=isOf(d.t);is.LA=0;is.LL=0;const g=mech3({d,is,side:'p',f:0,id:1},'#fff');return g.children.length>0;})()"),'modelo con miembros destruidos');
+  ok(E("Object.keys(VEHS||{}).length===0||Object.keys(VEHS).every(k=>{const g=veh3({d:VEHS[k],kind:'veh',id:2},'#fff');return g.children.length>0;})"),'vehículos con modelo 3D');
+  ok(E("worldHex(toPx(3,2)[0],toPx(3,2)[1]).q===3&&worldHex(toPx(3,2)[0],toPx(3,2)[1]).r===2"),'conversión mundo→hex coherente');
+  ok(E("R3.ok===false||R3.ok===null"),'sin WebGL se usa la vista 2D');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
