@@ -19,7 +19,7 @@ function showResult(res){
   const dead=S.warriors.filter(w=>w.w>=6);dead.forEach(w=>{jlog(`${w.name} ha muerto en combate.`);const mm=S.mechs.find(m=>m.pilot===w.id);if(mm)mm.pilot=null;});
   S.warriors=S.warriors.filter(w=>w.w<6);
   if(res==='win'){
-    const df=DIFF[c.df];pay=Math.round(eRating*1200*df.p*repMul()*(c.foe==='clan'?1.25:1)/1000)*1000;S.cb+=pay;
+    const df=DIFF[c.df];pay=Math.round(eRating*1200*df.p*repMul()*(c.foe==='clan'?1.25:1)/1000)*1000;if(S.career&&!S.career.indep)pay=Math.round(pay*S.career.share/1000)*1000;S.cb+=pay;
     lines.unshift(`<span class="ok">Victoria.</span> Cobras ${fmt(pay)} C.`);
     if(B.clanFoe&&B.zell){if(!B.dezgra){const hb=Math.round(pay*.1);S.cb+=hb;S.rep=Math.min(100,S.rep+2);lines.push(`<span class="ok">Honor:</span> el Clan reconoce que venciste según el zellbrigen. Premio de honor: ${fmt(hb)} C.`);}else lines.push('<span class="bad">Rompiste el zellbrigen:</span> los Clanes te declararon <i>dezgra</i> y no hay premio de honor.');}
     const tk=skillTest('tec',mt.id==='rec'?0:1);
@@ -45,6 +45,7 @@ function showResult(res){
   }
   if(c&&c.special&&!S.contracts.includes(c))c.gone=true;
   {const g=S.warriors.map(w=>[w,(w.xp||0)-(xp0.get(w.id)||0)]).filter(a=>a[1]>0);if(g.length)lines.push(`Experiencia: ${g.map(([w,x])=>esc(w.name)+' +'+x).join(', ')}.`);}
+  if(typeof careerAfter==='function')careerAfter(res,c,lines,ps);
   mrbSync();addDays(5);jlog(`Misión ${res==='win'?'ganada':'fallida'} para ${c.emp}.`);save();
   modal(`<h2>Informe de misión</h2><div class="lg">${lines.map(l=>`<div>${l}</div>`).join('')}</div><div class="btns"><button class="btn pri" data-act="home">Volver a la base</button></div>`,true);
 }

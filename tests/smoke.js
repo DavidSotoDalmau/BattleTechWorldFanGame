@@ -166,6 +166,48 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     else ok(true,'resolver '+ty+' (no aplicable por orientación)');
   }
   E("closeModal();B=null;");
+  console.log('carrera e historias');
+  E("localStorage.clear();S=null;ACT.career();");
+  ok(E("CCP&&CCP.career===1"),'la carrera abre la ficha de graduado');
+  E("ACT.ccgo()");
+  ok(E("CAR&&CAR.offers.length===3&&document.getElementById('view').textContent.includes('Ofertas de trabajo')"),'se muestran tres ofertas de empleo');
+  E("ACT.carjob({i:1})");E("closeModal()");
+  ok(E("!!S.career&&S.career.k==='house'&&S.mechs.length===4&&S.mechs.every(m=>m.loan)"),'la Casa presta una lanza completa');
+  ok(E("S.cb===60000&&S.contracts.length>0&&S.contracts.every(c=>c.noreq&&c.emp===S.career.emp)"),'ahorros iniciales y órdenes del empleador');
+  E("S.day=29;window.__cb0=S.cb;addDays(1)");
+  ok(E("S.log.slice(0,5).some(l=>l.includes('Sueldo de'))"),'cobras sueldo y la unidad paga el mantenimiento');
+  ok(E("repairQuote(S.mechs[0]).cost===0"),'la unidad paga las reparaciones');
+  E("ACT.sell({id:S.mechs[1].id})");ok(E("S.mechs.length===4"),'no se puede vender material prestado');
+  E("closeModal();const c0=S.contracts[0];S.active=c0.id;c0.sys=S.loc;c0.types=['raid','raid'];c0.done=0;c0.foe='is';c0.df=1;S.career.pts=5;window.__cb1=S.cb;startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();B.units.filter(u=>u.side==='e').forEach(u=>{u.dead=true});showResult('win')");
+  ok(E("document.body.textContent.includes('Ascenso')&&S.career.pts===6"),'ganar una misión da puntos y un ascenso');
+  ok(E("S.cb-__cb1>0"),'el pago por misión es la parte del empleador');
+  E("closeModal();B=null;");
+  E("S.career.pts=7");ok(E("crRank(S.career)===1"),'los puntos dan rango');
+  E("S.cb=60000;TAB='co';hubView()");ok(text('view').includes('Carrera: Alférez'),'tarjeta de carrera en la sala de control');
+  ok(E("document.querySelector('[data-act=carfound]').disabled"),'sin ahorros no puedes independizarte');
+  E("S.cb=careerNeed()+10");E("ACT.carfound()");E("document.getElementById('cfname').value='Test Co';ACT.carfound2()");E("closeModal()");
+  ok(E("S.career.indep&&S.name==='Test Co'&&S.mechs.length>=1&&S.mechs.every(m=>!m.loan)&&!!pcMech()&&S.warriors.every(w=>!w.loan)"),'te independizas con tu mech y sin personal prestado');
+  ok(E("cr()===null"),'ya no hay modo carrera');
+  // historias: recorrer cada módulo con decisiones aleatorias
+  for(const id of ['primera','kestrel','frontera','eco']){
+    let reached=0;
+    for(let k=0;k<25;k++){
+      E("localStorage.clear();S=null;ACT.career();ACT.ccgo();ACT.carjob({i:0});closeModal();S.cb=900000;window.__w=0;");
+      E(`ACT.stbegin({id:'${id}'})`);
+      let steps=0;
+      while(E("!!S.story.cur")&&steps++<60){
+        const st=E("(function(){const cu=S.story.cur,n=STORY[cu.mod].nodes[cu.node];if(cu.pend)return 'pend';if(n.ms)return 'ms';if(n.end)return 'end';return 'opt';})()");
+        if(st==='pend')E("ACT.stnext()");
+        else if(st==='ms'){E("(function(){const g=S.story.cur,c=S.contracts.find(x=>x.id===g.wait);if(!c)throw new Error('sin contrato');window.__mt=c.types.length;})()");
+          E(`(function(){const g=S.story,w=Math.random()<.8;g.last={res:w?'win':'lose',cid:g.cur.wait};S.contracts=S.contracts.filter(x=>x.id!==g.cur.wait);closeModal();stAfter();})()`);await sleep(150);}
+        else if(st==='end'){E("ACT.stend()");}
+        else E("(function(){const cu=S.story.cur,n=STORY[cu.mod].nodes[cu.node],g=S.story,ok=n.o.map((o,i)=>[o,i]).filter(([o])=>(!o.if||g.flags[o.if])&&(!o.not||!g.flags[o.not])&&!(o.cost&&S.cb<o.cost));ACT.stopt({i:ok[Math.floor(Math.random()*ok.length)][1]});})()");
+      }
+      if(E("S.story.done['"+id+"']===1"))reached++;
+    }
+    ok(reached===25,'la historia «'+id+'» siempre llega a un final ('+reached+'/25)');
+  }
+  E("closeModal();B=null;");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

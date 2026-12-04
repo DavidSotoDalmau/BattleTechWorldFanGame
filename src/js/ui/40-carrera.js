@@ -1,0 +1,84 @@
+/* ====== MODO CARRERA: de recién graduado a mercenario independiente ====== */
+const CRANK=[['Cadete',0],['Alférez',6],['Teniente',16],['Capitán',32],['Mayor',56]];
+const CKIND={
+  merc:'Unidad mercenaria pequeña: sueldo modesto, pero te quedas con buena parte del pago de cada misión.',
+  house:'Regimiento regular de una Gran Casa: te prestan una lanza completa y el sueldo es alto, pero el pago por misión es bajo.',
+  mil:'Milicia planetaria: mech viejo y misiones más tranquilas. Sueldo bajo, pago por misión razonable.'};
+let CAR=null;
+const cr=()=>S&&S.career&&!S.career.indep?S.career:null;
+function crRank(c){let r=0;CRANK.forEach((x,i)=>{if(c.pts>=x[1])r=i;});return r;}
+function careerSal(c){return Math.round(c.sal*(1+.2*crRank(c))/100)*100;}
+function careerPay(){const c=cr();if(!c)return;const s=careerSal(c);S.cb+=s;jlog(`Sueldo de ${c.emp}: +${fmt(s)} C.`);}
+function careerPrice(){const c=cr(),m=pcMech();if(!c||!m)return 0;return Math.round(MECHS[m.key].c*(.45-.03*crRank(c))/1000)*1000;}
+function careerNeed(){return careerPrice()+400000;}
+function careerOffers(){
+  const H=['Casa Davion','Casa Steiner','Casa Kurita','Casa Liao','Casa Marik'];
+  const MN=['Los Cuervos de Hierro','Escuadrón Cobalto','Los Perros de Rhodes','Lanceros del Alba','Compañía Halcón Gris'];
+  const pl=SYSK.filter(k=>inhab(k)&&POP(k)>=1e6);
+  return [
+    {k:'merc',emp:pick(MN),mechs:pick([['PXH1','WSP1A'],['SHD2H','STG3R'],['WVR6R','LCT1V']]),sal:5000,share:.35},
+    {k:'house',emp:'Regimiento de '+pick(H),mechs:['SHD2H','WVR6R','PXH1','WSP1A'],sal:7500,share:.22},
+    {k:'mil',emp:'Milicia de '+(pl.length?SYS[pick(pl)].n:'Galatea'),mechs:[pick(['HBK4G','LCT1V','STG3R'])],sal:3000,share:.4}];
+}
+function careerView(){
+  $('#top').style.display='none';$('#nav').style.display='none';const v=$('#view');v.className='';
+  v.innerHTML=`<h2>Ofertas de trabajo</h2><p class="sub">Te has graduado. Ninguna unidad te va a regalar nada: elige dónde empezar. Ganarás un sueldo y una parte del pago de cada misión; con los ascensos mejora todo. Cuando reúnas los ahorros necesarios podrás dejar el servicio y fundar tu propia compañía mercenaria.</p>
+  ${CAR.offers.map((o,i)=>`<div class="card"><div class="rowh"><h3>${esc(o.emp)}</h3><span class="chip">${o.mechs.length===1?'1 mech':o.mechs.length+' mechs'}</span></div><p class="sub">${CKIND[o.k]}</p>
+  <div class="sub">Sueldo <b>${fmt(o.sal)}</b> C al mes · parte del pago de cada misión <b>${Math.round(o.share*100)}&nbsp;%</b></div>
+  <div class="sub">${o.mechs.map(k=>esc(MECHS[k].n+' '+MECHS[k].v)).join(', ')}</div>
+  <div class="btns"><button class="btn pri" data-act="carjob" data-i="${i}">Firmar con esta unidad</button></div></div>`).join('')}
+  <div class="btns"><button class="btn" data-act="carback">Volver</button></div>`;
+}
+function startCareer(i){
+  const o=CAR.offers[i],ch=CAR.ch,era=CCP.era;
+  startCampaign(null,o.emp,{mechs:o.mechs,cb:60000},era,ch);
+  S.career={emp:o.emp,k:o.k,sal:o.sal,share:o.share,pts:0,wins:0,indep:false,start:S.day};
+  S.mechs.forEach(m=>{m.loan=true;});S.warriors.forEach(w=>{if(!w.pc)w.loan=1;});
+  if(o.k==='mil'){const u=mkMech(o.mechs[0],true);S.mechs[0].st=u.st;}
+  S.rep=o.k==='house'?45:40;S.mrb={rel:S.rep,exp:expLevel(),rev:0,ok:0,bad:0};
+  genContracts();jlog(`Te incorporas a ${o.emp} como cadete.`);CCP=null;CAR=null;save();show();
+  const pc=pcW();modal(`<h3>Bienvenido a ${esc(o.emp)}, ${esc(pc.name)}</h3><p class="sub">Tienes 60.000 C de ahorros y un mech prestado. La unidad paga el mantenimiento y las reparaciones de su material. Cumple las órdenes que aparecen en Contratos, gana ascensos y ahorra para independizarte.</p><div class="btns last"><button class="btn pri" data-act="close">A sus órdenes</button></div>`,true);
+}
+function careerAfter(res,ct,lines,ps){
+  const k=cr();if(!k)return;const r0=crRank(k);
+  if(res==='win'){k.pts+=1;k.wins=(k.wins||0)+1;if(!S.contracts.includes(ct))k.pts+=2;}else k.pts=Math.max(0,k.pts-2);
+  ps.filter(u=>u.dead&&!u.kind&&u.mech&&u.mech.loan).forEach(u=>{const f=Math.round(MECHS[u.key].c*.03/1000)*1000;S.cb-=f;k.pts=Math.max(0,k.pts-3);S.rep=Math.max(0,S.rep-4);lines.push(`<span class="bad">Mech de la unidad perdido: ${esc(MECHS[u.key].n)}. ${esc(k.emp)} te descuenta ${fmt(f)} C y anota el incidente.</span>`);});
+  if(!pcMech()&&S.pcId){const key=pick(['LCT1V','STG3R','WSP1A','COM2D']),m=mkMech(key,true);m.loan=true;m.pilot=S.pcId;m.sys=S.loc;S.mechs.push(m);lines.push(`${esc(k.emp)} te asigna un mech de reserva: ${esc(MECHS[key].n)}.`);}
+  const r1=crRank(k);if(r1>r0){S.rep=Math.min(100,S.rep+3);lines.push(`<span class="ok">Ascenso. Ahora eres ${CRANK[r1][0]}. Tu sueldo sube.</span>`);}
+}
+const _crGC=genContracts;
+genContracts=function(){_crGC();const k=cr();if(k)S.contracts.forEach(c=>{if(c.special||c.story)return;c.emp=k.emp;c.noreq=1;c.trans=100;c.est=Math.round(c.est*k.share/1000)*1000;});};
+const _crRP=repairPlan;
+repairPlan=function(m,stk){const q=_crRP(m,stk);if(m.loan&&cr())q.cost=0;return q;};
+HOOK.on('view:company',h=>{
+  const k=cr();if(!k)return h;
+  const r=crRank(k),nx=CRANK[r+1],need=careerNeed(),pc=Math.min(100,Math.round(S.cb/need*100));
+  const bar=(p)=>`<div style="height:6px;border-radius:3px;background:var(--line);margin:4px 0 8px"><i style="display:block;height:100%;width:${p}%;border-radius:3px;background:var(--brass)"></i></div>`;
+  const card=`<div class="card"><div class="rowh"><h3>Carrera: ${CRANK[r][0]}</h3><span class="chip">${esc(k.emp)}</span></div>
+  <div class="sub">Sueldo <b>${fmt(careerSal(k))}</b> C al mes · parte del pago de cada misión <b>${Math.round(k.share*100)}&nbsp;%</b></div>
+  ${nx?`<div class="sub">Ascenso a ${nx[0]}: ${k.pts} de ${nx[1]} puntos</div>${bar(Math.min(100,Math.round((k.pts-CRANK[r][1])/(nx[1]-CRANK[r][1])*100)))}`:'<div class="sub ok">Has alcanzado el máximo rango.</div>'}
+  <div class="sub">Ahorros ${fmt(S.cb)} C de ${fmt(need)} C necesarios para fundar tu compañía</div>${bar(pc)}
+  <div class="btns"><button class="btn pri" data-act="carfound" ${S.cb>=need?'':'disabled'}>Dejar el servicio y fundar mi compañía</button></div></div>`;
+  return h.replace('<h3 class="bayh">',card+'<h3 class="bayh">');
+});
+{const _cv=ccView;ccView=function(){_cv();if(CCP&&CCP.career){const v=$('#view'),p=v.querySelector('p.sub');if(p)p.textContent='Eres un recién graduado de la academia. Elige tu camino de vida, reparte tus atributos y busca trabajo. Nunca morirás en combate (si te derriban, sobrevives gravemente herido).';const b=v.querySelector('[data-act=ccgo]');if(b)b.textContent='Buscar trabajo';}};}
+Object.assign(ACT,{
+  career(){const e=($('#era')||{}).value||'3025';MV=null;CCP={pk:null,name:'',custom:null,era:e,nm:'Cadete',paths:{aff:0,ec:0,lc:0,he:0,rl:0},ev:{},add:{BOD:0,DEX:0,RFL:0,INT:0,WIL:0,CHA:0,EDG:0},career:1};ccView();},
+  carback(){CAR=null;ccView();},
+  carjob(d){startCareer(+d.i);},
+  carfound(){const m=pcMech(),pr=careerPrice();if(!m)return;
+    modal(`<h3>Fundar tu propia compañía</h3><p class="sub">${esc(S.career.emp)} te vende tu mech, ${esc(MECHS[m.key].n)}, por ${fmt(pr)} C. El resto de mechs y pilotos prestados se quedan en la unidad. Te quedarás con ${fmt(S.cb-pr)} C para empezar.</p>
+    <label class="l">Nombre de la compañía <input type="text" id="cfname" value="Los Lobos Grises" maxlength="28"></label>
+    <div class="btns last"><button class="btn pri" data-act="carfound2">Fundar compañía</button><button class="btn" data-act="close">Todavía no</button></div>`,true);},
+  carfound2(){const c=cr(),m=pcMech();if(!c||!m)return;const pr=careerPrice();if(S.cb<pr)return;
+    const nm=(($('#cfname')||{}).value||'Los Lobos Grises').trim()||'Los Lobos Grises';
+    S.cb-=pr;m.loan=false;
+    S.mechs=S.mechs.filter(x=>!x.loan);S.warriors=S.warriors.filter(w=>!w.loan);
+    S.mechs.forEach(x=>{if(!S.warriors.some(w=>w.id===x.pilot))x.pilot=null;});
+    if(S.active){const a=S.contracts.find(x=>x.id===S.active);if(a&&!a.story){S.contracts=S.contracts.filter(x=>x!==a);S.active=null;}}
+    S.career.indep=true;S.name=nm;S.mrb={rel:S.rep,exp:expLevel(),rev:0,ok:0,bad:0};
+    genContracts();genMarket();jlog(`Dejas ${c.emp} y fundas ${nm}.`);save();closeModal();TAB='co';show();
+    modal(`<h3>${esc(nm)} existe</h3><p class="sub">Ya eres mercenario independiente. Contrata pilotos, compra mechs y acepta contratos con la Junta.</p><div class="btns last"><button class="btn pri" data-act="close">Adelante</button></div>`,true);}
+});
+{const _sell=ACT.sell;ACT.sell=function(d,el){const m=S.mechs.find(x=>x.id==d.id);if(m&&m.loan&&cr())return toast('Ese mech es propiedad de la unidad.');return _sell(d,el);};}
+{const _cg=ACT.ccgo;ACT.ccgo=function(d,el){if(CCP&&CCP.career){CAR={ch:ccChar(),offers:careerOffers()};careerView();return;}return _cg(d,el);};}

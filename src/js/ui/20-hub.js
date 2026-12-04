@@ -35,7 +35,7 @@ function menuView(){
   <div class="card"><h3>Language · Idioma · Sprache</h3>${LANGH()}</div>
   <div class="card"><h3>Nueva campaña</h3><label class="l">Nombre de la compañía <input type="text" id="cname" value="Los Lobos Grises" maxlength="28"></label>
   <label class="l">Época <select id="era"><option value="3025">3025 · Guerras de Sucesión</option><option value="3050">3050 · Invasión Clan</option></select></label>
-  <div class="field" style="margin-top:10px"><button class="btn pri" data-act="build" style="text-align:left"><b>Elegir mi propia lanza</b><br><span>18.000.000 C para comprar tus mechs</span></button>${Object.entries(PACKS).map(([k,p])=>`<button class="btn" data-act="new" data-k="${k}" style="text-align:left"><b>${p.n}</b><br><span class="sub">${p.d}</span></button>`).join('')}</div></div>
+  <div class="field" style="margin-top:10px"><button class="btn pri" data-act="build" style="text-align:left"><b>Elegir mi propia lanza</b><br><span>18.000.000 C para comprar tus mechs</span></button>${Object.entries(PACKS).map(([k,p])=>`<button class="btn" data-act="new" data-k="${k}" style="text-align:left"><b>${p.n}</b><br><span class="sub">${p.d}</span></button>`).join('')}<button class="btn" data-act="career" style="text-align:left"><b>Carrera: recién graduado</b><br><span class="sub">Empieza sin mech propio, busca trabajo y ahorra para independizarte</span></button></div></div>
   <p class="sub">Proyecto de aficionado, no oficial. BattleTech es marca de sus propietarios.</p>`;
 }
 function topBar(){
