@@ -51,7 +51,7 @@ function stAfter(){
   const c=S.contracts.find(x=>x.id===g.cur.wait),won=g.last.res==='win';
   if(won&&c)return;
   const m=STORY[g.cur.mod],n=m.nodes[g.cur.node],wid=g.cur.wait;
-  g.cur.wait=null;g.last=null;S.specials=(S.specials||[]).filter(x=>x.id!==wid);save();
+  g.cur.wait=null;g.cur.res=won?1:0;g.last=null;S.specials=(S.specials||[]).filter(x=>x.id!==wid);save();
   setTimeout(()=>{if(S&&S.story&&S.story.cur&&!B&&!$('#mroot').firstChild)stGo(won?n.win:n.lose);},120);
 }
 HOOK.on('battle:result',res=>{try{const c=S.contracts.find(x=>x.id===B.mission.contract);if(c&&c.story)stG().last={res,cid:c.id};}catch(e){}return false;});
@@ -67,8 +67,9 @@ HOOK.on('view:company',h=>{
 {const _h=ACT.home;ACT.home=function(d,el){_h(d,el);stAfter();};}
 Object.assign(ACT,{
   stbegin(d){const m=STORY[d.id];if(!m||!stOk(m)||stG().cur)return;stG().cur={mod:m.id,node:m.start,wait:null,pend:null,lines:[]};stGo(m.start);},
-  stcont(){const cu=stG().cur;if(!cu)return;if(cu.wait){return toast(LT(L3('Tienes una misión de esta historia en Contratos. Despliega para continuar.','You have a mission of this story under Contracts. Deploy to continue.','Eine Mission dieser Geschichte liegt unter Verträge. Starte den Einsatz.')));}stModal();},
-  stlost(){const g=stG(),cu=g.cur;if(!cu)return;const m=STORY[cu.mod],n=m.nodes[cu.node],wid=cu.wait;cu.wait=null;g.last=null;S.specials=(S.specials||[]).filter(x=>x.id!==wid);stGo(n.lose);},
+  stcont(){const cu=stG().cur;if(!cu)return;
+    {const n0=STORY[cu.mod].nodes[cu.node];if(n0.ms&&!cu.wait&&!cu.pend){const r=cu.res==null?0:cu.res;cu.res=null;stGo(r?n0.win:n0.lose);return;}}if(cu.wait){return toast(LT(L3('Tienes una misión de esta historia en Contratos. Despliega para continuar.','You have a mission of this story under Contracts. Deploy to continue.','Eine Mission dieser Geschichte liegt unter Verträge. Starte den Einsatz.')));}stModal();},
+  stlost(){const g=stG(),cu=g.cur;if(!cu)return;const m=STORY[cu.mod],n=m.nodes[cu.node],wid=cu.wait;cu.wait=null;cu.res=null;g.last=null;S.specials=(S.specials||[]).filter(x=>x.id!==wid);stGo(n.lose);},
   stopt(d){const g=stG(),cu=g.cur,m=STORY[cu.mod],n=m.nodes[cu.node],i=+d.i,o=n.o[i];if(!o)return;
     if(o.sk){const a=stActor(o.sk,o.d);cu.pend={i,ev:rpgRoll(a,rpgCheck(a,o.sk,o.d)),a:a.id};stModal();return;}
     if(o.cost){if(S.cb<o.cost)return;S.cb-=o.cost;}

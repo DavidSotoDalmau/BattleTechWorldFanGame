@@ -198,6 +198,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("S.story.done={};S.story.cur=null;startScene(Object.assign({id:'x'},stRumorScene()));window.__sid=SC.sc.id;SC.actor=S.warriors[0].id;");
   E("(function(){const sc=SC.sc;SC.pend={o:sc.o[0],ev:{ok:true}};})()");E("ACT.sccont()");E("ACT.scend()");await sleep(250);
   ok(E("!!S.story.cur&&S.story.cur.mod===__sid.replace('rumor_','')"),'seguir un rumor inicia la historia');
+  E("closeModal();S.story.cur=null;stG().done={};ACT.stbegin({id:'kestrel'});ACT.stopt({i:0});closeModal();");
+  E("(function(){const g=stG();const cid=g.cur.wait;g.last={res:'lose',cid};S.contracts=S.contracts.filter(x=>x.id!==cid);modal('<p>ocupado</p>',true);stAfter();})()");await sleep(250);
+  ok(E("stG().cur.wait==null&&stG().cur.res===0"),'la misión fallada queda registrada aunque haya un aviso abierto');
+  E("closeModal();ACT.stcont()");
+  ok(E("stG().cur.node==='b8'"),'«Continuar la historia» resuelve la rama de fracaso');
   E("closeModal();S.story.cur=null;");
   // historias: recorrer cada módulo con decisiones aleatorias
   for(const id of ['primera','kestrel','frontera','eco','sombra','amara','kaplan','mando']){
