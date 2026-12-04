@@ -23,8 +23,13 @@ const CAPS={
   {id:'milicia',rep:30,ic:'🪖',col:'#4a3a7a',bp:[4,2],n:L3('Cuartel de la Milicia Libre','Free Militia Barracks','Kaserne der Freien Miliz'),tx:L3('Sargentos gritan órdenes en el patio de armas. Siempre hay sitio para un piloto con experiencia.','Sergeants bark orders in the parade ground. There is always room for an experienced pilot.','Feldwebel brüllen Befehle auf dem Exerzierplatz. Für einen erfahrenen Piloten ist immer Platz.')},
   {id:'marikpal',rep:65,ic:'🏰',col:'#8a6fc0',bp:[2,0],n:L3('Palacio Marik','Marik Palace','Marik-Palast'),tx:L3('Un palacio de torres violetas entre jardines vigilados. El Capitán General recibe a pocos.','A palace of violet towers amid watched gardens. The Captain-General receives few.','Ein Palast mit violetten Türmen inmitten bewachter Gärten. Der Generalhauptmann empfängt nur wenige.')}]}
 };
+CAPS.solaris={th:'SOL',lm:[
+  {id:'ishiyama',rep:0,sol:1,ic:'🏙️',col:'#c2185b',bp:[1,1],n:L3('Distrito Ishiyama','Ishiyama District','Ishiyama-Distrikt'),tx:L3('Neones, pantallas gigantes y aficionados con camisetas de sus pilotos. Las apuestas se cruzan a gritos frente a la arena principal.','Neon, giant screens and fans in their favourite pilots’ shirts. Bets are shouted across the street outside the main arena.','Neon, Riesenbildschirme und Fans in den Trikots ihrer Lieblingspiloten. Vor der Hauptarena werden Wetten quer über die Straße gerufen.')},
+  {id:'blackhills',rep:30,sol:1,ic:'🌑',col:'#4e342e',bp:[4,2],n:L3('Arena de Black Hills','Black Hills Arena','Black-Hills-Arena'),tx:L3('Un anfiteatro oscuro y polvoriento entre colinas negras, donde los mechs se baten bajo focos naranjas.','A dark, dusty amphitheatre among black hills, where mechs fight under orange floodlights.','Ein dunkles, staubiges Amphitheater zwischen schwarzen Hügeln, in dem Mechs unter orangefarbenen Flutlichtern kämpfen.')},
+  {id:'cathay',rep:50,sol:1,ic:'🏮',col:'#b3282d',bp:[0,2],n:L3('Distrito Cathay','Cathay District','Cathay-Distrikt'),tx:L3('Farolillos rojos y tejados dorados: el barrio de los grandes patrocinadores y las casas de apuestas de lujo.','Red lanterns and golden roofs: the quarter of the great sponsors and luxury betting houses.','Rote Laternen und goldene Dächer: das Viertel der großen Sponsoren und Luxus-Wettbüros.')},
+  {id:'campeones',rep:70,sol:1,ic:'🏆',col:'#c9a227',bp:[2,0],n:L3('Salón de los Campeones','Hall of Champions','Halle der Champions'),tx:L3('Vitrinas de trofeos y la estatua de un mech dorado. Solo entra quien tiene nombre en las arenas.','Trophy cabinets and the statue of a golden mech. Only those with a name in the arenas get in.','Pokalvitrinen und die Statue eines goldenen Mechs. Nur wer sich in den Arenen einen Namen gemacht hat, kommt hinein.')}]};
 const PRI=['puerto','cafe','mercado','taberna','clinica','armeria','chatar','hpg','bar','parque','gym','casino','disco','callejon','arena'];
-const THEMES={FS:['#1d2a44','#2a3d63'],CC:['#27332a','#3a4a38'],DC:['#331e22','#47292e'],LA:['#1f2c3d','#33465e'],FWL:['#2a2236','#3c3150']};
+const THEMES={SOL:['#241a33','#3a2850'],FS:['#1d2a44','#2a3d63'],CC:['#27332a','#3a4a38'],DC:['#331e22','#47292e'],LA:['#1f2c3d','#33465e'],FWL:['#2a2236','#3c3150']};
 const effRep=()=>S.rep+(S.sol&&S.sol.champ?20:0)+(S.sol?Math.floor((S.sol.fame||0)/10):0);
 let CW=null;
 
@@ -149,7 +154,7 @@ function cityGoto(node,onArrive){
 function lmEnter(b){
   const lm=b.lm,o=S.out;
   if(effRep()<lm.rep){
-    modal(`<h3>${esc(LT(lm.n))}</h3><p>${LT(L3('La guardia te cierra el paso: este lugar solo recibe a quien tiene el prestigio necesario.','The guards bar your way: this place only receives those with the necessary standing.','Die Wache versperrt dir den Weg: Dieser Ort empfängt nur Leute mit dem nötigen Ansehen.'))}</p>
+    modal(`<h3>${esc(LT(lm.n))}</h3>${lmArt(lm.id,1,LT(lm.n))}<p>${LT(L3('La guardia te cierra el paso: este lugar solo recibe a quien tiene el prestigio necesario.','The guards bar your way: this place only receives those with the necessary standing.','Die Wache versperrt dir den Weg: Dieser Ort empfängt nur Leute mit dem nötigen Ansehen.'))}</p>
     <div class="sub">${LT(L3('Prestigio exigido','Standing required','Erforderliches Ansehen'))}: ${lm.rep} · ${LT(L3('el tuyo','yours','deines'))}: ${effRep()}</div>
     <div class="btns last"><button class="btn" data-act="lmsneak" data-id="${b.id}">${LT(L3('Intentar colarte','Try to sneak in','Versuchen, dich hineinzuschleichen'))}</button><button class="btn pri" data-act="lmback">${LT(L3('Volver','Back','Zurück'))}</button></div>`,true);return;}
   if(o.slot>=3)return;
@@ -167,7 +172,13 @@ function lmScene(lm){
    high:[{t:sc('Pedir audiencia con la corte','Request an audience with the court','Um eine Audienz am Hof bitten'),sk:'neg',d:2,ok:{rep:3,cb:150000,rumor:1,tx:sc('Un consejero te encarga cuidar los intereses del reino: pago y buenos contactos.','A counsellor entrusts you with the realm’s interests: pay and good contacts.','Ein Berater vertraut dir die Interessen des Reiches an: Bezahlung und gute Kontakte.')},ko:{rep:-1,tx:sc('El chambelán te despide con frialdad.','The chamberlain dismisses you coldly.','Der Kämmerer verabschiedet dich kühl.')}},
          {t:sc('Presentar un informe de tus campañas','Present a report of your campaigns','Einen Bericht über deine Feldzüge vorlegen'),sk:'tac',d:1,ok:{xp:20,rep:2,tx:sc('Los oficiales toman nota de tu experiencia.','The officers take note of your experience.','Die Offiziere nehmen deine Erfahrung zur Kenntnis.')},ko:{tx:sc('Te escuchan sin demasiado interés.','They listen without much interest.','Sie hören ohne großes Interesse zu.')}},
          {t:sc('Marcharte con respeto','Leave respectfully','Respektvoll gehen'),none:1}]}[tier];
-  return {id:'lm_'+lm.id,ok:()=>true,t:LT(lm.n),tx:LT(lm.tx),o:O};
+  let oo=O;
+  if(lm.sol){const k=lm.rep>=50?3:lm.rep>=25?2:1;oo=[
+    {t:sc('Hablar con los aficionados','Talk to the fans','Mit den Fans reden'),sk:'cal',d:1,ok:{rumor:1,cb:4000*k,tx:sc('Entre apuestas y chismes te enteras de quién paga bien por pilotos.','Between bets and gossip you learn who pays well for pilots.','Zwischen Wetten und Klatsch erfährst du, wer Piloten gut bezahlt.')},ko:{tx:sc('Solo quieren hablar de sus favoritos.','They only want to talk about their favourites.','Sie wollen nur über ihre Favoriten reden.')}},
+    {t:sc('Buscar un patrocinador','Look for a sponsor','Einen Sponsor suchen'),sk:'neg',d:k,ok:{fame:2*k,cb:20000*k,tx:sc('Un patrocinador toma nota de tu nombre y te adelanta unos fondos.','A sponsor notes your name and advances you some funds.','Ein Sponsor notiert deinen Namen und gibt dir einen Vorschuss.')},ko:{tx:sc('Te piden resultados antes de hablar de dinero.','They want results before talking money.','Sie wollen Ergebnisse, bevor sie über Geld reden.')}},
+    {t:sc('Estudiar los combates','Study the bouts','Die Kämpfe studieren'),sk:'tac',d:1,ok:{xp:6*k,skill:k>1?1:0,tx:sc('Tomas notas de cada táctica de los combatientes.','You take notes on every fighter’s tactics.','Du machst dir Notizen zu den Taktiken der Kämpfer.')},ko:{tx:sc('Se te escapan los detalles entre el ruido.','The details slip away in the noise.','Die Einzelheiten gehen im Lärm unter.')}},
+    {t:sc('Marcharte','Leave','Gehen'),none:1}];}
+  return {id:'lm_'+lm.id,ok:()=>true,t:LT(lm.n),tx:LT(lm.tx),art:lmArt(lm.id,0,LT(lm.n)),o:oo};
 }
 {const _cm=cityMap;cityMap=function(){cityWalkMap();};}
 Object.assign(ACT,{

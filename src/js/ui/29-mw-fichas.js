@@ -80,7 +80,7 @@ function sceneModal(){
     <div class="btns last">${!ev.ok&&!SC.used&&(a.edge==null?edgeMax(a):a.edge)>0?`<button class="btn" data-act="scedge">Gastar Suerte y repetir (${a.edge==null?edgeMax(a):a.edge})</button>`:''}<button class="btn pri" data-act="sccont">Continuar</button></div>`;}
   else body=`<label class="l">Quién actúa <select data-act="scact" data-chg="1">${S.warriors.map(w=>`<option value="${w.id}" ${w.id===a.id?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
     ${sc.o.map((o,i)=>{if(o.none)return `<button class="btn" style="width:100%;margin-top:8px" data-act="scopt" data-i="${i}">${esc(o.t)}</button>`;const c=rpgCheck(a,o.sk,o.d);return `<button class="btn" style="width:100%;margin-top:8px;text-align:left" data-act="scopt" data-i="${i}"><b>${esc(o.t)}</b><br><span class="sub">${SKL[o.sk][0]} · necesitas ${c.need}+ (${pct(c.p)}) · ${c.parts}</span></button>`;}).join('')}`;
-  modal(`<h2>${esc(sc.t)}</h2><div class="who">${avW(a,48)}<div><div class="sub">${esc(SYS[S.loc].n)}</div><b>${esc(a.name)}</b></div></div><p>${esc(sc.tx)}</p>${body}`,true);
+  modal(`<h2>${esc(sc.t)}</h2>${sc.art||''}<div class="who">${avW(a,48)}<div><div class="sub">${esc(SYS[S.loc].n)}</div><b>${esc(a.name)}</b></div></div><p>${esc(sc.tx)}</p>${body}`,true);
 }
 function sceneRoll(o){const a=S.warriors.find(w=>w.id===SC.actor);const c=rpgCheck(a,o.sk,o.d);SC.pend={o,ev:rpgRoll(a,c)};}
 /* --- negociación de contratos --- */
