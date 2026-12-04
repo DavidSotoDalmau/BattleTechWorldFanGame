@@ -25,7 +25,7 @@ const ACT={
   sell(d){const m=S.mechs.find(x=>x.id==d.id);if(m&&pcMech()&&pcMech().id===m.id)return toast('No puedes vender el mech de tu comandante.');const _m=m,p=Math.round(MECHS[m.key].c*.5*Math.max(.4,stHp(m.st,m.key)));S.cb+=p;S.mechs=S.mechs.filter(x=>x!==m);jlog(`Vendes ${mechName(m)} por ${fmt(p)} C.`);save();hubView();},
   hirete(){if(S.cb<30000)return toast('Fondos insuficientes.');S.cb-=30000;S.techs++;save();hubView();},
   hire(d){const w=S.recruits.find(x=>x.id==d.id),c=8000*(12-w.g-w.p)+10000;if(c>S.cb)return toast('Fondos insuficientes.');S.cb-=c;S.warriors.push(w);S.recruits=S.recruits.filter(x=>x!==w);jlog(`Contratas a ${w.name}.`);save();hubView();},
-  train(d){const w=S.warriors.find(x=>x.id==d.id),s=d.s,lv=w[s]-1,c=XPC[lv];if(w.xp<c)return;w.xp-=c;w[s]=lv;save();hubView();},
+  train(d){const w=S.warriors.find(x=>x.id==d.id),s=d.s,lv=w[s]-1,c=XPC[lv];if(lv<0||w.xp<c)return;w.xp-=c;w[s]=lv;save();hubView();},
   acceptc(d){S.active=+d.id;jlog('Aceptas un contrato.');save();hubView();},
   cancelc(){const c=S.contracts.find(x=>x.id===S.active);S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);if(!S.contracts.length)genContracts();save();hubView();},
   newc(){genContracts();addDays(3);save();hubView();topBar();},

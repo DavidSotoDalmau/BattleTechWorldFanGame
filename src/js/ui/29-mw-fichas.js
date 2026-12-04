@@ -3,7 +3,7 @@ const attrCost=(v,a)=>Math.round(15*(v-3)*(a==='EDG'?1.5:1));
 function sheetHTML(w,recruit){
   const pips=l=>'●'.repeat(l)+'<span style="opacity:.35">'+'●'.repeat(Math.max(0,7-l))+'</span>';
   const edge=w.edge==null?edgeMax(w):w.edge;
-  const rows=Object.keys(SKL).map(k=>{const l=skillLevel(w,k),cost=k==='gun'?(w.g>2?XPC[w.g-1]:0):k==='pil'?(w.p>3?XPC[w.p-1]:0):(l<7?10*(l+1):0);
+  const rows=Object.keys(SKL).map(k=>{const l=skillLevel(w,k),cost=k==='gun'?(w.g>0?XPC[w.g-1]:0):k==='pil'?(w.p>0?XPC[w.p-1]:0):(l<7?10*(l+1):0);
     return `<tr><td>${SKL[k][0]} <span class="sub">(${SKL[k][1]})</span></td><td style="letter-spacing:1px;font-size:11px">${pips(l)}</td><td>${recruit?'':cost?`<button class="btn sm" data-act="trsk" data-id="${w.id}" data-k="${k}" ${w.xp<cost?'disabled':''}>+1 · ${cost} XP</button>`:'máx.'}</td></tr>`;}).join('');
   return `<div class="dgrid" style="grid-template-columns:repeat(4,1fr);margin:8px 0">${ATTR.map(([a,n])=>{const v=w.at[a],c=attrCost(v,a);return `<div class="card" style="margin:0;padding:6px;text-align:center"><div class="sub" style="font-size:11px">${n}</div><div style="font:800 24px 'Big Shoulders Display',sans-serif;line-height:1.1">${v}</div>${recruit?'':v<9?`<button class="btn sm" style="padding:2px 6px;font-size:11px" data-act="trat" data-id="${w.id}" data-a="${a}" ${w.xp<c?'disabled':''}>+1 · ${c}</button>`:'<span class="sub" style="font-size:11px">máx.</span>'}</div>`;}).join('')}</div>
   <div class="sub">Suerte (puntos para repetir una tirada): ${edge}/${edgeMax(w)} · se recupera 1 al mes</div>
@@ -124,7 +124,7 @@ Object.assign(ACT,{
   ccback(){CCP=null;menuView();},
   sheet(d){sheetModal(d.id,d.r==='1');},
   trsk(d){const w=S.warriors.find(x=>x.id==d.id),k=d.k;let c;
-    if(k==='gun'){c=XPC[w.g-1];if(w.xp<c)return;w.xp-=c;w.g--;}else if(k==='pil'){c=XPC[w.p-1];if(w.xp<c)return;w.xp-=c;w.p--;}
+    if(k==='gun'){if(w.g<=0)return;c=XPC[w.g-1];if(w.xp<c)return;w.xp-=c;w.g--;}else if(k==='pil'){if(w.p<=0)return;c=XPC[w.p-1];if(w.xp<c)return;w.xp-=c;w.p--;}
     else{const l=skillLevel(w,k);c=10*(l+1);if(l>=7||w.xp<c)return;w.xp-=c;w.sk[k]=l+1;}
     save();sheetModal(w.id);},
   trat(d){const w=S.warriors.find(x=>x.id==d.id),a=d.a,v=w.at[a],c=attrCost(v,a);if(v>=9||w.xp<c)return;w.xp-=c;w.at[a]=v+1;save();sheetModal(w.id);},

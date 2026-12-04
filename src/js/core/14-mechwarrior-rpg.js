@@ -71,7 +71,7 @@ const PACKS={
   lig:{n:'Lanza ligera y rápida',d:'Jenner, Wasp, Stinger y Commando. 2.200.000 C.',mechs:['JR7D','WSP1A','STG3R','COM2D'],cb:2200000},
   pes:{n:'Lanza lenta y pesada',d:'Warhammer, Centurion, Hunchback y Locust. 600.000 C.',mechs:['WHM6R','CN9A','HBK4G','LCT1V'],cb:600000}
 };
-const XPC={5:30,4:60,3:120,2:240,1:480};
+const XPC={5:30,4:60,3:120,2:240,1:480,0:960};
 const newId=()=>++S.nid;
 function dateStr(){const d=S.day;return `${1+d%30}/${1+Math.floor(d/30)%12}/${(+S.era||3025)+Math.floor(d/360)}`;}
 function jlog(m){S.log.unshift(`${dateStr()} · ${m}`);S.log=S.log.slice(0,60);}

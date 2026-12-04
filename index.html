@@ -10199,7 +10199,7 @@ const PACKS={
   lig:{n:'Lanza ligera y rápida',d:'Jenner, Wasp, Stinger y Commando. 2.200.000 C.',mechs:['JR7D','WSP1A','STG3R','COM2D'],cb:2200000},
   pes:{n:'Lanza lenta y pesada',d:'Warhammer, Centurion, Hunchback y Locust. 600.000 C.',mechs:['WHM6R','CN9A','HBK4G','LCT1V'],cb:600000}
 };
-const XPC={5:30,4:60,3:120,2:240,1:480};
+const XPC={5:30,4:60,3:120,2:240,1:480,0:960};
 const newId=()=>++S.nid;
 function dateStr(){const d=S.day;return `${1+d%30}/${1+Math.floor(d/30)%12}/${(+S.era||3025)+Math.floor(d/360)}`;}
 function jlog(m){S.log.unshift(`${dateStr()} · ${m}`);S.log=S.log.slice(0,60);}
@@ -11209,7 +11209,7 @@ const ACT={
   sell(d){const m=S.mechs.find(x=>x.id==d.id);if(m&&pcMech()&&pcMech().id===m.id)return toast('No puedes vender el mech de tu comandante.');const _m=m,p=Math.round(MECHS[m.key].c*.5*Math.max(.4,stHp(m.st,m.key)));S.cb+=p;S.mechs=S.mechs.filter(x=>x!==m);jlog(`Vendes ${mechName(m)} por ${fmt(p)} C.`);save();hubView();},
   hirete(){if(S.cb<30000)return toast('Fondos insuficientes.');S.cb-=30000;S.techs++;save();hubView();},
   hire(d){const w=S.recruits.find(x=>x.id==d.id),c=8000*(12-w.g-w.p)+10000;if(c>S.cb)return toast('Fondos insuficientes.');S.cb-=c;S.warriors.push(w);S.recruits=S.recruits.filter(x=>x!==w);jlog(`Contratas a ${w.name}.`);save();hubView();},
-  train(d){const w=S.warriors.find(x=>x.id==d.id),s=d.s,lv=w[s]-1,c=XPC[lv];if(w.xp<c)return;w.xp-=c;w[s]=lv;save();hubView();},
+  train(d){const w=S.warriors.find(x=>x.id==d.id),s=d.s,lv=w[s]-1,c=XPC[lv];if(lv<0||w.xp<c)return;w.xp-=c;w[s]=lv;save();hubView();},
   acceptc(d){S.active=+d.id;jlog('Aceptas un contrato.');save();hubView();},
   cancelc(){const c=S.contracts.find(x=>x.id===S.active);S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);if(!S.contracts.length)genContracts();save();hubView();},
   newc(){genContracts();addDays(3);save();hubView();topBar();},
@@ -12022,7 +12022,7 @@ const attrCost=(v,a)=>Math.round(15*(v-3)*(a==='EDG'?1.5:1));
 function sheetHTML(w,recruit){
   const pips=l=>'●'.repeat(l)+'<span style="opacity:.35">'+'●'.repeat(Math.max(0,7-l))+'</span>';
   const edge=w.edge==null?edgeMax(w):w.edge;
-  const rows=Object.keys(SKL).map(k=>{const l=skillLevel(w,k),cost=k==='gun'?(w.g>2?XPC[w.g-1]:0):k==='pil'?(w.p>3?XPC[w.p-1]:0):(l<7?10*(l+1):0);
+  const rows=Object.keys(SKL).map(k=>{const l=skillLevel(w,k),cost=k==='gun'?(w.g>0?XPC[w.g-1]:0):k==='pil'?(w.p>0?XPC[w.p-1]:0):(l<7?10*(l+1):0);
     return `<tr><td>${SKL[k][0]} <span class="sub">(${SKL[k][1]})</span></td><td style="letter-spacing:1px;font-size:11px">${pips(l)}</td><td>${recruit?'':cost?`<button class="btn sm" data-act="trsk" data-id="${w.id}" data-k="${k}" ${w.xp<cost?'disabled':''}>+1 · ${cost} XP</button>`:'máx.'}</td></tr>`;}).join('');
   return `<div class="dgrid" style="grid-template-columns:repeat(4,1fr);margin:8px 0">${ATTR.map(([a,n])=>{const v=w.at[a],c=attrCost(v,a);return `<div class="card" style="margin:0;padding:6px;text-align:center"><div class="sub" style="font-size:11px">${n}</div><div style="font:800 24px 'Big Shoulders Display',sans-serif;line-height:1.1">${v}</div>${recruit?'':v<9?`<button class="btn sm" style="padding:2px 6px;font-size:11px" data-act="trat" data-id="${w.id}" data-a="${a}" ${w.xp<c?'disabled':''}>+1 · ${c}</button>`:'<span class="sub" style="font-size:11px">máx.</span>'}</div>`;}).join('')}</div>
   <div class="sub">Suerte (puntos para repetir una tirada): ${edge}/${edgeMax(w)} · se recupera 1 al mes</div>
@@ -12143,7 +12143,7 @@ Object.assign(ACT,{
   ccback(){CCP=null;menuView();},
   sheet(d){sheetModal(d.id,d.r==='1');},
   trsk(d){const w=S.warriors.find(x=>x.id==d.id),k=d.k;let c;
-    if(k==='gun'){c=XPC[w.g-1];if(w.xp<c)return;w.xp-=c;w.g--;}else if(k==='pil'){c=XPC[w.p-1];if(w.xp<c)return;w.xp-=c;w.p--;}
+    if(k==='gun'){if(w.g<=0)return;c=XPC[w.g-1];if(w.xp<c)return;w.xp-=c;w.g--;}else if(k==='pil'){if(w.p<=0)return;c=XPC[w.p-1];if(w.xp<c)return;w.xp-=c;w.p--;}
     else{const l=skillLevel(w,k);c=10*(l+1);if(l>=7||w.xp<c)return;w.xp-=c;w.sk[k]=l+1;}
     save();sheetModal(w.id);},
   trat(d){const w=S.warriors.find(x=>x.id==d.id),a=d.a,v=w.at[a],c=attrCost(v,a);if(v>=9||w.xp<c)return;w.xp-=c;w.at[a]=v+1;save();sheetModal(w.id);},
