@@ -89,3 +89,10 @@ if(typeof ovl3==='function'){const _o3=ovl3;ovl3=function(){_o3();
     const pole=new THREE.Mesh(CYLG,ovm(col,{opacity:.9}));pole.scale.set(.05,2.2,.05);pole.position.set(x,h+1.15,z);R3.ovl.add(pole);
     const fl=new THREE.Mesh(BOXG,ovm(col,{opacity:.95}));fl.scale.set(.7,.4,.04);fl.position.set(x+.36,h+2,z);R3.ovl.add(fl);}
 };}
+
+/* misiones de historia visibles en Contratos: etiqueta en la activa y aviso si hay otra activa */
+HOOK.on('view:contracts',h=>{
+  const a=S.contracts.find(c=>c.id===S.active),p=S.contracts.find(c=>c.story&&c.id!==S.active);
+  if(a&&a.story)h=h.replace('<div class="sub">Misión ',`<div class="sub warn">★ ${LT(L3('Misión de historia','Story mission','Story-Mission'))}: ${esc(a.ctx)}</div><div class="sub">Misión `);
+  if(p)h=h.replace('</h2>',`</h2><div class="card"><div class="rowh"><h3>★ ${LT(L3('Historia pendiente','Story pending','Offene Geschichte'))}</h3><span class="chip">${esc(p.ctx)}</span></div><div class="sub">${LT(L3('Tienes una misión de historia esperando. Termina o rescinde tu contrato actual para aceptarla desde esta lista.','A story mission is waiting. Finish or cancel your current contract to accept it from this list.','Eine Story-Mission wartet. Beende oder kündige deinen aktuellen Vertrag, um sie aus dieser Liste anzunehmen.'))}</div></div>`);
+  return h;});

@@ -14350,7 +14350,7 @@ function stSetup(n){
   const g=stG(),cu=g.cur,m=STORY[cu.mod],ms=n.ms,df=ms.df==null?1:ms.df,k=cr();
   let est=Math.round(compRating()*DIFF[df].f*1200*DIFF[df].p/1000)*1000;if(k)est=Math.round(est*k.share/1000)*1000;
   const c={id:newId(),sys:S.loc,emp:ms.emp?LT(ms.emp):(k?k.emp:LT(L3('Contacto anónimo','Anonymous contact','Anonymer Kontakt'))),df,types:ms.types.slice(),done:0,salv:ms.salv||40,foe:ms.foe||'is',cl:ms.foe==='clan'?(ms.cl||'CJF'):null,ef:ms.ef||(ms.foe==='clan'?(ms.cl||'CJF'):'PIR'),ctx:LT(m.n),trans:100,tv2:1,est,special:1,story:{mod:cu.mod,node:cu.node},arena:ms.arena?{...ms.arena,ty:'story',purse:0,fee:0,bet:0}:undefined,noreq:1,exp:monthIdx(dkey())+24,due:S.day+60};
-  S.specials=S.specials||[];S.specials.push(c);S.contracts.unshift(c);S.active=c.id;cu.wait=c.id;
+  S.specials=S.specials||[];S.specials.push(c);S.contracts.unshift(c);if(!S.active||!S.contracts.some(x=>x.id===S.active&&x!==c))S.active=c.id;cu.wait=c.id;
 }
 function stModal(){
   const g=stG(),cu=g.cur;if(!cu)return;const m=STORY[cu.mod],n=m.nodes[cu.node],pc=S.warriors.find(w=>w.pc)||S.warriors[0];
@@ -15320,6 +15320,13 @@ if(typeof ovl3==='function'){const _o3=ovl3;ovl3=function(){_o3();
     const pole=new THREE.Mesh(CYLG,ovm(col,{opacity:.9}));pole.scale.set(.05,2.2,.05);pole.position.set(x,h+1.15,z);R3.ovl.add(pole);
     const fl=new THREE.Mesh(BOXG,ovm(col,{opacity:.95}));fl.scale.set(.7,.4,.04);fl.position.set(x+.36,h+2,z);R3.ovl.add(fl);}
 };}
+
+/* misiones de historia visibles en Contratos: etiqueta en la activa y aviso si hay otra activa */
+HOOK.on('view:contracts',h=>{
+  const a=S.contracts.find(c=>c.id===S.active),p=S.contracts.find(c=>c.story&&c.id!==S.active);
+  if(a&&a.story)h=h.replace('<div class="sub">Misión ',`<div class="sub warn">★ ${LT(L3('Misión de historia','Story mission','Story-Mission'))}: ${esc(a.ctx)}</div><div class="sub">Misión `);
+  if(p)h=h.replace('</h2>',`</h2><div class="card"><div class="rowh"><h3>★ ${LT(L3('Historia pendiente','Story pending','Offene Geschichte'))}</h3><span class="chip">${esc(p.ctx)}</span></div><div class="sub">${LT(L3('Tienes una misión de historia esperando. Termina o rescinde tu contrato actual para aceptarla desde esta lista.','A story mission is waiting. Finish or cancel your current contract to accept it from this list.','Eine Story-Mission wartet. Beende oder kündige deinen aktuellen Vertrag, um sie aus dieser Liste anzunehmen.'))}</div></div>`);
+  return h;});
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';
 const I18N=(function(){
