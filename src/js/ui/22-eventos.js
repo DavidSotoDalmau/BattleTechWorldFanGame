@@ -74,7 +74,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;if(!el.dataset||!el.dataset.act)return;
-  if(el.dataset.act==='assign'){const m=S.mechs.find(x=>x.id==el.dataset.id);S.mechs.forEach(x=>{if(x!==m&&x.pilot==+el.value)x.pilot=null;});m.pilot=el.value?+el.value:null;save();hubView();}
+  if(el.dataset.act==='assign'){const m=S.mechs.find(x=>x.id==el.dataset.id);const nid=el.value?+el.value:null,old=m.pilot,oth=nid?S.mechs.find(x=>x!==m&&x.pilot===nid):null;if(oth)oth.pilot=old;m.pilot=nid;save();hubView();}
   else if(el.dataset.act==='tw')ACT.tw(el.dataset,el);
   else if(el.dataset.chg&&ACT[el.dataset.act])ACT[el.dataset.act](el.dataset,el);
 });

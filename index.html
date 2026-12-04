@@ -10885,9 +10885,9 @@ function viewCompany(){
   ${whCard()}
   ${dmg?`<div class="card"><b>${dmg} mech(s) con daños o sin munición</b><div class="sub">Reparar todo: ${fmt(tot)} C</div><div class="btns"><button class="btn pri" data-act="repall">Reparar todo</button></div></div>`:''}
   ${S.mechs.map(m=>{const d=MECHS[m.key],here=m.sys===S.loc,q=repairQuote(m),hp=stHp(m.st,m.key);
-    const free=S.warriors.filter(w=>!S.mechs.some(x=>x.pilot===w.id&&x!==m));
+    const free=S.warriors.slice();
     return `<div class="card"><div class="rowh"><div class="who">${mechImg(m.key,60)}<div><h3>${esc(d.n)} <small>${esc(d.v)}</small></h3><div class="sub">${d.t} t · mov ${d.w}/${Math.ceil(d.w*1.5)}${d.j?'/'+d.j:''}${here?'':' · <b class="warn">en '+esc(SYS[m.sys]?SYS[m.sys].n:'?')+'</b>'}</div></div></div><button class="btn sm" data-act="mech" data-id="${m.id}">Detalle</button></div>${bar(hp)}
-    ${here?`<label class="l">Piloto <select data-act="assign" data-id="${m.id}"><option value="">— sin piloto —</option>${free.map(w=>`<option value="${w.id}" ${m.pilot===w.id?'selected':''}>${esc(w.name)} (${w.g}/${w.p}${w.w?' · '+w.w+' her.':''})</option>`).join('')}</select></label>
+    ${here?`<label class="l">Piloto <select data-act="assign" data-id="${m.id}"><option value="">— sin piloto —</option>${free.map(w=>`<option value="${w.id}" ${m.pilot===w.id?'selected':''}>${esc(w.name)}${w.pc?' ★':''} (${w.g}/${w.p}${w.w?' · '+w.w+' her.':''})${(()=>{const o=S.mechs.find(x=>x!==m&&x.pilot===w.id);return o?' · en '+esc(MECHS[o.key].n)+' (se intercambian)':'';})()}</option>`).join('')}</select></label>
     ${q.work?`<div class="sub">Reparación: ${fmt(q.cost)} C · ${q.days} d${q.saved?` <span>· el almacén aporta ${fmt(q.saved)} C</span>`:''}</div><div class="btns"><button class="btn sm" data-act="repair" data-id="${m.id}">Reparar</button></div>`:'<div class="sub ok">Operativo</div>'}`:'<div class="sub">Guardado en el hangar; no viaja contigo.</div>'}</div>`;}).join('')||'<div class="card">No tienes mechs. Compra uno en el mercado.</div>'}`;
 }
 function reqOk(c){if(c.noreq)return '';const r=reqOf(c.df),m=S.mrb;if(m.exp<r.exp)return `La Junta exige experiencia ${EXPN[r.exp]} o superior`;if(m.rel<r.rel)return `La Junta exige fiabilidad ${relLetter(r.rel)} o mejor`;return '';}
@@ -11258,7 +11258,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;if(!el.dataset||!el.dataset.act)return;
-  if(el.dataset.act==='assign'){const m=S.mechs.find(x=>x.id==el.dataset.id);S.mechs.forEach(x=>{if(x!==m&&x.pilot==+el.value)x.pilot=null;});m.pilot=el.value?+el.value:null;save();hubView();}
+  if(el.dataset.act==='assign'){const m=S.mechs.find(x=>x.id==el.dataset.id);const nid=el.value?+el.value:null,old=m.pilot,oth=nid?S.mechs.find(x=>x!==m&&x.pilot===nid):null;if(oth)oth.pilot=old;m.pilot=nid;save();hubView();}
   else if(el.dataset.act==='tw')ACT.tw(el.dataset,el);
   else if(el.dataset.chg&&ACT[el.dataset.act])ACT[el.dataset.act](el.dataset,el);
 });
