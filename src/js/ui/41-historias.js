@@ -27,7 +27,7 @@ function stGo(id,pre){
 function stSetup(n){
   const g=stG(),cu=g.cur,m=STORY[cu.mod],ms=n.ms,df=ms.df==null?1:ms.df,k=cr();
   let est=Math.round(compRating()*DIFF[df].f*1200*DIFF[df].p/1000)*1000;if(k)est=Math.round(est*k.share/1000)*1000;
-  const c={id:newId(),sys:S.loc,emp:ms.emp?LT(ms.emp):(k?k.emp:LT(L3('Contacto anónimo','Anonymous contact','Anonymer Kontakt'))),df,types:ms.types.slice(),done:0,salv:ms.salv||40,foe:ms.foe||'is',cl:ms.foe==='clan'?(ms.cl||'CJF'):null,ef:ms.ef||(ms.foe==='clan'?(ms.cl||'CJF'):'PIR'),ctx:LT(m.n),trans:100,tv2:1,est,special:1,story:{mod:cu.mod,node:cu.node},noreq:1,exp:monthIdx(dkey())+24,due:S.day+60};
+  const c={id:newId(),sys:S.loc,emp:ms.emp?LT(ms.emp):(k?k.emp:LT(L3('Contacto anónimo','Anonymous contact','Anonymer Kontakt'))),df,types:ms.types.slice(),done:0,salv:ms.salv||40,foe:ms.foe||'is',cl:ms.foe==='clan'?(ms.cl||'CJF'):null,ef:ms.ef||(ms.foe==='clan'?(ms.cl||'CJF'):'PIR'),ctx:LT(m.n),trans:100,tv2:1,est,special:1,story:{mod:cu.mod,node:cu.node},arena:ms.arena?{...ms.arena,ty:'story',purse:0,fee:0,bet:0}:undefined,noreq:1,exp:monthIdx(dkey())+24,due:S.day+60};
   S.specials=S.specials||[];S.specials.push(c);S.contracts.unshift(c);S.active=c.id;cu.wait=c.id;
 }
 function stModal(){

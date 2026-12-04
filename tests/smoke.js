@@ -205,11 +205,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("stG().cur.node==='b8'"),'«Continuar la historia» resuelve la rama de fracaso');
   E("closeModal();S.story.cur=null;");
   // historias: recorrer cada módulo con decisiones aleatorias
-  for(const id of ['primera','kestrel','frontera','eco','sombra','amara','kaplan','mando']){
+  for(const id of ['primera','kestrel','frontera','eco','sombra','amara','kaplan','mando','vance']){
     let reached=0;
     for(let k=0;k<25;k++){
       E("localStorage.clear();S=null;ACT.career();ACT.ccgo();ACT.carjob({i:0});closeModal();S.cb=900000;window.__w=0;");
-      E(`(function(){const g=stG();const pre={sombra:['primera','sucio'],amara:['kestrel','amara'],kaplan:['frontera','traidor'],mando:[null,null]}['${id}'];if(pre){if(pre[0])g.done[pre[0]]=1;if(Math.random()<.5&&pre[1])g.flags[pre[1]]=1;}if('${id}'==='mando')S.career.pts=40;})()`);
+      E(`(function(){const g=stG();const pre={sombra:['primera','sucio'],amara:['kestrel','amara'],kaplan:['frontera','traidor'],mando:[null,null],vance:[null,null]}['${id}'];if(pre){if(pre[0])g.done[pre[0]]=1;if(Math.random()<.5&&pre[1])g.flags[pre[1]]=1;}if('${id}'==='mando')S.career.pts=40;if('${id}'==='vance'){S.loc='solaris';solG().pts=6;}})()`);
       E(`ACT.stbegin({id:'${id}'})`);
       let steps=0;
       while(E("!!S.story.cur")&&steps++<60){
@@ -224,6 +224,29 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     }
     ok(reached===25,'la historia «'+id+'» siempre llega a un final ('+reached+'/25)');
   }
+  E("closeModal();B=null;");
+  console.log('Solaris');
+  E("localStorage.clear();S=null;ACT.new({k:'bal'});ACT.ccgo();closeModal();S.loc='solaris';S.mechs.forEach(m=>{m.sys='solaris'});S.cb=3000000;TAB='co';hubView()");
+  ok(text('view').includes('Entrar en las arenas')||text('view').includes('Enter the arenas'),'Solaris ofrece las arenas');
+  E("ACT.solarena()");ok(E("document.querySelectorAll('[data-act=solfight]').length>=6"),'tres rivales con liga y exhibición');
+  E("S.sol.mech=String(S.mechs[1].id);window.__m=S.mechs[1];window.__st0=JSON.stringify(__m.st);ACT.solfight({i:0,t:'liga'});");
+  ok(E("!!B&&B.units.length===2&&B.mission.arena===true&&!!S.contracts.find(c=>c.arena)"),'el duelo 1 contra 1 arranca');
+  E("closeModal();window.__cb2=S.cb;B.units.find(u=>u.side==='e').dead=true;showResult('win')");
+  ok(E("S.sol.w===1&&S.sol.pts===2&&S.cb>__cb2&&!S.contracts.some(c=>c.arena)&&S.active===null"),'ganar da bolsa, puntos y cierra el contrato');
+  E("closeModal();B=null;S.sol.bet=25000;ACT.solarena();");E("closeModal();window.__cb3=S.cb;ACT.solfight({i:0,t:'liga'})");
+  E("closeModal();B.units.find(u=>u.side==='p').dead=true;showResult('lose')");
+  ok(E("S.sol.l===1&&S.sol.pts===1&&S.sol.streakL===1&&__m.st.ar.CT===0"),'perder resta puntos y deja el mech sin blindaje');
+  E("closeModal();B=null;S.sol.bet=0;__m.st=JSON.parse(__st0);ACT.solarena();closeModal();ACT.solfight({i:1,t:'exh'});window.__snap=JSON.stringify(__m.st);");
+  E("closeModal();B.units.find(u=>u.side==='p').ar.CT=0;B.units.find(u=>u.side==='e').dead=true;showResult('win')");
+  ok(E("JSON.stringify(__m.st)===__snap&&S.sol.pts===1"),'la exhibición no daña el mech ni da puntos de liga');
+  E("closeModal();B=null;S.sol.mech='rent:'+solMechOpts().rent[0];ACT.solarena();closeModal();window.__nm=S.mechs.length;ACT.solfight({i:0,t:'liga'});closeModal();B.units.find(u=>u.side==='e').dead=true;showResult('win')");
+  ok(E("S.mechs.length===__nm&&S.sol.w===3"),'el mech alquilado no se queda en tu bahía');
+  E("closeModal();B=null;S.sol.pts=40;S.sol.champ=false;S.sol.mech=String(S.mechs[1].id);ACT.solarena();");
+  ok(text('mroot').includes('título')||text('mroot').includes('Title'),'con puntos suficientes se ofrece el título');
+  E("closeModal();ACT.solfight({i:0,t:'title'});closeModal();B.units.find(u=>u.side==='e').dead=true;showResult('win')");
+  ok(E("S.sol.champ===true"),'ganar el combate por el título te hace campeón');
+  E("closeModal();B=null;S.day=29;S.sol.sp=true;window.__c9=S.cb;addDays(1)");ok(E("S.log.slice(0,6).some(l=>l.includes('Patrocinador')||l.includes('sponsor')||l.includes('Sponsor'))"),'el patrocinador paga cada mes');
+  E("solBets();");E("ACT.solbet({s:'A',v:10000})");ok(E("S.sol.nb.done===true"),'las apuestas se resuelven una vez al día');
   E("closeModal();B=null;");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

@@ -118,7 +118,7 @@ function genContracts(){
 function addDays(n){
   for(let i=0;i<n;i++){S.day++;tlTick();
     if(S.day%7===0){S.warriors.forEach(w=>{if(w.w>0)w.w--;if(w.w>1&&medLvl()>=3)w.w--;});(S.aero||[]).forEach(a=>{if(a.pil&&a.pil.w>0)a.pil.w--;});(S.apool||[]).forEach(q=>{if(q.w>0)q.w--;});}
-    if(S.day%30===0){S.warriors.forEach(w=>{if(w.edge==null)w.edge=edgeMax(w);if(w.edge<edgeMax(w))w.edge++;if((w.tr||[]).includes('deuda'))S.cb-=2000;});const car=S.career&&!S.career.indep,cost=(car?S.warriors.filter(w=>!w.loan).length*1500+Math.max(0,S.techs-2)*1000+S.mechs.filter(m=>!m.loan).reduce((a,m)=>a+MECHS[m.key].t*250,0):S.warriors.length*1500+S.techs*1000+S.mechs.reduce((a,m)=>a+MECHS[m.key].t*250,0))+(car?0:shipMonthly())+supMonthly()+(typeof aeroMonthly==='function'?aeroMonthly():0)+(typeof wsMonthly==='function'?wsMonthly():0);S.cb-=cost;if(car&&typeof careerPay==='function')careerPay();jlog(`Nómina y mantenimiento mensuales: -${fmt(cost)} C.`);}
+    if(S.day%30===0){S.warriors.forEach(w=>{if(w.edge==null)w.edge=edgeMax(w);if(w.edge<edgeMax(w))w.edge++;if((w.tr||[]).includes('deuda'))S.cb-=2000;});const car=S.career&&!S.career.indep,cost=(car?S.warriors.filter(w=>!w.loan).length*1500+Math.max(0,S.techs-2)*1000+S.mechs.filter(m=>!m.loan).reduce((a,m)=>a+MECHS[m.key].t*250,0):S.warriors.length*1500+S.techs*1000+S.mechs.reduce((a,m)=>a+MECHS[m.key].t*250,0))+(car?0:shipMonthly())+supMonthly()+(typeof aeroMonthly==='function'?aeroMonthly():0)+(typeof wsMonthly==='function'?wsMonthly():0);S.cb-=cost;if(car&&typeof careerPay==='function')careerPay();if(typeof solMonth==='function')solMonth();jlog(`Nómina y mantenimiento mensuales: -${fmt(cost)} C.`);}
   }
   if(S.day-S.mday>=30)genMarket();
   HOOK.emit('days',n);

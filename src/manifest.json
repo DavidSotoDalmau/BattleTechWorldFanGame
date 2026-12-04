@@ -46,6 +46,7 @@
     "js/ui/40-carrera.js",
     "js/ui/41-historias.js",
     "js/ui/42-historias-datos.js",
+    "js/ui/43-solaris.js",
     "js/ui/99-i18n-engine.js"
   ]
 }
