@@ -188,11 +188,16 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("S.cb=careerNeed()+10");E("ACT.carfound()");E("document.getElementById('cfname').value='Test Co';ACT.carfound2()");E("closeModal()");
   ok(E("S.career.indep&&S.name==='Test Co'&&S.mechs.length>=1&&S.mechs.every(m=>!m.loan)&&!!pcMech()&&S.warriors.every(w=>!w.loan)"),'te independizas con tu mech y sin personal prestado');
   ok(E("cr()===null"),'ya no hay modo carrera');
+  E("localStorage.clear();S=null;ACT.career();ACT.ccgo();ACT.carjob({i:0});closeModal();TAB='co';hubView()");
+  ok(E("!stOk(STORY.sombra)&&!stOk(STORY.amara)&&!stOk(STORY.mando)&&stOk(STORY.primera)&&stOk(STORY.kestrel)")&&(text('view').includes('Bloqueada')||text('view').includes('Locked')),'las historias con requisitos aparecen bloqueadas');
+  ok(!text('view').includes('[object Object]'),'la bahía de mechs no muestra [object Object]');
+  E("stG().done.kestrel=1;S.career.pts=40");ok(E("stOk(STORY.amara)&&stOk(STORY.mando)"),'se desbloquean al cumplir requisitos');
   // historias: recorrer cada módulo con decisiones aleatorias
-  for(const id of ['primera','kestrel','frontera','eco']){
+  for(const id of ['primera','kestrel','frontera','eco','sombra','amara','kaplan','mando']){
     let reached=0;
     for(let k=0;k<25;k++){
       E("localStorage.clear();S=null;ACT.career();ACT.ccgo();ACT.carjob({i:0});closeModal();S.cb=900000;window.__w=0;");
+      E(`(function(){const g=stG();const pre={sombra:['primera','sucio'],amara:['kestrel','amara'],kaplan:['frontera','traidor'],mando:[null,null]}['${id}'];if(pre){if(pre[0])g.done[pre[0]]=1;if(Math.random()<.5&&pre[1])g.flags[pre[1]]=1;}if('${id}'==='mando')S.career.pts=40;})()`);
       E(`ACT.stbegin({id:'${id}'})`);
       let steps=0;
       while(E("!!S.story.cur")&&steps++<60){

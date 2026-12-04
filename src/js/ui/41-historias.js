@@ -2,7 +2,8 @@
 const L3=(es,en,de)=>({es,en,de});
 const LT=o=>typeof o==='string'?o:(o[LANG]||o.es);
 function stG(){S.story=S.story||{done:{},flags:{},cur:null,last:null};return S.story;}
-function stOk(m){const g=stG();return !g.done[m.id]&&(!m.car||!!cr());}
+const stDone=id=>!!stG().done[id],stFlag=f=>!!stG().flags[f],stRank=()=>cr()?crRank(cr()):(S.career&&S.career.indep?4:0);
+function stOk(m){const g=stG();return !g.done[m.id]&&(!m.car||!!cr())&&(!m.req||m.req());}
 function stActor(sk,d){let best=null;for(const w of S.warriors){const p=rpgCheck(w,sk,d).p;if(!best||p>best.p)best={w,p};}return best&&best.w;}
 function stApply(br,a){
   const g=stG(),L=[],fx={};for(const k in br)if(k!=='tx'&&k!=='go'&&k!=='flag'&&k!=='pts'&&k!=='mech')fx[k]=br[k];
@@ -58,8 +59,9 @@ HOOK.on('view:company',h=>{
   if(!S||B||typeof STORY==='undefined')return h;const g=stG(),cu=g.cur;let b='';
   if(cu){const m=STORY[cu.mod],lost=cu.wait&&!S.contracts.some(x=>x.id===cu.wait);
     b=`<div class="sub">${esc(LT(m.n))}${cu.wait?' · '+LT(L3('esperando el resultado de la misión','waiting for the mission result','wartet auf das Missionsergebnis')):''}</div><div class="btns"><button class="btn pri" data-act="${lost?'stlost':'stcont'}">${lost?LT(L3('La misión se rescindió: continuar','Mission cancelled: continue','Mission abgebrochen: weiter')):LT(L3('Continuar la historia','Continue the story','Geschichte fortsetzen'))}</button></div>`;}
-  else{const av=Object.values(STORY).filter(stOk);
-    b=av.length?av.map(m=>`<div class="sub" style="margin-top:6px"><b>${esc(LT(m.n))}</b> · ${esc(LT(m.d))}</div><div class="btns"><button class="btn" data-act="stbegin" data-id="${m.id}">${LT(L3('Empezar','Start','Beginnen'))}</button></div>`).join(''):`<div class="sub">${LT(L3('Has completado todas las historias disponibles.','You have completed all available stories.','Du hast alle verfügbaren Geschichten abgeschlossen.'))}</div>`;}
+  else{const av=Object.values(STORY).filter(stOk),lk=Object.values(STORY).filter(m=>!g.done[m.id]&&(!m.car||!!cr())&&m.req&&!m.req());
+    b=av.length?av.map(m=>`<div class="sub" style="margin-top:6px"><b>${esc(LT(m.n))}</b> · ${esc(LT(m.d))}</div><div class="btns"><button class="btn" data-act="stbegin" data-id="${m.id}">${LT(L3('Empezar','Start','Beginnen'))}</button></div>`).join(''):`<div class="sub">${LT(L3('Has completado todas las historias disponibles.','You have completed all available stories.','Du hast alle verfügbaren Geschichten abgeschlossen.'))}</div>`;
+    b+=lk.map(m=>`<div class="sub" style="margin-top:6px;opacity:.65"><b>${esc(LT(m.n))}</b> · ${LT(L3('Bloqueada:','Locked:','Gesperrt:'))} ${esc(LT(m.rq))}</div>`).join('');}
   const done=Object.keys(g.done).map(k=>STORY[k]&&`<span class="chip">${esc(LT(STORY[k].n))}</span>`).join('');
   return h.replace('<h3 class="bayh">',`<div class="card"><h3>${LT(L3('Historias','Stories','Geschichten'))}</h3>${b}${done?`<div style="margin-top:6px">${done}</div>`:''}</div><h3 class="bayh">`);
 });
