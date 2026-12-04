@@ -15292,7 +15292,7 @@ function drawWps(){for(const w of B.mission.wps){const [px,py]=toPx(w.q,w.r),X=p
   if(B.mission.pat){B.units=B.units.filter(u=>u.side!=='e');B.mission.wps=patPlace();B.log=[];B.ev=[];
     blog(`<b>${LT(L3('Patrulla:','Patrol:','Patrouille:'))}</b> ${LT(L3('visita los '+B.mission.wps.length+' puntos de control (⚑). No sabes si encontrarás oposición.','visit the '+B.mission.wps.length+' checkpoints (⚑). You do not know whether you will meet opposition.','besuche die '+B.mission.wps.length+' Kontrollpunkte (⚑). Du weißt nicht, ob du auf Widerstand triffst.'))}`);}
   return r;};}
-{const _em=endMove;endMove=function(){_em();if(B&&B.mission&&B.mission.wps){patCheck();const r=checkEnd();if(r&&B.phase!=='over')endBattle(r);}};}
+{const _em=endMove;endMove=function(){_em();if(B&&B.mission&&B.mission.wps){patCheck();const r=checkEnd();if(r&&B.phase!=='over'){endBattle(r);flushReport();}}};}
 {const _u=updUI;updUI=function(){_u();if(B&&B.mission&&B.mission.wps){const e=$('#h2');if(e)e.textContent+=` · ⚑ ${B.mission.wps.filter(w=>w.done).length}/${B.mission.wps.length}`;}};}
 /* --- en servicio: la unidad te ordena la misión (sin catálogo de ofertas) --- */
 {const _g=genContracts;genContracts=function(){
