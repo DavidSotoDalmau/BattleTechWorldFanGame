@@ -192,7 +192,7 @@ function rcDoor(k){
   RC.at=k;let list='',can=false,extra='';
   if(k==='cc'){const sp=raidSup();can=sp.length>0;list=sp.map(s=>{const d=supDef(s);return `<div class="card"><b>${d.n}</b> <span class="sub">${d.v}</span></div>`;}).join('');
     if(!can)extra='<div class="sub">No tienes tropas CityTech. Solo puedes coordinar a la milicia local (resultado por dados, pago reducido).</div>';}
-  else{const ms=raidMechs(k==='hg'?2:Math.min(4,DROPS[S.ds||'LEO'].bays));can=ms.length>0;
+  else{const ms=raidMechs(k==='hg'?2:Math.min(4,fleetBays()));can=ms.length>0;
     list=ms.map(m=>{const w=S.warriors.find(x=>x.id===m.pilot);return `<div class="card"><b>${mechName(m)}</b><div class="sub">${esc(w.name)} · ${pct(stHp(m.st,m.key))}</div></div>`;}).join('');
     if(!can)extra='<div class="sub">No hay mechs listos aquí.</div>';}
   modal(`<h2>${RKN[k]}</h2><p>${RKD[k]}</p>${list}${extra}<div class="btns last">${can?'<button class="btn pri" data-act="rcdep">Desplegar</button>':k==='cc'?'<button class="btn pri" data-act="rcmil">Coordinar la milicia</button>':''}<button class="btn" data-act="close">Seguir moviéndome</button></div>`);
@@ -201,7 +201,7 @@ function rcDoor(k){
 function raidBattle(rk){
   const R=S.raid,df=R.df,mt=MTYPES.find(t=>t.id===(rk==='hg'?'cdef':'urb'));
   const map=genCity(15,17),units=[];let uid=0;
-  const mine=rk==='cc'?[]:raidMechs(rk==='hg'?2:Math.min(4,DROPS[S.ds||'LEO'].bays));
+  const mine=rk==='cc'?[]:raidMechs(rk==='hg'?2:Math.min(4,fleetBays()));
   mine.forEach(m=>units.push(mkUnit(++uid,'p',m,S.warriors.find(w=>w.id===m.pilot),m.key,m.st)));
   let sup=[];if(rk==='cc'){const old=window.DEPS;window.DEPS=new Set(raidSup().map(s=>s.id));sup=supUnits();window.DEPS=old;sup.forEach(u=>{u.id=++uid;units.push(u);});}
   const f=[.7,.95,1.2][df]*(R.kind==='house'?1.1:1),target=(mine.reduce((a,m)=>a+rating(m.key),0)+sup.reduce((a,u)=>a+kRating(u.d,u.kind),0))*f;

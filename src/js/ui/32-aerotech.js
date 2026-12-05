@@ -16,7 +16,7 @@ const AK={
  gnd:{n:'Ataque a tierra',b:72000}
 };
 const AARC={N:'proa',L:'ala de babor',R:'ala de estribor',A:'popa',X:'todo el contorno'};
-const aeroCap=()=>DROPS[S.ds||'LEO'].ftr||0;
+const aeroCap=()=>fleetFtr();
 const aeroYear=()=>Math.floor(dkey()/100);
 const aeroPilotNew=()=>({id:newId(),name:pick(FIRST)+' '+pick(LAST),g:4+rnd(2),p:4+rnd(2),w:0,k:0,m:0});
 const aeroFlyable=a=>!!a.pil&&a.pil.w<2&&aeroCond(a)>.25;

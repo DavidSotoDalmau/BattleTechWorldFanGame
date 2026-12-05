@@ -222,7 +222,7 @@ function promptAmbush(){
   <div class="btns last"><button class="btn pri" data-act="sbplay">Combatir</button><button class="btn" data-act="sbdice">Resolver con dados</button><button class="btn dan" data-act="sbsurr">Rendirse</button></div>`,true);
 }
 Object.assign(ACT,{
-  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest,TR.via),ds=DROPS[S.ds];if(!P||TR.ids.size>ds.bays||P.cost-trAdv(dest,P)>S.cb)return;closeModal();travelUI(travelStart(dest,[...TR.ids],TR.via));},
+  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest,TR.via),ds=DROPS[S.ds];if(!P||TR.ids.size>fleetBays()||P.cost-trAdv(dest,P)>S.cb)return;closeModal();travelUI(travelStart(dest,[...TR.ids],TR.via));},
   sbplay(){closeModal();sbStart();},
   sbdice(){closeModal();autoPirates(TRV.enc.where);TRV.enc=null;travelUI(travelStep());},
   sbsurr(){closeModal();const c=Math.min(S.cb,(150+rnd(250))*1000);TRV.X.cost+=c;TRV.X.days+=2;TRV.ev.push({k:'txt',t:`Te rindes en ${esc(TRV.enc.where)} y pagas un rescate de ${fmt(c)} C. Retraso de 2 días.`});TRV.enc=null;travelUI(travelStep());},

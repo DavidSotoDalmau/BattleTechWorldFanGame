@@ -1,6 +1,6 @@
 /* ====== CITYTECH: APOYO PROPIO (vehículos e infantería) ====== */
 function supDef(s){return s.kind==='inf'?INFS[s.key]:VEHS[s.key];}
-function supCap(){return DROPS[S.ds||'LEO'].bays*2;}
+function supCap(){return fleetBays()*2;}
 function supCond(s){
   const d=supDef(s);if(s.kind==='inf')return clamp((s.st&&s.st.n!=null?s.st.n:d.n0)/d.n0,0,1);
   if(!s.st)return 1;let c=0,m=0;for(const k of Object.keys(d.ar)){c+=(s.st.ar[k]||0);m+=d.ar[k];}for(const k of Object.keys(d.is)){c+=(s.st.is[k]||0)*2;m+=d.is[k]*2;}

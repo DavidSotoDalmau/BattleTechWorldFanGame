@@ -117,7 +117,15 @@ const JUMPS={
  INV:{n:'Invader',t:152000,col:3,c:600000000},
  SLD:{n:'Star Lord',t:274000,col:6,c:750000000}
 };
-function shipMonthly(){const d=DROPS[(S&&S.ds)||'LEO'];let c=d.crew*1000+d.c*.0003;if(S&&S.js)c+=JUMPS[S.js].c*.0002;return Math.round(c);}
+/* Flota: el DropShip principal (S.ds) y los auxiliares (S.fleet). Las bahías, la carga de apoyo, los cazas y el almacén suman; el convoy viaja al empuje del más lento. */
+const fleetKeys=()=>[(S&&S.ds)||'LEO',...((S&&S.fleet)||[])];
+const fleetBays=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].bays,0);
+const fleetFtr=()=>fleetKeys().reduce((a,k)=>a+(DROPS[k].ftr||0),0);
+const fleetT=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].t,0);
+const fleetG=()=>Math.min(...fleetKeys().map(k=>DROPS[k].g));
+const FLEETMAX=4;
+const fleetCap=()=>S&&S.js?JUMPS[S.js].col:FLEETMAX;
+function shipMonthly(){let c=0;fleetKeys().forEach(k=>{const d=DROPS[k];c+=d.crew*1000+d.c*.0003;});if(S&&S.js)c+=JUMPS[S.js].c*.0002;return Math.round(c);}
 /* Ruta real de salto en salto: saltos de hasta 30 ly entre sistemas del catálogo; el tránsito al punto de salto va a 1 g / raíz(empuje). */
 let ADJ=null;
 function getAdj(){
@@ -141,12 +149,12 @@ function routeIdx(a,b){
 }
 const _pc=new Map();
 function planTrip(a,b,via){
-  via=via||[];const ck=a+'|'+b+'|'+via.join(',')+'|'+EI()+'|'+S.ds+'|'+(S.js?1:0);if(_pc.has(ck))return _pc.get(ck);
+  via=via||[];const ck=a+'|'+b+'|'+via.join(',')+'|'+EI()+'|'+fleetKeys().join()+'|'+(S.js?1:0);if(_pc.has(ck))return _pc.get(ck);
   const ds=DROPS[S.ds];let P=null;
   if(a!==b||via.length){let hops=[a];const pts=[a,...via,b];for(let q=1;q<pts.length&&hops;q++){if(pts[q-1]===pts[q])continue;const pa=routeIdx(pts[q-1],pts[q]);if(!pa){hops=null;break;}pa.slice(1).forEach(i=>hops.push(SYSK[i]));}
     if(hops&&hops.length>1){let D=0;for(let i=1;i<hops.length;i++)D+=hyp(hops[i-1],hops[i]);
-      const jumps=hops.length-1,out=trOf(a)/Math.sqrt(ds.g),inn=trOf(b)/Math.sqrt(ds.g),stops=hops.slice(1,-1).map(chargeDays),sum=stops.reduce((x,y)=>x+y,0);
-      const days=Math.ceil(out+inn+sum+(S.js?0:2)),fee=S.js?0:Math.round(jumps*(25000+1500*D/jumps)),fuel=Math.round((out+inn)*ds.t*3);
+      const jumps=hops.length-1,gF=fleetG(),out=trOf(a)/Math.sqrt(gF),inn=trOf(b)/Math.sqrt(gF),stops=hops.slice(1,-1).map(chargeDays),sum=stops.reduce((x,y)=>x+y,0);
+      const days=Math.ceil(out+inn+sum+(S.js?0:2)),fee=S.js?0:Math.round(jumps*(25000+1500*D/jumps))*fleetKeys().length,fuel=Math.round((out+inn)*fleetT()*3);
       P={D,straight:hyp(a,b),jumps,hops,stops,out,inn,days,fee,fuel,cost:fee+fuel,via};}}
   if(_pc.size>500)_pc.clear();_pc.set(ck,P);return P;
 }

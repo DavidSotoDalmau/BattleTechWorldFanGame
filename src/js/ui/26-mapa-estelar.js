@@ -5,6 +5,7 @@ function migrate(){
   S.loc=sysKey(S.loc)||HUB();
   if(!S.ds||!DROPS[S.ds])S.ds=S.mechs.length<=4?'LEO':'UNI';
   if(S.js===undefined)S.js=null;
+  if(!Array.isArray(S.fleet))S.fleet=[];
   S.sel=(S.sel&&sysKey(S.sel))||S.loc;
   S.mechs.forEach(m=>{m.sys=(m.sys!=null&&sysKey(m.sys))||S.loc;});
   if(!S.mrb){S.rep=Math.max(S.rep,40);S.mrb={rel:S.rep,exp:expLevel(),rev:S.day,ok:0,bad:0};}
@@ -148,6 +149,7 @@ function mapInfo(){
 function shipCard(){
   const ds=DROPS[S.ds],js=S.js?JUMPS[S.js]:null;
   return `<div class="card"><h3>Tus naves</h3><div class="sub"><b>${ds.n}</b> (DropShip): ${ds.t} t · ${ds.bays} bahías de mechs · ${ds.cargo} t de carga · empuje ${ds.g}/${ds.gm} g · tripulación ${ds.crew}</div>
+  ${(S.fleet||[]).map(k=>`<div class="sub"><b>${DROPS[k].n}</b> (DropShip auxiliar): ${DROPS[k].bays} bahías · ${DROPS[k].cargo} t de carga</div>`).join('')}<div class="sub">Capacidad total de la flota: <b>${fleetBays()} mechs</b> en ${fleetKeys().length} DropShip${fleetKeys().length>1?'s':''}.</div>
   <div class="sub">${js?`JumpShip propio: <b>${js.n}</b> (${js.col} collar${js.col>1?'es':''}).`:'Sin JumpShip propio: contratas pasaje comercial en cada trayecto.'}</div>
   <div class="sub">Mantenimiento mensual de las naves: ${fmt(shipMonthly())} C</div><div class="btns"><button class="btn sm" data-act="yard">Astillero</button></div></div>`;
 }
@@ -155,14 +157,17 @@ function shipyardModal(){
   const cur=DROPS[S.ds];
   modal(`<h3>Astillero</h3><div class="sub">Precios estimados (no oficiales). Cambiar de nave vende la actual por el 50 % de su valor.</div>
   <h3 style="margin-top:12px">DropShips</h3>${Object.entries(DROPS).map(([k,d])=>`<div class="card rowh"><div><b>${d.n}</b><div class="sub">${d.t} t · ${d.bays} mechs · ${d.cargo} t · ${d.g}/${d.gm} g · valor ${fmt(d.c)} C</div></div>${k===S.ds?'<span class="chip">Actual</span>':`<button class="btn sm pri" data-act="buyds" data-k="${k}">${fmt(d.c-Math.round(cur.c*.5))} C</button>`}</div>`).join('')}
+  <h3>Flota auxiliar</h3><div class="sub">Compra DropShips adicionales para llevar más mechs: sus bahías se suman. Con JumpShip propio, cada DropShip ocupa un collar (${fleetKeys().length}/${fleetCap()} ocupados). Sin JumpShip propio, la flota admite hasta ${FLEETMAX} naves y el pasaje comercial se paga por nave. El convoy viaja al empuje de la nave más lenta.</div>
+  ${(S.fleet||[]).map((k,i)=>`<div class="card rowh"><div><b>${DROPS[k].n}</b> <span class="sub">auxiliar · ${DROPS[k].bays} mechs</span></div><button class="btn sm" data-act="sellxds" data-i="${i}">Vender ${fmt(Math.round(DROPS[k].c*.5))} C</button></div>`).join('')}
+  ${Object.entries(DROPS).map(([k,d])=>`<div class="card rowh"><div><b>${d.n}</b> <span class="sub">+${d.bays} bahías · ${fmt(d.c)} C</span></div><button class="btn sm pri" data-act="buyxds" data-k="${k}" ${d.c>S.cb||fleetKeys().length>=fleetCap()?'disabled':''}>Comprar</button></div>`).join('')}
   <h3>JumpShips</h3>${Object.entries(JUMPS).map(([k,j])=>{const net=j.c-(S.js?Math.round(JUMPS[S.js].c*.5):0);return `<div class="card rowh"><div><b>${j.n}</b><div class="sub">${fmt(j.t)} t · ${j.col} collar${j.col>1?'es':''} · valor ${fmt(j.c)} C</div></div>${k===S.js?'<span class="chip">Actual</span>':`<button class="btn sm pri" data-act="buyjs" data-k="${k}" ${net>S.cb?'disabled':''}>${fmt(net)} C</button>`}</div>`;}).join('')}
   <div class="btns last"><button class="btn" data-act="close">Cerrar</button></div>`);
 }
 function travelModal(){
   const dest=TR.dest,P=planTrip(S.loc,dest,TR.via),ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc);
-  const n=TR.ids.size,over=n>ds.bays,adv=trAdv(dest,P),poor=P.cost-adv>S.cb;
+  const n=TR.ids.size,over=n>fleetBays(),adv=trAdv(dest,P),poor=P.cost-adv>S.cb;
   modal(`<h3>Viaje a ${esc(SYS[dest].n)}</h3><div class="sub">${P.jumps} salto(s)${(TR.via||[]).length?' con '+TR.via.length+' parada(s) intermedia(s)':''} · ~${P.days} días · ${fmt(P.cost)} C (pasaje ${fmt(P.fee)} + combustible ${fmt(P.fuel)}).${adv?` <b class="ok">El contratante paga ${fmt(adv)} C.</b>`:''}</div>
-  <div class="sub ${over?'bad':''}" style="margin:6px 0">Mechs a bordo: <b>${n}/${ds.bays}</b>. Los que no subas se quedan en el hangar de ${esc(SYS[S.loc].n)}.</div>
+  <div class="sub ${over?'bad':''}" style="margin:6px 0">Mechs a bordo: <b>${n}/${fleetBays()}</b>. Los que no subas se quedan en el hangar de ${esc(SYS[S.loc].n)}.</div>
   ${here.map(m=>{const w=S.warriors.find(x=>x.id===m.pilot);return `<label class="card rowh" style="align-items:center"><span><b>${esc(mechName(m))}</b><div class="sub">${w?esc(w.name):'sin piloto'} · ${pct(stHp(m.st,m.key))}</div></span><input type="checkbox" data-act="tb" data-id="${m.id}" data-chg="1" ${TR.ids.has(m.id)?'checked':''} ${(pcMech()&&pcMech().id===m.id)?'disabled':''}></label>`;}).join('')||'<div class="sub">No hay mechs tuyos aquí.</div>'}
   <div class="sub">Durante el trayecto pueden surgir encuentros: piratas, tormentas solares o tasas.${poor?' <b class="bad">No tienes fondos suficientes.</b>':''}</div>
   <div class="btns last"><button class="btn pri" data-act="tgo" ${over||poor?'disabled':''}>Zarpar</button><button class="btn" data-act="close">Cancelar</button></div>`);
@@ -191,15 +196,17 @@ Object.assign(ACT,{
   mzin(){mapZoom(1.3);},mzout(){mapZoom(.77);},mctr(){centerMap(S.loc);},
   mgoto(d){S.sel=d.s;TAB='mp';hubView();},
   mtrip(){const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc).sort((a,b)=>rating(b.key)-rating(a.key));
-    {const pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:S.sel,via:(MV&&MV.via)||[],ids:new Set(o.slice(0,ds.bays).map(m=>m.id))};}travelModal();},
+    {const pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:S.sel,via:(MV&&MV.via)||[],ids:new Set(o.slice(0,fleetBays()).map(m=>m.id))};}travelModal();},
   tb(d,el){const id=+d.id;const pm=pcMech();if(pm&&pm.id===id&&!el.checked){toast('Tu mech de comandante siempre viaja contigo.');TR.ids.add(id);travelModal();return;}if(el.checked)TR.ids.add(id);else TR.ids.delete(id);travelModal();},
-  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(TR.ids.size>ds.bays||P.cost-trAdv(dest,P)>S.cb)return;
+  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(TR.ids.size>fleetBays()||P.cost-trAdv(dest,P)>S.cb)return;
     const ev=doTravel(dest,[...TR.ids]);
     modal(`<h2>Diario de viaje</h2>${reportHTML(ev)}<div class="btns last"><button class="btn pri" data-act="rtrip">Continuar ▶</button></div>`,true);},
   rtrip(){closeModal();hubView();},
   yard(){shipyardModal();},
+  buyxds(d){const n=DROPS[d.k];if(!n)return;if(fleetKeys().length>=fleetCap())return toast('No hay collar ni hueco para otro DropShip.');if(n.c>S.cb)return toast('Fondos insuficientes.');S.cb-=n.c;S.fleet=S.fleet||[];S.fleet.push(d.k);jlog(`Compras un DropShip ${n.n} auxiliar por ${fmt(n.c)} C. Capacidad de la flota: ${fleetBays()} mechs.`);save();shipyardModal();topBar();},
+  sellxds(d){const k=(S.fleet||[])[+d.i];if(!k)return;const v=Math.round(DROPS[k].c*.5);S.fleet.splice(+d.i,1);S.cb+=v;jlog(`Vendes un DropShip ${DROPS[k].n} auxiliar por ${fmt(v)} C.`);save();shipyardModal();topBar();},
   buyds(d){const cur=DROPS[S.ds],n=DROPS[d.k],net=n.c-Math.round(cur.c*.5);if(net>S.cb)return toast('Fondos insuficientes.');S.cb-=net;S.ds=d.k;jlog(`Cambias tu DropShip por una ${n.n}.`);save();closeModal();hubView();},
-  buyjs(d){const n=JUMPS[d.k],net=n.c-(S.js?Math.round(JUMPS[S.js].c*.5):0);if(net>S.cb)return toast('Fondos insuficientes.');S.cb-=net;S.js=d.k;jlog(`Adquieres un JumpShip ${n.n}.`);save();closeModal();hubView();}
+  buyjs(d){const n=JUMPS[d.k];if(fleetKeys().length>n.col)return toast('Ese JumpShip solo tiene '+n.col+' collar'+(n.col>1?'es':'')+' y tu flota tiene '+fleetKeys().length+' DropShips. Vende alguna nave auxiliar.');const net=n.c-(S.js?Math.round(JUMPS[S.js].c*.5):0);if(net>S.cb)return toast('Fondos insuficientes.');S.cb-=net;S.js=d.k;jlog(`Adquieres un JumpShip ${n.n}.`);save();closeModal();hubView();}
 });
 
 Object.assign(ACT,{
@@ -232,11 +239,11 @@ Object.assign(ACT,{
   mwp(){MV.wpm=!MV.wpm;refreshMap();},
   mvx(d){MV.via.splice(+d.i,1);refreshMap();},
   mvclr(){MV.via=[];refreshMap();},
-  mhop(){const P=S.sel&&planTrip(S.loc,S.sel,MV.via);if(!P||P.jumps<2)return;const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc).sort((a,b)=>rating(b.key)-rating(a.key)),pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:P.hops[1],via:[],ids:new Set(o.slice(0,ds.bays).map(m=>m.id))};travelModal();},
+  mhop(){const P=S.sel&&planTrip(S.loc,S.sel,MV.via);if(!P||P.jumps<2)return;const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc).sort((a,b)=>rating(b.key)-rating(a.key)),pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:P.hops[1],via:[],ids:new Set(o.slice(0,fleetBays()).map(m=>m.id))};travelModal();},
   mtrip(){if(!S.sel||S.sel===S.loc)return;const P=planTrip(S.loc,S.sel,MV&&MV.via);if(!P)return toast('No hay ruta de salto hasta ese sistema.');
     const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc).sort((a,b)=>rating(b.key)-rating(a.key));
-    {const pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:S.sel,via:(MV&&MV.via)||[],ids:new Set(o.slice(0,ds.bays).map(m=>m.id))};}travelModal();},
-  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(!P||TR.ids.size>ds.bays||P.cost-trAdv(dest,P)>S.cb)return;
+    {const pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:S.sel,via:(MV&&MV.via)||[],ids:new Set(o.slice(0,fleetBays()).map(m=>m.id))};}travelModal();},
+  tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(!P||TR.ids.size>fleetBays()||P.cost-trAdv(dest,P)>S.cb)return;
     const ev=doTravel(dest,[...TR.ids]);
     modal(`<h2>Diario de viaje</h2>${reportHTML(ev)}<div class="btns last"><button class="btn pri" data-act="rtrip">Continuar ▶</button></div>`,true);},
   rtrip(){closeModal();MV=null;hubView();},

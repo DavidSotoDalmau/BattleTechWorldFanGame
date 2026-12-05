@@ -7,7 +7,7 @@ const stSum=o=>Object.values(o||{}).reduce((a,v)=>a+(+v||0),0);
 const mechLabel=k=>MECHS[k].n+' '+MECHS[k].v;
 function stCond(st,key){const f=freshState(key);let a=0,b=0;for(const l of LOCS){a+=Math.max(0,st.is[l]||0);b+=f.is[l];}return b?a/b:0;}
 const whUsed=()=>{const w=wh();return Math.ceil((w.ieq||0)/20)+Math.ceil(w.arm/150)+Math.ceil(w.isp/80)+w.loc+stSum(w.wep)/2+Object.values(w.cmp).reduce((a,v)=>a+v,0)+w.hulks.reduce((a,h)=>a+Math.ceil(MECHS[h.key].t/25),0);};
-const whCap=()=>10+3*DROPS[S.ds].bays;
+const whCap=()=>10+3*fleetBays();
 const whUsedN=()=>Math.ceil(whUsed());
 function partVal(w){return (w.ieq||0)*3000+w.arm*120+w.isp*500+w.loc*50000+Object.entries(w.wep).reduce((a,[k,n])=>a+n*WPN[k].c/WPN[k].sl,0)+Object.entries(w.cmp).reduce((a,[k,n])=>a+n*(CRITC[k]||0),0);}
 /* piezas aprovechables de un chasis dañado; pct = calidad de la recuperación (0-100) */

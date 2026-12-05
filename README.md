@@ -147,3 +147,6 @@ Botón **Órdenes** en la cabecera de la batalla: todo lo que no sea tu mech (ot
 
 ### Órdenes permanentes por mech
 Cada mech que no es el tuyo recuerda su orden (`m.sord`, Manual por defecto). Se elige con un selector junto a cada mech en la pantalla de despliegue, o desde la ficha de la unidad seleccionada en combate (sin abrir la ventana de Órdenes), y se aplica sola al empezar cada batalla, también en los choques tácticos de la campaña planetaria. Código en `src/js/ui/53-ordenes-previas.js`.
+
+## Flota de DropShips
+Además del DropShip principal (`S.ds`) se pueden comprar DropShips auxiliares (`S.fleet`) en el Astillero de la vista de mapa. Sus bahías de mechs se suman (viaje, almacén, apoyo CityTech y cazas), el mantenimiento mensual suma el de cada nave, el combustible depende de la masa total y el convoy viaja al empuje de la nave más lenta. Con JumpShip propio cada DropShip ocupa un collar; sin él, la flota admite hasta 4 naves y el pasaje comercial se paga por nave. Las naves auxiliares se venden por el 50 % de su valor. Código en `13-universo.js` (`fleetKeys`, `fleetBays`, `fleetCap`) y `26-mapa-estelar.js`.
