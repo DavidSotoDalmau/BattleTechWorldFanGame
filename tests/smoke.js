@@ -321,6 +321,24 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const ids=E("(function(){const s=new Set();for(let i=0;i<80;i++){const sc=cityEncScene();s.add(sc.id.replace(/_.*/,'')+(sc.id.startsWith('rumor')?'':sc.id));}return [...s].length})()");
   ok(ids>=4,'hay variedad de encuentros ('+ids+')');
   E("SC=null;closeModal();S.out.live=false;B=null;");
+  console.log('bases defendidas');
+  for(const k of ['sab','rcm','dep','asl']){
+    E("closeModal();B=null;S.contracts=[];genContracts();const gb=S.contracts[0];gb.types=['"+k+"'];gb.done=0;gb.sys=S.loc;gb.due=S.day+30;S.active=gb.id;startBattle([pcMech().id],false);closeModal();");
+    ok(E("!!B&&B.mission.obj==='base'&&B.mission.objs.length>=1"),k+': escenario de base creado');
+    ok(E("B.units.filter(u=>u.d&&u.d.fix==='tur').length>=4"),k+': hay torretas');
+    ok(E("B.units.every(u=>B.units.filter(v=>v.q===u.q&&v.r===u.r&&!v.dead).length===1)"),k+': sin unidades apiladas');
+    if(k==='sab'){
+      ok(E("B.units.filter(u=>u.pw).length>0"),'torretas alimentadas por el generador');
+      E("B.units.find(u=>u.d.fix==='gen').dead=true;baseUpdate()");
+      ok(E("B.units.filter(u=>u.pw).length===0&&B.units.filter(u=>u.d.fix==='tur'&&u.off).length>0"),'sin generador las torretas se apagan');
+      ok(E("checkEnd()!=='win'||B.units.every(u=>u.side!=='e'||u.dead||u.d.fix)"),'sabotaje exige limpiar defensores');
+      E("B.units.filter(u=>u.side==='e'&&!u.d.fix).forEach(u=>u.dead=true)");
+      ok(E("checkEnd()==='win'"),'victoria al destruir generador y despejar');
+    }
+    if(k==='rcm'){E("B.mission.objs.forEach(o=>{B.units.find(u=>u.id===o.uid).dead=true})");ok(E("checkEnd()==='win'"),'victoria al derribar las torres');}
+  }
+  ok(E("urbanForce&&true"),'urbanForce sigue disponible');
+  E("B=null;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

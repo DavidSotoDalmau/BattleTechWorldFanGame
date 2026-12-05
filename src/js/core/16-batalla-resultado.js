@@ -28,7 +28,7 @@ function showResult(res){
       if(dm&&Object.keys(dm.fresh.ar).some(l=>dm.ar[l]<dm.fresh.ar[l])){dm.mech.st.ar={...dm.fresh.ar};lines.push(`Reparación de campaña: ${esc(uname(dm))} recupera todo el blindaje.`);}}}
     const salvB=tk&&tk.ok?25:0;
     if(mt.id==='rec'){const rb=Math.round(pay*(tk&&tk.ok?.35:.1));S.cb+=rb;lines.push(tk&&tk.ok?`Tecnología recuperada intacta: ${fmt(rb)} C extra.`:`Solo rescatas chatarra tecnológica: ${fmt(rb)} C extra.`);}
-    const scrap=es.filter(u=>u.dead).length,sp=c.salv+salvB,tot={arm:0,isp:0,loc:0,wep:{},cmp:{}};
+    const scrap=es.filter(u=>u.dead&&!(u.d&&u.d.fix)).length,sp=c.salv+salvB,tot={arm:0,isp:0,loc:0,wep:{},cmp:{}};
     tot.ieq=0;const addP=pr=>{if(!pr)return;tot.arm+=pr.arm;tot.isp+=pr.isp;tot.loc+=pr.loc;tot.ieq+=pr.ieq||0;for(const k in pr.wep)tot.wep[k]=(tot.wep[k]||0)+pr.wep[k];for(const k in pr.cmp)tot.cmp[k]=(tot.cmp[k]||0)+pr.cmp[k];};
     es.filter(u=>u.dead&&!u.kind).forEach(u=>addP(salvageEnemy(u,sp,lines)));
     es.filter(u=>u.dead&&u.kind==='veh').forEach(u=>addP(salvageVeh(u,sp,lines)));

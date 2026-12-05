@@ -6323,6 +6323,82 @@
   "Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos.": [
    "Visit the marked checkpoints (⚑) with any of your mechs. A hostile contact may appear at each. You have 14 turns.",
    "Besuche die markierten Kontrollpunkte (⚑) mit einem deiner Mechs. An jedem kann ein feindlicher Kontakt auftauchen. Du hast 14 Runden."
+  ],
+  "Sabotaje industrial": [
+   "Industrial sabotage",
+   "Industriesabotage"
+  ],
+  "Incursión de comunicaciones": [
+   "Communications raid",
+   "Funkturm-Überfall"
+  ],
+  "Voladura de depósitos": [
+   "Depot demolition",
+   "Depotsprengung"
+  ],
+  "Asalto a base fortificada": [
+   "Fortified base assault",
+   "Sturm auf befestigte Basis"
+  ],
+  "Torreta de ametralladoras": [
+   "Machine-gun turret",
+   "MG-Turm"
+  ],
+  "Torreta AC/5": [
+   "AC/5 turret",
+   "AC/5-Turm"
+  ],
+  "Torreta de SRM": [
+   "SRM turret",
+   "SRM-Turm"
+  ],
+  "Torreta de láser grande": [
+   "Large laser turret",
+   "Großlaser-Turm"
+  ],
+  "Torreta de LRM": [
+   "LRM turret",
+   "LRM-Turm"
+  ],
+  "Torreta de PPC": [
+   "PPC turret",
+   "PPK-Turm"
+  ],
+  "Generador de fusión": [
+   "Fusion generator",
+   "Fusionsgenerator"
+  ],
+  "Torre de mando": [
+   "Command tower",
+   "Kommandoturm"
+  ],
+  "Torre de comunicaciones": [
+   "Comms tower",
+   "Funkturm"
+  ],
+  "Depósito de munición": [
+   "Ammo depot",
+   "Munitionsdepot"
+  ],
+  "Emplazamiento fijo": [
+   "Fixed emplacement",
+   "Fester Stellplatz"
+  ],
+  "Destruye el generador que alimenta las torretas de la instalación y limpia a los defensores. Sin energía, las torretas se apagan.": [
+   "Destroy the generator that powers the facility turrets and clear the defenders. Without power the turrets shut down.",
+   "Zerstöre den Generator, der die Türme speist, und räume die Verteidiger. Ohne Strom fallen die Türme aus."
+  ],
+  "Destruye las torres de comunicaciones antes de que la milicia local coordine su defensa. Hay torretas autónomas.": [
+   "Destroy the comms towers before the local militia coordinates its defence. Turrets are autonomous.",
+   "Zerstöre die Funktürme, bevor die Miliz ihre Verteidigung koordiniert. Die Türme arbeiten autonom."
+  ],
+  "Destruye los depósitos de munición y el generador. Cuidado: las explosiones dañan a quien esté cerca.": [
+   "Destroy the ammo depots and the generator. Careful: explosions damage anyone nearby.",
+   "Zerstöre Munitionsdepots und Generator. Vorsicht: Explosionen verletzen Einheiten in der Nähe."
+  ],
+  "Destruye la torre de mando que controla las torretas y elimina a los defensores.": [
+   "Destroy the command tower that controls the turrets and eliminate the defenders.",
+   "Zerstöre den Kommandoturm, der die Türme steuert, und beseitige die Verteidiger."
   ]
  },
  "p": [

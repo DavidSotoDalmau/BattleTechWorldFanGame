@@ -28,7 +28,7 @@ function afterPhys(){
   const r2_=checkEnd();if(r2_)return endBattle(r2_);
   if(B.mission.obj==='survive'&&B.turn>=B.mission.turns)return endBattle('win');
   if(B.mission.obj==='dem'&&B.turn>=B.mission.turns)return endBattle('timeout');
-  if(B.mission.obj==='pat'&&B.turn>=B.mission.turns)return endBattle('timeout');
+  if((B.mission.obj==='pat'||B.mission.obj==='base')&&B.turn>=B.mission.turns)return endBattle('timeout');
   if(B.turn>=30)return endBattle('timeout');
   newTurn();
 }
@@ -36,6 +36,7 @@ function checkEnd(){
   const p=B.units.some(u=>u.side==='p'&&!u.ai&&isAlive(u)),e=B.units.some(u=>u.side==='e'&&isAlive(u));
   if(B.mission.obj==='dem'&&B.mission.tgt&&!(B.map.bd&&B.map.bd[B.mission.tgt]))return 'win';
   if(B.mission.wps&&B.mission.wps.every(w=>w.done))return 'win';
+  if(B.mission.objs&&typeof baseCheck==='function'){const r=baseCheck();if(r)return r;}
   if(!e&&!B.mission.wps)return 'win';
   if(!p)return B.units.some(u=>u.side==='p'&&u.retired&&!u.dead)?'retreat':'lose';
   return null;

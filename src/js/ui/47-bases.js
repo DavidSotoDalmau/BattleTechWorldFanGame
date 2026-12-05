@@ -1,0 +1,104 @@
+/* ====== BASES DEFENDIDAS: torretas, generadores, torres y depósitos (inspirado en BattleTech HBS, MechWarrior 4 «Industry Raid», MechCommander «Night Ops» y los raids de MW5) ====== */
+(()=>{
+  const F=(f,i,r)=>({F:f,L:f,R:f,B:f,T:f}),IS=n=>({F:n,L:n,R:n,B:n,T:n});
+  Object.assign(VEHS,{
+   TMG:{n:'Torreta de ametralladoras',v:'Emplazamiento fijo',t:10,mv:'tu',fix:'tur',w:0,hs:0,j:0,ar:F(12),is:IS(3),wp:[['MG','T'],['MG','T']],am:[['MG','T',2]],c:0},
+   TAC5:{n:'Torreta AC/5',v:'Emplazamiento fijo',t:15,mv:'tu',fix:'tur',w:0,hs:0,j:0,ar:F(22),is:IS(4),wp:[['AC5','T']],am:[['AC5','T',4]],c:0},
+   TSRM:{n:'Torreta de SRM',v:'Emplazamiento fijo',t:15,mv:'tu',fix:'tur',w:0,hs:0,j:0,ar:F(20),is:IS(4),wp:[['SRM6','T'],['SRM6','T']],am:[['SRM6','T',4]],c:0},
+   TLL:{n:'Torreta de láser grande',v:'Emplazamiento fijo',t:20,mv:'tu',fix:'tur',w:0,hs:0,j:0,ar:F(26),is:IS(5),wp:[['LL','T'],['ML','T']],am:[],c:0},
+   TLRM:{n:'Torreta de LRM',v:'Emplazamiento fijo',t:20,mv:'tu',fix:'tur',w:0,hs:0,j:0,ar:F(24),is:IS(5),wp:[['LRM15','T'],['LRM15','T']],am:[['LRM15','T',3]],c:0},
+   TPPC:{n:'Torreta de PPC',v:'Emplazamiento fijo',t:25,mv:'tu',fix:'tur',w:0,hs:0,j:0,ar:F(32),is:IS(6),wp:[['PPC','T'],['PPC','T']],am:[],c:0},
+   GEN:{n:'Generador de fusión',v:'Instalación',t:40,mv:'tu',fix:'gen',w:0,hs:0,j:0,ar:F(30),is:IS(10),wp:[],am:[],c:0},
+   TWR:{n:'Torre de mando',v:'Instalación',t:30,mv:'tu',fix:'twr',w:0,hs:0,j:0,ar:F(28),is:IS(9),wp:[],am:[],c:0},
+   COM:{n:'Torre de comunicaciones',v:'Instalación',t:20,mv:'tu',fix:'com',w:0,hs:0,j:0,ar:F(22),is:IS(7),wp:[],am:[],c:0},
+   DEP:{n:'Depósito de munición',v:'Instalación',t:30,mv:'tu',fix:'dep',w:0,hs:0,j:0,ar:F(18),is:IS(6),wp:[],am:[],c:0}});
+  const BD={sab:'Destruye el generador que alimenta las torretas de la instalación y limpia a los defensores. Sin energía, las torretas se apagan.',
+   rcm:'Destruye las torres de comunicaciones antes de que la milicia local coordine su defensa. Hay torretas autónomas.',
+   dep:'Destruye los depósitos de munición y el generador. Cuidado: las explosiones dañan a quien esté cerca.',
+   asl:'Destruye la torre de mando que controla las torretas y elimina a los defensores.'};
+  MTYPES.push({id:'sab',n:'Sabotaje industrial',obj:'base',base:'sab',turns:20,d:BD.sab},{id:'rcm',n:'Incursión de comunicaciones',obj:'base',base:'rcm',turns:20,d:BD.rcm},
+   {id:'dep',n:'Voladura de depósitos',obj:'base',base:'dep',turns:20,d:BD.dep},{id:'asl',n:'Asalto a base fortificada',obj:'base',base:'asl',turns:22,d:BD.asl});
+})();
+const BRIEF={
+ sab:[L3('Planta de la competencia: inteligencia dice que una compañía mercenaria contratada vigila el perímetro. Destruye el generador y las torretas quedarán fuera de servicio.','Rival plant: intel says a hired mercenary company watches the perimeter. Destroy the generator and the turrets go offline.','Konkurrenzwerk: Aufklärung meldet eine angeheuerte Söldnerkompanie am Perimeter. Zerstöre den Generator und die Türme fallen aus.')],
+ rcm:[L3('La milicia local coordina su defensa desde estas torres. Derríbalas antes de que lleguen refuerzos: cada minuto cuenta.','The local militia coordinates its defence from these towers. Bring them down before reinforcements arrive.','Die lokale Miliz koordiniert ihre Verteidigung von diesen Türmen aus. Reiße sie nieder, bevor Verstärkung eintrifft.')],
+ dep:[L3('Un depósito de munición y su generador abastecen a la guarnición. Vuélalo todo, pero no te acerques a las explosiones.','An ammunition depot and its generator supply the garrison. Blow it all up, but keep clear of the blasts.','Ein Munitionsdepot und sein Generator versorgen die Garnison. Sprenge alles, aber halte Abstand von den Explosionen.')],
+ asl:[L3('Una torre de mando gobierna un cinturón de torretas y protege a la guarnición. Rómpela y acaba con el mech de cabeza.','A command tower runs a belt of turrets and shields the garrison. Break it and finish off the lead mech.','Ein Kommandoturm steuert einen Gürtel von Türmen und schützt die Garnison. Brich ihn und erledige den Führungsmech.')]};
+function baseHexes(c,rmin,rmax){const out=[];for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){const h=fromOff(x,y),d=hdist(h,c),ty=B.map.t[hk(h.q,h.r)]||'c';if(d>=rmin&&d<=rmax&&!BLD[ty]&&!['wa','dp','la'].includes(ty)&&!B.units.some(u=>!u.dead&&u.q===h.q&&u.r===h.r))out.push(h);}return out;}
+function baseSetup(){
+  const mt=B.mission,c=S.contracts.find(x=>x.id===mt.contract)||{df:1},df=Math.min(3,Math.max(0,c.df||0)),k=mt.base;
+  const ctr=fromOff(Math.floor(B.map.W/2)+rnd(5)-2,3);
+  let uid=B.uid;const crew=()=>({name:'Sistema',g:clamp(4-Math.floor(df/2)+rnd(2),2,6),p:5,w:0});
+  const mk=(key,rmin,rmax,obj)=>{const cells=baseHexes(ctr,rmin,rmax);if(!cells.length)return null;const h=cells.splice(rnd(cells.length),1)[0];const u=mkVeh(++uid,'e',key,crew());u.q=h.q;u.r=h.r;u.f=3;if(VEHS[key].fix!=='tur'||true)u.off=VEHS[key].fix!=='tur'?true:false;if(obj)u.obj=true;B.units.push(u);return u;};
+  const objs=[];
+  const place=(key,n,rmin,rmax)=>{for(let i=0;i<n;i++){const u=mk(key,rmin,rmax,true);if(u)objs.push({uid:u.id,t:VEHS[key].fix});}};
+  if(k==='sab')place('GEN',1,0,1);else if(k==='rcm')place('COM',2+(df>=2?1:0),0,6);else if(k==='dep'){place('DEP',3,1,4);place('GEN',1,0,2);}else place('TWR',1,0,1);
+  const pool=['TMG','TAC5','TSRM'].concat(df>=1?['TLL','TLRM']:[]).concat(df>=2?['TPPC']:[]),nt=[4,6,8,10][df];
+  for(let i=0;i<nt;i++){const u=mk(pick(pool),2,6,false);if(u)u.pw=k!=='rcm';}
+  // la guarnición móvil se reduce y se coloca junto a la base
+  const mob=B.units.filter(u=>u.side==='e'&&!u.d.fix);mob.sort((a,b)=>uRating(b)-uRating(a));
+  let tot=mob.reduce((a,u)=>a+uRating(u),0),keep=tot*.6,acc=0;
+  for(const u of mob){if(acc>=keep){B.units=B.units.filter(x=>x!==u);continue;}acc+=uRating(u);const cells=baseHexes(ctr,2,7);if(cells.length){const h=cells.splice(rnd(cells.length),1)[0];u.q=h.q;u.r=h.r;u.f=3;}}
+  B.uid=uid;mt.objs=objs;mt.clear=k==='sab'||k==='asl';mt.fired={};
+  const nT=B.units.filter(u=>u.d&&u.d.fix==='tur').length,nM=B.units.filter(u=>u.side==='e'&&!u.d.fix).length;
+  B.log=[];B.ev=[];
+  blog(`<b>${esc(mt.n)}:</b> ${LT(pick(BRIEF[k]))}`);
+  blog(LT(L3('Defensas: '+nT+' torretas'+(k==='rcm'?' autónomas':' alimentadas por la instalación')+' y '+nM+' unidades móviles. Los objetivos están marcados con ★.','Defences: '+nT+' turrets'+(k==='rcm'?' (autonomous)':' powered by the facility')+' and '+nM+' mobile units. Objectives are marked ★.','Verteidigung: '+nT+' Türme'+(k==='rcm'?' (autonom)':' vom Werk gespeist')+' und '+nM+' mobile Einheiten. Ziele sind mit ★ markiert.')));
+}
+function baseShut(why){const ts=B.units.filter(u=>u.pw&&!u.dead);ts.forEach(u=>{u.off=true;u.pw=false;});if(ts.length)blog(`<b class="ok">${LT(L3(why+' '+ts.length+' torreta(s) quedan fuera de servicio.',why+' '+ts.length+' turret(s) go offline.',why+' '+ts.length+' Turm/Türme fallen aus.'))}</b>`);}
+function baseBlast(u){
+  const hit=B.units.filter(x=>x!==u&&!x.dead&&hdist(x,u)<=1);
+  hit.forEach(x=>{hitAt(x,'F',12,true);});
+  blog(`<b class="bad">${LT(L3('¡Explosión del depósito! '+hit.length+' unidad(es) alcanzadas por la onda expansiva.','Depot explosion! '+hit.length+' unit(s) caught in the blast.','Depot-Explosion! '+hit.length+' Einheit(en) von der Druckwelle erfasst.'))}</b>`);
+}
+function baseUpdate(){
+  const mt=B.mission;if(!mt.objs)return;
+  for(const o of mt.objs){const u=B.units.find(x=>x.id===o.uid);if(!u||!u.dead||mt.fired[o.uid])continue;mt.fired[o.uid]=1;
+    const left=mt.objs.filter(q=>!mt.fired[q.uid]).length;
+    if(o.t==='gen')baseShut(LT(L3('Generador destruido.','Generator destroyed.','Generator zerstört.')));
+    else if(o.t==='twr')baseShut(LT(L3('Torre de mando destruida.','Command tower destroyed.','Kommandoturm zerstört.')));
+    else if(o.t==='com')blog(`<b class="ok">${LT(L3('Torre de comunicaciones destruida ('+left+' restante(s)).','Comms tower destroyed ('+left+' left).','Funkturm zerstört ('+left+' übrig).'))}</b>`);
+    else if(o.t==='dep')baseBlast(u);}
+}
+function baseCheck(){
+  baseUpdate();const mt=B.mission;
+  if(!mt.objs.every(o=>{const u=B.units.find(x=>x.id===o.uid);return !u||u.dead;}))return null;
+  if(mt.clear&&B.units.some(u=>u.side==='e'&&isAlive(u)&&!(u.d&&u.d.fix)))return null;
+  return 'win';
+}
+{const _sb=startBattle;startBattle=function(ids,quick){
+  const r=_sb(ids,quick);if(!B||!B.mission||B.mission.obj!=='base')return r;
+  baseSetup();updUI&&updUI();return r;};}
+{const _u=updUI;updUI=function(){_u();if(B&&B.mission&&B.mission.objs){const e=$('#h2');if(e){const n=B.mission.objs.filter(o=>{const u=B.units.find(x=>x.id===o.uid);return u&&!u.dead;}).length;e.textContent+=` · ★ ${n}`;}}};}
+/* --- sprites 2D --- */
+function fixSprite(cx,u,base,tang){
+  const k=u.d.fix,s=SZ,line='#070b12',col=k==='tur'?base:'#8a93a3',dk=mshade(col,-.5),md=mshade(col,-.2),lt=mshade(col,.3);
+  const circ=(x,y,r,f)=>{cx.beginPath();cx.arc(x*s,y*s,r*s,0,7);if(f){cx.fillStyle=f;cx.fill();}cx.strokeStyle=line;cx.lineWidth=1.2;cx.stroke();};
+  const rc=(x,y,w,h,f)=>{cx.fillStyle=f;cx.fillRect(x*s,y*s,w*s,h*s);cx.strokeStyle=line;cx.lineWidth=1.1;cx.strokeRect(x*s,y*s,w*s,h*s);};
+  cx.fillStyle='rgba(0,0,0,.3)';cx.beginPath();cx.ellipse(s*.08,s*.14,s*.6,s*.46,0,0,7);cx.fill();
+  if(k==='tur'){for(let i=0;i<9;i++){const a=i/9*6.283;circ(Math.cos(a)*.5,Math.sin(a)*.5,.12,'#8a7a55');}circ(0,0,.36,dk);circ(0,0,.28,md);
+    cx.save();cx.rotate(tang);const n=u.d.wp.length;u.d.wp.forEach(([w],i)=>{const W=WPN[w],L=.3+Math.min(.5,W.dmg*.025+(W.cl?.18:0)),ox=(i-(n-1)/2)*.12;cx.fillStyle='#2b303a';cx.fillRect((ox-.04)*s,-(L+.2)*s,.08*s,L*s);cx.strokeStyle=line;cx.lineWidth=1;cx.strokeRect((ox-.04)*s,-(L+.2)*s,.08*s,L*s);});cx.restore();circ(0,0,.14,lt);}
+  else if(k==='gen'){rc(-.46,-.34,.92,.68,md);rc(-.36,-.24,.72,.48,dk);circ(-.28,-.38,.1,lt);circ(.28,-.38,.1,lt);cx.fillStyle='#ffd24d';cx.beginPath();[[.04,-.2],[-.12,.04],[0,.04],[-.06,.22],[.14,-.04],[.02,-.04]].forEach(([x,y],i)=>cx[i?'lineTo':'moveTo'](x*s,y*s));cx.closePath();cx.fill();}
+  else if(k==='twr'){circ(0,0,.4,dk);circ(0,0,.3,md);rc(-.06,-.06,.12,.12,lt);cx.strokeStyle='#cfd6e2';cx.lineWidth=2;for(const a of [0,2.1,4.2]){cx.beginPath();cx.moveTo(0,0);cx.lineTo(Math.cos(a)*.5*s,Math.sin(a)*.5*s);cx.stroke();}circ(.0,0,.1,'#ff5a5a');}
+  else if(k==='com'){circ(0,0,.34,dk);cx.strokeStyle='#cfd6e2';cx.lineWidth=2;cx.beginPath();cx.moveTo(-.28*s,.28*s);cx.lineTo(0,-.32*s);cx.lineTo(.28*s,.28*s);cx.moveTo(-.16*s,.04*s);cx.lineTo(.16*s,.04*s);cx.stroke();circ(0,-.34,.09,'#ff5a5a');cx.beginPath();cx.arc(.12*s,-.12*s,.2*s,-1,.6);cx.stroke();}
+  else if(k==='dep'){rc(-.4,-.3,.34,.3,'#6b5a3a');rc(.02,-.3,.34,.3,'#7a6844');rc(-.2,.02,.34,.3,'#6b5a3a');cx.fillStyle='#ffd24d';cx.beginPath();cx.moveTo(0,-.12*s);cx.lineTo(.12*s,.08*s);cx.lineTo(-.12*s,.08*s);cx.closePath();cx.fill();cx.strokeStyle=line;cx.stroke();}
+  if(u.obj&&!u.dead){cx.font='bold 20px sans-serif';cx.textAlign='center';cx.strokeStyle='#000';cx.lineWidth=3;cx.strokeText('★',0,-s*.52);cx.fillStyle='#ff4a3a';cx.fillText('★',0,-s*.52);cx.textAlign='left';}
+  if(u.off&&u.d.fix==='tur'){cx.font='bold 12px sans-serif';cx.textAlign='center';cx.fillStyle='#ffd24d';cx.fillText('⏻',0,s*.6);cx.textAlign='left';}
+}
+{const _vs=vehSprite;vehSprite=function(cx,u,base,tang){if(u.d.fix)return fixSprite(cx,u,base,tang);return _vs(cx,u,base,tang);};}
+/* --- modelos 3D --- */
+function fix3(u,base,wreck){
+  const k=u.d.fix,g=new THREE.Group(),c0=k==='tur'?base:'#8a93a3',M=m3(wreck?'#26231f':c0),Md=m3(wreck?'#1c1a17':shadeC(c0,-.4)),Ml=m3(wreck?'#33302b':shadeC(c0,.2)),Mk=m3('#15181e'),Y=m3('#ffd24d'),Rd=m3('#d94a3a'),Sd=m3('#8a7a55');
+  const cy=(r,h,m,x,y,z)=>{const o=new THREE.Mesh(CYLG,m);o.scale.set(r,h,r);o.position.set(x,y,z);return o;};
+  let tor=null,H=1;
+  if(k==='tur'){for(let i=0;i<10;i++){const a=i/10*6.283,b=bx(.26,.18,.16,Sd,Math.cos(a)*.66,.09,Math.sin(a)*.66);b.rotation.y=-a+Math.PI/2;g.add(b);}
+    g.add(cy(.4,.3,Md,0,.15,0));tor=new THREE.Group();tor.position.set(0,.42,0);tor.add(bx(.55,.26,.5,Ml,0,0,0));
+    const n=u.d.wp.length;u.d.wp.forEach(([w],i)=>{const W=WPN[w],L=.6+Math.min(.7,W.dmg*.04+(W.cl?.25:0));tor.add(mBar(.05+W.dmg*.002,L,Mk,.25,.02,(i-(n-1)/2)*.2));});g.add(tor);H=1;}
+  else if(k==='gen'){g.add(bx(1.4,.8,1.1,M,0,.4,0));g.add(bx(1.2,.12,.9,Ml,0,.86,0));g.add(cy(.17,1.1,Md,-.45,1.2,-.3));g.add(cy(.17,1.1,Md,.45,1.2,-.3));g.add(bx(.5,.35,.04,Y,0,.5,.56));g.add(sph(.12,m3('#ff7a2a'),-.45,1.8,-.3));H=2;}
+  else if(k==='twr'){g.add(bx(1,.5,1,M,0,.25,0));g.add(cy(.12,2.6,Md,0,1.8,0));g.add(bx(.9,.1,.9,Ml,0,2.9,0));for(const a of [0,2.1,4.2]){g.add(mBar(.03,.7,Mk,0,3.05,0));g.children[g.children.length-1].rotation.y=a;}g.add(sph(.1,Rd,0,3.2,0));H=3.4;}
+  else if(k==='com'){g.add(bx(.7,.3,.7,M,0,.15,0));for(const [x,z] of [[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]]){const l=cy(.04,2.4,Md,x*.6,1.4,z*.6);g.add(l);}g.add(bx(.5,.06,.5,Ml,0,1.4,0));g.add(bx(.35,.06,.35,Ml,0,2.2,0));const dish=sph(.4,m3('#cfd6e2'),.2,2.6,0,1,.25,1);dish.rotation.z=.6;g.add(dish);g.add(sph(.1,Rd,0,2.75,0));H=3;}
+  else{g.add(bx(.7,.5,.7,m3(wreck?'#26231f':'#6b5a3a'),-.4,.25,-.2));g.add(bx(.7,.5,.7,m3(wreck?'#26231f':'#7a6844'),.4,.25,-.1));g.add(bx(.7,.5,.7,m3(wreck?'#26231f':'#6b5a3a'),0,.25,.55));g.add(bx(.7,.5,.7,m3(wreck?'#26231f':'#7a6844'),0,.75,0));g.add(bx(.3,.3,.04,Y,0,.75,.37));H=1.2;}
+  if(u.obj&&!wreck){g.add(cy(.03,1.6,Rd,0,H+.8,0));g.add(sph(.14,Rd,0,H+1.6,0));}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData={s:1,h:H+1,torso:tor};return g;
+}
+{const _v3=veh3;veh3=function(u,base,wreck){return u.d.fix?fix3(u,base,wreck):_v3(u,base,wreck);};}

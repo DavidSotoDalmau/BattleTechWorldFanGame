@@ -27,7 +27,7 @@ const INFS={
 function kRating(d,kind){if(kind==='inf')return Math.round(d.n0*(d.pd*5+.8)*(d.hard?2:1));let f=0;d.wp.forEach(([w])=>{const W=WPN[w];f+=(W.cl?W.cl*W.dmg*.6:W.dmg)*(W.r[1]>=10?1.15:1);});return Math.round(d.t*1.2+f*5+Object.values(d.ar).reduce((a,b)=>a+b,0)/10+d.w*4);}
 const uRating=u=>u.kind?kRating(u.d,u.kind):rating(u.key);
 function urbanForce(target,ef){
-  const out=mechForce(target*.55,false,null,ef).map(k=>({k,kind:'mech'}));let rest=target*.5,g=0;const vk=Object.keys(VEHS),ik=Object.keys(INFS).filter(k=>!INFS[k].clan);
+  const out=mechForce(target*.55,false,null,ef).map(k=>({k,kind:'mech'}));let rest=target*.5,g=0;const vk=Object.keys(VEHS).filter(k=>!VEHS[k].fix),ik=Object.keys(INFS).filter(k=>!INFS[k].clan);
   while(rest>25&&g++<40&&out.length<12){const inf=Math.random()<.45,k=pick(inf?ik:vk),r=kRating(inf?INFS[k]:VEHS[k],inf?'inf':'veh');if(r>rest*1.4&&out.length>=3)continue;out.push({k,kind:inf?'inf':'veh'});rest-=r;}
   return out;
 }
