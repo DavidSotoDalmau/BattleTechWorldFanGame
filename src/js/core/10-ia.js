@@ -1,6 +1,8 @@
 /* ================= IA ================= */
 function foesOf(u){return B.units.filter(x=>x.side!==u.side&&isAlive(x));}
 function idealRange(u){let s=0,w=0;u.d.wp.forEach(([k],i)=>{if(!weaponOK(u,i))return;const W=WPN[k],e=W.dmg*(W.cl||1)*.7+1;s+=W.r[1]*e;w+=e;});return w?clamp(Math.round(s/w)-1,2,8):1;}
+/* órdenes de comportamiento de las unidades autónomas del jugador: agg (agresivo), def (defensivo), sup (apoyo), ret (retirada) */
+function ordAnchor(u){let b=null,bd=99;for(const x of B.units){if(x.side!=='p'||x.ai||!isAlive(x)||x===u)continue;const d=hdist(u,x);if(d<bd){bd=d;b=x;}}return b;}
 function shouldRetreat(u){return hpOf(u)<.33||!u.d.wp.some((x,i)=>weaponOK(u,i));}
 function aiMoveUnit(u){
   if(!canAct(u))return;
@@ -8,7 +10,9 @@ function aiMoveUnit(u){
   const foes=foesOf(u);if(!foes.length)return;
   const near=(q,r)=>Math.min(...foes.map(f=>hdist({q,r},f)));
   const nearest=()=>foes.reduce((a,b)=>hdist(u,a)<=hdist(u,b)?a:b);
-  const retreat=u.side==='e'&&shouldRetreat(u);
+  const ord=u.side==='p'&&u.ai?(u.ord||'agg'):null,anc=ord?ordAnchor(u):null;
+  const ancFoe=anc&&foes.length?foes.reduce((a,b)=>hdist(anc,a)<=hdist(anc,b)?a:b):null;
+  const retreat=(u.side==='e'&&shouldRetreat(u))||(ord==='ret')||(ord&&ord!=='agg'&&shouldRetreat(u))||(ord==='agg'&&!u.d.wp.some((x,i)=>weaponOK(u,i)));
   if(retreat&&isEdge(B.map,u.q,u.r)){retire(u);return;}
   const ideal=retreat?99:idealRange(u),modes=['walk'];
   if(runMP(u)>walkMP(u))modes.push('run');if(jumpMP(u))modes.push('jump');
@@ -26,8 +30,10 @@ function aiMoveUnit(u){
         if(d<=u.d.wp.reduce((m,[w])=>Math.max(m,WPN[w].r[1]),0)&&!losInfo({q:s.q,r:s.r},tgtF).block)sc+=1.5;
         sc+=.1*tmm(s.hx||0);
         if(s.c===0&&s.hx===0&&mode==='walk'&&d<=maxR)sc+=1.2;
+        if(ord==='def'&&anc)sc=sc*.5-Math.max(0,hdist(s,anc)-3)*2.5;
+        else if(ord==='sup'&&anc&&ancFoe)sc=sc*.5-Math.abs(hdist(s,ancFoe)-ideal)*1.2-Math.max(0,hdist(s,anc)-4)*2.5;
       }
-      if(mode==='run')sc-=(inRange0?2.4:.4)+(u.heat>=5?1:0);if(mode==='jump')sc-=inRange0?1.6:.8;
+      if(mode==='run')sc-=((inRange0?2.4:.4)+(u.heat>=5?1:0))*(ord==='agg'?.6:1);if(mode==='jump')sc-=inRange0?1.6:.8;
       if(!best||sc>best.sc)best={sc,mode,s};
     }
   }
@@ -54,10 +60,10 @@ function planFire(u,t,budget){
 }
 function aiFireSide(side,f){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&(!f||f(x)))){
-    let best=null;const tw0=u.tw||0;
+    let best=null,ancF=null;const tw0=u.tw||0;
     for(const tw of (u.kind?[0]:[0,-1,1])){u.tw=tw;
       for(const t of foesOf(u)){if(hdist(u,t)>24)continue;if(B.zell&&!B.dezgra&&u.side==='e'&&t.id!==u.duel)continue;const pl=planFire(u,t,12);if(!pl.sel.length)continue;
-        const sc=pl.e*(1+(1-hpOf(t))*.6)+(t.prone||immobile(t)?1:0)-(tw?.01:0);if(!best||sc>best.sc)best={sc,t,sel:pl.sel,tw};}}
+        const sc=pl.e*(1+(1-hpOf(t))*.6)+(t.prone||immobile(t)?1:0)-(tw?.01:0)+(u.side==='p'&&u.ai&&u.ord==='sup'&&(ancF||(ancF=ordAnchor(u)))&&hdist(t,ancF)<=5?1.2:0);if(!best||sc>best.sc)best={sc,t,sel:pl.sel,tw};}}
     u.tw=best?best.tw:tw0;
     if(best)setDecl(u,best.t,best.sel);
   }
@@ -67,7 +73,7 @@ function aiPhysSide(side,f){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone&&(!f||f(x)))){
     let best=null;
     for(const t of foesOf(u)){
-      for(const type of ['punch','kick','charge','dfa']){const th=toHitPhys(u,t,type);if(!th.ok)continue;
+      for(const type of ['punch','kick','charge','dfa']){if(u.side==='p'&&u.ord==='def'&&(type==='charge'||type==='dfa'))continue;const th=toHitPhys(u,t,type);if(!th.ok)continue;
         const dm=type==='kick'?Math.ceil(u.d.t/5):type==='charge'?Math.ceil(u.d.t/10)*Math.max(1,u.hexes||1)-Math.ceil(t.d.t/10)*.7:type==='dfa'?Math.ceil(u.d.t/10)*3-Math.ceil(u.d.t/5)*.8:Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
     }
     if(best)B.pdecl=B.pdecl.filter(d=>d.a!==u.id).concat({a:u.id,t:best.t.id,type:best.type});

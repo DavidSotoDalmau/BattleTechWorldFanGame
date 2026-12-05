@@ -6710,6 +6710,10 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
   "Campaña por turnos sobre un mapa de regiones con tus lanzas (BattleForce): toma la capital enemiga antes de que se agote el tiempo.": [
    "Turn-based campaign on a region map with your lances (BattleForce): take the enemy capital before time runs out.",
    "Rundenbasierte Kampagne auf einer Regionenkarte mit deinen Lanzen (BattleForce): nimm die feindliche Hauptstadt ein, bevor die Zeit abläuft."
+  ],
+  "Órdenes": [
+   "Orders",
+   "Befehle"
   ]
  },
  "p": [
@@ -9781,6 +9785,8 @@ function retire(u){u.retired=true;u.done=true;blog(`${ln(u)} abandona el mapa.`)
 /* ================= IA ================= */
 function foesOf(u){return B.units.filter(x=>x.side!==u.side&&isAlive(x));}
 function idealRange(u){let s=0,w=0;u.d.wp.forEach(([k],i)=>{if(!weaponOK(u,i))return;const W=WPN[k],e=W.dmg*(W.cl||1)*.7+1;s+=W.r[1]*e;w+=e;});return w?clamp(Math.round(s/w)-1,2,8):1;}
+/* órdenes de comportamiento de las unidades autónomas del jugador: agg (agresivo), def (defensivo), sup (apoyo), ret (retirada) */
+function ordAnchor(u){let b=null,bd=99;for(const x of B.units){if(x.side!=='p'||x.ai||!isAlive(x)||x===u)continue;const d=hdist(u,x);if(d<bd){bd=d;b=x;}}return b;}
 function shouldRetreat(u){return hpOf(u)<.33||!u.d.wp.some((x,i)=>weaponOK(u,i));}
 function aiMoveUnit(u){
   if(!canAct(u))return;
@@ -9788,7 +9794,9 @@ function aiMoveUnit(u){
   const foes=foesOf(u);if(!foes.length)return;
   const near=(q,r)=>Math.min(...foes.map(f=>hdist({q,r},f)));
   const nearest=()=>foes.reduce((a,b)=>hdist(u,a)<=hdist(u,b)?a:b);
-  const retreat=u.side==='e'&&shouldRetreat(u);
+  const ord=u.side==='p'&&u.ai?(u.ord||'agg'):null,anc=ord?ordAnchor(u):null;
+  const ancFoe=anc&&foes.length?foes.reduce((a,b)=>hdist(anc,a)<=hdist(anc,b)?a:b):null;
+  const retreat=(u.side==='e'&&shouldRetreat(u))||(ord==='ret')||(ord&&ord!=='agg'&&shouldRetreat(u))||(ord==='agg'&&!u.d.wp.some((x,i)=>weaponOK(u,i)));
   if(retreat&&isEdge(B.map,u.q,u.r)){retire(u);return;}
   const ideal=retreat?99:idealRange(u),modes=['walk'];
   if(runMP(u)>walkMP(u))modes.push('run');if(jumpMP(u))modes.push('jump');
@@ -9806,8 +9814,10 @@ function aiMoveUnit(u){
         if(d<=u.d.wp.reduce((m,[w])=>Math.max(m,WPN[w].r[1]),0)&&!losInfo({q:s.q,r:s.r},tgtF).block)sc+=1.5;
         sc+=.1*tmm(s.hx||0);
         if(s.c===0&&s.hx===0&&mode==='walk'&&d<=maxR)sc+=1.2;
+        if(ord==='def'&&anc)sc=sc*.5-Math.max(0,hdist(s,anc)-3)*2.5;
+        else if(ord==='sup'&&anc&&ancFoe)sc=sc*.5-Math.abs(hdist(s,ancFoe)-ideal)*1.2-Math.max(0,hdist(s,anc)-4)*2.5;
       }
-      if(mode==='run')sc-=(inRange0?2.4:.4)+(u.heat>=5?1:0);if(mode==='jump')sc-=inRange0?1.6:.8;
+      if(mode==='run')sc-=((inRange0?2.4:.4)+(u.heat>=5?1:0))*(ord==='agg'?.6:1);if(mode==='jump')sc-=inRange0?1.6:.8;
       if(!best||sc>best.sc)best={sc,mode,s};
     }
   }
@@ -9834,10 +9844,10 @@ function planFire(u,t,budget){
 }
 function aiFireSide(side,f){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&(!f||f(x)))){
-    let best=null;const tw0=u.tw||0;
+    let best=null,ancF=null;const tw0=u.tw||0;
     for(const tw of (u.kind?[0]:[0,-1,1])){u.tw=tw;
       for(const t of foesOf(u)){if(hdist(u,t)>24)continue;if(B.zell&&!B.dezgra&&u.side==='e'&&t.id!==u.duel)continue;const pl=planFire(u,t,12);if(!pl.sel.length)continue;
-        const sc=pl.e*(1+(1-hpOf(t))*.6)+(t.prone||immobile(t)?1:0)-(tw?.01:0);if(!best||sc>best.sc)best={sc,t,sel:pl.sel,tw};}}
+        const sc=pl.e*(1+(1-hpOf(t))*.6)+(t.prone||immobile(t)?1:0)-(tw?.01:0)+(u.side==='p'&&u.ai&&u.ord==='sup'&&(ancF||(ancF=ordAnchor(u)))&&hdist(t,ancF)<=5?1.2:0);if(!best||sc>best.sc)best={sc,t,sel:pl.sel,tw};}}
     u.tw=best?best.tw:tw0;
     if(best)setDecl(u,best.t,best.sel);
   }
@@ -9847,7 +9857,7 @@ function aiPhysSide(side,f){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone&&(!f||f(x)))){
     let best=null;
     for(const t of foesOf(u)){
-      for(const type of ['punch','kick','charge','dfa']){const th=toHitPhys(u,t,type);if(!th.ok)continue;
+      for(const type of ['punch','kick','charge','dfa']){if(u.side==='p'&&u.ord==='def'&&(type==='charge'||type==='dfa'))continue;const th=toHitPhys(u,t,type);if(!th.ok)continue;
         const dm=type==='kick'?Math.ceil(u.d.t/5):type==='charge'?Math.ceil(u.d.t/10)*Math.max(1,u.hexes||1)-Math.ceil(t.d.t/10)*.7:type==='dfa'?Math.ceil(u.d.t/10)*3-Math.ceil(u.d.t/5)*.8:Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
     }
     if(best)B.pdecl=B.pdecl.filter(d=>d.a!==u.id).concat({a:u.id,t:best.t.id,type:best.type});
@@ -11078,7 +11088,7 @@ function show(){if(!S)return menuView();migrate();regCustoms();if(B||SB||(typeof
 const SZ=34;let cv,cx,CS;
 function buildBattle(){
   $('#top').style.display='none';$('#nav').style.display='none';const v=$('#view');v.className='bt';
-  v.innerHTML=`<div class="battle"><div class="hud"><b id="h1"></b><span id="h2"></span><button class="btn sm" data-act="rlast">Tiradas</button><button class="btn sm" data-act="bmenu">Menú</button></div><div class="cvw" id="cvw"><canvas id="cv"></canvas><div class="zoom"><button data-act="zin" aria-label="Acercar">+</button><button data-act="zout" aria-label="Alejar">−</button><button data-act="ctr" aria-label="Centrar">◎</button></div></div><div class="sheet" id="sheet"></div></div>`;
+  v.innerHTML=`<div class="battle"><div class="hud"><b id="h1"></b><span id="h2"></span><button class="btn sm" data-act="rlast">Tiradas</button><button class="btn sm" data-act="bord">Órdenes</button><button class="btn sm" data-act="bmenu">Menú</button></div><div class="cvw" id="cvw"><canvas id="cv"></canvas><div class="zoom"><button data-act="zin" aria-label="Acercar">+</button><button data-act="zout" aria-label="Alejar">−</button><button data-act="ctr" aria-label="Centrar">◎</button></div></div><div class="sheet" id="sheet"></div></div>`;
   cv=$('#cv');cx=cv.getContext('2d');bindCanvas(cv);
   window.onresize=resizeCv;
   if(window.ResizeObserver)new ResizeObserver(()=>resizeCv()).observe($('#cvw'));
@@ -11208,6 +11218,7 @@ function draw(){
     const a=(-90+60*u.f)*Math.PI/180;if(u.kind!=='inf'){cx.beginPath();cx.moveTo(Math.cos(a)*SZ*1.0,Math.sin(a)*SZ*1.0);cx.lineTo(Math.cos(a+.3)*SZ*.82,Math.sin(a+.3)*SZ*.82);cx.lineTo(Math.cos(a-.3)*SZ*.82,Math.sin(a-.3)*SZ*.82);cx.closePath();cx.fillStyle='#fff';cx.strokeStyle='rgba(0,0,0,.5)';cx.lineWidth=1;cx.fill();cx.stroke();}
     cx.globalAlpha=1;
     const nm=u.d.n.length>8?u.d.n.slice(0,8):u.d.n;cx.font='700 9px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='rgba(0,0,0,.7)';cx.lineWidth=3;cx.strokeText(nm,0,SZ*.6);cx.fillStyle='#fff';cx.fillText(nm,0,SZ*.6);
+    if(u.side==='p'&&u.ai){const og={agg:'A',def:'D',sup:'S',ret:'R'}[u.ord||'agg'];cx.beginPath();cx.arc(-SZ*.62,-SZ*.5,6,0,7);cx.fillStyle='#1e6b5c';cx.fill();cx.strokeStyle='#000';cx.lineWidth=1;cx.stroke();cx.fillStyle='#fff';cx.font='bold 9px sans-serif';cx.fillText(og,-SZ*.62,-SZ*.5+.5);}
     const hp=hpOf(u);cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(-14,SZ*.7,28,4);cx.fillStyle=hp>.66?C('--ok'):hp>.33?C('--warn'):C('--bad');cx.fillRect(-14,SZ*.7,28*hp,4);
     if(u.heat>=8){cx.beginPath();cx.arc(SZ*.62,-SZ*.5,5,0,7);cx.fillStyle=C('--warn');cx.fill();cx.strokeStyle='#000';cx.lineWidth=1;cx.stroke();}
     if(u.done&&B.phase==='move'&&u.side==='p'){cx.fillStyle='#fff';cx.font='bold 13px sans-serif';cx.strokeStyle='rgba(0,0,0,.7)';cx.lineWidth=3;cx.strokeText('✓',-SZ*.62,-SZ*.5);cx.fillText('✓',-SZ*.62,-SZ*.5);}
@@ -16105,6 +16116,32 @@ HOOK.on('days',()=>{
   anchor.insertAdjacentHTML('beforebegin',`<h3>${TX('Diplomacia y Liga Estelar','Diplomacy and Star League','Diplomatie und Sternenliga')}</h3>${prog}${st}`);};}
 Object.assign(ACT,{pdon(d){slDonate(d.id);},council(){slCouncil();}});
 HOOK.on('view:company',h=>S&&S.pol&&S.pol.sl?`<div class="card" style="border-color:var(--brass)"><b>👑 ${TX('Primer Señor de la Liga Estelar','First Lord of the Star League','Erster Lord der Sternenliga')}</b></div>`+h:h);
+/* ====== ÓRDENES EN COMBATE: todo lo que no sea tu mech puede actuar de forma autónoma ======
+   Cada unidad aliada (excepto el mech del protagonista) puede ponerse en Manual o en Autónomo con una orden de
+   comportamiento: agresivo, defensivo (se queda cerca de ti), apoyo (cubre al que mandas) o retirada. La IA mueve,
+   dispara y combate cuerpo a cuerpo según la orden. */
+const ORDS=[['man',L3('Manual (tú)','Manual (you)','Manuell (du)')],['agg',L3('Agresivo','Aggressive','Aggressiv')],['def',L3('Defensivo','Defensive','Defensiv')],['sup',L3('Apoyo','Support','Unterstützung')],['ret',L3('Retirada','Retreat','Rückzug')]];
+const ordPC=u=>!!(u.mech&&typeof pcMech==='function'&&u.mech===pcMech());
+const ordLocked=u=>{const k=typeof cr==='function'?cr():null;return !!(k&&crRank(k)===0&&!ordPC(u));};
+function ordModal(){
+  if(!B||B.over)return;
+  const us=B.units.filter(u=>u.side==='p'&&isAlive(u)&&!ordPC(u));
+  const rows=us.map(u=>{const cur=u.ai?(u.ord||'agg'):'man',lock=ordLocked(u);
+    return `<div class="rowh" style="padding:4px 0"><div><b>${esc(uname(u))}</b> <span class="sub">${Math.round(hpOf(u)*100)} %</span></div><select data-act="bsetord" data-chg="1" data-id="${u.id}">${ORDS.filter(o=>!(lock&&o[0]==='man')).map(([k,n])=>`<option value="${k}"${cur===k?' selected':''}>${esc(LT(n))}</option>`).join('')}</select></div>`;}).join('');
+  modal(`<h3>${LT(L3('Órdenes a tus unidades','Orders to your units','Befehle an deine Einheiten'))}</h3><p class="sub">${LT(L3('Tu mech siempre lo mandas tú. Las demás unidades pueden actuar solas: Agresivo ataca al enemigo más cercano, Defensivo se queda cerca de ti, Apoyo cubre al que mandas y Retirada huye hacia el borde del mapa.','You always command your own mech. The other units can act on their own: Aggressive hits the nearest enemy, Defensive stays near you, Support covers whoever you command and Retreat runs for the map edge.','Deinen Mech führst du immer selbst. Die anderen Einheiten können selbstständig handeln: Aggressiv greift den nächsten Feind an, Defensiv bleibt in deiner Nähe, Unterstützung deckt den, den du führst, und Rückzug flieht zum Kartenrand.'))}</p>${rows||`<div class="sub">${LT(L3('No tienes más unidades.','You have no other units.','Du hast keine weiteren Einheiten.'))}</div>`}<div class="btns last"><button class="btn pri" data-act="close">${LT(L3('Hecho','Done','Fertig'))}</button></div>`);
+}
+Object.assign(ACT,{
+  bord(){ordModal();},
+  bsetord(d,el){
+    const u=B&&U(+d.id);if(!u||u.side!=='p')return;const v=el.value;
+    if(v==='man'){if(ordLocked(u)){ordModal();return;}u.ai=false;u.ord=null;}
+    else{
+      if(!u.ai&&!B.units.some(x=>x!==u&&x.side==='p'&&!x.ai&&isAlive(x))){toast(LT(L3('Debe quedar al menos una unidad bajo tu mando.','At least one unit must stay under your command.','Mindestens eine Einheit muss unter deinem Befehl bleiben.')));return;}
+      u.ai=true;u.ord=v;if(B.ui.sel===u.id)B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;
+    }
+    blog(`${uname(u)}: ${LT(ORDS.find(o=>o[0]===v)[1])}.`);updUI();draw();ordModal();
+  }
+});
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';
 const I18N=(function(){

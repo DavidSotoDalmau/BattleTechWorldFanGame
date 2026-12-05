@@ -2,7 +2,7 @@
 const SZ=34;let cv,cx,CS;
 function buildBattle(){
   $('#top').style.display='none';$('#nav').style.display='none';const v=$('#view');v.className='bt';
-  v.innerHTML=`<div class="battle"><div class="hud"><b id="h1"></b><span id="h2"></span><button class="btn sm" data-act="rlast">Tiradas</button><button class="btn sm" data-act="bmenu">Menú</button></div><div class="cvw" id="cvw"><canvas id="cv"></canvas><div class="zoom"><button data-act="zin" aria-label="Acercar">+</button><button data-act="zout" aria-label="Alejar">−</button><button data-act="ctr" aria-label="Centrar">◎</button></div></div><div class="sheet" id="sheet"></div></div>`;
+  v.innerHTML=`<div class="battle"><div class="hud"><b id="h1"></b><span id="h2"></span><button class="btn sm" data-act="rlast">Tiradas</button><button class="btn sm" data-act="bord">Órdenes</button><button class="btn sm" data-act="bmenu">Menú</button></div><div class="cvw" id="cvw"><canvas id="cv"></canvas><div class="zoom"><button data-act="zin" aria-label="Acercar">+</button><button data-act="zout" aria-label="Alejar">−</button><button data-act="ctr" aria-label="Centrar">◎</button></div></div><div class="sheet" id="sheet"></div></div>`;
   cv=$('#cv');cx=cv.getContext('2d');bindCanvas(cv);
   window.onresize=resizeCv;
   if(window.ResizeObserver)new ResizeObserver(()=>resizeCv()).observe($('#cvw'));
@@ -132,6 +132,7 @@ function draw(){
     const a=(-90+60*u.f)*Math.PI/180;if(u.kind!=='inf'){cx.beginPath();cx.moveTo(Math.cos(a)*SZ*1.0,Math.sin(a)*SZ*1.0);cx.lineTo(Math.cos(a+.3)*SZ*.82,Math.sin(a+.3)*SZ*.82);cx.lineTo(Math.cos(a-.3)*SZ*.82,Math.sin(a-.3)*SZ*.82);cx.closePath();cx.fillStyle='#fff';cx.strokeStyle='rgba(0,0,0,.5)';cx.lineWidth=1;cx.fill();cx.stroke();}
     cx.globalAlpha=1;
     const nm=u.d.n.length>8?u.d.n.slice(0,8):u.d.n;cx.font='700 9px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='rgba(0,0,0,.7)';cx.lineWidth=3;cx.strokeText(nm,0,SZ*.6);cx.fillStyle='#fff';cx.fillText(nm,0,SZ*.6);
+    if(u.side==='p'&&u.ai){const og={agg:'A',def:'D',sup:'S',ret:'R'}[u.ord||'agg'];cx.beginPath();cx.arc(-SZ*.62,-SZ*.5,6,0,7);cx.fillStyle='#1e6b5c';cx.fill();cx.strokeStyle='#000';cx.lineWidth=1;cx.stroke();cx.fillStyle='#fff';cx.font='bold 9px sans-serif';cx.fillText(og,-SZ*.62,-SZ*.5+.5);}
     const hp=hpOf(u);cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(-14,SZ*.7,28,4);cx.fillStyle=hp>.66?C('--ok'):hp>.33?C('--warn'):C('--bad');cx.fillRect(-14,SZ*.7,28*hp,4);
     if(u.heat>=8){cx.beginPath();cx.arc(SZ*.62,-SZ*.5,5,0,7);cx.fillStyle=C('--warn');cx.fill();cx.strokeStyle='#000';cx.lineWidth=1;cx.stroke();}
     if(u.done&&B.phase==='move'&&u.side==='p'){cx.fillStyle='#fff';cx.font='bold 13px sans-serif';cx.strokeStyle='rgba(0,0,0,.7)';cx.lineWidth=3;cx.strokeText('✓',-SZ*.62,-SZ*.5);cx.fillText('✓',-SZ*.62,-SZ*.5);}
