@@ -117,5 +117,6 @@ Cuatro misiones nuevas con torretas fijas y objetivos destruibles (★): **Sabot
 
 Las bases usan un mapa grande (25×29). El recinto está rodeado por un muro de edificios de resistencia variable (FC 20/40/80/120 según la dificultad) con accesos, hay una explanada despejada y el jugador empieza a unas 20 casillas, para poder aproximarse. Los muros se pueden derribar a disparos.
 
-## Ataque a nave de descenso
-Misión de mapa grande con un DropShip enemigo en tierra (★) y una cuenta atrás de 12–16 turnos (⏱ en la cabecera, avisos en el registro). Si lo destruyes antes de que despegue ganas; si se va, pierdes la oportunidad. Lo protegen torretas y una escolta; el blindaje de la nave crece con la dificultad.
+## Naves de descenso en tierra
+- **Ataque a nave de descenso:** el DropShip tiene blindaje a escala de nave (≈260–380 por lado, más estructura), así que solo una lanza muy pesada (4 mechs de 70 t o más) puede abatirlo; la misión no se ofrece a lanzas más ligeras. Cuenta atrás de 12–16 turnos (⏱) y escolta de torretas.
+- **Impedir la carga del DropShip:** misión para lanzas normales. La nave es prácticamente indestructible y dispara, pero el objetivo son los contenedores de carga (★) que hay a su alrededor: destrúyelos antes del despegue.

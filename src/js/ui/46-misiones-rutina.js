@@ -69,7 +69,7 @@ function drawWps(){for(const w of B.mission.wps){const [px,py]=toPx(w.q,w.r),X=p
   const sp=S.contracts.filter(c=>c.special||c.story),o=S.contracts.find(c=>!c.special&&!c.story);if(!o){return;}
   if(o.foe==='clan'){o.est=Math.round(o.est/1.25/1000)*1000;o.foe='is';o.cl=null;o.ef='PIR';}
   o.sys=S.loc;o.ctx='';o.order=1;
-  const urb=Math.random()<urbP(S.loc),pool=MTYPES.filter(t=>!!t.urban===urb),gp=pool.filter(t=>t.gar),pp=pool.filter(t=>t.pat),cp=pool.filter(t=>!t.gar&&!t.pat);
+  const urb=Math.random()<urbP(S.loc),pool=MTYPES.filter(t=>!!t.urban===urb&&(!t.req||t.req())),gp=pool.filter(t=>t.gar),pp=pool.filter(t=>t.pat),cp=pool.filter(t=>!t.gar&&!t.pat);
   o.types=Array.from({length:1+rnd(2)},()=>{const r=Math.random();return (r<.35?pick(gp):r<.65?pick(pp):pick(cp)).id;});
   S.contracts=[...sp,o];};}
 {const _vc=viewContracts;viewContracts=function(){

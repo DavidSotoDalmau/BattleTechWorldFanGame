@@ -6415,6 +6415,26 @@
   "Una nave de descenso enemiga está en tierra, cargando y a punto de despegar. Destrúyela antes de que se vaya: tienes un tiempo limitado.": [
    "An enemy DropShip is on the ground, loading and about to lift off. Destroy it before it leaves: time is limited.",
    "Ein feindliches Landungsschiff steht am Boden und startet bald. Zerstöre es, bevor es abhebt: die Zeit ist begrenzt."
+  ],
+  "Impedir la carga del DropShip": [
+   "Stop the DropShip loading",
+   "Beladung des Landungsschiffs verhindern"
+  ],
+  "Contenedores de carga": [
+   "Cargo containers",
+   "Frachtcontainer"
+  ],
+  "Suministros": [
+   "Supplies",
+   "Nachschub"
+  ],
+  "Un DropShip enemigo está en tierra, a punto de despegar. Solo una lanza muy pesada puede destruirlo: blindaje de nave de descenso y un tiempo limitado.": [
+   "An enemy DropShip is on the ground about to lift off. Only a very heavy lance can destroy it: DropShip armour and limited time.",
+   "Ein feindliches Landungsschiff steht startklar am Boden. Nur eine sehr schwere Lanze kann es zerstören: Landungsschiff-Panzerung und begrenzte Zeit."
+  ],
+  "Un DropShip enemigo carga suministros. No puedes derribarlo, pero sí destruir los contenedores de carga antes de que despegue.": [
+   "An enemy DropShip is loading supplies. You cannot bring it down, but you can destroy the cargo containers before liftoff.",
+   "Ein feindliches Landungsschiff lädt Nachschub. Du kannst es nicht abschießen, aber die Frachtcontainer vor dem Start zerstören."
   ]
  },
  "p": [

@@ -9,6 +9,7 @@
    TLRM:{n:'Torreta de LRM',v:'Emplazamiento fijo',t:20,mv:'tu',fix:'tur',w:0,hs:0,j:0,ar:F(24),is:IS(5),wp:[['LRM15','T'],['LRM15','T']],am:[['LRM15','T',3]],c:0},
    TPPC:{n:'Torreta de PPC',v:'Emplazamiento fijo',t:25,mv:'tu',fix:'tur',w:0,hs:0,j:0,ar:F(32),is:IS(6),wp:[['PPC','T'],['PPC','T']],am:[],c:0},
    DSH:{n:'DropShip hostil (en tierra)',v:'Nave de descenso',t:3000,mv:'tu',fix:'ds',w:0,hs:0,j:0,ar:F(70),is:IS(30),wp:[['LL','T'],['PPC','T'],['ML','T'],['MG','T']],am:[['MG','T',2]],c:0},
+   CRG:{n:'Contenedores de carga',v:'Suministros',t:40,mv:'tu',fix:'crg',w:0,hs:0,j:0,ar:F(16),is:IS(6),wp:[],am:[],c:0},
    GEN:{n:'Generador de fusión',v:'Instalación',t:40,mv:'tu',fix:'gen',w:0,hs:0,j:0,ar:F(30),is:IS(10),wp:[],am:[],c:0},
    TWR:{n:'Torre de mando',v:'Instalación',t:30,mv:'tu',fix:'twr',w:0,hs:0,j:0,ar:F(28),is:IS(9),wp:[],am:[],c:0},
    COM:{n:'Torre de comunicaciones',v:'Instalación',t:20,mv:'tu',fix:'com',w:0,hs:0,j:0,ar:F(22),is:IS(7),wp:[],am:[],c:0},
@@ -16,16 +17,19 @@
   const BD={sab:'Destruye el generador que alimenta las torretas de la instalación y limpia a los defensores. Sin energía, las torretas se apagan.',
    rcm:'Destruye las torres de comunicaciones antes de que la milicia local coordine su defensa. Hay torretas autónomas.',
    dep:'Destruye los depósitos de munición y el generador. Cuidado: las explosiones dañan a quien esté cerca.',
-   dsa:'Una nave de descenso enemiga está en tierra, cargando y a punto de despegar. Destrúyela antes de que se vaya: tienes un tiempo limitado.',
+   dsa:'Un DropShip enemigo está en tierra, a punto de despegar. Solo una lanza muy pesada puede destruirlo: blindaje de nave de descenso y un tiempo limitado.',
+   dsb:'Un DropShip enemigo carga suministros. No puedes derribarlo, pero sí destruir los contenedores de carga antes de que despegue.',
    asl:'Destruye la torre de mando que controla las torretas y elimina a los defensores.'};
   MTYPES.push({id:'sab',n:'Sabotaje industrial',obj:'base',big:1,base:'sab',turns:30,d:BD.sab},{id:'rcm',n:'Incursión de comunicaciones',obj:'base',big:1,base:'rcm',turns:30,d:BD.rcm},
-   {id:'dep',n:'Voladura de depósitos',obj:'base',big:1,base:'dep',turns:30,d:BD.dep},{id:'dsa',n:'Ataque a nave de descenso',obj:'base',big:1,base:'dsa',turns:14,d:BD.dsa},{id:'asl',n:'Asalto a base fortificada',obj:'base',big:1,base:'asl',turns:32,d:BD.asl});
+   {id:'dep',n:'Voladura de depósitos',obj:'base',big:1,base:'dep',turns:30,d:BD.dep},{id:'dsa',n:'Ataque a nave de descenso',obj:'base',big:1,base:'dsa',turns:14,d:BD.dsa,req:()=>heavyLance()},{id:'dsb',n:'Impedir la carga del DropShip',obj:'base',big:1,base:'dsb',turns:14,d:BD.dsb},{id:'asl',n:'Asalto a base fortificada',obj:'base',big:1,base:'asl',turns:32,d:BD.asl});
 })();
+function heavyLance(){const t=(S.mechs||[]).map(m=>MECHS[m.key]&&MECHS[m.key].t||0).sort((a,b)=>b-a).slice(0,4);return t.length>=4&&t[3]>=70;}
 const BRIEF={
  sab:[L3('Planta de la competencia: inteligencia dice que una compañía mercenaria contratada vigila el perímetro. Destruye el generador y las torretas quedarán fuera de servicio.','Rival plant: intel says a hired mercenary company watches the perimeter. Destroy the generator and the turrets go offline.','Konkurrenzwerk: Aufklärung meldet eine angeheuerte Söldnerkompanie am Perimeter. Zerstöre den Generator und die Türme fallen aus.')],
  rcm:[L3('La milicia local coordina su defensa desde estas torres. Derríbalas antes de que lleguen refuerzos: cada minuto cuenta.','The local militia coordinates its defence from these towers. Bring them down before reinforcements arrive.','Die lokale Miliz koordiniert ihre Verteidigung von diesen Türmen aus. Reiße sie nieder, bevor Verstärkung eintrifft.')],
  dep:[L3('Un depósito de munición y su generador abastecen a la guarnición. Vuélalo todo, pero no te acerques a las explosiones.','An ammunition depot and its generator supply the garrison. Blow it all up, but keep clear of the blasts.','Ein Munitionsdepot und sein Generator versorgen die Garnison. Sprenge alles, aber halte Abstand von den Explosionen.')],
  dsa:[L3('Un DropShip enemigo carga suministros y se prepara para despegar. Cuando se vaya, la oportunidad se habrá perdido: cae sobre él antes de que acabe la cuenta atrás.','An enemy DropShip is loading cargo and preparing to lift off. Once it is gone the chance is lost: hit it before the countdown ends.','Ein feindliches Landungsschiff lädt Fracht und macht sich startklar. Ist es fort, ist die Chance vertan: schlage zu, bevor der Countdown abläuft.')],
+ dsb:[L3('Un DropShip se carga con suministros que alimentarán al enemigo. No podrás abatir la nave, pero sí destruir los contenedores antes de que despegue.','A DropShip is being loaded with supplies for the enemy. You cannot bring the ship down, but you can destroy the cargo containers before liftoff.','Ein Landungsschiff wird mit Nachschub für den Feind beladen. Du kannst es nicht abschießen, aber die Frachtcontainer vor dem Start zerstören.')],
  asl:[L3('Una torre de mando gobierna un cinturón de torretas y protege a la guarnición. Rómpela y acaba con el mech de cabeza.','A command tower runs a belt of turrets and shields the garrison. Break it and finish off the lead mech.','Ein Kommandoturm steuert einen Gürtel von Türmen und schützt die Garnison. Brich ihn und erledige den Führungsmech.')]};
 function baseHexes(c,rmin,rmax){const out=[];for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){const h=fromOff(x,y),d=hdist(h,c),ty=B.map.t[hk(h.q,h.r)]||'c';if(d>=rmin&&d<=rmax&&!BLD[ty]&&!['wa','dp','la'].includes(ty)&&!B.units.some(u=>!u.dead&&u.q===h.q&&u.r===h.r))out.push(h);}return out;}
 function baseWalls(ctr,R,df,nowall){
@@ -45,24 +49,24 @@ function baseWalls(ctr,R,df,nowall){
 function baseSetup(){
   const mt=B.mission,c=S.contracts.find(x=>x.id===mt.contract)||{df:1},df=Math.min(3,Math.max(0,c.df||0)),k=mt.base;
   const ctr=fromOff(Math.floor(B.map.W/2)+rnd(7)-3,7);
-  const WR=k==='rcm'?5:k==='dsa'?3:4;baseWalls(ctr,WR,df,k==='dsa');
+  const isDs=k==='dsa'||k==='dsb',WR=k==='rcm'?5:isDs?3:4;baseWalls(ctr,WR,df,isDs);
   let uid=B.uid;const crew=()=>({name:'Sistema',g:clamp(4-Math.floor(df/2)+rnd(2),2,6),p:5,w:0});
   const mk=(key,rmin,rmax,obj)=>{const cells=baseHexes(ctr,rmin,rmax);if(!cells.length)return null;const h=cells.splice(rnd(cells.length),1)[0];const u=mkVeh(++uid,'e',key,crew());u.q=h.q;u.r=h.r;u.f=3;if(VEHS[key].fix!=='tur'||true)u.off=VEHS[key].fix!=='tur'?true:false;if(obj)u.obj=true;B.units.push(u);return u;};
   const mkOut=(key,a,b)=>{const cells=baseHexes(ctr,a,b);if(!cells.length)return null;const h=cells.splice(rnd(cells.length),1)[0];const u=mkVeh(++uid,'e',key,crew());u.q=h.q;u.r=h.r;u.f=3;B.units.push(u);return u;};
   const objs=[];
   const place=(key,n,rmin,rmax)=>{for(let i=0;i<n;i++){const u=mk(key,rmin,rmax,true);if(u)objs.push({uid:u.id,t:VEHS[key].fix});}};
-  if(k==='sab')place('GEN',1,0,1);else if(k==='rcm')place('COM',2+(df>=2?1:0),1,WR-1);else if(k==='dep'){place('DEP',3,1,WR-1);place('GEN',1,0,2);}else if(k==='dsa'){const u=mk('DSH',0,0,true);if(u){u.off=false;u.ar={F:50+15*df,L:50+15*df,R:50+15*df,B:50+15*df,T:0};u.is={F:20+8*df,L:20+8*df,R:20+8*df,B:20+8*df,T:0};u.fresh={ar:{...u.ar},is:{...u.is}};objs.push({uid:u.id,t:'ds'});}mt.turns=[16,14,13,12][df];}else place('TWR',1,0,1);
-  const pool=['TMG','TAC5','TSRM'].concat(df>=1?['TLL','TLRM']:[]).concat(df>=2?['TPPC']:[]),nt=k==='dsa'?[2,3,4,6][df]:[4,6,8,10][df];
-  for(let i=0;i<nt;i++){const out=i%3===2,u=out?mkOut(pick(pool),WR+1,WR+3):mk(pick(pool),1,WR-1,false);if(u)u.pw=k!=='rcm'&&k!=='dsa';}
+  if(k==='sab')place('GEN',1,0,1);else if(k==='rcm')place('COM',2+(df>=2?1:0),1,WR-1);else if(k==='dep'){place('DEP',3,1,WR-1);place('GEN',1,0,2);}else if(isDs){const u=mk('DSH',0,0,k==='dsa');if(u){u.off=false;const A=k==='dsa'?260+40*df:600,I=k==='dsa'?110+15*df:300;u.ar={F:A,L:A,R:A,B:A,T:0};u.is={F:I,L:I,R:I,B:I,T:0};u.fresh={ar:{...u.ar},is:{...u.is}};if(k==='dsa')objs.push({uid:u.id,t:'ds'});}if(k==='dsb')place('CRG',3+(df>=2?1:0)+(df>=3?1:0),1,WR);mt.turns=[16,14,13,12][df];}else place('TWR',1,0,1);
+  const pool=['TMG','TAC5','TSRM'].concat(df>=1?['TLL','TLRM']:[]).concat(df>=2?['TPPC']:[]),nt=isDs?[2,3,4,6][df]:[4,6,8,10][df];
+  for(let i=0;i<nt;i++){const out=i%3===2,u=out?mkOut(pick(pool),WR+1,WR+3):mk(pick(pool),1,WR-1,false);if(u)u.pw=k!=='rcm'&&!isDs;}
   // la guarnición móvil se reduce y se coloca junto a la base
   const mob=B.units.filter(u=>u.side==='e'&&!u.d.fix);mob.sort((a,b)=>uRating(b)-uRating(a));
-  let tot=mob.reduce((a,u)=>a+uRating(u),0),keep=tot*(k==='dsa'?.85:.6),acc=0;
+  let tot=mob.reduce((a,u)=>a+uRating(u),0),keep=tot*(isDs?.85:.6),acc=0;
   for(const u of mob){if(acc>=keep){B.units=B.units.filter(x=>x!==u);continue;}acc+=uRating(u);const cells=baseHexes(ctr,1,WR+4);if(cells.length){const h=cells.splice(rnd(cells.length),1)[0];u.q=h.q;u.r=h.r;u.f=3;}}
-  B.uid=uid;mt.objs=objs;mt.clear=k==='sab'||k==='asl';if(k==='dsa')mt.t0=mt.turns;mt.fired={};
+  B.uid=uid;mt.objs=objs;mt.clear=k==='sab'||k==='asl';if(isDs)mt.t0=mt.turns;mt.fired={};
   const nT=B.units.filter(u=>u.d&&u.d.fix==='tur').length,nM=B.units.filter(u=>u.side==='e'&&!u.d.fix).length;
   B.log=[];B.ev=[];
   blog(`<b>${esc(mt.n)}:</b> ${LT(pick(BRIEF[k]))}`);
-  if(k==='dsa'){blog(LT(L3('Cuenta atrás: '+mt.turns+' turnos hasta el despegue. '+nT+' torretas y '+nM+' unidades protegen la nave (★). Destrúyela antes de que se vaya.','Countdown: '+mt.turns+' turns to liftoff. '+nT+' turrets and '+nM+' units guard the ship (★). Destroy it before it leaves.','Countdown: '+mt.turns+' Runden bis zum Start. '+nT+' Türme und '+nM+' Einheiten schützen das Schiff (★). Zerstöre es vor dem Abflug.')));return;}
+  if(isDs){blog(LT(L3('Cuenta atrás: '+mt.turns+' turnos hasta el despegue. '+nT+' torretas y '+nM+' unidades protegen la nave (★). '+(k==='dsa'?'Destrúyela antes de que se vaya.':'Destruye los contenedores antes de que despegue.')+'','Countdown: '+mt.turns+' turns to liftoff. '+nT+' turrets and '+nM+' units guard the ship (★). Destroy it before it leaves.','Countdown: '+mt.turns+' Runden bis zum Start. '+nT+' Türme und '+nM+' Einheiten schützen das Schiff (★). Zerstöre es vor dem Abflug.')));return;}
   blog(LT(L3('Defensas: '+nT+' torretas'+(k==='rcm'?' autónomas':' alimentadas por la instalación')+' y '+nM+' unidades móviles. Hay muros de distinta resistencia con accesos y los objetivos están marcados con ★.','Defences: '+nT+' turrets'+(k==='rcm'?' (autonomous)':' powered by the facility')+' and '+nM+' mobile units. Walls of varying strength surround the compound, with gaps; objectives are marked ★.','Verteidigung: '+nT+' Türme'+(k==='rcm'?' (autonom)':' vom Werk gespeist')+' und '+nM+' mobile Einheiten. Mauern unterschiedlicher Stärke umgeben die Anlage, mit Durchlässen; Ziele sind mit ★ markiert.')));
 }
 function baseShut(why){const ts=B.units.filter(u=>u.pw&&!u.dead);ts.forEach(u=>{u.off=true;u.pw=false;});if(ts.length)blog(`<b class="ok">${LT(L3(why+' '+ts.length+' torreta(s) quedan fuera de servicio.',why+' '+ts.length+' turret(s) go offline.',why+' '+ts.length+' Turm/Türme fallen aus.'))}</b>`);}
@@ -78,6 +82,7 @@ function baseUpdate(){
     if(o.t==='gen')baseShut(LT(L3('Generador destruido.','Generator destroyed.','Generator zerstört.')));
     else if(o.t==='twr')baseShut(LT(L3('Torre de mando destruida.','Command tower destroyed.','Kommandoturm zerstört.')));
     else if(o.t==='com')blog(`<b class="ok">${LT(L3('Torre de comunicaciones destruida ('+left+' restante(s)).','Comms tower destroyed ('+left+' left).','Funkturm zerstört ('+left+' übrig).'))}</b>`);
+    else if(o.t==='crg')blog(`<b class="ok">${LT(L3('Contenedores destruidos ('+left+' restante(s)).','Cargo containers destroyed ('+left+' left).','Frachtcontainer zerstört ('+left+' übrig).'))}</b>`);
     else if(o.t==='dep')baseBlast(u);
     else if(o.t==='ds')blog(`<b class="ok">${LT(L3('¡La nave de descenso queda destruida antes de despegar!','The DropShip is destroyed before liftoff!','Das Landungsschiff wird vor dem Start zerstört!'))}</b>`);}
 }
@@ -90,13 +95,13 @@ function baseCheck(){
 {const _sb=startBattle;startBattle=function(ids,quick){
   const r=_sb(ids,quick);if(!B||!B.mission||B.mission.obj!=='base')return r;
   baseSetup();updUI&&updUI();return r;};}
-{const _nt=newTurn;newTurn=function(){_nt();const m=B&&B.mission;if(m&&m.base==='dsa'){const left=m.turns-B.turn;
+{const _nt=newTurn;newTurn=function(){_nt();const m=B&&B.mission;if(m&&/^ds/.test(m.base)){const left=m.turns-B.turn;
   if(left===0)blog(`<b class="bad">${LT(L3('¡La nave de descenso despega! Se ha perdido la oportunidad.','The DropShip lifts off! The chance is lost.','Das Landungsschiff hebt ab! Die Chance ist vertan.'))}</b>`);
   else if([8,5,3,2,1].includes(left))blog(`<b class="bad">${LT(L3('⏱ Despegue en '+left+' turno(s).','⏱ Liftoff in '+left+' turn(s).','⏱ Start in '+left+' Runde(n).'))}</b>`);}};}
-{const _u=updUI;updUI=function(){_u();if(B&&B.mission&&B.mission.objs){const e=$('#h2');if(e){const n=B.mission.objs.filter(o=>{const u=B.units.find(x=>x.id===o.uid);return u&&!u.dead;}).length;e.textContent+=` · ★ ${n}`+(B.mission.base==='dsa'&&!B.over?` · ⏱ ${Math.max(0,B.mission.turns-B.turn)}`:'');}}};}
+{const _u=updUI;updUI=function(){_u();if(B&&B.mission&&B.mission.objs){const e=$('#h2');if(e){const n=B.mission.objs.filter(o=>{const u=B.units.find(x=>x.id===o.uid);return u&&!u.dead;}).length;e.textContent+=` · ★ ${n}`+(/^ds/.test(B.mission.base)&&!B.over?` · ⏱ ${Math.max(0,B.mission.turns-B.turn)}`:'');}}};}
 /* --- sprites 2D --- */
 function fixSprite(cx,u,base,tang){
-  const k=u.d.fix,s=SZ,line='#070b12',col=k==='tur'?base:'#8a93a3',dk=mshade(col,-.5),md=mshade(col,-.2),lt=mshade(col,.3);
+  const k=u.d.fix==='crg'?'dep':u.d.fix,s=SZ,line='#070b12',col=k==='tur'?base:'#8a93a3',dk=mshade(col,-.5),md=mshade(col,-.2),lt=mshade(col,.3);
   const circ=(x,y,r,f)=>{cx.beginPath();cx.arc(x*s,y*s,r*s,0,7);if(f){cx.fillStyle=f;cx.fill();}cx.strokeStyle=line;cx.lineWidth=1.2;cx.stroke();};
   const rc=(x,y,w,h,f)=>{cx.fillStyle=f;cx.fillRect(x*s,y*s,w*s,h*s);cx.strokeStyle=line;cx.lineWidth=1.1;cx.strokeRect(x*s,y*s,w*s,h*s);};
   cx.fillStyle='rgba(0,0,0,.3)';cx.beginPath();cx.ellipse(s*.08,s*.14,s*.6,s*.46,0,0,7);cx.fill();
@@ -113,7 +118,7 @@ function fixSprite(cx,u,base,tang){
 {const _vs=vehSprite;vehSprite=function(cx,u,base,tang){if(u.d.fix)return fixSprite(cx,u,base,tang);return _vs(cx,u,base,tang);};}
 /* --- modelos 3D --- */
 function fix3(u,base,wreck){
-  const k=u.d.fix,g=new THREE.Group(),c0=k==='tur'?base:'#8a93a3',M=m3(wreck?'#26231f':c0),Md=m3(wreck?'#1c1a17':shadeC(c0,-.4)),Ml=m3(wreck?'#33302b':shadeC(c0,.2)),Mk=m3('#15181e'),Y=m3('#ffd24d'),Rd=m3('#d94a3a'),Sd=m3('#8a7a55');
+  const k=u.d.fix==='crg'?'dep':u.d.fix,g=new THREE.Group(),c0=k==='tur'?base:'#8a93a3',M=m3(wreck?'#26231f':c0),Md=m3(wreck?'#1c1a17':shadeC(c0,-.4)),Ml=m3(wreck?'#33302b':shadeC(c0,.2)),Mk=m3('#15181e'),Y=m3('#ffd24d'),Rd=m3('#d94a3a'),Sd=m3('#8a7a55');
   const cy=(r,h,m,x,y,z)=>{const o=new THREE.Mesh(CYLG,m);o.scale.set(r,h,r);o.position.set(x,y,z);return o;};
   let tor=null,H=1;
   if(k==='tur'){for(let i=0;i<10;i++){const a=i/10*6.283,b=bx(.26,.18,.16,Sd,Math.cos(a)*.66,.09,Math.sin(a)*.66);b.rotation.y=-a+Math.PI/2;g.add(b);}
