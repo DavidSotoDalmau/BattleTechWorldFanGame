@@ -29,7 +29,7 @@ function afterPhys(){
   if(B.mission.obj==='survive'&&B.turn>=B.mission.turns)return endBattle('win');
   if(B.mission.obj==='dem'&&B.turn>=B.mission.turns)return endBattle('timeout');
   if((B.mission.obj==='pat'||B.mission.obj==='base')&&B.turn>=B.mission.turns)return endBattle('timeout');
-  if(B.turn>=30)return endBattle('timeout');
+  if(B.turn>=(B.mission.big?40:30))return endBattle('timeout');
   newTurn();
 }
 function checkEnd(){

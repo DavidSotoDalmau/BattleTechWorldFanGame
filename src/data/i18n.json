@@ -6399,6 +6399,22 @@
   "Destruye la torre de mando que controla las torretas y elimina a los defensores.": [
    "Destroy the command tower that controls the turrets and eliminate the defenders.",
    "Zerstöre den Kommandoturm, der die Türme steuert, und beseitige die Verteidiger."
+  ],
+  "Ataque a nave de descenso": [
+   "DropShip assault",
+   "Angriff auf Landungsschiff"
+  ],
+  "DropShip hostil (en tierra)": [
+   "Hostile DropShip (landed)",
+   "Feindliches Landungsschiff (gelandet)"
+  ],
+  "Nave de descenso": [
+   "DropShip",
+   "Landungsschiff"
+  ],
+  "Una nave de descenso enemiga está en tierra, cargando y a punto de despegar. Destrúyela antes de que se vaya: tienes un tiempo limitado.": [
+   "An enemy DropShip is on the ground, loading and about to lift off. Destroy it before it leaves: time is limited.",
+   "Ein feindliches Landungsschiff steht am Boden und startet bald. Zerstöre es, bevor es abhebt: die Zeit ist begrenzt."
   ]
  },
  "p": [
