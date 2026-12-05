@@ -144,3 +144,6 @@ Botón **Órdenes** en la cabecera de la batalla: todo lo que no sea tu mech (ot
 - **Capa Frentes** del mapa estelar (`src/js/ui/52-frentes.js`): anillo naranja en los sistemas que cambian de manos entre Casas y rojo en los que lo hacen contra los Clanes. Usa `warOf` (hasta 5 meses atrás o 3 por delante). La leyenda cuenta los frentes activos.
 - **Preludio de la invasión Clan** en la cronología: rumores en la Periferia (3047), Batalla de The Rock (agosto de 3049) y caída del último mundo periférico (octubre de 3049), según Sarna.net. Se añaden al final de `TL` para no desplazar los índices de las noticias guardadas y la Crónica las ordena por fecha.
 - La mecánica histórica previa (dueños mes a mes con datos de MegaMek, cronología, noticias, contratos de frente) está descrita en la guía.
+
+### Órdenes permanentes por mech
+Cada mech que no es el tuyo recuerda su orden (`m.sord`, Manual por defecto). Se elige con un selector junto a cada mech en la pantalla de despliegue, o desde la ficha de la unidad seleccionada en combate (sin abrir la ventana de Órdenes), y se aplica sola al empezar cada batalla, también en los choques tácticos de la campaña planetaria. Código en `src/js/ui/53-ordenes-previas.js`.

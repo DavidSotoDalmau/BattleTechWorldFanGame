@@ -437,6 +437,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("S.day=25*360;");
   ok(E("(function(h){return h.indexOf('último mundo')<h.indexOf('The Rock')&&h.indexOf('The Rock')<h.indexOf('Aparecen los Clanes');})(viewChron())"),'la Crónica ordena el preludio por fecha');
   E("closeModal();B=null;");
+  console.log('órdenes permanentes');
+  E("localStorage.clear();S=null;ACT.new({k:'bal'});ACT.ccgo();closeModal();B=null;S.contracts=[];genContracts();const c=S.contracts[0];S.active=c.id;c.sys=S.loc;c.types=['raid'];c.done=0;c.foe='is';c.df=1;window.DEP=new Set(S.mechs.map(m=>m.id));deployModal();");
+  ok(E("document.querySelectorAll('#mroot select[data-act=\"dord\"]').length===S.mechs.length-1"),'selector de orden por mech al desplegar (menos el tuyo)');
+  E("window.__m=S.mechs.find(m=>!pcMech()||m.id!==pcMech().id);ACT.dord({id:String(__m.id)},{value:'def'});");
+  ok(E("__m.sord==='def'"),'la orden se recuerda en el mech');
+  E("closeModal();startBattle(S.mechs.map(m=>m.id),false);closeModal();");
+  ok(E("B.units.find(u=>u.mech===__m).ai===true&&B.units.find(u=>u.mech===__m).ord==='def'&&B.units.filter(ordPC).every(u=>!u.ai)"),'la orden permanente se aplica al empezar el combate');
+  E("window.__u2=B.units.find(u=>u.side==='p'&&!u.ai&&!ordPC(u));");
+  ok(E("unitInfo(__u2,true,true,'head').includes('data-q')"),'selector rápido en la ficha de la unidad');
+  E("ACT.bsetord({id:String(__u2.id)},{value:'sup',getAttribute:k=>k==='data-q'?'1':null});");
+  ok(E("__u2.ai&&__u2.ord==='sup'&&__u2.mech.sord==='sup'&&!document.getElementById('mroot').firstChild"),'cambiar desde la ficha no abre ventana y se recuerda');
+  E("closeModal();B=null;");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
