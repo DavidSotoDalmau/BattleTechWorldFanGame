@@ -3,10 +3,10 @@
    unidad BattleForce con una orden permanente (modo Auto) o dirigida por ti (modo Manual). Cada choque se autorresuelve con reglas
    BattleForce abstractas o se baja al mapa táctico de hexágonos con las reglas completas (las lanzas en Auto las lleva la IA). */
 const TX=(a,b,c)=>LT(L3(a,b,c));
-const LNAME=['Alfa','Bravo','Charlie','Delta','Eco'],LMAX=5;
+const LNAME=['Alfa','Bravo','Charlie','Delta','Eco'],LMAX=27;
 const LORD={hold:L3('Mantener','Hold','Halten'),defend:L3('Defender','Defend','Verteidigen'),seek:L3('Buscar y atacar','Seek and attack','Suchen und angreifen'),go:L3('Ir a una región','Go to region','Zu Region'),retreat:L3('Retirada al puerto','Retreat to port','Rückzug zum Hafen')};
 /* ---------- lanzas ---------- */
-function lcNew(ids){return {id:newId(),n:LNAME[(S.lances||[]).length%LNAME.length],mechs:ids||[],cmd:null,mode:'auto',order:{t:'hold'},at:null,prev:null};}
+function lcNew(ids){const ix=(S.lances||[]).length;return {id:newId(),n:LNAME[ix%LNAME.length]+(ix>=LNAME.length?' '+(1+Math.floor(ix/LNAME.length)):''),mechs:ids||[],cmd:null,mode:'auto',order:{t:'hold'},at:null,prev:null};}
 function lcInit(){S.lances=[];const ms=S.mechs.slice();for(let i=0;i<ms.length&&S.lances.length<LMAX;i+=4)S.lances.push(lcNew(ms.slice(i,i+4).map(m=>m.id)));}
 function lcGet(){
   if(!S.lances)lcInit();
@@ -25,14 +25,16 @@ function lcModal(){
   const L=lcGet(),opt=(sel)=>`<option value="">—</option>`+L.map((l,i)=>`<option value="${l.id}"${sel===l.id?' selected':''}>${esc(l.n)}</option>`).join('');
   const rows=S.mechs.map(m=>{const l=L.find(x=>x.mechs.includes(m.id)),w=S.warriors.find(x=>x.id===m.pilot);return `<div class="rowh" style="padding:3px 0"><div><b>${esc(MECHS[m.key].n+' '+MECHS[m.key].v)}</b> <span class="sub">${MECHS[m.key].t} t · ${w?esc(w.name):TX('sin piloto','no pilot','kein Pilot')}</span></div><select data-act="lcset" data-chg="1" data-id="${m.id}">${opt(l?l.id:'')}</select></div>`;}).join('');
   const cards=L.map(l=>{const ms=lcMechs(l),ps=ms.map(m=>S.warriors.find(w=>w.id===m.pilot)).filter(Boolean);
-    return `<div class="card"><div class="rowh"><h3>${TX('Lanza','Lance','Lanze')} ${esc(l.n)}</h3><span class="sub">${ms.length} mechs · ${Math.round(lcHP(l)*100)} %</span></div>
+    return `<div class="card"><div class="rowh"><h3>${TX('Lanza','Lance','Lanze')} ${esc(l.n)}</h3><span class="sub">${ms.length} mechs${ms.length?' · '+Math.round(lcHP(l)*100)+' %':''}</span>${ms.length?'':`<button class="btn sm" data-act="lcdel" data-id="${l.id}">${TX('Disolver','Disband','Auflösen')}</button>`}</div>
     <div class="rowh"><span class="sub">${TX('Comandante','Commander','Kommandeur')}</span><select data-act="lccmd" data-chg="1" data-id="${l.id}">${ps.map(w=>`<option value="${w.id}"${l.cmd===w.id?' selected':''}>${esc(w.name)}</option>`).join('')||'<option value="">—</option>'}</select></div>
     <div class="rowh"><span class="sub">${TX('Control','Control','Steuerung')}</span><select data-act="lcmode" data-chg="1" data-id="${l.id}"><option value="auto"${l.mode==='auto'?' selected':''}>${TX('Auto (sigue órdenes)','Auto (follows orders)','Auto (folgt Befehlen)')}</option><option value="manual"${l.mode==='manual'?' selected':''}>${TX('Manual (la diriges tú)','Manual (you direct it)','Manuell (du führst)')}</option></select></div></div>`;}).join('');
-  modal(`<h2>${TX('Lanzas de la compañía','Company lances','Lanzen der Kompanie')}</h2><p class="sub">${TX('Asigna cada mech a una lanza. Con dos o más lanzas de al menos dos mechs se desbloquean las campañas planetarias (BattleForce). Una lanza en Auto sigue sus órdenes sin tu intervención y en combate táctico la lleva la IA; en Manual la diriges tú.','Assign each mech to a lance. With two or more lances of at least two mechs, planetary campaigns (BattleForce) unlock. An Auto lance follows its orders on its own and the AI plays it in tactical combat; a Manual lance is directed by you.','Weise jeden Mech einer Lanze zu. Mit zwei oder mehr Lanzen mit je mindestens zwei Mechs werden Planetenkampagnen (BattleForce) freigeschaltet. Eine Auto-Lanze folgt ihren Befehlen selbstständig und wird im taktischen Kampf von der KI geführt; eine manuelle Lanze führst du selbst.')}</p>${cards}<h3>${TX('Mechs','Mechs','Mechs')}</h3>${rows}<div class="btns last"><button class="btn pri" data-act="lcclose">${TX('Hecho','Done','Fertig')}</button></div>`);
+  modal(`<h2>${TX('Lanzas de la compañía','Company lances','Lanzen der Kompanie')}</h2><p class="sub">${TX('Asigna cada mech a una lanza. Con dos o más lanzas de al menos dos mechs se desbloquean las campañas planetarias (BattleForce). Una lanza en Auto sigue sus órdenes sin tu intervención y en combate táctico la lleva la IA; en Manual la diriges tú.','Assign each mech to a lance. With two or more lances of at least two mechs, planetary campaigns (BattleForce) unlock. An Auto lance follows its orders on its own and the AI plays it in tactical combat; a Manual lance is directed by you.','Weise jeden Mech einer Lanze zu. Mit zwei oder mehr Lanzen mit je mindestens zwei Mechs werden Planetenkampagnen (BattleForce) freigeschaltet. Eine Auto-Lanze folgt ihren Befehlen selbstständig und wird im taktischen Kampf von der KI geführt; eine manuelle Lanze führst du selbst.')}</p>${cards}<h3>${TX('Mechs','Mechs','Mechs')}</h3>${rows}<div class="btns last">${L.length<LMAX?`<button class="btn" data-act="lcnew">${TX('Nueva lanza','New lance','Neue Lanze')}</button>`:''}<button class="btn pri" data-act="lcclose">${TX('Hecho','Done','Fertig')}</button></div>`);
 }
 Object.assign(ACT,{
   lances(){lcGet();lcModal();},
   lcclose(){closeModal();save();hubView();},
+  lcnew(){const L=lcGet();if(L.length<LMAX){L.push(lcNew([]));save();}lcModal();},
+  lcdel(d){const L=lcGet(),l=L.find(x=>x.id==d.id);if(l&&!lcMechs(l).length){S.lances=L.filter(x=>x!==l);save();}lcModal();},
   lcset(d,el){const L=lcGet(),id=+d.id;L.forEach(l=>l.mechs=l.mechs.filter(x=>x!==id));if(el.value){const l=L.find(x=>String(x.id)===el.value);if(l)l.mechs.push(id);}save();lcModal();},
   lccmd(d,el){const l=lcGet().find(x=>x.id==d.id);if(l&&el.value)l.cmd=+el.value;save();},
   lcmode(d,el){const l=lcGet().find(x=>x.id==d.id);if(l){l.mode=el.value;if(l.mode==='manual'&&l.order.t==='seek')l.order={t:'hold'};}save();}
@@ -122,11 +124,11 @@ function plForceEls(target,df,c){
   const cl=c.foe==='clan';return mechForce(target,cl,c.cl,c.ef||(cl?c.cl:'IS')).map(k=>{const sk=[[5,6],[4,5],[4,5],[3,4]][clamp(df,0,3)];return bfFromKey(k,null,clamp(sk[0]+rnd(2),2,6));});
 }
 function plStart(c){
-  const L=lcLive();const ref=L.reduce((a,l)=>a+lcRating(l),0)/L.length,f=DIFF[c.df].f;
+  const L=lcLive();const ref=L.reduce((a,l)=>a+lcRating(l),0)/L.length*Math.sqrt(L.length/2),f=DIFF[c.df].f;
   const nodes=plGen(+String(c.id).replace(/\D/g,'')||7),forces=[];let fid=1;
   const add=(at,mult,gar)=>forces.push({id:fid++,at,gar,els:plForceEls(ref*mult*f,c.df,c)});
   nodes.forEach(n=>{if(n.own!=='e'||n.t==='port')return;if(n.t==='cap'){add(n.id,1.5,true);return;}if(Math.random()<.6)add(n.id,.5+Math.random()*.35,true);});
-  const far=nodes.filter(n=>n.own==='e'&&n.t!=='cap').sort((a,b)=>b.x-a.x).slice(0,2);far.forEach(n=>add(n.id,.8,false));
+  const far=nodes.filter(n=>n.own==='e'&&n.t!=='cap').sort((a,b)=>b.x-a.x).slice(0,2+Math.floor(L.length/6));far.forEach(n=>add(n.id,.8,false));
   const port=0,cap=1;
   S.plan={cid:c.id,turn:1,max:18,nodes,forces,fid,cap,port,sel:cap,spawns:0,capt:0,log:[TX('La DropShip aterriza en '+nodes[0].n+'. Objetivo: tomar '+nodes[1].n+'.','The DropShip lands at '+nodes[0].n+'. Objective: take '+nodes[1].n+'.','Das Landungsschiff landet in '+nodes[0].n+'. Ziel: '+nodes[1].n+' einnehmen.')],clashes:[]};
   L.forEach(l=>{l.at=port;l.prev=port;l.order={t:'hold'};});
@@ -158,7 +160,7 @@ function plEnemyMove(){
     f.at=tg.p[1];f.moved=true;const n=P.nodes[f.at];
     if(!plLanceAt(f.at).length&&n.own==='p'){n.own='e';plLog(TX('El enemigo recupera '+n.n+'.','The enemy retakes '+n.n+'.','Der Feind erobert '+n.n+' zurück.'));}
   }
-  if(P.turn%5===0&&P.spawns<3&&P.nodes[P.cap].own==='e'){P.spawns++;const L=lcLive(),ref=L.reduce((a,l)=>a+lcRating(l),0)/Math.max(1,L.length),c=S.contracts.find(x=>x.id===P.cid)||{df:1,foe:'is',ef:'IS'};
+  if(P.turn%5===0&&P.spawns<3&&P.nodes[P.cap].own==='e'){P.spawns++;const L=lcLive(),ref=L.reduce((a,l)=>a+lcRating(l),0)/Math.max(1,L.length)*Math.sqrt(L.length/2),c=S.contracts.find(x=>x.id===P.cid)||{df:1,foe:'is',ef:'IS'};
     P.forces.push({id:++P.fid,at:P.cap,gar:false,els:plForceEls(ref*.6*DIFF[c.df].f,c.df,c)});plLog(TX('Llegan refuerzos enemigos a la capital.','Enemy reinforcements reach the capital.','Feindliche Verstärkung erreicht die Hauptstadt.'));}
 }
 function plTurn(){
@@ -176,7 +178,7 @@ function plClashNext(){
   if(!ls.length||!fs.length){P.clashes.shift();return plClashNext();}
   if(!ls.some(l=>l.mode==='manual'))return plResolve(c,false);
   const ne=fs.reduce((a,f)=>a+bfAlive(f.els).length,0),vis=plVisible().has(c.node);
-  modal(`<h3>${TX('Combate en','Clash at','Gefecht bei')} ${esc(n.n)}</h3><p>${c.atk==='p'?TX('Tus lanzas atacan.','Your lances attack.','Deine Lanzen greifen an.'):TX('El enemigo ataca tu posición.','The enemy attacks your position.','Der Feind greift deine Stellung an.')} ${esc(ls.map(l=>l.n).join(', '))} ${TX('contra','vs','gegen')} ${vis?ne:'?'} ${TX('mechs enemigos','enemy mechs','feindliche Mechs')}.</p><div class="btns last"><button class="btn" data-act="plauto">${TX('Autorresolver (BattleForce)','Auto-resolve (BattleForce)','Automatisch (BattleForce)')}</button><button class="btn pri" data-act="plplay">${TX('Jugar en el mapa táctico','Play on the tactical map','Auf der taktischen Karte spielen')}</button></div>`,true);
+  modal(`<h3>${TX('Combate en','Clash at','Gefecht bei')} ${esc(n.n)}</h3><p>${c.atk==='p'?TX('Tus lanzas atacan.','Your lances attack.','Deine Lanzen greifen an.'):TX('El enemigo ataca tu posición.','The enemy attacks your position.','Der Feind greift deine Stellung an.')} ${esc(ls.map(l=>l.n).join(', '))} ${TX('contra','vs','gegen')} ${vis?ne:'?'} ${TX('mechs enemigos','enemy mechs','feindliche Mechs')}.</p><div class="btns last"><button class="btn" data-act="plauto">${TX('Autorresolver (BattleForce)','Auto-resolve (BattleForce)','Automatisch (BattleForce)')}</button>${ls.reduce((a,l)=>a+lcMechs(l).length,0)<=16?`<button class="btn pri" data-act="plplay">${TX('Jugar en el mapa táctico','Play on the tactical map','Auf der taktischen Karte spielen')}</button>`:`<span class="sub">${TX('Demasiadas fuerzas para el mapa táctico (máx. 16 mechs).','Too many forces for the tactical map (16 mechs max).','Zu viele Kräfte für die taktische Karte (max. 16 Mechs).')}</span>`}</div>`,true);
 }
 function plSalvage(els,lines){
   const c=S.contracts.find(x=>x.id===S.plan.cid)||{salv:30};const v=els.filter(e=>e.A+e.S<=0).reduce((a,e)=>a+MECHS[e.k].c*.05,0)*(c.salv/100+.3);
@@ -271,7 +273,7 @@ function plRender(){
     const fs=plForcesAt(n.id),show=vis.has(n.id),ne=fs.reduce((a,f)=>a+bfAlive(f.els).length,0),ls=plLanceAt(n.id);
     return `<g data-act="plsel" data-id="${n.id}" style="cursor:pointer"><circle cx="${n.x}" cy="${n.y}" r="${n.t==='cap'?4.6:3.6}" fill="${col[n.own]}" stroke="${P.sel===n.id?'#ffd24d':'#0b0f14'}" stroke-width="${P.sel===n.id?1.4:.7}"/><text x="${n.x}" y="${n.y+1.3}" text-anchor="middle" font-size="3.6" fill="#fff" style="pointer-events:none">${PGL[n.t]}</text><text x="${n.x}" y="${n.y+8}" text-anchor="middle" font-size="2.6" fill="#cbd5e1" style="pointer-events:none">${esc(n.n)}</text>
     ${fs.length?`<g><rect x="${n.x+3.6}" y="${n.y-6.4}" width="5.6" height="3.8" rx=".8" fill="#7a2418" stroke="#ff8a76" stroke-width=".3"/><text x="${n.x+6.4}" y="${n.y-3.6}" text-anchor="middle" font-size="2.8" fill="#fff" style="pointer-events:none">${show?ne:'?'}</text></g>`:''}
-    ${ls.map((l,i)=>`<g><rect x="${n.x-9.2+i*5.8}" y="${n.y-6.4}" width="5.4" height="3.8" rx=".8" fill="#1f5f8f" stroke="#9fd0f0" stroke-width=".3"/><text x="${n.x-6.5+i*5.8}" y="${n.y-3.6}" text-anchor="middle" font-size="2.8" fill="#fff" style="pointer-events:none">${esc(l.n[0])}</text></g>`).join('')}</g>`;}).join('');
+    ${ls.slice(0,3).map((l,i)=>`<g><rect x="${n.x-9.2+i*5.8}" y="${n.y-6.4}" width="5.4" height="3.8" rx=".8" fill="#1f5f8f" stroke="#9fd0f0" stroke-width=".3"/><text x="${n.x-6.5+i*5.8}" y="${n.y-3.6}" text-anchor="middle" font-size="2.8" fill="#fff" style="pointer-events:none">${esc(l.n[0])}</text></g>`).join('')}${ls.length>3?`<text x="${n.x-9.2+17.4+1}" y="${n.y-3.6}" font-size="2.6" fill="#9fd0f0">+${ls.length-3}</text>`:''}</g>`;}).join('');
   const nvis=vis.has(sel.id),sf=plForcesAt(sel.id);
   const info=`<div class="sub"><b>${esc(sel.n)}</b> · ${LT(PTY[sel.t])} · ${sel.own==='p'?TX('tuya','yours','deine'):sel.own==='e'?TX('enemiga','enemy','feindlich'):TX('neutral','neutral','neutral')}${sel.def?' · '+TX('defendible','defensible','verteidigbar'):''}${sf.length?' · '+(nvis?sf.reduce((a,f)=>a+bfAlive(f.els).length,0)+' '+TX('mechs enemigos','enemy mechs','feindliche Mechs'):TX('fuerza desconocida','unknown force','unbekannte Truppe')):''}</div>${nvis&&sf.length?`<div class="sub">${sf.flatMap(f=>bfAlive(f.els).map(e=>esc(e.n))).join(', ')}</div>`:''}`;
   const lrows=L.map(l=>{const o=l.order||{t:'hold'},auto=l.mode==='auto';
@@ -280,7 +282,7 @@ function plRender(){
     <div class="rowh"><select data-act="plord" data-chg="1" data-id="${l.id}">${opts.map(k=>`<option value="${k}"${o.t===k?' selected':''}>${LT(LORD[k])}</option>`).join('')}${o.t==='go'?`<option value="go" selected>${LT(LORD.go)}: ${esc(P.nodes[o.node].n)}</option>`:''}</select><button class="btn sm" data-act="plgo" data-id="${l.id}">${TX('Ir a','Go to','Gehe zu')} ${esc(sel.n)}</button></div></div>`;}).join('');
   modal(`<h2>${TX('Campaña planetaria','Planetary campaign','Planetenkampagne')} <span class="sub">${TX('turno','turn','Runde')} ${P.turn}/${P.max} · ${TX('regiones tomadas','regions taken','eroberte Regionen')} ${P.capt}</span></h2>
   <svg viewBox="0 0 100 64" style="width:100%;max-width:640px;background:#10151c;border-radius:8px;border:1px solid #2a3340">${edges}${nodes}</svg>${info}
-  ${lrows}<div class="lg" style="max-height:110px;overflow:auto">${P.log.slice(0,8).map(l=>`<div>${esc(l)}</div>`).join('')}</div>
+  <div style="max-height:260px;overflow:auto">${lrows}</div><div class="lg" style="max-height:110px;overflow:auto">${P.log.slice(0,8).map(l=>`<div>${esc(l)}</div>`).join('')}</div>
   <div class="btns last"><button class="btn" data-act="plexit">${TX('Salir (se guarda)','Leave (saved)','Verlassen (gespeichert)')}</button><button class="btn pri" data-act="plend">${TX('Terminar turno','End turn','Runde beenden')}</button></div>`,true);
 }
 Object.assign(ACT,{

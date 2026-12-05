@@ -52,6 +52,7 @@
     "js/ui/46-misiones-rutina.js",
     "js/ui/47-bases.js",
     "js/ui/48-planetaria.js",
+    "js/ui/49-politica.js",
     "js/ui/99-i18n-engine.js"
   ]
 }
