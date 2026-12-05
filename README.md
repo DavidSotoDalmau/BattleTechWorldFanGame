@@ -139,3 +139,8 @@ Con reputación 75 con las cinco grandes Casas (Steiner, Davion, Kurita, Liao, M
 
 ## Órdenes en combate
 Botón **Órdenes** en la cabecera de la batalla: todo lo que no sea tu mech (otros mechs, vehículos e infantería de apoyo) puede ponerse en **Manual** o en **Autónomo** con una orden: *Agresivo* (ataca al enemigo más cercano, usa más la carrera), *Defensivo* (se mantiene a ≤ 3 hexágonos de ti, aprovecha la cobertura y no embiste), *Apoyo* (se coloca a ≤ 4 de ti con tiro a quien te amenaza y prioriza esos objetivos) y *Retirada* (huye al borde del mapa). Se retiran solos con poca integridad los defensivos y de apoyo. Las unidades autónomas muestran la letra de su orden; siempre queda al menos una unidad bajo tu mando, y como Cadete tus compañeros siempre van por IA. Código en `src/js/ui/51-ordenes.js` y `src/js/core/10-ia.js`.
+
+## Frentes de guerra y preludio de la invasión
+- **Capa Frentes** del mapa estelar (`src/js/ui/52-frentes.js`): anillo naranja en los sistemas que cambian de manos entre Casas y rojo en los que lo hacen contra los Clanes. Usa `warOf` (hasta 5 meses atrás o 3 por delante). La leyenda cuenta los frentes activos.
+- **Preludio de la invasión Clan** en la cronología: rumores en la Periferia (3047), Batalla de The Rock (agosto de 3049) y caída del último mundo periférico (octubre de 3049), según Sarna.net. Se añaden al final de `TL` para no desplazar los índices de las noticias guardadas y la Crónica las ordena por fecha.
+- La mecánica histórica previa (dueños mes a mes con datos de MegaMek, cronología, noticias, contratos de frente) está descrita en la guía.

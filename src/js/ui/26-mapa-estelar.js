@@ -15,7 +15,7 @@ function migrate(){
   S.roles=S.roles||{};ensurePc();autoRoles(false);
   mrbSync();
 }
-function mapInit(){const q=SYS[S.loc];MV={cx:q.x,cy:q.y,s:1.3,W:340,H:440,dpr:1,via:[],wpm:false,lay:{ter:true,reach:true,grid:true},hov:null};}
+function mapInit(){const q=SYS[S.loc];MV={cx:q.x,cy:q.y,s:1.3,W:340,H:440,dpr:1,via:[],wpm:false,lay:{ter:true,reach:true,grid:true,war:true},hov:null};}
 function mapSize(){const c=$('#mcv');if(!c)return false;mcv=c;const dpr=window.devicePixelRatio||1,w=c.parentElement.clientWidth||340,h=Math.round(Math.min(600,Math.max(440,(window.innerHeight||700)*.62)));c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px';MV.W=w;MV.H=h;MV.dpr=dpr;return true;}
 const m2s=(x,y)=>[(x-MV.cx)*MV.s+MV.W/2,MV.H/2-(y-MV.cy)*MV.s];
 const s2m=(px,py)=>[(px-MV.W/2)/MV.s+MV.cx,MV.cy-(py-MV.H/2)/MV.s];
@@ -122,7 +122,7 @@ function viewMap(){
   <label class="l" style="margin-top:4px">Buscar <input type="text" id="msearch" data-inp="msearch" placeholder="Nombre del sistema" autocomplete="off" style="flex:1"></label><div id="mres"></div>
   <div class="mapw" style="margin-top:8px"><canvas id="mcv" aria-label="Mapa estelar"></canvas><div id="mtip" style="display:none;position:absolute;pointer-events:none;background:rgba(6,10,20,.92);color:#e6edf5;border:1px solid #35506d;border-radius:6px;padding:5px 8px;font-size:12px;line-height:1.35;width:160px;z-index:3"></div><div class="zoom"><button data-act="mzin" aria-label="Acercar">+</button><button data-act="mzout" aria-label="Alejar">−</button><button data-act="mctr" aria-label="Mi posición">◎</button><button data-act="mall" aria-label="Ver todo">⤢</button></div></div>
   <div class="btns" style="margin:8px 0"><button class="btn sm" data-act="mpick" data-s="${S.loc}">Mi posición</button><button class="btn sm" data-act="mpick" data-s="${HUB()}">★ ${esc(SYS[HUB()].n)}</button><button class="btn sm" data-act="mpick" data-s="terra">Terra</button>${act?`<button class="btn sm" data-act="mpick" data-s="${act.sys}">Contrato</button>`:''}</div>
-  <div style="margin:6px 0"><span class="sub">Capas:</span> ${[['ter','Territorios'],['reach','Alcance'],['grid','Anillos']].map(([k,n])=>`<button class="btn sm ${MV.lay[k]?'pri':''}" data-act="mlay" data-k="${k}" style="margin:2px 4px 0 0">${n}</button>`).join('')}</div><div style="margin:6px 0">${legend}</div><div id="minfo">${mapInfo()}</div>${shipCard()}`;
+  <div style="margin:6px 0"><span class="sub">Capas:</span> ${[['ter','Territorios'],['reach','Alcance'],['grid','Anillos'],['war','Frentes']].map(([k,n])=>`<button class="btn sm ${MV.lay[k]?'pri':''}" data-act="mlay" data-k="${k}" style="margin:2px 4px 0 0">${n}</button>`).join('')}</div><div style="margin:6px 0">${legend}${MV.lay.war?frLegend():''}</div><div id="minfo">${mapInfo()}</div>${shipCard()}`;
 }
 function mapInfo(){
   const id=S.sel||S.loc,q=SYS[id],o=OWN(id),f=o?FAC[o]:null,ds=DROPS[S.ds],here=id===S.loc,ih=inhab(id),nC=S.contracts.filter(c=>c.sys===id).length,via=(MV&&MV.via)||[];

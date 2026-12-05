@@ -62,7 +62,11 @@ const TL=[
  {k:305407,yr:1,t:'Acuerdos de la MRBC (3054)',b:'Se firman los Acuerdos de Revisión y Fianza.'},
  {k:305905,t:'Operación Bulldog',b:'En mayo de 3059 la Segunda Liga Estelar lanza la Operación Bulldog contra el Clan Jaguar de Humo; el primer choque es en Hyner, el 15 de mayo.'},
  {k:306006,yr:1,t:'Operación Serpent (3060)',b:'La Fuerza de Tarea Serpent asalta Huntress, el mundo natal de los Jaguares de Humo, y los aniquila.'},
- {k:306010,yr:1,t:'El Gran Rechazo (3060)',b:'La invasión Clan termina oficialmente.'}
+ {k:306010,yr:1,t:'El Gran Rechazo (3060)',b:'La invasión Clan termina oficialmente.'},
+ /* preludio de la invasión (Sarna.net): se añaden al final para no desplazar los índices de las noticias guardadas; la Crónica las ordena por fecha */
+ {k:304701,yr:1,t:'Rumores en la Periferia (3047)',b:'Los transportistas hablan de comerciantes desconocidos que compran información y suministros en los reinos de la Periferia. Nadie en la Esfera Interior les da importancia.'},
+ {k:304908,t:'Batalla de The Rock',b:'El 13 de agosto de 3049 el Clan Lobo derrota en The Rock a un batallón de los Kell Hounds, al servicio de la Mancomunidad Lirana. Es uno de los primeros choques de la invasión.'},
+ {k:304910,t:'Cae el último mundo de la Periferia',b:'En octubre de 3049 los Clanes terminan de conquistar los mundos periféricos. Pasan dos meses preparándose antes de entrar en la Esfera Interior.'}
 ];
 function tukayyidContract(){
   S.specials=S.specials||[];const cls=['CJF','CW','CSJ','CGB','CNC','CSV','CDS'];

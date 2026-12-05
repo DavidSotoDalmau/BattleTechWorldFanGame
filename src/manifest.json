@@ -55,6 +55,7 @@
     "js/ui/49-politica.js",
     "js/ui/50-liga.js",
     "js/ui/51-ordenes.js",
+    "js/ui/52-frentes.js",
     "js/ui/99-i18n-engine.js"
   ]
 }

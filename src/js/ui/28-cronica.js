@@ -2,7 +2,7 @@
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const tlDate=e=>e.yr?String(Math.floor(e.k/100)):MESES[(e.k%100)-1]+' de '+Math.floor(e.k/100);
 function viewChron(){
-  const k=dkey(),past=TL.filter(e=>e.k<=k).reverse();
+  const k=dkey(),past=TL.filter(e=>e.k<=k).sort((a,b)=>b.k-a.k||TL.indexOf(b)-TL.indexOf(a));
   return `<h2>Crónica</h2><p class="sub"><b>${esc(eraName(k))}</b> · ${dateStr()}. La campaña termina con el fin de la invasión Clan (3060).</p>${past.map(e=>`<div class="card"><div class="sub">${tlDate(e)}</div><h3>${esc(e.t)}</h3><p>${esc(e.b)}</p></div>`).join('')||'<div class="card sub">Aún no hay entradas.</div>'}`;
 }
 function epilogueHTML(){
