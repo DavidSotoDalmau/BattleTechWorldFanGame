@@ -120,3 +120,10 @@ Las bases usan un mapa grande (25×29). El recinto está rodeado por un muro de 
 ## Naves de descenso en tierra
 - **Ataque a nave de descenso:** el DropShip tiene blindaje a escala de nave (≈260–380 por lado, más estructura), así que solo una lanza muy pesada (4 mechs de 70 t o más) puede abatirlo; la misión no se ofrece a lanzas más ligeras. Cuenta atrás de 12–16 turnos (⏱) y escolta de torretas.
 - **Impedir la carga del DropShip:** misión para lanzas normales. La nave es prácticamente indestructible y dispara, pero el objetivo son los contenedores de carga (★) que hay a su alrededor: destrúyelos antes del despegue.
+
+## Lanzas y campaña planetaria (BattleForce)
+- **Lanzas:** en Compañía > *Gestionar lanzas* asignas cada mech a una de hasta 5 lanzas, eliges comandante y modo. **Auto**: la lanza sigue su orden permanente sin tu intervención y, en un combate táctico, la lleva la IA. **Manual**: la diriges tú.
+- **Desbloqueo:** con dos lanzas de al menos dos mechs, el tablón ofrece **Campañas planetarias** (pagan unas 3 veces más).
+- **Mapa de regiones** (14 nodos, 18 turnos): empiezas en el puerto espacial y debes tomar la capital enemiga. Hay guarniciones fijas, fuerzas móviles que te buscan y refuerzos que llegan a la capital. La niebla oculta la fuerza enemiga fuera de tu alcance.
+- **Órdenes:** mantener, defender (−1 al enemigo que ataca), buscar y atacar (solo Auto), ir a una región y retirada al puerto. Una lanza Auto con menos del 35 % de integridad se retira sola.
+- **Choques:** si solo hay lanzas Auto se resuelven con reglas **BattleForce** (conversión de cada mech a ataque corto/medio/largo, blindaje, estructura, TMM y puntería; 2d6 contra 4 + habilidad + TMM + alcance). Si hay una lanza Manual eliges entre autorresolver o **jugar el choque en el mapa táctico** con las reglas completas; los daños, bajas, experiencia y chatarra se trasladan a la compañía.

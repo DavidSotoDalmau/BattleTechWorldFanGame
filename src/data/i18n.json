@@ -6435,6 +6435,14 @@
   "Un DropShip enemigo carga suministros. No puedes derribarlo, pero sí destruir los contenedores de carga antes de que despegue.": [
    "An enemy DropShip is loading supplies. You cannot bring it down, but you can destroy the cargo containers before liftoff.",
    "Ein feindliches Landungsschiff lädt Nachschub. Du kannst es nicht abschießen, aber die Frachtcontainer vor dem Start zerstören."
+  ],
+  "Campaña planetaria": [
+   "Planetary campaign",
+   "Planetenkampagne"
+  ],
+  "Campaña por turnos sobre un mapa de regiones con tus lanzas (BattleForce): toma la capital enemiga antes de que se agote el tiempo.": [
+   "Turn-based campaign on a region map with your lances (BattleForce): take the enemy capital before time runs out.",
+   "Rundenbasierte Kampagne auf einer Regionenkarte mit deinen Lanzen (BattleForce): nimm die feindliche Hauptstadt ein, bevor die Zeit abläuft."
   ]
  },
  "p": [
