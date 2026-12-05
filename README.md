@@ -114,3 +114,5 @@ En el modo carrera **no eliges contratos**: tu unidad te da una **orden** (1–2
 
 ## Bases defendidas
 Cuatro misiones nuevas con torretas fijas y objetivos destruibles (★): **Sabotaje industrial** (el generador alimenta las torretas; al caer se apagan), **Incursión de comunicaciones** (derribar torres, torretas autónomas), **Voladura de depósitos** (las explosiones dañan alrededor) y **Asalto a base fortificada** (torre de mando). Inspiradas en BattleTech (HBS), MechWarrior 4 «Industry Raid», MechCommander «Night Ops» y MW5. Código en `src/js/ui/47-bases.js`.
+
+Las bases usan un mapa grande (25×29). El recinto está rodeado por un muro de edificios de resistencia variable (FC 20/40/80/120 según la dificultad) con accesos, hay una explanada despejada y el jugador empieza a unas 20 casillas, para poder aproximarse. Los muros se pueden derribar a disparos.

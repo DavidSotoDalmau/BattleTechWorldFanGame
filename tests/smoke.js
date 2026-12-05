@@ -337,6 +337,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     }
     if(k==='rcm'){E("B.mission.objs.forEach(o=>{B.units.find(u=>u.id===o.uid).dead=true})");ok(E("checkEnd()==='win'"),'victoria al derribar las torres');}
   }
+  E("closeModal();B=null;S.contracts=[];genContracts();const gw=S.contracts[0];gw.types=['sab'];gw.done=0;gw.sys=S.loc;gw.due=S.day+30;S.active=gw.id;startBattle([pcMech().id],false);closeModal();");
+  ok(E("B.map.W>=25&&B.map.H>=29"),'las bases usan un mapa grande');
+  ok(E("(function(){const t=new Set();for(const k in B.map.bd)t.add(B.map.bd[k].cf);return t.size>=2&&B.mission.walls>=10;})()"),'muros de resistencias distintas');
+  ok(E("(function(){const c=B.units.find(u=>u.d.fix==='gen'),p=B.units.find(u=>u.side==='p');return hdist(c,p)>=14;})()"),'hay espacio para aproximarse');
+  ok(E("(function(){const c=B.units.find(u=>u.d.fix==='gen'),seen=new Set(),st=[hk(c.q,c.r)];const p=B.units.find(u=>u.side==='p');while(st.length){const k=st.pop();if(seen.has(k))continue;seen.add(k);const [q,r]=k.split(',').map(Number);for(const d of DIRS){const nq=q+d[0],nr=r+d[1],nk=hk(nq,nr);if(inMap(B.map,nq,nr)&&!seen.has(nk)&&!BLD[B.map.t[nk]]&&!['wa','dp'].includes(B.map.t[nk]))st.push(nk);}}return seen.has(hk(p.q,p.r));})()"),'se puede llegar al generador por los accesos');
   ok(E("urbanForce&&true"),'urbanForce sigue disponible');
   E("B=null;closeModal();");
   console.log('idiomas');

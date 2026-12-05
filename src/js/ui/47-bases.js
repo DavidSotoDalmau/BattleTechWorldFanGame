@@ -16,8 +16,8 @@
    rcm:'Destruye las torres de comunicaciones antes de que la milicia local coordine su defensa. Hay torretas autónomas.',
    dep:'Destruye los depósitos de munición y el generador. Cuidado: las explosiones dañan a quien esté cerca.',
    asl:'Destruye la torre de mando que controla las torretas y elimina a los defensores.'};
-  MTYPES.push({id:'sab',n:'Sabotaje industrial',obj:'base',base:'sab',turns:20,d:BD.sab},{id:'rcm',n:'Incursión de comunicaciones',obj:'base',base:'rcm',turns:20,d:BD.rcm},
-   {id:'dep',n:'Voladura de depósitos',obj:'base',base:'dep',turns:20,d:BD.dep},{id:'asl',n:'Asalto a base fortificada',obj:'base',base:'asl',turns:22,d:BD.asl});
+  MTYPES.push({id:'sab',n:'Sabotaje industrial',obj:'base',big:1,base:'sab',turns:30,d:BD.sab},{id:'rcm',n:'Incursión de comunicaciones',obj:'base',big:1,base:'rcm',turns:30,d:BD.rcm},
+   {id:'dep',n:'Voladura de depósitos',obj:'base',big:1,base:'dep',turns:30,d:BD.dep},{id:'asl',n:'Asalto a base fortificada',obj:'base',big:1,base:'asl',turns:32,d:BD.asl});
 })();
 const BRIEF={
  sab:[L3('Planta de la competencia: inteligencia dice que una compañía mercenaria contratada vigila el perímetro. Destruye el generador y las torretas quedarán fuera de servicio.','Rival plant: intel says a hired mercenary company watches the perimeter. Destroy the generator and the turrets go offline.','Konkurrenzwerk: Aufklärung meldet eine angeheuerte Söldnerkompanie am Perimeter. Zerstöre den Generator und die Türme fallen aus.')],
@@ -25,25 +25,40 @@ const BRIEF={
  dep:[L3('Un depósito de munición y su generador abastecen a la guarnición. Vuélalo todo, pero no te acerques a las explosiones.','An ammunition depot and its generator supply the garrison. Blow it all up, but keep clear of the blasts.','Ein Munitionsdepot und sein Generator versorgen die Garnison. Sprenge alles, aber halte Abstand von den Explosionen.')],
  asl:[L3('Una torre de mando gobierna un cinturón de torretas y protege a la guarnición. Rómpela y acaba con el mech de cabeza.','A command tower runs a belt of turrets and shields the garrison. Break it and finish off the lead mech.','Ein Kommandoturm steuert einen Gürtel von Türmen und schützt die Garnison. Brich ihn und erledige den Führungsmech.')]};
 function baseHexes(c,rmin,rmax){const out=[];for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){const h=fromOff(x,y),d=hdist(h,c),ty=B.map.t[hk(h.q,h.r)]||'c';if(d>=rmin&&d<=rmax&&!BLD[ty]&&!['wa','dp','la'].includes(ty)&&!B.units.some(u=>!u.dead&&u.q===h.q&&u.r===h.r))out.push(h);}return out;}
+function baseWalls(ctr,R,df){
+  const M=B.map;
+  // despeja el recinto y su explanada
+  for(const k of Object.keys(M.t)){const [q,r]=k.split(',').map(Number);if(hdist({q,r},ctr)<=R+3){M.t[k]='c';delete M.bd[k];}}
+  const ring=[];for(let q=-R;q<=R;q++)for(let r=-R;r<=R;r++){const h={q:ctr.q+q,r:ctr.r+r};if(hdist(h,ctr)===R&&inMap(M,h.q,h.r))ring.push(h);}
+  ring.sort((a,b)=>Math.atan2(a.r-ctr.r+(a.q-ctr.q)/2,(a.q-ctr.q)*.87)-Math.atan2(b.r-ctr.r+(b.q-ctr.q)/2,(b.q-ctr.q)*.87));
+  const wt=[['bl','bl','bm'],['bl','bm','bm','bh'],['bm','bh','bh','bx'],['bh','bx','bx','bh']][df];
+  const gates=[Math.floor(ring.length*.5),0,Math.floor(ring.length*.25)];const gset=new Set();
+  gates.slice(0,df>=2?2:3).forEach(g=>{for(let d=-1;d<=0;d++)gset.add((g+d+ring.length)%ring.length);});
+  let cur='bm';
+  ring.forEach((h,i)=>{if(gset.has(i))return;if(i%4===0)cur=pick(wt);const k=hk(h.q,h.r);M.t[k]=cur;M.bd[k]={cf:BLD[cur].cf,max:BLD[cur].cf};});
+  B.mission.walls=ring.length-gset.size;
+}
 function baseSetup(){
   const mt=B.mission,c=S.contracts.find(x=>x.id===mt.contract)||{df:1},df=Math.min(3,Math.max(0,c.df||0)),k=mt.base;
-  const ctr=fromOff(Math.floor(B.map.W/2)+rnd(5)-2,3);
+  const ctr=fromOff(Math.floor(B.map.W/2)+rnd(7)-3,7);
+  const WR=k==='rcm'?5:4;baseWalls(ctr,WR,df);
   let uid=B.uid;const crew=()=>({name:'Sistema',g:clamp(4-Math.floor(df/2)+rnd(2),2,6),p:5,w:0});
   const mk=(key,rmin,rmax,obj)=>{const cells=baseHexes(ctr,rmin,rmax);if(!cells.length)return null;const h=cells.splice(rnd(cells.length),1)[0];const u=mkVeh(++uid,'e',key,crew());u.q=h.q;u.r=h.r;u.f=3;if(VEHS[key].fix!=='tur'||true)u.off=VEHS[key].fix!=='tur'?true:false;if(obj)u.obj=true;B.units.push(u);return u;};
+  const mkOut=(key,a,b)=>{const cells=baseHexes(ctr,a,b);if(!cells.length)return null;const h=cells.splice(rnd(cells.length),1)[0];const u=mkVeh(++uid,'e',key,crew());u.q=h.q;u.r=h.r;u.f=3;B.units.push(u);return u;};
   const objs=[];
   const place=(key,n,rmin,rmax)=>{for(let i=0;i<n;i++){const u=mk(key,rmin,rmax,true);if(u)objs.push({uid:u.id,t:VEHS[key].fix});}};
-  if(k==='sab')place('GEN',1,0,1);else if(k==='rcm')place('COM',2+(df>=2?1:0),0,6);else if(k==='dep'){place('DEP',3,1,4);place('GEN',1,0,2);}else place('TWR',1,0,1);
+  if(k==='sab')place('GEN',1,0,1);else if(k==='rcm')place('COM',2+(df>=2?1:0),1,WR-1);else if(k==='dep'){place('DEP',3,1,WR-1);place('GEN',1,0,2);}else place('TWR',1,0,1);
   const pool=['TMG','TAC5','TSRM'].concat(df>=1?['TLL','TLRM']:[]).concat(df>=2?['TPPC']:[]),nt=[4,6,8,10][df];
-  for(let i=0;i<nt;i++){const u=mk(pick(pool),2,6,false);if(u)u.pw=k!=='rcm';}
+  for(let i=0;i<nt;i++){const out=i%3===2,u=out?mkOut(pick(pool),WR+1,WR+3):mk(pick(pool),1,WR-1,false);if(u)u.pw=k!=='rcm';}
   // la guarnición móvil se reduce y se coloca junto a la base
   const mob=B.units.filter(u=>u.side==='e'&&!u.d.fix);mob.sort((a,b)=>uRating(b)-uRating(a));
   let tot=mob.reduce((a,u)=>a+uRating(u),0),keep=tot*.6,acc=0;
-  for(const u of mob){if(acc>=keep){B.units=B.units.filter(x=>x!==u);continue;}acc+=uRating(u);const cells=baseHexes(ctr,2,7);if(cells.length){const h=cells.splice(rnd(cells.length),1)[0];u.q=h.q;u.r=h.r;u.f=3;}}
+  for(const u of mob){if(acc>=keep){B.units=B.units.filter(x=>x!==u);continue;}acc+=uRating(u);const cells=baseHexes(ctr,1,WR+4);if(cells.length){const h=cells.splice(rnd(cells.length),1)[0];u.q=h.q;u.r=h.r;u.f=3;}}
   B.uid=uid;mt.objs=objs;mt.clear=k==='sab'||k==='asl';mt.fired={};
   const nT=B.units.filter(u=>u.d&&u.d.fix==='tur').length,nM=B.units.filter(u=>u.side==='e'&&!u.d.fix).length;
   B.log=[];B.ev=[];
   blog(`<b>${esc(mt.n)}:</b> ${LT(pick(BRIEF[k]))}`);
-  blog(LT(L3('Defensas: '+nT+' torretas'+(k==='rcm'?' autónomas':' alimentadas por la instalación')+' y '+nM+' unidades móviles. Los objetivos están marcados con ★.','Defences: '+nT+' turrets'+(k==='rcm'?' (autonomous)':' powered by the facility')+' and '+nM+' mobile units. Objectives are marked ★.','Verteidigung: '+nT+' Türme'+(k==='rcm'?' (autonom)':' vom Werk gespeist')+' und '+nM+' mobile Einheiten. Ziele sind mit ★ markiert.')));
+  blog(LT(L3('Defensas: '+nT+' torretas'+(k==='rcm'?' autónomas':' alimentadas por la instalación')+' y '+nM+' unidades móviles. Hay muros de distinta resistencia con accesos y los objetivos están marcados con ★.','Defences: '+nT+' turrets'+(k==='rcm'?' (autonomous)':' powered by the facility')+' and '+nM+' mobile units. Walls of varying strength surround the compound, with gaps; objectives are marked ★.','Verteidigung: '+nT+' Türme'+(k==='rcm'?' (autonom)':' vom Werk gespeist')+' und '+nM+' mobile Einheiten. Mauern unterschiedlicher Stärke umgeben die Anlage, mit Durchlässen; Ziele sind mit ★ markiert.')));
 }
 function baseShut(why){const ts=B.units.filter(u=>u.pw&&!u.dead);ts.forEach(u=>{u.off=true;u.pw=false;});if(ts.length)blog(`<b class="ok">${LT(L3(why+' '+ts.length+' torreta(s) quedan fuera de servicio.',why+' '+ts.length+' turret(s) go offline.',why+' '+ts.length+' Turm/Türme fallen aus.'))}</b>`);}
 function baseBlast(u){
