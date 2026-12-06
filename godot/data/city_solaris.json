@@ -1,0 +1,74 @@
+{
+ "SOLC": [
+  {
+   "es": "Clase D",
+   "en": "Class D",
+   "de": "Klasse D"
+  },
+  {
+   "es": "Clase C",
+   "en": "Class C",
+   "de": "Klasse C"
+  },
+  {
+   "es": "Clase B",
+   "en": "Class B",
+   "de": "Klasse B"
+  },
+  {
+   "es": "Clase A",
+   "en": "Class A",
+   "de": "Klasse A"
+  },
+  {
+   "es": "Campeón",
+   "en": "Champion",
+   "de": "Champion"
+  }
+ ],
+ "SOLP": [
+  0,
+  5,
+  12,
+  22,
+  36
+ ],
+ "SOLN": [
+  "Víbora",
+  "Colmillo",
+  "Ceniza",
+  "Mastín",
+  "Halcón Negro",
+  "Tormenta",
+  "Cuchilla",
+  "Sombra",
+  "Titán",
+  "Escorpión",
+  "Lince",
+  "Martillo",
+  "Fénix",
+  "Cobra",
+  "Ariete",
+  "Centella"
+ ],
+ "SOLF": [
+  "Marcus",
+  "Ilena",
+  "Dario",
+  "Katya",
+  "Bram",
+  "Sora",
+  "Viktor",
+  "Lena",
+  "Joran",
+  "Mara",
+  "Teo",
+  "Nadia"
+ ],
+ "ARENA_MT": {
+  "id": "arena",
+  "n": "Duelo de arena",
+  "obj": "destroy",
+  "d": "Un duelo uno contra uno en la arena."
+ }
+}

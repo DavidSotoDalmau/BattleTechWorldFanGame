@@ -1,0 +1,136 @@
+{
+ "FW": {
+  "pist": {
+   "n": "Pistola pesada",
+   "dm": 3,
+   "rg": 5,
+   "c": 0,
+   "d": "Fiable. Equipo básico."
+  },
+  "stun": {
+   "n": "Aturdidor",
+   "dm": 3,
+   "rg": 4,
+   "nl": 1,
+   "c": 0,
+   "d": "No letal: deja inconscientes y captura vivos. Equipo básico."
+  },
+  "smg": {
+   "n": "Subfusil",
+   "dm": 3,
+   "rg": 6,
+   "sh": 2,
+   "c": 6000,
+   "d": "Ráfaga de 2 disparos (el segundo con +1 de dificultad)."
+  },
+  "rif": {
+   "n": "Fusil de asalto",
+   "dm": 4,
+   "rg": 9,
+   "c": 12000,
+   "d": "Buen alcance y daño."
+  },
+  "sho": {
+   "n": "Escopeta",
+   "dm": 6,
+   "rg": 3,
+   "sc": 1,
+   "c": 9000,
+   "d": "Devastadora de cerca; pierde 2 de daño a media y larga distancia."
+  },
+  "snp": {
+   "n": "Fusil de francotirador",
+   "dm": 6,
+   "rg": 14,
+   "c": 30000,
+   "d": "Alcance enorme y mucho daño."
+  }
+ },
+ "FA": {
+  "vest": {
+   "n": "Chaleco ligero",
+   "av": 1,
+   "c": 0,
+   "d": "Absorbe 1 de daño. Equipo básico."
+  },
+  "flk": {
+   "n": "Chaleco antifragmentación",
+   "av": 2,
+   "c": 8000,
+   "d": "Absorbe 2 de daño."
+  },
+  "plt": {
+   "n": "Armadura de placas",
+   "av": 3,
+   "c": 25000,
+   "slow": 1,
+   "d": "Absorbe 3 de daño, pero mueves 1 casilla menos."
+  }
+ },
+ "KITC": 2500,
+ "BASEKIT": "esposas, comunicador, ganzúas y linterna",
+ "JK": {
+  "bnt": {
+   "n": "Cazarrecompensas",
+   "b": 32000,
+   "d": 2
+  },
+  "ban": {
+   "n": "Limpieza de bandidos",
+   "b": 22000,
+   "d": 1
+  },
+  "esc": {
+   "n": "Escolta de VIP",
+   "b": 26000,
+   "d": 1
+  },
+  "crg": {
+   "n": "Recuperar cargamento",
+   "b": 34000,
+   "d": 1
+  },
+  "hos": {
+   "n": "Rescate de rehenes",
+   "b": 42000,
+   "d": 2
+  },
+  "inf": {
+   "n": "Infiltración y robo de datos",
+   "b": 38000,
+   "d": 2
+  },
+  "sab": {
+   "n": "Sabotaje",
+   "b": 36000,
+   "d": 2
+  },
+  "def": {
+   "n": "Defensa de instalación",
+   "b": 30000,
+   "d": 1
+  }
+ },
+ "JDIFF": [
+  "Rutina",
+  "Peligroso",
+  "Muy peligroso",
+  "Letal"
+ ],
+ "JM": [
+  1,
+  1.7,
+  2.6,
+  3.8
+ ],
+ "CLIENTS": [
+  "Alguacil del distrito",
+  "Compañía minera Vega",
+  "Oficina del Magistrado",
+  "Casa mercantil Delacroix",
+  "Cooperativa agrícola local",
+  "Hermandad de transportistas",
+  "Consejo municipal",
+  "Naviera Okada"
+ ]
+}

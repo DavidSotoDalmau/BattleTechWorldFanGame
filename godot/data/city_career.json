@@ -1,0 +1,56 @@
+{
+ "CRANK": [
+  [
+   "Cadete",
+   0
+  ],
+  [
+   "Alférez",
+   6
+  ],
+  [
+   "Teniente",
+   16
+  ],
+  [
+   "Capitán",
+   32
+  ],
+  [
+   "Mayor",
+   56
+  ]
+ ],
+ "CKIND": {
+  "merc": "Unidad mercenaria pequeña: sueldo modesto, pero te quedas con buena parte del pago de cada misión.",
+  "house": "Regimiento regular de una Gran Casa: te prestan una lanza completa y el sueldo es alto, pero el pago por misión es bajo.",
+  "mil": "Milicia planetaria: mech viejo y misiones más tranquilas. Sueldo bajo, pago por misión razonable."
+ },
+ "SPARECAP": [
+  25,
+  35,
+  50,
+  65,
+  80
+ ],
+ "CRTMP": [
+  "WSP1A",
+  "STG3R",
+  "COM2D",
+  "HBK4G",
+  "PXH1",
+  "WVR6R",
+  "LCT1V",
+  "SHD2H"
+ ],
+ "CRNM": [
+  "Halcón",
+  "Zorro",
+  "Cierzo",
+  "Brasa",
+  "Nieve",
+  "Roca",
+  "Lince",
+  "Bruma"
+ ]
+}

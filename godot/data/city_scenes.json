@@ -1,0 +1,3498 @@
+{
+ "SCENES": [
+  {
+   "id": "mercado",
+   "t": "Mercado del puerto",
+   "tx": "Entre puestos de repuestos y rumores, un tendero ofrece piezas de segunda mano.",
+   "o": [
+    {
+     "t": "Regatear repuestos",
+     "sk": "neg",
+     "d": 0,
+     "ok": {
+      "patch": 1,
+      "tx": "Consigues buenas piezas y reparas parte del blindaje de un mech."
+     },
+     "ko": {
+      "cb": -30000,
+      "tx": "Te timan: pagas de más por chatarra."
+     }
+    },
+    {
+     "t": "Comprar rumores sobre contratos",
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "tx": "Un contacto te susurra una oferta jugosa."
+     },
+     "ko": {
+      "cb": -20000,
+      "tx": "Pagas por un rumor sin valor."
+     }
+    },
+    {
+     "t": "Pasear sin gastar",
+     "none": 1
+    }
+   ],
+   "cond": ""
+  },
+  {
+   "id": "taberna",
+   "t": "Taberna de mercenarios",
+   "tx": "Veteranos de mil guerras cuentan batallitas. Alguien busca trabajo.",
+   "o": [
+    {
+     "t": "Escuchar con atención",
+     "sk": "prc",
+     "d": 0,
+     "ok": {
+      "recruit": 1,
+      "tx": "Detectas a un piloto con talento que busca unidad."
+     },
+     "ko": {
+      "tx": "Solo oyes fanfarronadas."
+     }
+    },
+    {
+     "t": "Jugar a las cartas",
+     "sk": "cal",
+     "d": 2,
+     "ok": {
+      "cb": 80000,
+      "tx": "Te llevas el bote."
+     },
+     "ko": {
+      "cb": -50000,
+      "tx": "Pierdes la apuesta."
+     }
+    },
+    {
+     "t": "Invitar una ronda a los veteranos",
+     "sk": "ldr",
+     "d": 0,
+     "ok": {
+      "xp": 6,
+      "tx": "Aprendes de sus historias de guerra."
+     },
+     "ko": {
+      "cb": -15000,
+      "tx": "Se aprovechan de tu generosidad."
+     }
+    }
+   ],
+   "cond": ""
+  },
+  {
+   "id": "pelea",
+   "t": "Pelea de bar",
+   "tx": "Una unidad rival provoca a tus pilotos en plena calle.",
+   "o": [
+    {
+     "t": "Imponer respeto",
+     "sk": "ldr",
+     "d": 1,
+     "ok": {
+      "rep": 1,
+      "tx": "Se retiran sin más."
+     },
+     "ko": {
+      "rep": -1,
+      "tx": "Te toman el pelo delante de todos."
+     }
+    },
+    {
+     "t": "Resolverlo a puñetazos",
+     "sk": "arm",
+     "d": 0,
+     "ok": {
+      "xp": 5,
+      "tx": "Ganas y te ganas su respeto."
+     },
+     "ko": {
+      "w": 1,
+      "tx": "Sales con un buen golpe."
+     }
+    },
+    {
+     "t": "Marcharse",
+     "none": 1
+    }
+   ],
+   "cond": ""
+  },
+  {
+   "id": "aduana",
+   "t": "Inspección en el puerto",
+   "tx": "Los funcionarios revisan tu DropShip y buscan motivos para cobrar tasas.",
+   "o": [
+    {
+     "t": "Negociar las tasas",
+     "sk": "neg",
+     "d": 0,
+     "ok": {
+      "cb": 20000,
+      "tx": "Se conforman con una tasa simbólica."
+     },
+     "ko": {
+      "cb": -40000,
+      "tx": "Te cobran de más."
+     }
+    },
+    {
+     "t": "Engrasar a un funcionario",
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "tx": "El problema desaparece sin papeleo."
+     },
+     "ko": {
+      "cb": -60000,
+      "rep": -1,
+      "tx": "Te multan por intento de soborno."
+     }
+    }
+   ],
+   "cond": ""
+  },
+  {
+   "id": "clinica",
+   "t": "Clínica del puerto",
+   "tx": "Un médico de la clínica necesita manos. Tus pilotos heridos aprovechan para curarse.",
+   "o": [
+    {
+     "t": "Ayudar y tratar a los heridos",
+     "sk": "med",
+     "d": 0,
+     "ok": {
+      "heal": 1,
+      "tx": "Reduces las heridas de tu compañero."
+     },
+     "ko": {
+      "cb": -25000,
+      "tx": "Gastas en material sin resultados."
+     }
+    },
+    {
+     "t": "Pagar un tratamiento caro",
+     "sk": "neg",
+     "d": 2,
+     "ok": {
+      "heal": 1,
+      "tx": "Consigues buen precio y la curación."
+     },
+     "ko": {
+      "cb": -60000,
+      "heal": 1,
+      "tx": "Te curan, pero te cobran una fortuna."
+     }
+    }
+   ],
+   "cond": "wounded"
+  },
+  {
+   "id": "rival",
+   "t": "Desafío en el simulador",
+   "tx": "Una unidad rival apuesta que sus pilotos superan a los tuyos en un simulador.",
+   "o": [
+    {
+     "t": "Aceptar con un piloto de élite",
+     "sk": "pil",
+     "d": 1,
+     "ok": {
+      "cb": 60000,
+      "xp": 8,
+      "rep": 1,
+      "tx": "Ganas la apuesta y la fama."
+     },
+     "ko": {
+      "cb": -40000,
+      "tx": "Pierdes el duelo y el dinero."
+     }
+    },
+    {
+     "t": "Apostar a tiro de precisión",
+     "sk": "gun",
+     "d": 1,
+     "ok": {
+      "cb": 60000,
+      "xp": 8,
+      "tx": "Tu puntería decide el duelo."
+     },
+     "ko": {
+      "cb": -40000,
+      "tx": "Fallas el tiro decisivo."
+     }
+    },
+    {
+     "t": "Declinar",
+     "none": 1
+    }
+   ],
+   "cond": ""
+  },
+  {
+   "id": "academia",
+   "t": "Instructor veterano",
+   "tx": "Un instructor retirado ofrece entrenar a tus pilotos por un precio.",
+   "o": [
+    {
+     "t": "Regatear el precio y entrenar",
+     "sk": "neg",
+     "d": 0,
+     "ok": {
+      "xp": 15,
+      "tx": "Entrenamiento barato y provechoso."
+     },
+     "ko": {
+      "cb": -40000,
+      "xp": 8,
+      "tx": "Pagas bastante por un entrenamiento corto."
+     }
+    },
+    {
+     "t": "Entrenar sin regatear",
+     "sk": "tac",
+     "d": -2,
+     "ok": {
+      "cb": -30000,
+      "xp": 14,
+      "skill": 1,
+      "tx": "Aprendes algo nuevo."
+     },
+     "ko": {
+      "cb": -30000,
+      "xp": 6,
+      "tx": "Sacas poco partido."
+     }
+    }
+   ],
+   "cond": "hub"
+  },
+  {
+   "id": "solaris",
+   "t": "Arenas de Solaris",
+   "tx": "En Solaris VII los combates de mechs son un espectáculo. Una liga ofrece premio a un combate de exhibición.",
+   "o": [
+    {
+     "t": "Entrar en la arena",
+     "sk": "pil",
+     "d": 2,
+     "ok": {
+      "cb": 200000,
+      "xp": 15,
+      "rep": 1,
+      "tx": "Triunfas ante el público."
+     },
+     "ko": {
+      "cb": -80000,
+      "w": 1,
+      "tx": "Te derriban en la arena."
+     }
+    },
+    {
+     "t": "Apostar desde la grada",
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "cb": 70000,
+      "tx": "Aciertas el ganador."
+     },
+     "ko": {
+      "cb": -50000,
+      "tx": "La casa gana."
+     }
+    }
+   ],
+   "cond": "solaris"
+  },
+  {
+   "id": "refugiados",
+   "t": "Refugiados de un mundo conquistado",
+   "tx": "Familias huidas de la guerra llegan al puerto con lo puesto.",
+   "o": [
+    {
+     "t": "Organizar ayuda",
+     "sk": "ldr",
+     "d": 0,
+     "ok": {
+      "rep": 2,
+      "recruit": 1,
+      "tx": "Ganas aliados, y alguien se ofrece a unirse a tu unidad."
+     },
+     "ko": {
+      "cb": -30000,
+      "tx": "El esfuerzo se desborda y gastas fondos."
+     }
+    },
+    {
+     "t": "Mirar hacia otro lado",
+     "none": 1
+    }
+   ],
+   "cond": "refugees"
+  },
+  {
+   "id": "hpg",
+   "t": "Mensaje del HPG",
+   "tx": "ComStar te entrega un mensaje con noticias del frente.",
+   "o": [
+    {
+     "t": "Interpretar los movimientos de tropas",
+     "sk": "tac",
+     "d": 0,
+     "ok": {
+      "rumor": 1,
+      "tx": "Deduces dónde habrá trabajo bien pagado."
+     },
+     "ko": {
+      "tx": "Son solo ruido y propaganda."
+     }
+    },
+    {
+     "t": "Sonsacar al operador",
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "tx": "Obtienes datos de primera mano."
+     },
+     "ko": {
+      "cb": -20000,
+      "tx": "Te cobra por información inútil."
+     }
+    }
+   ],
+   "cond": ""
+  }
+ ],
+ "CSC": {
+  "cf1": {
+   "t": "Café de la plaza",
+   "tx": "Entre el olor a café recién hecho, un periodista local comenta rumores y contratos.",
+   "o": [
+    {
+     "t": "Charlar con el periodista",
+     "sk": "cal",
+     "d": 0,
+     "ok": {
+      "rumor": 1,
+      "tx": "Te cuenta dónde se mueve el dinero esta semana."
+     },
+     "ko": {
+      "cb": -8000,
+      "tx": "Te sablea el desayuno y solo habla del tiempo."
+     }
+    },
+    {
+     "t": "Escuchar conversaciones ajenas",
+     "sk": "prc",
+     "d": 1,
+     "ok": {
+      "job": 1,
+      "tx": "Oyes a alguien que busca manos para un trabajo discreto."
+     },
+     "ko": {
+      "tx": "Solo oyes cotilleos sin interés."
+     }
+    },
+    {
+     "t": "Tomar un café tranquilo",
+     "none": 1
+    }
+   ]
+  },
+  "cf2": {
+   "t": "Reunión informal",
+   "tx": "Un funcionario del distrito te cita en una terraza para hablar de negocios.",
+   "o": [
+    {
+     "t": "Ganarte su favor",
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "rep": 1,
+      "cb": 30000,
+      "tx": "Te adelanta una gratificación por tus servicios."
+     },
+     "ko": {
+      "tx": "Se marcha sin comprometerse a nada."
+     }
+    },
+    {
+     "t": "Sonsacarle información",
+     "sk": "cal",
+     "d": 0,
+     "ok": {
+      "rumor": 1,
+      "tx": "Se le escapa un contrato bien pagado."
+     },
+     "ko": {
+      "rep": -1,
+      "tx": "Se ofende y habla mal de ti."
+     }
+    }
+   ]
+  },
+  "ds1": {
+   "t": "Discoteca «Neón»",
+   "tx": "Luces, graves y multitud. En la zona vip hay gente con dinero y con problemas.",
+   "o": [
+    {
+     "t": "Mezclarte entre los vip",
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "cb": 50000,
+      "rep": 1,
+      "tx": "Un empresario te paga por unos servicios de seguridad."
+     },
+     "ko": {
+      "cb": -30000,
+      "tx": "Te gastas una fortuna en copas."
+     }
+    },
+    {
+     "t": "Buscar a un piloto con talento",
+     "sk": "prc",
+     "d": 1,
+     "ok": {
+      "recruit": 1,
+      "tx": "Entre la multitud ves a alguien que busca unidad."
+     },
+     "ko": {
+      "tx": "No encuentras a nadie interesante."
+     }
+    },
+    {
+     "t": "Irte pronto",
+     "none": 1
+    }
+   ]
+  },
+  "ds2": {
+   "t": "Problemas en la puerta",
+   "tx": "Un grupo de matones intenta colarse y el portero te pide ayuda.",
+   "o": [
+    {
+     "t": "Calmar los ánimos",
+     "sk": "ldr",
+     "d": 1,
+     "ok": {
+      "cb": 25000,
+      "rep": 1,
+      "tx": "El dueño te lo agradece con una buena propina."
+     },
+     "ko": {
+      "rep": -1,
+      "tx": "Se ponen peor de lo esperado y te retiras."
+     }
+    },
+    {
+     "t": "Expulsarlos a la fuerza",
+     "sk": "arm",
+     "d": 1,
+     "ok": {
+      "xp": 6,
+      "cb": 15000,
+      "tx": "Los echas y el local te invita."
+     },
+     "ko": {
+      "w": 1,
+      "tx": "Recibes un buen golpe."
+     }
+    },
+    {
+     "t": "Colarte por el almacén",
+     "sk": "sig",
+     "d": 0,
+     "ok": {
+      "item": 1,
+      "tx": "Encuentras equipo que nadie echará de menos."
+     },
+     "ko": {
+      "rep": -1,
+      "tx": "Te pillan hurgando en el almacén."
+     }
+    }
+   ]
+  },
+  "br1": {
+   "t": "Bar de copas «El Último Salto»",
+   "tx": "Un oficial retirado reta a todos los clientes a una partida de dardos.",
+   "o": [
+    {
+     "t": "Apostar a los dardos",
+     "sk": "arm",
+     "d": 1,
+     "ok": {
+      "cb": 40000,
+      "tx": "Ganas la partida y el bote."
+     },
+     "ko": {
+      "cb": -30000,
+      "tx": "Pierdes la apuesta."
+     }
+    },
+    {
+     "t": "Charlar con la camarera",
+     "sk": "cal",
+     "d": 0,
+     "ok": {
+      "rumor": 1,
+      "tx": "Te pasa un chisme sobre un contrato."
+     },
+     "ko": {
+      "cb": -10000,
+      "tx": "Solo te cobra las copas."
+     }
+    },
+    {
+     "t": "Aguantar un duelo de chupitos",
+     "sk": "sur",
+     "d": 1,
+     "ok": {
+      "xp": 6,
+      "rep": 1,
+      "tx": "Lo ganas y el bar te aplaude."
+     },
+     "ko": {
+      "tx": "Amaneces con resaca, sin más consecuencias."
+     }
+    }
+   ]
+  },
+  "br2": {
+   "t": "Una mesa en la esquina",
+   "tx": "Un desconocido te hace una seña: tiene una propuesta que nadie más debe oír.",
+   "o": [
+    {
+     "t": "Escuchar la propuesta",
+     "sk": "prc",
+     "d": 0,
+     "ok": {
+      "job": 1,
+      "tx": "Es un trabajo discreto y bien pagado."
+     },
+     "ko": {
+      "tx": "Era un timador. Te alejas a tiempo."
+     }
+    },
+    {
+     "t": "Seguirle fuera",
+     "sk": "sig",
+     "d": 1,
+     "ok": {
+      "cb": 35000,
+      "tx": "Descubres su escondite y vendes la información a un rival."
+     },
+     "ko": {
+      "w": 1,
+      "tx": "Te descubre y te da una paliza."
+     }
+    },
+    {
+     "t": "Ignorarlo",
+     "none": 1
+    }
+   ]
+  },
+  "cs1": {
+   "t": "Casino «Fortuna»",
+   "tx": "Mesas de juego, croupiers sonrientes y mucho dinero cambiando de manos.",
+   "o": [
+    {
+     "t": "Jugar al póker",
+     "sk": "cal",
+     "d": 2,
+     "ok": {
+      "cb": 150000,
+      "tx": "Pillas una gran mano y limpias la mesa."
+     },
+     "ko": {
+      "cb": -90000,
+      "tx": "Te dejan sin fondos en tres manos."
+     }
+    },
+    {
+     "t": "Contar cartas en el blackjack",
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "cb": 80000,
+      "tx": "Ganas sin levantar sospechas."
+     },
+     "ko": {
+      "cb": -40000,
+      "rep": -1,
+      "tx": "Te echan del casino por tramposo."
+     }
+    },
+    {
+     "t": "Apostar poco a la ruleta",
+     "sk": "cal",
+     "d": -1,
+     "ok": {
+      "cb": 20000,
+      "tx": "Sales con unas ganancias modestas."
+     },
+     "ko": {
+      "cb": -10000,
+      "tx": "La bola cae donde no debía."
+     }
+    }
+   ]
+  },
+  "ch1": {
+   "t": "Chatarrería del puerto",
+   "tx": "Montañas de restos de mechs y vehículos. Con buen ojo hay piezas aprovechables.",
+   "o": [
+    {
+     "t": "Rebuscar entre la chatarra",
+     "sk": "tec",
+     "d": 0,
+     "ok": {
+      "patch": 1,
+      "tx": "Encuentras piezas útiles y arreglas parte de un mech."
+     },
+     "ko": {
+      "tx": "Solo hay óxido y cables pelados."
+     }
+    },
+    {
+     "t": "Comprar al peso",
+     "sk": "neg",
+     "d": 0,
+     "ok": {
+      "patch": 1,
+      "tx": "Consigues un lote barato de repuestos."
+     },
+     "ko": {
+      "cb": -20000,
+      "tx": "Te venden un lote de basura."
+     }
+    },
+    {
+     "t": "Buscar algo valioso",
+     "sk": "prc",
+     "d": 1,
+     "ok": {
+      "item": 1,
+      "tx": "Entre los restos encuentras equipo en buen estado."
+     },
+     "ko": {
+      "tx": "No encuentras nada de valor."
+     }
+    }
+   ]
+  },
+  "am1": {
+   "t": "Tienda de armas",
+   "tx": "El armero tiene género de procedencia dudosa.",
+   "o": [
+    {
+     "t": "Regatear un descuento",
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "item": 1,
+      "tx": "Te llevas un arma a buen precio."
+     },
+     "ko": {
+      "cb": -20000,
+      "tx": "Te cobra de más."
+     }
+    },
+    {
+     "t": "Revisar el género",
+     "sk": "tec",
+     "d": 0,
+     "ok": {
+      "item": 1,
+      "tx": "Detectas una pieza buena entre la morralla."
+     },
+     "ko": {
+      "tx": "Todo es chatarra."
+     }
+    },
+    {
+     "t": "Mirar escaparates",
+     "none": 1
+    }
+   ]
+  },
+  "ca1": {
+   "t": "Callejón del mercado negro",
+   "tx": "Entre sombras, un contacto ofrece trabajos que no salen en el tablón oficial.",
+   "o": [
+    {
+     "t": "Aceptar un encargo de infiltración",
+     "sk": "cal",
+     "d": 0,
+     "ok": {
+      "job": "inf",
+      "tx": "Te pasan los detalles de un trabajo de infiltración."
+     },
+     "ko": {
+      "rep": -1,
+      "tx": "Desconfía de ti y se esfuma."
+     }
+    },
+    {
+     "t": "Seguir a un sospechoso",
+     "sk": "sig",
+     "d": 1,
+     "ok": {
+      "job": "sab",
+      "tx": "Descubres un objetivo para un sabotaje bien pagado."
+     },
+     "ko": {
+      "w": 1,
+      "tx": "Te descubre y te golpea."
+     }
+    },
+    {
+     "t": "Comprar equipo de contrabando",
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "item": 1,
+      "tx": "Consigues equipo sin preguntas."
+     },
+     "ko": {
+      "cb": -30000,
+      "tx": "Era una estafa."
+     }
+    }
+   ]
+  },
+  "pq1": {
+   "t": "Parque de la ciudad",
+   "tx": "Un respiro entre tanto polvo y acero.",
+   "o": [
+    {
+     "t": "Descansar y repasar las batallas",
+     "sk": "tac",
+     "d": -2,
+     "ok": {
+      "xp": 4,
+      "tx": "Sacas conclusiones de las últimas batallas."
+     },
+     "ko": {
+      "tx": "No consigues relajarte."
+     }
+    },
+    {
+     "t": "Ayudar a una familia",
+     "sk": "ldr",
+     "d": 0,
+     "ok": {
+      "rep": 1,
+      "tx": "La gente del barrio habla bien de ti."
+     },
+     "ko": {
+      "tx": "Nadie te hace caso."
+     }
+    },
+    {
+     "t": "Leer el diario",
+     "sk": "cal",
+     "d": 0,
+     "ok": {
+      "rumor": 1,
+      "tx": "Entre líneas ves una oportunidad de negocio."
+     },
+     "ko": {
+      "tx": "Solo hay noticias viejas."
+     }
+    }
+   ]
+  },
+  "cl2": {
+   "t": "Banco de sangre",
+   "tx": "La clínica necesita donantes y ofrece una pequeña compensación.",
+   "o": [
+    {
+     "t": "Donar sangre",
+     "sk": "med",
+     "d": -2,
+     "ok": {
+      "cb": 10000,
+      "rep": 1,
+      "tx": "Ayudas y te lo agradecen con una compensación."
+     },
+     "ko": {
+      "tx": "Te mareas y te mandan a casa."
+     }
+    },
+    {
+     "t": "Marcharse",
+     "none": 1
+    }
+   ]
+  }
+ },
+ "POIS": [
+  {
+   "id": "cafe",
+   "n": "Cafetería",
+   "ic": "☕",
+   "col": "#8a5a3b",
+   "s": [
+    0,
+    1
+   ],
+   "sc": [
+    "cf1",
+    "cf2"
+   ]
+  },
+  {
+   "id": "mercado",
+   "n": "Mercado",
+   "ic": "🛒",
+   "col": "#6c7a3a",
+   "s": [
+    0,
+    1
+   ],
+   "sc": [
+    "mercado"
+   ]
+  },
+  {
+   "id": "chatar",
+   "n": "Chatarrería",
+   "ic": "🔧",
+   "col": "#6d6f73",
+   "s": [
+    0,
+    1
+   ],
+   "sc": [
+    "ch1"
+   ]
+  },
+  {
+   "id": "armeria",
+   "n": "Armería",
+   "ic": "🔫",
+   "col": "#596072",
+   "s": [
+    0,
+    1
+   ],
+   "sc": [
+    "am1"
+   ]
+  },
+  {
+   "id": "clinica",
+   "n": "Clínica",
+   "ic": "⚕️",
+   "col": "#3b8f8a",
+   "s": [
+    0,
+    1,
+    2
+   ],
+   "sc": [
+    "clinica",
+    "cl2"
+   ]
+  },
+  {
+   "id": "taberna",
+   "n": "Taberna",
+   "ic": "🍺",
+   "col": "#9a6a24",
+   "s": [
+    0,
+    1,
+    2
+   ],
+   "sc": [
+    "taberna",
+    "pelea"
+   ]
+  },
+  {
+   "id": "bar",
+   "n": "Bar de copas",
+   "ic": "🍸",
+   "col": "#7a3a76",
+   "s": [
+    1,
+    2
+   ],
+   "sc": [
+    "br1",
+    "br2"
+   ]
+  },
+  {
+   "id": "disco",
+   "n": "Discoteca",
+   "ic": "🪩",
+   "col": "#a02f8a",
+   "s": [
+    2
+   ],
+   "sc": [
+    "ds1",
+    "ds2"
+   ]
+  },
+  {
+   "id": "casino",
+   "n": "Casino",
+   "ic": "🎰",
+   "col": "#a1262a",
+   "s": [
+    1,
+    2
+   ],
+   "sc": [
+    "cs1"
+   ]
+  },
+  {
+   "id": "callejon",
+   "n": "Callejón",
+   "ic": "🕶️",
+   "col": "#33363f",
+   "s": [
+    2
+   ],
+   "sc": [
+    "ca1"
+   ]
+  },
+  {
+   "id": "hpg",
+   "n": "Estación HPG",
+   "ic": "📡",
+   "col": "#3a5f9a",
+   "s": [
+    0,
+    1
+   ],
+   "sc": [
+    "hpg"
+   ]
+  },
+  {
+   "id": "puerto",
+   "n": "Puerto",
+   "ic": "⚓",
+   "col": "#2f6f8f",
+   "s": [
+    0,
+    1
+   ],
+   "sc": [
+    "aduana",
+    "refugiados"
+   ]
+  },
+  {
+   "id": "gym",
+   "n": "Simulador",
+   "ic": "🥊",
+   "col": "#7f3f2a",
+   "s": [
+    0,
+    1
+   ],
+   "sc": [
+    "rival",
+    "academia"
+   ]
+  },
+  {
+   "id": "parque",
+   "n": "Parque",
+   "ic": "⛲",
+   "col": "#3f7f4a",
+   "s": [
+    0,
+    1
+   ],
+   "sc": [
+    "pq1"
+   ]
+  },
+  {
+   "id": "arena",
+   "n": "Arenas",
+   "ic": "🏟️",
+   "col": "#b5651d",
+   "s": [
+    1,
+    2
+   ],
+   "sc": [
+    "solaris"
+   ],
+   "only": "solaris"
+  }
+ ],
+ "SLOTN": [
+  "Mañana",
+  "Tarde",
+  "Noche"
+ ],
+ "PRI": [
+  "puerto",
+  "cafe",
+  "mercado",
+  "taberna",
+  "clinica",
+  "armeria",
+  "chatar",
+  "hpg",
+  "bar",
+  "parque",
+  "gym",
+  "casino",
+  "disco",
+  "callejon",
+  "arena"
+ ],
+ "THEMES": {
+  "SOL": [
+   "#241a33",
+   "#3a2850"
+  ],
+  "FS": [
+   "#1d2a44",
+   "#2a3d63"
+  ],
+  "CC": [
+   "#27332a",
+   "#3a4a38"
+  ],
+  "DC": [
+   "#331e22",
+   "#47292e"
+  ],
+  "LA": [
+   "#1f2c3d",
+   "#33465e"
+  ],
+  "FWL": [
+   "#2a2236",
+   "#3c3150"
+  ]
+ },
+ "CAPS": {
+  "newavalon": {
+   "th": "FS",
+   "lm": [
+    {
+     "id": "grifos",
+     "rep": 0,
+     "sol": 0,
+     "ic": "🦅",
+     "col": "#2f5fae",
+     "bp": [
+      1,
+      1
+     ],
+     "n": {
+      "es": "Paseo de los Grifos",
+      "en": "Griffin Promenade",
+      "de": "Allee der Greifen"
+     },
+     "tx": {
+      "es": "La avenida está flanqueada por grifos de bronce, emblema de la Casa Davion. Oficiales, nobles y paseantes cruzan bajo los plátanos.",
+      "en": "The avenue is lined with bronze griffins, the emblem of House Davion. Officers, nobles and strollers pass beneath the plane trees.",
+      "de": "Die Allee wird von Bronzegreifen gesäumt, dem Wappentier des Hauses Davion. Offiziere, Adlige und Spaziergänger gehen unter den Platanen entlang."
+     }
+    },
+    {
+     "id": "nama",
+     "rep": 30,
+     "sol": 0,
+     "ic": "🎖️",
+     "col": "#35507d",
+     "bp": [
+      4,
+      2
+     ],
+     "n": {
+      "es": "Academia Militar de Nueva Avalon",
+      "en": "New Avalon Military Academy",
+      "de": "Militärakademie von Neu-Avalon"
+     },
+     "tx": {
+      "es": "La academia bulle de cadetes en formación. Un instructor veterano te mira de arriba abajo.",
+      "en": "The academy buzzes with cadets in formation. A veteran instructor sizes you up.",
+      "de": "Die Akademie wimmelt von Kadetten in Formation. Ein Veteranen-Ausbilder mustert dich."
+     }
+    },
+    {
+     "id": "palav",
+     "rep": 65,
+     "sol": 0,
+     "ic": "🏰",
+     "col": "#c9a227",
+     "bp": [
+      2,
+      0
+     ],
+     "n": {
+      "es": "Palacio Real de Avalon",
+      "en": "Royal Palace of Avalon",
+      "de": "Königspalast von Avalon"
+     },
+     "tx": {
+      "es": "El Palacio Real recibe a los mercenarios de prestigio. Un chambelán te guía por salones de mármol bajo los retratos de los Davion.",
+      "en": "The Royal Palace receives mercenaries of standing. A chamberlain leads you through marble halls beneath portraits of the Davions.",
+      "de": "Der Königspalast empfängt Söldner von Rang. Ein Kämmerer führt dich durch Marmorsäle unter den Porträts der Davions."
+     }
+    }
+   ]
+  },
+  "sian": {
+   "th": "CC",
+   "lm": [
+    {
+     "id": "jade",
+     "rep": 0,
+     "sol": 0,
+     "ic": "🎋",
+     "col": "#2f8a5a",
+     "bp": [
+      1,
+      1
+     ],
+     "n": {
+      "es": "Jardín del Jade",
+      "en": "Jade Garden",
+      "de": "Jadegarten"
+     },
+     "tx": {
+      "es": "Estanques de lotos y puentes de piedra. Funcionarios del Condominio pasean discutiendo en voz baja.",
+      "en": "Lotus ponds and stone bridges. Officials of the Confederation stroll, arguing in low voices.",
+      "de": "Lotosteiche und Steinbrücken. Beamte der Konföderation schlendern und streiten mit gedämpften Stimmen."
+     }
+    },
+    {
+     "id": "consejo",
+     "rep": 30,
+     "sol": 0,
+     "ic": "📜",
+     "col": "#8a2f2f",
+     "bp": [
+      4,
+      2
+     ],
+     "n": {
+      "es": "Casa del Consejo Mercantil",
+      "en": "Merchant Council House",
+      "de": "Haus des Handelsrats"
+     },
+     "tx": {
+      "es": "Los grandes comerciantes de Sian cierran tratos entre biombos de laca.",
+      "en": "Sian’s great merchants close deals behind lacquered screens.",
+      "de": "Sians große Händler schließen Geschäfte hinter Lackparavents ab."
+     }
+    },
+    {
+     "id": "liao",
+     "rep": 65,
+     "sol": 0,
+     "ic": "🏯",
+     "col": "#b3282d",
+     "bp": [
+      2,
+      0
+     ],
+     "n": {
+      "es": "Palacio de Liao",
+      "en": "Liao Palace",
+      "de": "Palast von Liao"
+     },
+     "tx": {
+      "es": "Tejados rojos y guardias inmóviles. El palacio de la Casa Liao solo se abre a quien tiene nombre.",
+      "en": "Red roofs and motionless guards. House Liao’s palace only opens to those with a name.",
+      "de": "Rote Dächer und reglose Wachen. Der Palast des Hauses Liao öffnet sich nur Leuten mit Namen."
+     }
+    }
+   ]
+  },
+  "luthien": {
+   "th": "DC",
+   "lm": [
+    {
+     "id": "cerezos",
+     "rep": 0,
+     "sol": 0,
+     "ic": "🌸",
+     "col": "#c06a8a",
+     "bp": [
+      1,
+      1
+     ],
+     "n": {
+      "es": "Santuario de los Cerezos",
+      "en": "Cherry Blossom Shrine",
+      "de": "Kirschblütenschrein"
+     },
+     "tx": {
+      "es": "Los pétalos caen sobre un santuario discreto. Samuráis retirados rezan en silencio.",
+      "en": "Petals fall over a quiet shrine. Retired samurai pray in silence.",
+      "de": "Blütenblätter fallen auf einen stillen Schrein. Pensionierte Samurai beten schweigend."
+     }
+    },
+    {
+     "id": "dojo",
+     "rep": 30,
+     "sol": 0,
+     "ic": "🥋",
+     "col": "#7a2a2a",
+     "bp": [
+      4,
+      2
+     ],
+     "n": {
+      "es": "Dojo del Dragón",
+      "en": "Dragon Dojo",
+      "de": "Drachen-Dojo"
+     },
+     "tx": {
+      "es": "El dojo huele a madera y sudor. Los maestros observan a cada recién llegado.",
+      "en": "The dojo smells of wood and sweat. The masters watch every newcomer.",
+      "de": "Das Dojo riecht nach Holz und Schweiß. Die Meister beobachten jeden Neuankömmling."
+     }
+    },
+    {
+     "id": "jardkur",
+     "rep": 50,
+     "sol": 0,
+     "ic": "⛩️",
+     "col": "#3f7a4f",
+     "bp": [
+      0,
+      2
+     ],
+     "n": {
+      "es": "Jardines Kurita",
+      "en": "Kurita Gardens",
+      "de": "Kurita-Gärten"
+     },
+     "tx": {
+      "es": "Arena rastrillada, arces y estanques. Los Jardines Kurita solo se abren a quien ha demostrado honor.",
+      "en": "Raked sand, maples and ponds. The Kurita Gardens only open to those who have shown honour.",
+      "de": "Geharkter Sand, Ahorn und Teiche. Die Kurita-Gärten öffnen sich nur denen, die Ehre bewiesen haben."
+     }
+    },
+    {
+     "id": "kpal",
+     "rep": 70,
+     "sol": 0,
+     "ic": "🏯",
+     "col": "#a1262a",
+     "bp": [
+      2,
+      0
+     ],
+     "n": {
+      "es": "Palacio Imperial de Luthien",
+      "en": "Imperial Palace of Luthien",
+      "de": "Kaiserpalast von Luthien"
+     },
+     "tx": {
+      "es": "Un palacio de laca negra y oro custodiado por guardias de ojos fríos. El Coordinador rara vez recibe.",
+      "en": "A palace of black lacquer and gold, guarded by cold-eyed sentries. The Coordinator rarely receives visitors.",
+      "de": "Ein Palast aus schwarzem Lack und Gold, bewacht von Wachen mit kalten Augen. Der Koordinator empfängt selten."
+     }
+    }
+   ]
+  },
+  "tharkad": {
+   "th": "LA",
+   "lm": [
+    {
+     "id": "lobo",
+     "rep": 0,
+     "sol": 0,
+     "ic": "🐺",
+     "col": "#3a6fae",
+     "bp": [
+      1,
+      1
+     ],
+     "n": {
+      "es": "Plaza del Lobo",
+      "en": "Wolf Square",
+      "de": "Wolfsplatz"
+     },
+     "tx": {
+      "es": "Una estatua de lobo domina la plaza helada. Los lirios de la Mancomunidad venden castañas asadas.",
+      "en": "A wolf statue dominates the frosty square. Vendors sell roasted chestnuts.",
+      "de": "Eine Wolfsstatue beherrscht den frostigen Platz. Händler verkaufen geröstete Maronen."
+     }
+    },
+    {
+     "id": "archones",
+     "rep": 30,
+     "sol": 0,
+     "ic": "🛡️",
+     "col": "#2c4f80",
+     "bp": [
+      4,
+      2
+     ],
+     "n": {
+      "es": "Salón de los Archones",
+      "en": "Hall of the Archons",
+      "de": "Halle der Archonten"
+     },
+     "tx": {
+      "es": "Retratos de archones y cascos de gloria. Oficiales de la Guardia Lyrana discuten estrategia.",
+      "en": "Portraits of archons and helmets of glory. Lyran Guard officers argue strategy.",
+      "de": "Porträts der Archonten und Ruhmeshelme. Offiziere der Lyranischen Garde debattieren Strategie."
+     }
+    },
+    {
+     "id": "castillo",
+     "rep": 65,
+     "sol": 0,
+     "ic": "🏰",
+     "col": "#9fb4cf",
+     "bp": [
+      2,
+      0
+     ],
+     "n": {
+      "es": "Castillo de Tharkad",
+      "en": "Castle of Tharkad",
+      "de": "Burg von Tharkad"
+     },
+     "tx": {
+      "es": "Torres de piedra blanca sobre un acantilado nevado. La corte del Archon recibe con protocolo estricto.",
+      "en": "White stone towers on a snowy cliff. The Archon’s court receives with strict protocol.",
+      "de": "Weiße Steintürme auf einer verschneiten Klippe. Der Hof des Archons empfängt mit strengem Protokoll."
+     }
+    }
+   ]
+  },
+  "atreusfwl": {
+   "th": "FWL",
+   "lm": [
+    {
+     "id": "foro",
+     "rep": 0,
+     "sol": 0,
+     "ic": "🏛️",
+     "col": "#6a4a9a",
+     "bp": [
+      1,
+      1
+     ],
+     "n": {
+      "es": "Foro de Atreus",
+      "en": "Atreus Forum",
+      "de": "Forum von Atreus"
+     },
+     "tx": {
+      "es": "Oradores, mercaderes y funcionarios llenan el foro bajo columnas de mármol.",
+      "en": "Orators, merchants and officials fill the forum beneath marble columns.",
+      "de": "Redner, Händler und Beamte füllen das Forum unter Marmorsäulen."
+     }
+    },
+    {
+     "id": "milicia",
+     "rep": 30,
+     "sol": 0,
+     "ic": "🪖",
+     "col": "#4a3a7a",
+     "bp": [
+      4,
+      2
+     ],
+     "n": {
+      "es": "Cuartel de la Milicia Libre",
+      "en": "Free Militia Barracks",
+      "de": "Kaserne der Freien Miliz"
+     },
+     "tx": {
+      "es": "Sargentos gritan órdenes en el patio de armas. Siempre hay sitio para un piloto con experiencia.",
+      "en": "Sergeants bark orders in the parade ground. There is always room for an experienced pilot.",
+      "de": "Feldwebel brüllen Befehle auf dem Exerzierplatz. Für einen erfahrenen Piloten ist immer Platz."
+     }
+    },
+    {
+     "id": "marikpal",
+     "rep": 65,
+     "sol": 0,
+     "ic": "🏰",
+     "col": "#8a6fc0",
+     "bp": [
+      2,
+      0
+     ],
+     "n": {
+      "es": "Palacio Marik",
+      "en": "Marik Palace",
+      "de": "Marik-Palast"
+     },
+     "tx": {
+      "es": "Un palacio de torres violetas entre jardines vigilados. El Capitán General recibe a pocos.",
+      "en": "A palace of violet towers amid watched gardens. The Captain-General receives few.",
+      "de": "Ein Palast mit violetten Türmen inmitten bewachter Gärten. Der Generalhauptmann empfängt nur wenige."
+     }
+    }
+   ]
+  },
+  "solaris": {
+   "th": "SOL",
+   "lm": [
+    {
+     "id": "ishiyama",
+     "rep": 0,
+     "sol": 1,
+     "ic": "🏙️",
+     "col": "#c2185b",
+     "bp": [
+      1,
+      1
+     ],
+     "n": {
+      "es": "Distrito Ishiyama",
+      "en": "Ishiyama District",
+      "de": "Ishiyama-Distrikt"
+     },
+     "tx": {
+      "es": "Neones, pantallas gigantes y aficionados con camisetas de sus pilotos. Las apuestas se cruzan a gritos frente a la arena principal.",
+      "en": "Neon, giant screens and fans in their favourite pilots’ shirts. Bets are shouted across the street outside the main arena.",
+      "de": "Neon, Riesenbildschirme und Fans in den Trikots ihrer Lieblingspiloten. Vor der Hauptarena werden Wetten quer über die Straße gerufen."
+     }
+    },
+    {
+     "id": "blackhills",
+     "rep": 30,
+     "sol": 1,
+     "ic": "🌑",
+     "col": "#4e342e",
+     "bp": [
+      4,
+      2
+     ],
+     "n": {
+      "es": "Arena de Black Hills",
+      "en": "Black Hills Arena",
+      "de": "Black-Hills-Arena"
+     },
+     "tx": {
+      "es": "Un anfiteatro oscuro y polvoriento entre colinas negras, donde los mechs se baten bajo focos naranjas.",
+      "en": "A dark, dusty amphitheatre among black hills, where mechs fight under orange floodlights.",
+      "de": "Ein dunkles, staubiges Amphitheater zwischen schwarzen Hügeln, in dem Mechs unter orangefarbenen Flutlichtern kämpfen."
+     }
+    },
+    {
+     "id": "cathay",
+     "rep": 50,
+     "sol": 1,
+     "ic": "🏮",
+     "col": "#b3282d",
+     "bp": [
+      0,
+      2
+     ],
+     "n": {
+      "es": "Distrito Cathay",
+      "en": "Cathay District",
+      "de": "Cathay-Distrikt"
+     },
+     "tx": {
+      "es": "Farolillos rojos y tejados dorados: el barrio de los grandes patrocinadores y las casas de apuestas de lujo.",
+      "en": "Red lanterns and golden roofs: the quarter of the great sponsors and luxury betting houses.",
+      "de": "Rote Laternen und goldene Dächer: das Viertel der großen Sponsoren und Luxus-Wettbüros."
+     }
+    },
+    {
+     "id": "campeones",
+     "rep": 70,
+     "sol": 1,
+     "ic": "🏆",
+     "col": "#c9a227",
+     "bp": [
+      2,
+      0
+     ],
+     "n": {
+      "es": "Salón de los Campeones",
+      "en": "Hall of Champions",
+      "de": "Halle der Champions"
+     },
+     "tx": {
+      "es": "Vitrinas de trofeos y la estatua de un mech dorado. Solo entra quien tiene nombre en las arenas.",
+      "en": "Trophy cabinets and the statue of a golden mech. Only those with a name in the arenas get in.",
+      "de": "Pokalvitrinen und die Statue eines goldenen Mechs. Nur wer sich in den Arenen einen Namen gemacht hat, kommt hinein."
+     }
+    }
+   ]
+  }
+ },
+ "ENC": [
+  {
+   "id": "enc_fan",
+   "t": {
+    "es": "Un admirador",
+    "en": "An admirer",
+    "de": "Ein Bewunderer"
+   },
+   "tx": {
+    "es": "Un chaval te reconoce en plena calle: «¡Eres tú! ¡Vi tu último combate en las noticias!»",
+    "en": "A kid recognises you in the street: “It’s you! I saw your last fight on the news!”",
+    "de": "Ein Junge erkennt dich auf der Straße: „Du bist es! Ich habe deinen letzten Kampf in den Nachrichten gesehen!“"
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Firmar un autógrafo",
+      "en": "Sign an autograph",
+      "de": "Ein Autogramm geben"
+     },
+     "none": 0,
+     "ok": {
+      "rep": 1,
+      "tx": {
+       "es": "La noticia corre por el barrio. Tu nombre suena un poco más.",
+       "en": "Word spreads round the neighbourhood. Your name rings a little louder.",
+       "de": "Die Nachricht verbreitet sich im Viertel. Dein Name klingt etwas lauter."
+      }
+     },
+     "ko": {
+      "tx": ""
+     },
+     "sk": "cal",
+     "d": 0
+    },
+    {
+     "t": {
+      "es": "Charlar con él y su familia",
+      "en": "Chat with him and his family",
+      "de": "Mit ihm und seiner Familie plaudern"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "cb": 8000,
+      "tx": {
+       "es": "Su tío trabaja en el puerto y te cuenta quién busca lanzas, además de darte una propina.",
+       "en": "His uncle works at the port and tells you who is hiring lances, and tips you.",
+       "de": "Sein Onkel arbeitet im Hafen und erzählt dir, wer Lanzen sucht, und gibt dir ein Trinkgeld."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Se pone tímido y se esconde tras su madre.",
+       "en": "He turns shy and hides behind his mother.",
+       "de": "Er wird schüchtern und versteckt sich hinter seiner Mutter."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Seguir tu camino",
+      "en": "Walk on",
+      "de": "Weitergehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  {
+   "id": "enc_info",
+   "t": {
+    "es": "Un informador",
+    "en": "An informant",
+    "de": "Ein Informant"
+   },
+   "tx": {
+    "es": "Un tipo de gabardina te corta el paso y baja la voz: «Sé de gente que paga bien por soldados discretos…»",
+    "en": "A man in a trench coat blocks your way and lowers his voice: “I know people who pay well for discreet soldiers…”",
+    "de": "Ein Mann im Trenchcoat versperrt dir den Weg und senkt die Stimme: „Ich kenne Leute, die diskrete Soldaten gut bezahlen …“"
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Escucharle con atención",
+      "en": "Hear him out",
+      "de": "Ihn aufmerksam anhören"
+     },
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "job": 1,
+      "tx": {
+       "es": "Te pasa un nombre y un lugar. Un trabajo nuevo se abre en Trabajos locales.",
+       "en": "He hands you a name and a place. A new job appears under Local jobs.",
+       "de": "Er nennt dir einen Namen und einen Ort. Ein neuer Job erscheint unter Lokale Aufträge."
+      }
+     },
+     "ko": {
+      "cb": -4000,
+      "tx": {
+       "es": "Era un timador: te vende humo por 4.000 C.",
+       "en": "He was a con man: he sells you smoke for 4,000 C.",
+       "de": "Er war ein Betrüger: Er verkauft dir heiße Luft für 4.000 C."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Ignorarle",
+      "en": "Ignore him",
+      "de": "Ihn ignorieren"
+     },
+     "none": 1
+    }
+   ]
+  },
+  {
+   "id": "enc_thief",
+   "t": {
+    "es": "Un carterista",
+    "en": "A pickpocket",
+    "de": "Ein Taschendieb"
+   },
+   "tx": {
+    "es": "Notas un tirón en el cinturón: un chaval sale corriendo con tu cartera.",
+    "en": "You feel a tug at your belt: a youth bolts off with your wallet.",
+    "de": "Du spürst einen Ruck am Gürtel: Ein Junge rennt mit deiner Börse davon."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Perseguirle",
+      "en": "Chase him",
+      "de": "Ihn verfolgen"
+     },
+     "sk": "gun",
+     "d": 1,
+     "ok": {
+      "rep": 1,
+      "cb": 3000,
+      "tx": {
+       "es": "Lo alcanzas en un callejón; devuelve la cartera y algo más por el susto.",
+       "en": "You catch him in an alley; he returns the wallet and a bit more for the fright.",
+       "de": "Du holst ihn in einer Gasse ein; er gibt die Börse und etwas mehr zurück."
+      }
+     },
+     "ko": {
+      "cb": -6000,
+      "tx": {
+       "es": "Se pierde entre la gente. Pierdes 6.000 C.",
+       "en": "He vanishes into the crowd. You lose 6,000 C.",
+       "de": "Er verschwindet in der Menge. Du verlierst 6.000 C."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Dejarlo ir",
+      "en": "Let him go",
+      "de": "Ihn laufen lassen"
+     },
+     "none": 0,
+     "ok": {
+      "cb": -6000,
+      "tx": {
+       "es": "Un mal trago. Pierdes 6.000 C.",
+       "en": "A bad moment. You lose 6,000 C.",
+       "de": "Ärgerlich. Du verlierst 6.000 C."
+      }
+     },
+     "ko": {
+      "tx": ""
+     },
+     "sk": "cal",
+     "d": -9
+    }
+   ]
+  },
+  {
+   "id": "enc_vet",
+   "t": {
+    "es": "Un veterano",
+    "en": "A veteran",
+    "de": "Ein Veteran"
+   },
+   "tx": {
+    "es": "Un antiguo MechWarrior con una pierna biónica pide unas monedas junto a un puesto de comida.",
+    "en": "A former MechWarrior with a bionic leg asks for coins by a food stall.",
+    "de": "Ein ehemaliger MechWarrior mit Beinprothese bittet an einem Imbiss um Münzen."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Invitarle a comer y hablar",
+      "en": "Buy him a meal and talk",
+      "de": "Ihn zum Essen einladen und reden"
+     },
+     "sk": "ldr",
+     "d": 1,
+     "ok": {
+      "recruit": 1,
+      "cb": -2000,
+      "tx": {
+       "es": "Aún conserva buenos reflejos. Quiere volver a un cockpit… contigo.",
+       "en": "He still has sharp reflexes. He wants a cockpit again… with you.",
+       "de": "Er hat noch scharfe Reflexe. Er will wieder in ein Cockpit … mit dir."
+      }
+     },
+     "ko": {
+      "cb": -2000,
+      "tx": {
+       "es": "Come, agradece y se marcha sin más.",
+       "en": "He eats, thanks you and leaves.",
+       "de": "Er isst, dankt dir und geht."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Darle unas monedas",
+      "en": "Give him some coins",
+      "de": "Ihm ein paar Münzen geben"
+     },
+     "none": 0,
+     "ok": {
+      "cb": -500,
+      "rep": 0,
+      "tx": {
+       "es": "Asiente con la cabeza, agradecido.",
+       "en": "He nods, grateful.",
+       "de": "Er nickt dankbar."
+      }
+     },
+     "ko": {
+      "tx": ""
+     },
+     "sk": "cal",
+     "d": -9
+    },
+    {
+     "t": {
+      "es": "Seguir tu camino",
+      "en": "Walk on",
+      "de": "Weitergehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  {
+   "id": "enc_find",
+   "t": {
+    "es": "Un golpe de suerte",
+    "en": "A stroke of luck",
+    "de": "Ein Glücksfall"
+   },
+   "tx": {
+    "es": "Entre los adoquines brilla algo: una cartera olvidada en un banco.",
+    "en": "Something glints between the paving stones: a wallet forgotten on a bench.",
+    "de": "Zwischen den Pflastersteinen blitzt etwas: eine vergessene Börse auf einer Bank."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Quedártela",
+      "en": "Keep it",
+      "de": "Behalten"
+     },
+     "none": 0,
+     "ok": {
+      "cb": 12000,
+      "tx": {
+       "es": "Dentro hay 12.000 C. Nadie mira.",
+       "en": "Inside are 12,000 C. Nobody is watching.",
+       "de": "Darin sind 12.000 C. Niemand sieht zu."
+      }
+     },
+     "ko": {
+      "tx": ""
+     },
+     "sk": "cal",
+     "d": -9
+    },
+    {
+     "t": {
+      "es": "Entregarla a la policía",
+      "en": "Hand it to the police",
+      "de": "Der Polizei übergeben"
+     },
+     "none": 0,
+     "ok": {
+      "rep": 2,
+      "tx": {
+       "es": "El dueño es un funcionario agradecido: tu nombre queda anotado.",
+       "en": "The owner is a grateful official: your name is noted.",
+       "de": "Der Besitzer ist ein dankbarer Beamter: Dein Name wird notiert."
+      }
+     },
+     "ko": {
+      "tx": ""
+     },
+     "sk": "cal",
+     "d": -9
+    }
+   ]
+  },
+  {
+   "id": "enc_brawl",
+   "t": {
+    "es": "Pelea callejera",
+    "en": "Street brawl",
+    "de": "Straßenschlägerei"
+   },
+   "tx": {
+    "es": "Unos matones acosan a un tendero. La gente mira a otro lado.",
+    "en": "Some thugs are harassing a shopkeeper. People look the other way.",
+    "de": "Ein paar Schläger bedrängen einen Ladenbesitzer. Die Leute schauen weg."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Intervenir",
+      "en": "Step in",
+      "de": "Eingreifen"
+     },
+     "sk": "gun",
+     "d": 1,
+     "ok": {
+      "rep": 1,
+      "xp": 6,
+      "tx": {
+       "es": "Los espantas. El tendero te regala una cena y su gratitud.",
+       "en": "You scare them off. The shopkeeper gives you a dinner and his thanks.",
+       "de": "Du vertreibst sie. Der Ladenbesitzer schenkt dir ein Essen und seinen Dank."
+      }
+     },
+     "ko": {
+      "w": 1,
+      "tx": {
+       "es": "Te llevas unos golpes antes de que huyan.",
+       "en": "You take a few blows before they flee.",
+       "de": "Du steckst ein paar Schläge ein, bevor sie fliehen."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Pasar de largo",
+      "en": "Walk past",
+      "de": "Vorbeigehen"
+     },
+     "none": 1
+    }
+   ]
+  }
+ ],
+ "LMS": {
+  "grifos": {
+   "id": "lm_grifos",
+   "t": {
+    "es": "Paseo de los Grifos",
+    "en": "Griffin Promenade",
+    "de": "Allee der Greifen"
+   },
+   "tx": {
+    "es": "La avenida está flanqueada por grifos de bronce, emblema de la Casa Davion. Oficiales, nobles y paseantes cruzan bajo los plátanos.",
+    "en": "The avenue is lined with bronze griffins, the emblem of House Davion. Officers, nobles and strollers pass beneath the plane trees.",
+    "de": "Die Allee wird von Bronzegreifen gesäumt, dem Wappentier des Hauses Davion. Offiziere, Adlige und Spaziergänger gehen unter den Platanen entlang."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Mezclarte con la gente y escuchar",
+      "en": "Mingle and listen",
+      "de": "Dich unter die Leute mischen und zuhören"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Entre conversaciones oyes dónde se mueve el dinero.",
+       "en": "In the chatter you learn where the money is moving.",
+       "de": "Im Gespräch erfährst du, wo das Geld fließt."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Solo oyes cortesías vacías.",
+       "en": "You only hear empty pleasantries.",
+       "de": "Du hörst nur leere Höflichkeiten."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Entablar conversación con un oficial",
+      "en": "Strike up a conversation with an officer",
+      "de": "Einen Offizier ansprechen"
+     },
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "job": 1,
+      "cb": 20000,
+      "tx": {
+       "es": "Te ofrece un trabajo discreto y una propina.",
+       "en": "He offers you a discreet job and a tip.",
+       "de": "Er bietet dir einen diskreten Job und ein Trinkgeld an."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te ignora con educación.",
+       "en": "He ignores you politely.",
+       "de": "Er ignoriert dich höflich."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Pasear sin prisa",
+      "en": "Stroll without hurry",
+      "de": "Ohne Eile spazieren"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "nama": {
+   "id": "lm_nama",
+   "t": {
+    "es": "Academia Militar de Nueva Avalon",
+    "en": "New Avalon Military Academy",
+    "de": "Militärakademie von Neu-Avalon"
+   },
+   "tx": {
+    "es": "La academia bulle de cadetes en formación. Un instructor veterano te mira de arriba abajo.",
+    "en": "The academy buzzes with cadets in formation. A veteran instructor sizes you up.",
+    "de": "Die Akademie wimmelt von Kadetten in Formation. Ein Veteranen-Ausbilder mustert dich."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Medirte con los mejores del lugar",
+      "en": "Test yourself against the best here",
+      "de": "Dich mit den Besten hier messen"
+     },
+     "sk": "gun",
+     "d": 1,
+     "ok": {
+      "skill": 1,
+      "xp": 10,
+      "tx": {
+       "es": "Tu desempeño llama la atención y aprendes algo nuevo.",
+       "en": "Your performance draws attention and you learn something new.",
+       "de": "Deine Leistung erregt Aufmerksamkeit und du lernst etwas Neues."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te superan con holgura. Aprendes humildad.",
+       "en": "You are comfortably outclassed. You learn humility.",
+       "de": "Du wirst deutlich übertroffen. Du lernst Demut."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Ofrecer tus servicios como instructor",
+      "en": "Offer your services as an instructor",
+      "de": "Deine Dienste als Ausbilder anbieten"
+     },
+     "sk": "ldr",
+     "d": 1,
+     "ok": {
+      "recruit": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Un alumno aventajado quiere unirse a ti.",
+       "en": "A gifted student wants to join you.",
+       "de": "Ein begabter Schüler will sich dir anschließen."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Nadie te toma en serio.",
+       "en": "Nobody takes you seriously.",
+       "de": "Niemand nimmt dich ernst."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte",
+      "en": "Leave",
+      "de": "Gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "palav": {
+   "id": "lm_palav",
+   "t": {
+    "es": "Palacio Real de Avalon",
+    "en": "Royal Palace of Avalon",
+    "de": "Königspalast von Avalon"
+   },
+   "tx": {
+    "es": "El Palacio Real recibe a los mercenarios de prestigio. Un chambelán te guía por salones de mármol bajo los retratos de los Davion.",
+    "en": "The Royal Palace receives mercenaries of standing. A chamberlain leads you through marble halls beneath portraits of the Davions.",
+    "de": "Der Königspalast empfängt Söldner von Rang. Ein Kämmerer führt dich durch Marmorsäle unter den Porträts der Davions."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Pedir audiencia con la corte",
+      "en": "Request an audience with the court",
+      "de": "Um eine Audienz am Hof bitten"
+     },
+     "sk": "neg",
+     "d": 2,
+     "ok": {
+      "rep": 3,
+      "cb": 150000,
+      "rumor": 1,
+      "tx": {
+       "es": "Un consejero te encarga cuidar los intereses del reino: pago y buenos contactos.",
+       "en": "A counsellor entrusts you with the realm’s interests: pay and good contacts.",
+       "de": "Ein Berater vertraut dir die Interessen des Reiches an: Bezahlung und gute Kontakte."
+      }
+     },
+     "ko": {
+      "rep": -1,
+      "tx": {
+       "es": "El chambelán te despide con frialdad.",
+       "en": "The chamberlain dismisses you coldly.",
+       "de": "Der Kämmerer verabschiedet dich kühl."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Presentar un informe de tus campañas",
+      "en": "Present a report of your campaigns",
+      "de": "Einen Bericht über deine Feldzüge vorlegen"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 20,
+      "rep": 2,
+      "tx": {
+       "es": "Los oficiales toman nota de tu experiencia.",
+       "en": "The officers take note of your experience.",
+       "de": "Die Offiziere nehmen deine Erfahrung zur Kenntnis."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te escuchan sin demasiado interés.",
+       "en": "They listen without much interest.",
+       "de": "Sie hören ohne großes Interesse zu."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte con respeto",
+      "en": "Leave respectfully",
+      "de": "Respektvoll gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "jade": {
+   "id": "lm_jade",
+   "t": {
+    "es": "Jardín del Jade",
+    "en": "Jade Garden",
+    "de": "Jadegarten"
+   },
+   "tx": {
+    "es": "Estanques de lotos y puentes de piedra. Funcionarios del Condominio pasean discutiendo en voz baja.",
+    "en": "Lotus ponds and stone bridges. Officials of the Confederation stroll, arguing in low voices.",
+    "de": "Lotosteiche und Steinbrücken. Beamte der Konföderation schlendern und streiten mit gedämpften Stimmen."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Mezclarte con la gente y escuchar",
+      "en": "Mingle and listen",
+      "de": "Dich unter die Leute mischen und zuhören"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Entre conversaciones oyes dónde se mueve el dinero.",
+       "en": "In the chatter you learn where the money is moving.",
+       "de": "Im Gespräch erfährst du, wo das Geld fließt."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Solo oyes cortesías vacías.",
+       "en": "You only hear empty pleasantries.",
+       "de": "Du hörst nur leere Höflichkeiten."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Entablar conversación con un oficial",
+      "en": "Strike up a conversation with an officer",
+      "de": "Einen Offizier ansprechen"
+     },
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "job": 1,
+      "cb": 20000,
+      "tx": {
+       "es": "Te ofrece un trabajo discreto y una propina.",
+       "en": "He offers you a discreet job and a tip.",
+       "de": "Er bietet dir einen diskreten Job und ein Trinkgeld an."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te ignora con educación.",
+       "en": "He ignores you politely.",
+       "de": "Er ignoriert dich höflich."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Pasear sin prisa",
+      "en": "Stroll without hurry",
+      "de": "Ohne Eile spazieren"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "consejo": {
+   "id": "lm_consejo",
+   "t": {
+    "es": "Casa del Consejo Mercantil",
+    "en": "Merchant Council House",
+    "de": "Haus des Handelsrats"
+   },
+   "tx": {
+    "es": "Los grandes comerciantes de Sian cierran tratos entre biombos de laca.",
+    "en": "Sian’s great merchants close deals behind lacquered screens.",
+    "de": "Sians große Händler schließen Geschäfte hinter Lackparavents ab."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Medirte con los mejores del lugar",
+      "en": "Test yourself against the best here",
+      "de": "Dich mit den Besten hier messen"
+     },
+     "sk": "gun",
+     "d": 1,
+     "ok": {
+      "skill": 1,
+      "xp": 10,
+      "tx": {
+       "es": "Tu desempeño llama la atención y aprendes algo nuevo.",
+       "en": "Your performance draws attention and you learn something new.",
+       "de": "Deine Leistung erregt Aufmerksamkeit und du lernst etwas Neues."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te superan con holgura. Aprendes humildad.",
+       "en": "You are comfortably outclassed. You learn humility.",
+       "de": "Du wirst deutlich übertroffen. Du lernst Demut."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Ofrecer tus servicios como instructor",
+      "en": "Offer your services as an instructor",
+      "de": "Deine Dienste als Ausbilder anbieten"
+     },
+     "sk": "ldr",
+     "d": 1,
+     "ok": {
+      "recruit": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Un alumno aventajado quiere unirse a ti.",
+       "en": "A gifted student wants to join you.",
+       "de": "Ein begabter Schüler will sich dir anschließen."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Nadie te toma en serio.",
+       "en": "Nobody takes you seriously.",
+       "de": "Niemand nimmt dich ernst."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte",
+      "en": "Leave",
+      "de": "Gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "liao": {
+   "id": "lm_liao",
+   "t": {
+    "es": "Palacio de Liao",
+    "en": "Liao Palace",
+    "de": "Palast von Liao"
+   },
+   "tx": {
+    "es": "Tejados rojos y guardias inmóviles. El palacio de la Casa Liao solo se abre a quien tiene nombre.",
+    "en": "Red roofs and motionless guards. House Liao’s palace only opens to those with a name.",
+    "de": "Rote Dächer und reglose Wachen. Der Palast des Hauses Liao öffnet sich nur Leuten mit Namen."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Pedir audiencia con la corte",
+      "en": "Request an audience with the court",
+      "de": "Um eine Audienz am Hof bitten"
+     },
+     "sk": "neg",
+     "d": 2,
+     "ok": {
+      "rep": 3,
+      "cb": 150000,
+      "rumor": 1,
+      "tx": {
+       "es": "Un consejero te encarga cuidar los intereses del reino: pago y buenos contactos.",
+       "en": "A counsellor entrusts you with the realm’s interests: pay and good contacts.",
+       "de": "Ein Berater vertraut dir die Interessen des Reiches an: Bezahlung und gute Kontakte."
+      }
+     },
+     "ko": {
+      "rep": -1,
+      "tx": {
+       "es": "El chambelán te despide con frialdad.",
+       "en": "The chamberlain dismisses you coldly.",
+       "de": "Der Kämmerer verabschiedet dich kühl."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Presentar un informe de tus campañas",
+      "en": "Present a report of your campaigns",
+      "de": "Einen Bericht über deine Feldzüge vorlegen"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 20,
+      "rep": 2,
+      "tx": {
+       "es": "Los oficiales toman nota de tu experiencia.",
+       "en": "The officers take note of your experience.",
+       "de": "Die Offiziere nehmen deine Erfahrung zur Kenntnis."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te escuchan sin demasiado interés.",
+       "en": "They listen without much interest.",
+       "de": "Sie hören ohne großes Interesse zu."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte con respeto",
+      "en": "Leave respectfully",
+      "de": "Respektvoll gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "cerezos": {
+   "id": "lm_cerezos",
+   "t": {
+    "es": "Santuario de los Cerezos",
+    "en": "Cherry Blossom Shrine",
+    "de": "Kirschblütenschrein"
+   },
+   "tx": {
+    "es": "Los pétalos caen sobre un santuario discreto. Samuráis retirados rezan en silencio.",
+    "en": "Petals fall over a quiet shrine. Retired samurai pray in silence.",
+    "de": "Blütenblätter fallen auf einen stillen Schrein. Pensionierte Samurai beten schweigend."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Mezclarte con la gente y escuchar",
+      "en": "Mingle and listen",
+      "de": "Dich unter die Leute mischen und zuhören"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Entre conversaciones oyes dónde se mueve el dinero.",
+       "en": "In the chatter you learn where the money is moving.",
+       "de": "Im Gespräch erfährst du, wo das Geld fließt."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Solo oyes cortesías vacías.",
+       "en": "You only hear empty pleasantries.",
+       "de": "Du hörst nur leere Höflichkeiten."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Entablar conversación con un oficial",
+      "en": "Strike up a conversation with an officer",
+      "de": "Einen Offizier ansprechen"
+     },
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "job": 1,
+      "cb": 20000,
+      "tx": {
+       "es": "Te ofrece un trabajo discreto y una propina.",
+       "en": "He offers you a discreet job and a tip.",
+       "de": "Er bietet dir einen diskreten Job und ein Trinkgeld an."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te ignora con educación.",
+       "en": "He ignores you politely.",
+       "de": "Er ignoriert dich höflich."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Pasear sin prisa",
+      "en": "Stroll without hurry",
+      "de": "Ohne Eile spazieren"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "dojo": {
+   "id": "lm_dojo",
+   "t": {
+    "es": "Dojo del Dragón",
+    "en": "Dragon Dojo",
+    "de": "Drachen-Dojo"
+   },
+   "tx": {
+    "es": "El dojo huele a madera y sudor. Los maestros observan a cada recién llegado.",
+    "en": "The dojo smells of wood and sweat. The masters watch every newcomer.",
+    "de": "Das Dojo riecht nach Holz und Schweiß. Die Meister beobachten jeden Neuankömmling."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Medirte con los mejores del lugar",
+      "en": "Test yourself against the best here",
+      "de": "Dich mit den Besten hier messen"
+     },
+     "sk": "gun",
+     "d": 1,
+     "ok": {
+      "skill": 1,
+      "xp": 10,
+      "tx": {
+       "es": "Tu desempeño llama la atención y aprendes algo nuevo.",
+       "en": "Your performance draws attention and you learn something new.",
+       "de": "Deine Leistung erregt Aufmerksamkeit und du lernst etwas Neues."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te superan con holgura. Aprendes humildad.",
+       "en": "You are comfortably outclassed. You learn humility.",
+       "de": "Du wirst deutlich übertroffen. Du lernst Demut."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Ofrecer tus servicios como instructor",
+      "en": "Offer your services as an instructor",
+      "de": "Deine Dienste als Ausbilder anbieten"
+     },
+     "sk": "ldr",
+     "d": 1,
+     "ok": {
+      "recruit": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Un alumno aventajado quiere unirse a ti.",
+       "en": "A gifted student wants to join you.",
+       "de": "Ein begabter Schüler will sich dir anschließen."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Nadie te toma en serio.",
+       "en": "Nobody takes you seriously.",
+       "de": "Niemand nimmt dich ernst."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte",
+      "en": "Leave",
+      "de": "Gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "jardkur": {
+   "id": "lm_jardkur",
+   "t": {
+    "es": "Jardines Kurita",
+    "en": "Kurita Gardens",
+    "de": "Kurita-Gärten"
+   },
+   "tx": {
+    "es": "Arena rastrillada, arces y estanques. Los Jardines Kurita solo se abren a quien ha demostrado honor.",
+    "en": "Raked sand, maples and ponds. The Kurita Gardens only open to those who have shown honour.",
+    "de": "Geharkter Sand, Ahorn und Teiche. Die Kurita-Gärten öffnen sich nur denen, die Ehre bewiesen haben."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Pedir audiencia con la corte",
+      "en": "Request an audience with the court",
+      "de": "Um eine Audienz am Hof bitten"
+     },
+     "sk": "neg",
+     "d": 2,
+     "ok": {
+      "rep": 3,
+      "cb": 150000,
+      "rumor": 1,
+      "tx": {
+       "es": "Un consejero te encarga cuidar los intereses del reino: pago y buenos contactos.",
+       "en": "A counsellor entrusts you with the realm’s interests: pay and good contacts.",
+       "de": "Ein Berater vertraut dir die Interessen des Reiches an: Bezahlung und gute Kontakte."
+      }
+     },
+     "ko": {
+      "rep": -1,
+      "tx": {
+       "es": "El chambelán te despide con frialdad.",
+       "en": "The chamberlain dismisses you coldly.",
+       "de": "Der Kämmerer verabschiedet dich kühl."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Presentar un informe de tus campañas",
+      "en": "Present a report of your campaigns",
+      "de": "Einen Bericht über deine Feldzüge vorlegen"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 20,
+      "rep": 2,
+      "tx": {
+       "es": "Los oficiales toman nota de tu experiencia.",
+       "en": "The officers take note of your experience.",
+       "de": "Die Offiziere nehmen deine Erfahrung zur Kenntnis."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te escuchan sin demasiado interés.",
+       "en": "They listen without much interest.",
+       "de": "Sie hören ohne großes Interesse zu."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte con respeto",
+      "en": "Leave respectfully",
+      "de": "Respektvoll gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "kpal": {
+   "id": "lm_kpal",
+   "t": {
+    "es": "Palacio Imperial de Luthien",
+    "en": "Imperial Palace of Luthien",
+    "de": "Kaiserpalast von Luthien"
+   },
+   "tx": {
+    "es": "Un palacio de laca negra y oro custodiado por guardias de ojos fríos. El Coordinador rara vez recibe.",
+    "en": "A palace of black lacquer and gold, guarded by cold-eyed sentries. The Coordinator rarely receives visitors.",
+    "de": "Ein Palast aus schwarzem Lack und Gold, bewacht von Wachen mit kalten Augen. Der Koordinator empfängt selten."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Pedir audiencia con la corte",
+      "en": "Request an audience with the court",
+      "de": "Um eine Audienz am Hof bitten"
+     },
+     "sk": "neg",
+     "d": 2,
+     "ok": {
+      "rep": 3,
+      "cb": 150000,
+      "rumor": 1,
+      "tx": {
+       "es": "Un consejero te encarga cuidar los intereses del reino: pago y buenos contactos.",
+       "en": "A counsellor entrusts you with the realm’s interests: pay and good contacts.",
+       "de": "Ein Berater vertraut dir die Interessen des Reiches an: Bezahlung und gute Kontakte."
+      }
+     },
+     "ko": {
+      "rep": -1,
+      "tx": {
+       "es": "El chambelán te despide con frialdad.",
+       "en": "The chamberlain dismisses you coldly.",
+       "de": "Der Kämmerer verabschiedet dich kühl."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Presentar un informe de tus campañas",
+      "en": "Present a report of your campaigns",
+      "de": "Einen Bericht über deine Feldzüge vorlegen"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 20,
+      "rep": 2,
+      "tx": {
+       "es": "Los oficiales toman nota de tu experiencia.",
+       "en": "The officers take note of your experience.",
+       "de": "Die Offiziere nehmen deine Erfahrung zur Kenntnis."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te escuchan sin demasiado interés.",
+       "en": "They listen without much interest.",
+       "de": "Sie hören ohne großes Interesse zu."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte con respeto",
+      "en": "Leave respectfully",
+      "de": "Respektvoll gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "lobo": {
+   "id": "lm_lobo",
+   "t": {
+    "es": "Plaza del Lobo",
+    "en": "Wolf Square",
+    "de": "Wolfsplatz"
+   },
+   "tx": {
+    "es": "Una estatua de lobo domina la plaza helada. Los lirios de la Mancomunidad venden castañas asadas.",
+    "en": "A wolf statue dominates the frosty square. Vendors sell roasted chestnuts.",
+    "de": "Eine Wolfsstatue beherrscht den frostigen Platz. Händler verkaufen geröstete Maronen."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Mezclarte con la gente y escuchar",
+      "en": "Mingle and listen",
+      "de": "Dich unter die Leute mischen und zuhören"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Entre conversaciones oyes dónde se mueve el dinero.",
+       "en": "In the chatter you learn where the money is moving.",
+       "de": "Im Gespräch erfährst du, wo das Geld fließt."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Solo oyes cortesías vacías.",
+       "en": "You only hear empty pleasantries.",
+       "de": "Du hörst nur leere Höflichkeiten."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Entablar conversación con un oficial",
+      "en": "Strike up a conversation with an officer",
+      "de": "Einen Offizier ansprechen"
+     },
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "job": 1,
+      "cb": 20000,
+      "tx": {
+       "es": "Te ofrece un trabajo discreto y una propina.",
+       "en": "He offers you a discreet job and a tip.",
+       "de": "Er bietet dir einen diskreten Job und ein Trinkgeld an."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te ignora con educación.",
+       "en": "He ignores you politely.",
+       "de": "Er ignoriert dich höflich."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Pasear sin prisa",
+      "en": "Stroll without hurry",
+      "de": "Ohne Eile spazieren"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "archones": {
+   "id": "lm_archones",
+   "t": {
+    "es": "Salón de los Archones",
+    "en": "Hall of the Archons",
+    "de": "Halle der Archonten"
+   },
+   "tx": {
+    "es": "Retratos de archones y cascos de gloria. Oficiales de la Guardia Lyrana discuten estrategia.",
+    "en": "Portraits of archons and helmets of glory. Lyran Guard officers argue strategy.",
+    "de": "Porträts der Archonten und Ruhmeshelme. Offiziere der Lyranischen Garde debattieren Strategie."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Medirte con los mejores del lugar",
+      "en": "Test yourself against the best here",
+      "de": "Dich mit den Besten hier messen"
+     },
+     "sk": "gun",
+     "d": 1,
+     "ok": {
+      "skill": 1,
+      "xp": 10,
+      "tx": {
+       "es": "Tu desempeño llama la atención y aprendes algo nuevo.",
+       "en": "Your performance draws attention and you learn something new.",
+       "de": "Deine Leistung erregt Aufmerksamkeit und du lernst etwas Neues."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te superan con holgura. Aprendes humildad.",
+       "en": "You are comfortably outclassed. You learn humility.",
+       "de": "Du wirst deutlich übertroffen. Du lernst Demut."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Ofrecer tus servicios como instructor",
+      "en": "Offer your services as an instructor",
+      "de": "Deine Dienste als Ausbilder anbieten"
+     },
+     "sk": "ldr",
+     "d": 1,
+     "ok": {
+      "recruit": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Un alumno aventajado quiere unirse a ti.",
+       "en": "A gifted student wants to join you.",
+       "de": "Ein begabter Schüler will sich dir anschließen."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Nadie te toma en serio.",
+       "en": "Nobody takes you seriously.",
+       "de": "Niemand nimmt dich ernst."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte",
+      "en": "Leave",
+      "de": "Gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "castillo": {
+   "id": "lm_castillo",
+   "t": {
+    "es": "Castillo de Tharkad",
+    "en": "Castle of Tharkad",
+    "de": "Burg von Tharkad"
+   },
+   "tx": {
+    "es": "Torres de piedra blanca sobre un acantilado nevado. La corte del Archon recibe con protocolo estricto.",
+    "en": "White stone towers on a snowy cliff. The Archon’s court receives with strict protocol.",
+    "de": "Weiße Steintürme auf einer verschneiten Klippe. Der Hof des Archons empfängt mit strengem Protokoll."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Pedir audiencia con la corte",
+      "en": "Request an audience with the court",
+      "de": "Um eine Audienz am Hof bitten"
+     },
+     "sk": "neg",
+     "d": 2,
+     "ok": {
+      "rep": 3,
+      "cb": 150000,
+      "rumor": 1,
+      "tx": {
+       "es": "Un consejero te encarga cuidar los intereses del reino: pago y buenos contactos.",
+       "en": "A counsellor entrusts you with the realm’s interests: pay and good contacts.",
+       "de": "Ein Berater vertraut dir die Interessen des Reiches an: Bezahlung und gute Kontakte."
+      }
+     },
+     "ko": {
+      "rep": -1,
+      "tx": {
+       "es": "El chambelán te despide con frialdad.",
+       "en": "The chamberlain dismisses you coldly.",
+       "de": "Der Kämmerer verabschiedet dich kühl."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Presentar un informe de tus campañas",
+      "en": "Present a report of your campaigns",
+      "de": "Einen Bericht über deine Feldzüge vorlegen"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 20,
+      "rep": 2,
+      "tx": {
+       "es": "Los oficiales toman nota de tu experiencia.",
+       "en": "The officers take note of your experience.",
+       "de": "Die Offiziere nehmen deine Erfahrung zur Kenntnis."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te escuchan sin demasiado interés.",
+       "en": "They listen without much interest.",
+       "de": "Sie hören ohne großes Interesse zu."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte con respeto",
+      "en": "Leave respectfully",
+      "de": "Respektvoll gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "foro": {
+   "id": "lm_foro",
+   "t": {
+    "es": "Foro de Atreus",
+    "en": "Atreus Forum",
+    "de": "Forum von Atreus"
+   },
+   "tx": {
+    "es": "Oradores, mercaderes y funcionarios llenan el foro bajo columnas de mármol.",
+    "en": "Orators, merchants and officials fill the forum beneath marble columns.",
+    "de": "Redner, Händler und Beamte füllen das Forum unter Marmorsäulen."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Mezclarte con la gente y escuchar",
+      "en": "Mingle and listen",
+      "de": "Dich unter die Leute mischen und zuhören"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Entre conversaciones oyes dónde se mueve el dinero.",
+       "en": "In the chatter you learn where the money is moving.",
+       "de": "Im Gespräch erfährst du, wo das Geld fließt."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Solo oyes cortesías vacías.",
+       "en": "You only hear empty pleasantries.",
+       "de": "Du hörst nur leere Höflichkeiten."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Entablar conversación con un oficial",
+      "en": "Strike up a conversation with an officer",
+      "de": "Einen Offizier ansprechen"
+     },
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "job": 1,
+      "cb": 20000,
+      "tx": {
+       "es": "Te ofrece un trabajo discreto y una propina.",
+       "en": "He offers you a discreet job and a tip.",
+       "de": "Er bietet dir einen diskreten Job und ein Trinkgeld an."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te ignora con educación.",
+       "en": "He ignores you politely.",
+       "de": "Er ignoriert dich höflich."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Pasear sin prisa",
+      "en": "Stroll without hurry",
+      "de": "Ohne Eile spazieren"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "milicia": {
+   "id": "lm_milicia",
+   "t": {
+    "es": "Cuartel de la Milicia Libre",
+    "en": "Free Militia Barracks",
+    "de": "Kaserne der Freien Miliz"
+   },
+   "tx": {
+    "es": "Sargentos gritan órdenes en el patio de armas. Siempre hay sitio para un piloto con experiencia.",
+    "en": "Sergeants bark orders in the parade ground. There is always room for an experienced pilot.",
+    "de": "Feldwebel brüllen Befehle auf dem Exerzierplatz. Für einen erfahrenen Piloten ist immer Platz."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Medirte con los mejores del lugar",
+      "en": "Test yourself against the best here",
+      "de": "Dich mit den Besten hier messen"
+     },
+     "sk": "gun",
+     "d": 1,
+     "ok": {
+      "skill": 1,
+      "xp": 10,
+      "tx": {
+       "es": "Tu desempeño llama la atención y aprendes algo nuevo.",
+       "en": "Your performance draws attention and you learn something new.",
+       "de": "Deine Leistung erregt Aufmerksamkeit und du lernst etwas Neues."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te superan con holgura. Aprendes humildad.",
+       "en": "You are comfortably outclassed. You learn humility.",
+       "de": "Du wirst deutlich übertroffen. Du lernst Demut."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Ofrecer tus servicios como instructor",
+      "en": "Offer your services as an instructor",
+      "de": "Deine Dienste als Ausbilder anbieten"
+     },
+     "sk": "ldr",
+     "d": 1,
+     "ok": {
+      "recruit": 1,
+      "rep": 1,
+      "tx": {
+       "es": "Un alumno aventajado quiere unirse a ti.",
+       "en": "A gifted student wants to join you.",
+       "de": "Ein begabter Schüler will sich dir anschließen."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Nadie te toma en serio.",
+       "en": "Nobody takes you seriously.",
+       "de": "Niemand nimmt dich ernst."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte",
+      "en": "Leave",
+      "de": "Gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "marikpal": {
+   "id": "lm_marikpal",
+   "t": {
+    "es": "Palacio Marik",
+    "en": "Marik Palace",
+    "de": "Marik-Palast"
+   },
+   "tx": {
+    "es": "Un palacio de torres violetas entre jardines vigilados. El Capitán General recibe a pocos.",
+    "en": "A palace of violet towers amid watched gardens. The Captain-General receives few.",
+    "de": "Ein Palast mit violetten Türmen inmitten bewachter Gärten. Der Generalhauptmann empfängt nur wenige."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Pedir audiencia con la corte",
+      "en": "Request an audience with the court",
+      "de": "Um eine Audienz am Hof bitten"
+     },
+     "sk": "neg",
+     "d": 2,
+     "ok": {
+      "rep": 3,
+      "cb": 150000,
+      "rumor": 1,
+      "tx": {
+       "es": "Un consejero te encarga cuidar los intereses del reino: pago y buenos contactos.",
+       "en": "A counsellor entrusts you with the realm’s interests: pay and good contacts.",
+       "de": "Ein Berater vertraut dir die Interessen des Reiches an: Bezahlung und gute Kontakte."
+      }
+     },
+     "ko": {
+      "rep": -1,
+      "tx": {
+       "es": "El chambelán te despide con frialdad.",
+       "en": "The chamberlain dismisses you coldly.",
+       "de": "Der Kämmerer verabschiedet dich kühl."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Presentar un informe de tus campañas",
+      "en": "Present a report of your campaigns",
+      "de": "Einen Bericht über deine Feldzüge vorlegen"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 20,
+      "rep": 2,
+      "tx": {
+       "es": "Los oficiales toman nota de tu experiencia.",
+       "en": "The officers take note of your experience.",
+       "de": "Die Offiziere nehmen deine Erfahrung zur Kenntnis."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te escuchan sin demasiado interés.",
+       "en": "They listen without much interest.",
+       "de": "Sie hören ohne großes Interesse zu."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte con respeto",
+      "en": "Leave respectfully",
+      "de": "Respektvoll gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "ishiyama": {
+   "id": "lm_ishiyama",
+   "t": {
+    "es": "Distrito Ishiyama",
+    "en": "Ishiyama District",
+    "de": "Ishiyama-Distrikt"
+   },
+   "tx": {
+    "es": "Neones, pantallas gigantes y aficionados con camisetas de sus pilotos. Las apuestas se cruzan a gritos frente a la arena principal.",
+    "en": "Neon, giant screens and fans in their favourite pilots’ shirts. Bets are shouted across the street outside the main arena.",
+    "de": "Neon, Riesenbildschirme und Fans in den Trikots ihrer Lieblingspiloten. Vor der Hauptarena werden Wetten quer über die Straße gerufen."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Hablar con los aficionados",
+      "en": "Talk to the fans",
+      "de": "Mit den Fans reden"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "cb": 4000,
+      "tx": {
+       "es": "Entre apuestas y chismes te enteras de quién paga bien por pilotos.",
+       "en": "Between bets and gossip you learn who pays well for pilots.",
+       "de": "Zwischen Wetten und Klatsch erfährst du, wer Piloten gut bezahlt."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Solo quieren hablar de sus favoritos.",
+       "en": "They only want to talk about their favourites.",
+       "de": "Sie wollen nur über ihre Favoriten reden."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Buscar un patrocinador",
+      "en": "Look for a sponsor",
+      "de": "Einen Sponsor suchen"
+     },
+     "sk": "neg",
+     "d": 1,
+     "ok": {
+      "fame": 2,
+      "cb": 20000,
+      "tx": {
+       "es": "Un patrocinador toma nota de tu nombre y te adelanta unos fondos.",
+       "en": "A sponsor notes your name and advances you some funds.",
+       "de": "Ein Sponsor notiert deinen Namen und gibt dir einen Vorschuss."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te piden resultados antes de hablar de dinero.",
+       "en": "They want results before talking money.",
+       "de": "Sie wollen Ergebnisse, bevor sie über Geld reden."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Estudiar los combates",
+      "en": "Study the bouts",
+      "de": "Die Kämpfe studieren"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 6,
+      "skill": 0,
+      "tx": {
+       "es": "Tomas notas de cada táctica de los combatientes.",
+       "en": "You take notes on every fighter’s tactics.",
+       "de": "Du machst dir Notizen zu den Taktiken der Kämpfer."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Se te escapan los detalles entre el ruido.",
+       "en": "The details slip away in the noise.",
+       "de": "Die Einzelheiten gehen im Lärm unter."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte",
+      "en": "Leave",
+      "de": "Gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "blackhills": {
+   "id": "lm_blackhills",
+   "t": {
+    "es": "Arena de Black Hills",
+    "en": "Black Hills Arena",
+    "de": "Black-Hills-Arena"
+   },
+   "tx": {
+    "es": "Un anfiteatro oscuro y polvoriento entre colinas negras, donde los mechs se baten bajo focos naranjas.",
+    "en": "A dark, dusty amphitheatre among black hills, where mechs fight under orange floodlights.",
+    "de": "Ein dunkles, staubiges Amphitheater zwischen schwarzen Hügeln, in dem Mechs unter orangefarbenen Flutlichtern kämpfen."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Hablar con los aficionados",
+      "en": "Talk to the fans",
+      "de": "Mit den Fans reden"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "cb": 8000,
+      "tx": {
+       "es": "Entre apuestas y chismes te enteras de quién paga bien por pilotos.",
+       "en": "Between bets and gossip you learn who pays well for pilots.",
+       "de": "Zwischen Wetten und Klatsch erfährst du, wer Piloten gut bezahlt."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Solo quieren hablar de sus favoritos.",
+       "en": "They only want to talk about their favourites.",
+       "de": "Sie wollen nur über ihre Favoriten reden."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Buscar un patrocinador",
+      "en": "Look for a sponsor",
+      "de": "Einen Sponsor suchen"
+     },
+     "sk": "neg",
+     "d": 2,
+     "ok": {
+      "fame": 4,
+      "cb": 40000,
+      "tx": {
+       "es": "Un patrocinador toma nota de tu nombre y te adelanta unos fondos.",
+       "en": "A sponsor notes your name and advances you some funds.",
+       "de": "Ein Sponsor notiert deinen Namen und gibt dir einen Vorschuss."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te piden resultados antes de hablar de dinero.",
+       "en": "They want results before talking money.",
+       "de": "Sie wollen Ergebnisse, bevor sie über Geld reden."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Estudiar los combates",
+      "en": "Study the bouts",
+      "de": "Die Kämpfe studieren"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 12,
+      "skill": 1,
+      "tx": {
+       "es": "Tomas notas de cada táctica de los combatientes.",
+       "en": "You take notes on every fighter’s tactics.",
+       "de": "Du machst dir Notizen zu den Taktiken der Kämpfer."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Se te escapan los detalles entre el ruido.",
+       "en": "The details slip away in the noise.",
+       "de": "Die Einzelheiten gehen im Lärm unter."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte",
+      "en": "Leave",
+      "de": "Gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "cathay": {
+   "id": "lm_cathay",
+   "t": {
+    "es": "Distrito Cathay",
+    "en": "Cathay District",
+    "de": "Cathay-Distrikt"
+   },
+   "tx": {
+    "es": "Farolillos rojos y tejados dorados: el barrio de los grandes patrocinadores y las casas de apuestas de lujo.",
+    "en": "Red lanterns and golden roofs: the quarter of the great sponsors and luxury betting houses.",
+    "de": "Rote Laternen und goldene Dächer: das Viertel der großen Sponsoren und Luxus-Wettbüros."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Hablar con los aficionados",
+      "en": "Talk to the fans",
+      "de": "Mit den Fans reden"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "cb": 12000,
+      "tx": {
+       "es": "Entre apuestas y chismes te enteras de quién paga bien por pilotos.",
+       "en": "Between bets and gossip you learn who pays well for pilots.",
+       "de": "Zwischen Wetten und Klatsch erfährst du, wer Piloten gut bezahlt."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Solo quieren hablar de sus favoritos.",
+       "en": "They only want to talk about their favourites.",
+       "de": "Sie wollen nur über ihre Favoriten reden."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Buscar un patrocinador",
+      "en": "Look for a sponsor",
+      "de": "Einen Sponsor suchen"
+     },
+     "sk": "neg",
+     "d": 3,
+     "ok": {
+      "fame": 6,
+      "cb": 60000,
+      "tx": {
+       "es": "Un patrocinador toma nota de tu nombre y te adelanta unos fondos.",
+       "en": "A sponsor notes your name and advances you some funds.",
+       "de": "Ein Sponsor notiert deinen Namen und gibt dir einen Vorschuss."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te piden resultados antes de hablar de dinero.",
+       "en": "They want results before talking money.",
+       "de": "Sie wollen Ergebnisse, bevor sie über Geld reden."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Estudiar los combates",
+      "en": "Study the bouts",
+      "de": "Die Kämpfe studieren"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 18,
+      "skill": 1,
+      "tx": {
+       "es": "Tomas notas de cada táctica de los combatientes.",
+       "en": "You take notes on every fighter’s tactics.",
+       "de": "Du machst dir Notizen zu den Taktiken der Kämpfer."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Se te escapan los detalles entre el ruido.",
+       "en": "The details slip away in the noise.",
+       "de": "Die Einzelheiten gehen im Lärm unter."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte",
+      "en": "Leave",
+      "de": "Gehen"
+     },
+     "none": 1
+    }
+   ]
+  },
+  "campeones": {
+   "id": "lm_campeones",
+   "t": {
+    "es": "Salón de los Campeones",
+    "en": "Hall of Champions",
+    "de": "Halle der Champions"
+   },
+   "tx": {
+    "es": "Vitrinas de trofeos y la estatua de un mech dorado. Solo entra quien tiene nombre en las arenas.",
+    "en": "Trophy cabinets and the statue of a golden mech. Only those with a name in the arenas get in.",
+    "de": "Pokalvitrinen und die Statue eines goldenen Mechs. Nur wer sich in den Arenen einen Namen gemacht hat, kommt hinein."
+   },
+   "o": [
+    {
+     "t": {
+      "es": "Hablar con los aficionados",
+      "en": "Talk to the fans",
+      "de": "Mit den Fans reden"
+     },
+     "sk": "cal",
+     "d": 1,
+     "ok": {
+      "rumor": 1,
+      "cb": 12000,
+      "tx": {
+       "es": "Entre apuestas y chismes te enteras de quién paga bien por pilotos.",
+       "en": "Between bets and gossip you learn who pays well for pilots.",
+       "de": "Zwischen Wetten und Klatsch erfährst du, wer Piloten gut bezahlt."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Solo quieren hablar de sus favoritos.",
+       "en": "They only want to talk about their favourites.",
+       "de": "Sie wollen nur über ihre Favoriten reden."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Buscar un patrocinador",
+      "en": "Look for a sponsor",
+      "de": "Einen Sponsor suchen"
+     },
+     "sk": "neg",
+     "d": 3,
+     "ok": {
+      "fame": 6,
+      "cb": 60000,
+      "tx": {
+       "es": "Un patrocinador toma nota de tu nombre y te adelanta unos fondos.",
+       "en": "A sponsor notes your name and advances you some funds.",
+       "de": "Ein Sponsor notiert deinen Namen und gibt dir einen Vorschuss."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Te piden resultados antes de hablar de dinero.",
+       "en": "They want results before talking money.",
+       "de": "Sie wollen Ergebnisse, bevor sie über Geld reden."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Estudiar los combates",
+      "en": "Study the bouts",
+      "de": "Die Kämpfe studieren"
+     },
+     "sk": "tac",
+     "d": 1,
+     "ok": {
+      "xp": 18,
+      "skill": 1,
+      "tx": {
+       "es": "Tomas notas de cada táctica de los combatientes.",
+       "en": "You take notes on every fighter’s tactics.",
+       "de": "Du machst dir Notizen zu den Taktiken der Kämpfer."
+      }
+     },
+     "ko": {
+      "tx": {
+       "es": "Se te escapan los detalles entre el ruido.",
+       "en": "The details slip away in the noise.",
+       "de": "Die Einzelheiten gehen im Lärm unter."
+      }
+     }
+    },
+    {
+     "t": {
+      "es": "Marcharte",
+      "en": "Leave",
+      "de": "Gehen"
+     },
+     "none": 1
+    }
+   ]
+  }
+ },
+ "LMART": [
+  "grifos",
+  "nama",
+  "palav",
+  "jade",
+  "consejo",
+  "liao",
+  "cerezos",
+  "dojo",
+  "jardkur",
+  "kpal",
+  "lobo",
+  "archones",
+  "castillo",
+  "foro",
+  "milicia",
+  "marikpal",
+  "ishiyama",
+  "blackhills",
+  "cathay",
+  "campeones",
+  "arena"
+ ],
+ "CVW": 480,
+ "CVH": 330
+}
