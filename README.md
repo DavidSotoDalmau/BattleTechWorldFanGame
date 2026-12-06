@@ -170,3 +170,7 @@ La IA también reparte las armas sobrantes (por calor, alcance o arco) entre otr
 - **Vender lo que quieras:** en el almacén cada pieza tiene su cantidad y su precio (% del valor de catálogo). Hasta el 40 % se vende todo al instante; más caro, solo compra una parte (a 65 % ronda la mitad, a 90 % nadie) y solo hay un intento por día y pieza. "Vender todo al 40 %" sigue disponible.
 - **Mercado de repuestos** (pestaña Mercado): cada sistema ofrece blindaje, estructura, secciones de chasis, equipo de infantería, armas y componentes con existencias limitadas, renovadas cada mes (persisten si vuelves en el mismo mes). Precio ~115-160 % del valor; las armas Clan solo aparecen desde 3051 y cuestan 2,5 veces más. La compra respeta la capacidad del almacén (se compran solo las unidades que caben).
 - Lo que compras rebaja las reparaciones y la fabricación en el taller, como cualquier pieza del almacén.
+
+## Dirección de la pasada aérea
+
+Al ordenar una pasada, tocas el hexágono objetivo y eliges una de las seis direcciones de vuelo (↑ ↗ ↘ ↓ ↙ ↖). Los tres hexágonos afectados (objetivo y los dos contiguos en esa línea) se marcan antes de atacar. Toca de nuevo el objetivo o pulsa "Atacar" para confirmar; "Cancelar" lo anula.

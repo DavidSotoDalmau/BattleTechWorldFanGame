@@ -14355,8 +14355,10 @@ deployModal=function(){
 };
 Object.assign(ACT,{
   depair(d){const id=+d.id;if(DEPA.has(id))DEPA.delete(id);else if(DEPA.size<AIRMAX){const a=(S.aero||[]).find(x=>x.id===id);if(a&&aeroFlyable(a))DEPA.add(id);}deployModal();},
-  airsel(d){if(!B||B.phase!=='fire')return;const f=B.air.find(x=>x.id==d.id);if(!f||f.gone||f.fled||f.used===B.turn)return;B.ui.air=B.ui.air==f.id?null:f.id;updUI();},
-  aircl(){if(B){B.ui.air=null;updUI();}},
+  airsel(d){if(!B||B.phase!=='fire')return;const f=B.air.find(x=>x.id==d.id);if(!f||f.gone||f.fled||f.used===B.turn)return;B.ui.air=B.ui.air==f.id?null:f.id;B.ui.airT=null;B.ui.airDir=B.ui.airDir||0;if(B.ui.air==null)B.airFx=null;updUI();draw();},
+  airdir(d){if(!B||B.ui.air==null)return;B.ui.airDir=+d.d;airPrev();updUI();draw();},
+  airgo(){if(B&&B.ui.air!=null&&B.ui.airT)airStrike(B.ui.airT);},
+  aircl(){if(B){B.ui.air=null;B.ui.airT=null;B.airFx=null;updUI();draw();}},
   airok(){closeModal();if(!B)return;B.ui.air=null;B.airFx=B.airFx;const r=checkEnd();if(r){endBattle(r);flushReport();return;}updUI();draw();}
 });
 const _sb=startBattle;
@@ -14373,10 +14375,14 @@ function airHit(f,dmg){
   if(rem>0){f.si-=Math.ceil(rem/5);if(r2()>=11)f.w=Math.min(5,f.w+1);}
   if(f.si<=0)f.gone=true;
 }
+/* la pasada cubre el hexagono objetivo y los dos contiguos segun la direccion de vuelo (0-5) */
+const AIRARR=['↑','↗','↘','↓','↙','↖'];
+function airStrip(h,dir){const D=DIRS[((dir%6)+6)%6];return [{q:h.q-D[0],r:h.r-D[1]},{q:h.q,r:h.r},{q:h.q+D[0],r:h.r+D[1]}].filter(x=>inMap(B.map,x.q,x.r));}
+function airPrev(){B.airFx=B.ui.airT?airStrip(B.ui.airT,B.ui.airDir||0):null;}
 function airStrike(h){
   const f=B.air.find(x=>x.id===B.ui.air);if(!f)return;
   if(!inMap(B.map,h.q,h.r)){return;}
-  const L=[],me=esc(f.d.n),cen={q:h.q,r:h.r},D=DIRS[0],hexes=[{q:h.q-D[0],r:h.r-D[1]},cen,{q:h.q+D[0],r:h.r+D[1]}].filter(x=>inMap(B.map,x.q,x.r));
+  const L=[],me=esc(f.d.n),cen={q:h.q,r:h.r},hexes=airStrip(h,B.ui.airDir||0);
   B.airFx=hexes.slice();
   L.push(`<b>${me}</b> inicia la pasada sobre el objetivo.`);
   /* fuego antiaéreo */
@@ -14403,17 +14409,17 @@ function airStrike(h){
   if(f.gone)L.push(`<b class="bad">El ${me} es derribado.</b>`);
   L.push(`Integridad del caza: ${Math.round(Math.max(0,f.si)/f.d.si*100)} %.`);
   modal(`<h3>Pasada de ataque</h3>${L.map(t=>`<p>${t}</p>`).join('')}<div class="btns last"><button class="btn pri" data-act="airok">Continuar</button></div>`,true);
-  B.ui.air=null;blog(`Apoyo aéreo: ${me} ataca (${f.kills} bajas acumuladas).`);draw();
+  B.ui.air=null;B.ui.airT=null;blog(`Apoyo aéreo: ${me} ataca (${f.kills} bajas acumuladas).`);draw();
 }
 const _th=tapHex;
-tapHex=function(h){if(B&&B.ui&&B.ui.air!=null&&B.phase==='fire'&&B.air){airStrike(h);return;}_th(h);};
+tapHex=function(h){if(B&&B.ui&&B.ui.air!=null&&B.phase==='fire'&&B.air){if(!inMap(B.map,h.q,h.r))return;const t=B.ui.airT;if(t&&t.q===h.q&&t.r===h.r){airStrike(h);return;}B.ui.airT={q:h.q,r:h.r};airPrev();updUI();draw();return;}_th(h);};
 const _uu=updUI;
 updUI=function(){
   _uu();if(B&&B.phase!=='fire')B.airFx=null;if(!B||!B.air||!B.air.length||B.phase!=='fire')return;
   const sh=$('#sheet');if(!sh)return;
   const rows=B.air.map(f=>{const st=f.gone?'Derribado':f.fled?'Repostando':f.used===B.turn?'Ya ha atacado este turno':'';
     return `<div class="rowh"><div><b>${esc(f.d.n)}</b> <span class="sub">${esc(f.pil.name)} · integridad ${Math.max(0,Math.round(f.si/f.d.si*100))} % · ${f.bombs} bombas · ${2-f.passes} pasadas</span></div>${st?`<span class="sub">${st}</span>`:`<button class="btn sm ${B.ui.air===f.id?'on':''}" data-act="airsel" data-id="${f.id}">${B.ui.air===f.id?'Elige objetivo…':'Pasada de ataque'}</button>`}</div>`;}).join('');
-  sh.insertAdjacentHTML('afterbegin',`<div class="card" style="margin-bottom:8px"><b>Apoyo aéreo</b>${rows}${B.ui.air!=null?'<div class="sub">Toca un hexágono para atacar desde el aire. Se ataca el hexágono y los dos contiguos en línea; el fuego amigo es posible.</div><div class="btns"><button class="btn sm" data-act="aircl">Cancelar</button></div>':''}</div>`);
+  sh.insertAdjacentHTML('afterbegin',`<div class="card" style="margin-bottom:8px"><b>Apoyo aéreo</b>${rows}${B.ui.air!=null?`<div class="sub">${TX('Toca el hexágono objetivo y elige la dirección de la pasada: se ataca ese hexágono y los dos contiguos en la línea de vuelo (se ven marcados). El fuego amigo es posible. Toca de nuevo el objetivo o pulsa Atacar para confirmar.','Tap the target hex and choose the strafing direction: that hex and the two next to it along the flight line are attacked (shown highlighted). Friendly fire is possible. Tap the target again or press Attack to confirm.','Tippe das Zielfeld und wähle die Anflugrichtung: Das Feld und die zwei angrenzenden auf der Flugbahn werden angegriffen (markiert). Eigenbeschuss ist möglich. Tippe das Ziel erneut oder drücke Angriff.')}</div><div class="btns">${AIRARR.map((a,i)=>`<button class="btn sm ${(B.ui.airDir||0)===i?'on':''}" data-act="airdir" data-d="${i}" title="${TX('Dirección','Direction','Richtung')}">${a}</button>`).join('')}</div><div class="btns"><button class="btn sm pri" data-act="airgo" ${B.ui.airT?'':'disabled'}>${TX('Atacar','Attack','Angriff')}</button><button class="btn sm" data-act="aircl">${TX('Cancelar','Cancel','Abbrechen')}</button></div>`:''}</div>`);
 };
 function airAfter(lines){
   if(!B||!B.air||!B.air.length)return;
