@@ -76,7 +76,18 @@ func _units(what: String) -> void:
 	cam.look_at(Vector3(cx, 0.4, cz))
 
 func _terrain() -> void:
-	pass
+	var b := biome if biome != "" else "tem"
+	var tod := keys if keys != "" else "day"
+	remove_child(get_child(0)) if false else null
+	for c in get_children():
+		if c is WorldEnvironment or c is DirectionalLight3D or c is MeshInstance3D: c.queue_free()
+	var t := ArtEnv.build_scene(self, b, tod, 9, 7)
+	var mk := ["AS7D", "WVR6R", "LCT1V", "MAD3R"]
+	var hx: Array = [Vector2i(-2, 0), Vector2i(0, 1), Vector2i(2, -1), Vector2i(-1, -2)]
+	for i in mk.size():
+		var m := MechBuilder.build(mk[i], "steiner" if i % 2 == 0 else "kurita", i)
+		m.position = Hex.to_world(hx[i], t.height_at(hx[i])); m.rotation.y = deg_to_rad(40 + i * 30); add_child(m)
+	cam.position = Vector3(0, 7.5, -12.0); cam.look_at(Vector3(0, 0.3, 0))
 
 func _vfx() -> void:
 	pass

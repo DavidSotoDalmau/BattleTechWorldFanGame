@@ -172,6 +172,26 @@ class Batch extends RefCounted:
 		for i in nl: sm.append(true)
 		loft(mat, t, rings, sm, lat0 > -89.0, lat1 < 89.0)
 
+	## Bloque irregular (roca/copa de árbol): esfera con radios perturbados.
+	func blob(mat: Material, t: Transform3D, r: float, rng: RandomNumberGenerator, amp := 0.3, seg := 8, flat := false) -> void:
+		var nl := maxi(3, seg / 2)
+		var jit: Array = []
+		for i in nl + 1:
+			var row: Array = []
+			for j in seg: row.append(1.0 + rng.randf_range(-amp, amp))
+			jit.append(row)
+		var rings: Array = []
+		for i in nl + 1:
+			var la := deg_to_rad(lerpf(-80.0, 80.0, float(i) / nl))
+			var ring := PackedVector3Array()
+			for j in seg:
+				var a := TAU * float(j) / float(seg)
+				var k: float = jit[i][j] if i > 0 and i < nl else 1.0
+				var rr := maxf(cos(la) * r * k, 0.001)
+				ring.append(Vector3(cos(a) * rr, sin(la) * r * k * (0.7 if flat else 1.0), sin(a) * rr))
+			rings.append(ring)
+		loft(mat, t, rings, [], true, true)
+
 	## Tubo de a a b (puntos en el espacio del lote); útil para pistones, cables y cañones.
 	func pipe(mat: Material, a: Vector3, b: Vector3, r: float, seg := 6, caps := true, r2 := -1.0) -> void:
 		var d := b - a
