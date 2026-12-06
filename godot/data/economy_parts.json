@@ -1,0 +1,253 @@
+{
+ "CRITC": {
+  "eng": 150000,
+  "gyro": 100000,
+  "sens": 30000,
+  "cock": 100000,
+  "life": 20000,
+  "act": 20000
+ },
+ "CMPN": {
+  "eng": "Motor",
+  "gyro": "Giroscopio",
+  "sens": "Sensores",
+  "cock": "Cabina",
+  "life": "Soporte vital"
+ },
+ "ENG": [
+  [
+   10,
+   0.5
+  ],
+  [
+   60,
+   2
+  ],
+  [
+   100,
+   3
+  ],
+  [
+   150,
+   5.5
+  ],
+  [
+   200,
+   8.5
+  ],
+  [
+   250,
+   12.5
+  ],
+  [
+   300,
+   19
+  ],
+  [
+   350,
+   32.5
+  ],
+  [
+   400,
+   52.5
+  ]
+ ],
+ "FREE": {
+  "H": 1,
+  "CT": 2,
+  "LT": 12,
+  "RT": 12,
+  "LA": 8,
+  "RA": 8,
+  "LL": 2,
+  "RL": 2
+ },
+ "ARK": [
+  [
+   "H",
+   "Cabeza"
+  ],
+  [
+   "CT",
+   "Torso central"
+  ],
+  [
+   "CTr",
+   "TC atrás"
+  ],
+  [
+   "LT",
+   "Torso izq."
+  ],
+  [
+   "LTr",
+   "TI atrás"
+  ],
+  [
+   "RT",
+   "Torso der."
+  ],
+  [
+   "RTr",
+   "TD atrás"
+  ],
+  [
+   "LA",
+   "Brazo izq."
+  ],
+  [
+   "RA",
+   "Brazo der."
+  ],
+  [
+   "LL",
+   "Pierna izq."
+  ],
+  [
+   "RL",
+   "Pierna der."
+  ]
+ ],
+ "CLANW": [
+  "CERSL",
+  "CERML",
+  "CERLL",
+  "CERPPC",
+  "CMPL",
+  "CLRM10",
+  "CLRM15",
+  "CLRM20",
+  "CSSRM2",
+  "CSSRM4",
+  "CSSRM6",
+  "CUAC10",
+  "CGAUSS",
+  "CLB10X"
+ ],
+ "IS_TAB": {
+  "20": [
+   6,
+   5,
+   3,
+   4
+  ],
+  "25": [
+   8,
+   6,
+   4,
+   6
+  ],
+  "30": [
+   10,
+   7,
+   5,
+   7
+  ],
+  "35": [
+   11,
+   8,
+   6,
+   8
+  ],
+  "40": [
+   12,
+   10,
+   6,
+   10
+  ],
+  "45": [
+   14,
+   11,
+   7,
+   11
+  ],
+  "50": [
+   16,
+   12,
+   8,
+   12
+  ],
+  "55": [
+   18,
+   13,
+   9,
+   13
+  ],
+  "60": [
+   20,
+   14,
+   10,
+   14
+  ],
+  "65": [
+   21,
+   15,
+   10,
+   15
+  ],
+  "70": [
+   22,
+   15,
+   11,
+   15
+  ],
+  "75": [
+   23,
+   16,
+   12,
+   16
+  ],
+  "80": [
+   25,
+   17,
+   13,
+   17
+  ],
+  "85": [
+   27,
+   18,
+   14,
+   18
+  ],
+  "90": [
+   29,
+   19,
+   15,
+   19
+  ],
+  "95": [
+   30,
+   20,
+   16,
+   20
+  ],
+  "100": [
+   31,
+   21,
+   17,
+   21
+  ]
+ },
+ "JM": [
+  1,
+  1.7,
+  2.6,
+  3.8
+ ],
+ "JDIFF": [
+  "Rutina",
+  "Peligroso",
+  "Muy peligroso",
+  "Letal"
+ ],
+ "CLIENTS": [
+  "Alguacil del distrito",
+  "Compañía minera Vega",
+  "Oficina del Magistrado",
+  "Casa mercantil Delacroix",
+  "Cooperativa agrícola local",
+  "Hermandad de transportistas",
+  "Consejo municipal",
+  "Naviera Okada"
+ ]
+}

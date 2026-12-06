@@ -1,0 +1,827 @@
+{
+ "ATTR": [
+  [
+   "BOD",
+   "Cuerpo"
+  ],
+  [
+   "DEX",
+   "Destreza"
+  ],
+  [
+   "RFL",
+   "Reflejos"
+  ],
+  [
+   "INT",
+   "Inteligencia"
+  ],
+  [
+   "WIL",
+   "Voluntad"
+  ],
+  [
+   "CHA",
+   "Carisma"
+  ],
+  [
+   "EDG",
+   "Suerte"
+  ]
+ ],
+ "SKL": {
+  "gun": [
+   "Artillería (BattleMech)",
+   "RFL"
+  ],
+  "pil": [
+   "Pilotaje (BattleMech)",
+   "RFL"
+  ],
+  "spc": [
+   "Pilotaje espacial",
+   "INT"
+  ],
+  "tac": [
+   "Táctica",
+   "INT"
+  ],
+  "ldr": [
+   "Liderazgo",
+   "CHA"
+  ],
+  "neg": [
+   "Negociación",
+   "CHA"
+  ],
+  "med": [
+   "Medicina",
+   "INT"
+  ],
+  "tec": [
+   "Técnico (BattleMech)",
+   "INT"
+  ],
+  "arm": [
+   "Armas ligeras",
+   "DEX"
+  ],
+  "cal": [
+   "Calle y contactos",
+   "CHA"
+  ],
+  "sur": [
+   "Supervivencia",
+   "WIL"
+  ],
+  "prc": [
+   "Percepción",
+   "INT"
+  ],
+  "sig": [
+   "Sigilo",
+   "DEX"
+  ]
+ },
+ "TRAITS": {
+  "vet": {
+   "n": "Veterano de guerra",
+   "d": "Has visto mucho combate.",
+   "mod": {
+    "tac": 1,
+    "ldr": 1
+   }
+  },
+  "fama": {
+   "n": "Fama en la arena",
+   "d": "Tu nombre suena en las ligas.",
+   "mod": {
+    "cal": 1,
+    "neg": 1
+   }
+  },
+  "contactos": {
+   "n": "Contactos",
+   "d": "Conoces a gente útil.",
+   "mod": {
+    "cal": 1
+   }
+  },
+  "prodigio": {
+   "n": "Reflejos de prodigio",
+   "d": "Naciste para pilotar.",
+   "mod": {
+    "pil": 1,
+    "gun": 1,
+    "spc": 1
+   }
+  },
+  "deuda": {
+   "n": "Deudas",
+   "d": "Pagas 2.000 C al mes a un prestamista.",
+   "mod": {}
+  },
+  "rival": {
+   "n": "Rencor de un rival",
+   "d": "Alguien te quiere mal.",
+   "mod": {
+    "ldr": -1
+   }
+  },
+  "cicatriz": {
+   "n": "Cicatrices",
+   "d": "Impones respeto, pero tu aspecto cuesta.",
+   "mod": {
+    "neg": -1,
+    "cal": 1
+   }
+  }
+ },
+ "STAGES": [
+  [
+   "aff",
+   "Afiliación"
+  ],
+  [
+   "ec",
+   "Infancia temprana"
+  ],
+  [
+   "lc",
+   "Infancia tardía"
+  ],
+  [
+   "he",
+   "Educación superior"
+  ],
+  [
+   "rl",
+   "Vida real"
+  ]
+ ],
+ "PATHS": {
+  "aff": [
+   {
+    "n": "Federación de Soles",
+    "at": {
+     "INT": 1
+    },
+    "sk": {
+     "tac": 1
+    }
+   },
+   {
+    "n": "Mancomunidad Lirana",
+    "at": {
+     "CHA": 1
+    },
+    "sk": {
+     "neg": 1
+    }
+   },
+   {
+    "n": "Condominio de Draconis",
+    "at": {
+     "WIL": 1
+    },
+    "sk": {
+     "arm": 1
+    }
+   },
+   {
+    "n": "Confederación de Capela",
+    "at": {
+     "INT": 1
+    },
+    "sk": {
+     "cal": 1
+    }
+   },
+   {
+    "n": "Liga de Mundos Libres",
+    "at": {
+     "DEX": 1
+    },
+    "sk": {
+     "neg": 1
+    }
+   },
+   {
+    "n": "Periferia o independiente",
+    "at": {
+     "BOD": 1
+    },
+    "sk": {
+     "sur": 1
+    }
+   },
+   {
+    "n": "Nacido en una unidad mercenaria",
+    "at": {
+     "EDG": 1
+    },
+    "sk": {
+     "tec": 1
+    }
+   }
+  ],
+  "ec": [
+   {
+    "n": "Granja",
+    "at": {
+     "BOD": 1
+    },
+    "sk": {
+     "sur": 1
+    }
+   },
+   {
+    "n": "Colonia minera",
+    "at": {
+     "BOD": 1,
+     "WIL": 1
+    },
+    "sk": {
+     "tec": 1
+    }
+   },
+   {
+    "n": "Ciudad industrial",
+    "at": {
+     "DEX": 1
+    },
+    "sk": {
+     "tec": 1,
+     "cal": 1
+    }
+   },
+   {
+    "n": "Hijo de militares",
+    "at": {
+     "WIL": 1
+    },
+    "sk": {
+     "arm": 1,
+     "tac": 1
+    }
+   },
+   {
+    "n": "Las calles",
+    "at": {
+     "DEX": 1,
+     "EDG": -1
+    },
+    "sk": {
+     "cal": 2
+    }
+   },
+   {
+    "n": "Familia noble",
+    "at": {
+     "CHA": 1
+    },
+    "sk": {
+     "neg": 1,
+     "ldr": 1
+    }
+   }
+  ],
+  "lc": [
+   {
+    "n": "Escuela local",
+    "at": {
+     "INT": 1
+    },
+    "sk": {
+     "prc": 1
+    }
+   },
+   {
+    "n": "Aprendiz de mecánico",
+    "at": {
+     "DEX": 1
+    },
+    "sk": {
+     "tec": 2
+    }
+   },
+   {
+    "n": "Cadete juvenil",
+    "at": {
+     "WIL": 1
+    },
+    "sk": {
+     "arm": 1,
+     "ldr": 1
+    }
+   },
+   {
+    "n": "Pandillas",
+    "at": {
+     "RFL": 1
+    },
+    "sk": {
+     "cal": 1,
+     "arm": 1
+    }
+   },
+   {
+    "n": "Hangar de simuladores",
+    "at": {
+     "RFL": 1
+    },
+    "sk": {
+     "pil": 1,
+     "gun": 1
+    }
+   }
+  ],
+  "he": [
+   {
+    "n": "Academia militar (MechWarrior)",
+    "at": {
+     "RFL": 1,
+     "INT": 1
+    },
+    "sk": {
+     "gun": 2,
+     "pil": 2,
+     "tac": 1
+    }
+   },
+   {
+    "n": "Universidad",
+    "at": {
+     "INT": 2
+    },
+    "sk": {
+     "med": 1,
+     "neg": 1,
+     "spc": 1
+    }
+   },
+   {
+    "n": "Escuela técnica",
+    "at": {
+     "INT": 1,
+     "DEX": 1
+    },
+    "sk": {
+     "tec": 3
+    }
+   },
+   {
+    "n": "Escuela de vuelo",
+    "at": {
+     "RFL": 1
+    },
+    "sk": {
+     "spc": 2,
+     "pil": 1
+    }
+   },
+   {
+    "n": "Escuela de medicina de campaña",
+    "at": {
+     "INT": 1
+    },
+    "sk": {
+     "med": 3
+    }
+   },
+   {
+    "n": "Autodidacta",
+    "at": {
+     "WIL": 1
+    },
+    "sk": {
+     "prc": 1,
+     "cal": 1
+    }
+   }
+  ],
+  "rl": [
+   {
+    "n": "Soldado de una Casa",
+    "at": {
+     "BOD": 1,
+     "WIL": 1
+    },
+    "sk": {
+     "gun": 1,
+     "pil": 1,
+     "arm": 1,
+     "tac": 1
+    }
+   },
+   {
+    "n": "Mercenario veterano",
+    "at": {
+     "BOD": 1
+    },
+    "sk": {
+     "gun": 2,
+     "pil": 1,
+     "tac": 1,
+     "neg": 1
+    },
+    "tr": "vet"
+   },
+   {
+    "n": "Piloto de Solaris",
+    "at": {
+     "RFL": 1,
+     "CHA": 1
+    },
+    "sk": {
+     "gun": 1,
+     "pil": 2,
+     "cal": 1
+    },
+    "tr": "fama"
+   },
+   {
+    "n": "Contrabandista",
+    "at": {
+     "DEX": 1
+    },
+    "sk": {
+     "spc": 1,
+     "cal": 2,
+     "neg": 1
+    }
+   },
+   {
+    "n": "Técnico jefe",
+    "at": {
+     "INT": 1
+    },
+    "sk": {
+     "tec": 2,
+     "med": 1
+    }
+   },
+   {
+    "n": "Médico militar",
+    "at": {
+     "INT": 1,
+     "WIL": 1
+    },
+    "sk": {
+     "med": 3
+    }
+   },
+   {
+    "n": "Navegante de DropShip",
+    "at": {
+     "INT": 1
+    },
+    "sk": {
+     "spc": 3,
+     "prc": 1
+    }
+   }
+  ]
+ },
+ "EVT": {
+  "2": {
+   "t": "Una enfermedad grave te deja secuelas.",
+   "at": {
+    "BOD": -1
+   }
+  },
+  "3": {
+   "t": "Contraes una deuda con un prestamista.",
+   "tr": "deuda"
+  },
+  "4": {
+   "t": "Te ganas el rencor de un rival.",
+   "tr": "rival"
+  },
+  "5": {
+   "t": "Un accidente te deja una cicatriz.",
+   "tr": "cicatriz"
+  },
+  "6": {
+   "t": "Años tranquilos, sin nada reseñable."
+  },
+  "7": {
+   "t": "Un periodo de estudio constante.",
+   "sk": 1
+  },
+  "8": {
+   "t": "Un mentor te toma bajo su ala.",
+   "sk": 1
+  },
+  "9": {
+   "t": "Aprendes de la gente adecuada.",
+   "sk": 1
+  },
+  "10": {
+   "t": "Haces contactos útiles.",
+   "tr": "contactos"
+  },
+  "11": {
+   "t": "Un golpe de suerte.",
+   "at": {
+    "EDG": 1
+   }
+  },
+  "12": {
+   "t": "Eres una promesa.",
+   "at": {
+    "RFL": 1
+   },
+   "tr": "prodigio"
+  }
+ },
+ "ROLES": [
+  [
+   "cmd",
+   "Comandante",
+   "ldr"
+  ],
+  [
+   "neg",
+   "Negociador",
+   "neg"
+  ],
+  [
+   "med",
+   "Médico",
+   "med"
+  ],
+  [
+   "nav",
+   "Navegante",
+   "spc"
+  ],
+  [
+   "tec",
+   "Jefe técnico",
+   "tec"
+  ]
+ ],
+ "MTYPES": [
+  {
+   "id": "raid",
+   "n": "Incursión",
+   "obj": "destroy",
+   "d": "Destruye o expulsa a todas las fuerzas enemigas."
+  },
+  {
+   "id": "amb",
+   "n": "Emboscada",
+   "obj": "destroy",
+   "d": "El enemigo despliega cerca. Destruye o expulsa a todos."
+  },
+  {
+   "id": "def",
+   "n": "Defensa de posición",
+   "obj": "survive",
+   "turns": 8,
+   "d": "Resiste 8 turnos o elimina al enemigo."
+  },
+  {
+   "id": "urb",
+   "n": "Combate urbano",
+   "obj": "destroy",
+   "urban": true,
+   "d": "Ciudad: los edificios bloquean la visión y pueden derrumbarse. El enemigo usa mechs, vehículos e infantería. Destruye o expulsa a todos."
+  },
+  {
+   "id": "cdef",
+   "n": "Defensa de la ciudad",
+   "obj": "survive",
+   "turns": 8,
+   "urban": true,
+   "d": "Aguanta 8 turnos entre los edificios o elimina al enemigo."
+  },
+  {
+   "id": "dem",
+   "n": "Demolición",
+   "obj": "dem",
+   "turns": 10,
+   "urban": true,
+   "d": "Derriba el edificio marcado con ★ (o elimina al enemigo) en 10 turnos."
+  },
+  {
+   "id": "sur",
+   "n": "Supervivencia",
+   "obj": "survive",
+   "turns": 10,
+   "d": "Terreno hostil y sin respaldo: aguanta 10 turnos o elimina al enemigo. Antes del combate hay pruebas de Supervivencia y Percepción."
+  },
+  {
+   "id": "rec",
+   "n": "Recuperación tecnológica",
+   "obj": "destroy",
+   "d": "Asegura un convoy con tecnología enemiga: tu mejor Técnico decide cuánto material recuperas."
+  },
+  {
+   "id": "gar",
+   "n": "Guarnición",
+   "obj": "destroy",
+   "gar": 1,
+   "d": "Mantén la posición y vigila la zona. Puede que no pase nada… o que el enemigo ataque."
+  },
+  {
+   "id": "ugar",
+   "n": "Guarnición urbana",
+   "obj": "destroy",
+   "urban": true,
+   "gar": 1,
+   "d": "Mantén la posición y vigila la zona. Puede que no pase nada… o que el enemigo ataque."
+  },
+  {
+   "id": "pat",
+   "n": "Patrulla",
+   "obj": "pat",
+   "pat": 1,
+   "turns": 14,
+   "d": "Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos."
+  },
+  {
+   "id": "upat",
+   "n": "Patrulla urbana",
+   "obj": "pat",
+   "urban": true,
+   "pat": 1,
+   "turns": 14,
+   "d": "Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos."
+  },
+  {
+   "id": "sab",
+   "n": "Sabotaje industrial",
+   "obj": "base",
+   "big": 1,
+   "base": "sab",
+   "turns": 30,
+   "d": "Destruye el generador que alimenta las torretas de la instalación y limpia a los defensores. Sin energía, las torretas se apagan."
+  },
+  {
+   "id": "rcm",
+   "n": "Incursión de comunicaciones",
+   "obj": "base",
+   "big": 1,
+   "base": "rcm",
+   "turns": 30,
+   "d": "Destruye las torres de comunicaciones antes de que la milicia local coordine su defensa. Hay torretas autónomas."
+  },
+  {
+   "id": "dep",
+   "n": "Voladura de depósitos",
+   "obj": "base",
+   "big": 1,
+   "base": "dep",
+   "turns": 30,
+   "d": "Destruye los depósitos de munición y el generador. Cuidado: las explosiones dañan a quien esté cerca."
+  },
+  {
+   "id": "dsa",
+   "n": "Ataque a nave de descenso",
+   "obj": "base",
+   "big": 1,
+   "base": "dsa",
+   "turns": 14,
+   "d": "Un DropShip enemigo está en tierra, a punto de despegar. Solo una lanza muy pesada puede destruirlo: blindaje de nave de descenso y un tiempo limitado.",
+   "req": "heavy_lance"
+  },
+  {
+   "id": "dsb",
+   "n": "Impedir la carga del DropShip",
+   "obj": "base",
+   "big": 1,
+   "base": "dsb",
+   "turns": 14,
+   "d": "Un DropShip enemigo carga suministros. No puedes derribarlo, pero sí destruir los contenedores de carga antes de que despegue."
+  },
+  {
+   "id": "asl",
+   "n": "Asalto a base fortificada",
+   "obj": "base",
+   "big": 1,
+   "base": "asl",
+   "turns": 32,
+   "d": "Destruye la torre de mando que controla las torretas y elimina a los defensores."
+  },
+  {
+   "id": "pl",
+   "n": "Campaña planetaria",
+   "obj": "plan",
+   "pl": 1,
+   "d": "Campaña por turnos sobre un mapa de regiones con tus lanzas (BattleForce): toma la capital enemiga antes de que se agote el tiempo.",
+   "req": "never"
+  }
+ ],
+ "DIFF": [
+  {
+   "n": "Fácil",
+   "f": 0.7,
+   "p": 0.8
+  },
+  {
+   "n": "Normal",
+   "f": 0.95,
+   "p": 1
+  },
+  {
+   "n": "Difícil",
+   "f": 1.2,
+   "p": 1.35
+  },
+  {
+   "n": "Brutal",
+   "f": 1.5,
+   "p": 1.8
+  }
+ ],
+ "PACKS": {
+  "bal": {
+   "n": "Lanza equilibrada",
+   "d": "Phoenix Hawk, Shadow Hawk, Wolverine y Wasp. 1.200.000 C.",
+   "mechs": [
+    "PXH1",
+    "SHD2H",
+    "WVR6R",
+    "WSP1A"
+   ],
+   "cb": 1200000
+  },
+  "lig": {
+   "n": "Lanza ligera y rápida",
+   "d": "Jenner, Wasp, Stinger y Commando. 2.200.000 C.",
+   "mechs": [
+    "JR7D",
+    "WSP1A",
+    "STG3R",
+    "COM2D"
+   ],
+   "cb": 2200000
+  },
+  "pes": {
+   "n": "Lanza lenta y pesada",
+   "d": "Warhammer, Centurion, Hunchback y Locust. 600.000 C.",
+   "mechs": [
+    "WHM6R",
+    "CN9A",
+    "HBK4G",
+    "LCT1V"
+   ],
+   "cb": 600000
+  }
+ },
+ "XPC": {
+  "0": 960,
+  "1": 480,
+  "2": 240,
+  "3": 120,
+  "4": 60,
+  "5": 30
+ },
+ "FIRST": [
+  "Aleksandr",
+  "Jaime",
+  "Mara",
+  "Kenji",
+  "Ilse",
+  "Tomás",
+  "Nadia",
+  "Hiro",
+  "Elena",
+  "Marcus",
+  "Sofía",
+  "Dmitri",
+  "Lucía",
+  "Owen",
+  "Rina",
+  "Víktor"
+ ],
+ "LAST": [
+  "Kerensky",
+  "Vega",
+  "Okada",
+  "Brandt",
+  "Salazar",
+  "Hale",
+  "Morrow",
+  "Tanaka",
+  "Castillo",
+  "Reyes",
+  "Volkov",
+  "Sterling",
+  "Ibarra",
+  "Hawke",
+  "Duval",
+  "Méndez"
+ ],
+ "EMP": [
+  "Casa Davion",
+  "Casa Steiner",
+  "Casa Kurita",
+  "Casa Liao",
+  "Casa Marik",
+  "Liga Mercantil de Hanse",
+  "Colonos de Tikonov"
+ ]
+}

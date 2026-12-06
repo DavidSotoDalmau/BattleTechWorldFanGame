@@ -1,0 +1,136 @@
+{
+ "FNAME": {
+  "LA": "Mancomunidad Lirana",
+  "FS": "Federación de Soles",
+  "FC": "Mancomunidad Federada",
+  "DC": "Condominio de Draconis",
+  "CC": "Confederación de Capela",
+  "FWL": "Liga de Mundos Libres",
+  "FRR": "República Libre de Rasalhague",
+  "CS": "ComStar",
+  "IND": "Independiente",
+  "MOC": "Magistratura de Canopus",
+  "TC": "Concordato Tauriano",
+  "OA": "Alianza de los Mundos Exteriores",
+  "HL": "Liga Hanseática",
+  "MH": "Hegemonía Mariana",
+  "ABN": "Abandonado",
+  "UND": "Sin explorar",
+  "ARC": "Coalición Auriga",
+  "SIC": "Compacto de St. Ives",
+  "TD": "Dominios de Tortuga",
+  "NC": "Nueva Castilla",
+  "CIR": "Federación de Circinus",
+  "MERC": "Mercenario",
+  "PIR": "Piratas",
+  "CW": "Clan Lobo",
+  "CJF": "Clan Halcón de Jade",
+  "CSJ": "Clan Jaguar de Humo",
+  "CGB": "Clan Oso Fantasma",
+  "CNC": "Clan Gato Nova",
+  "CSV": "Clan Víbora de Acero",
+  "CDS": "Clan Zorro Marino"
+ },
+ "EMPN": {
+  "LA": "Casa Steiner",
+  "FS": "Casa Davion",
+  "DC": "Casa Kurita",
+  "CC": "Casa Liao",
+  "FWL": "Casa Marik",
+  "FC": "Mancomunidad Federada",
+  "FRR": "República de Rasalhague",
+  "TC": "Concordato Tauriano",
+  "MOC": "Magistratura de Canopus",
+  "OA": "Alianza de los Mundos Exteriores",
+  "HL": "Liga Hanseática",
+  "MH": "Hegemonía Mariana"
+ },
+ "CLANCODES": [
+  "CW",
+  "CJF",
+  "CSJ",
+  "CGB",
+  "CNC",
+  "CSV",
+  "CDS",
+  "CHH",
+  "CBS",
+  "CFM",
+  "CMG",
+  "CSR",
+  "CCO",
+  "CGS",
+  "CIH",
+  "CSA",
+  "CSL",
+  "CB",
+  "CP",
+  "CCC"
+ ],
+ "NATION": {
+  "FS": "FED",
+  "LA": "FED",
+  "FC": "FED",
+  "DC": "DC",
+  "FRR": "DC",
+  "CC": "CC",
+  "SIC": "CC",
+  "FWL": "FWL",
+  "DA": "FWL",
+  "CS": "CS",
+  "MOC": "MOC",
+  "TC": "TC",
+  "OA": "OA"
+ },
+ "JUMPS": {
+  "SCO": {
+   "n": "Scout",
+   "t": 90000,
+   "col": 1,
+   "c": 300000000
+  },
+  "MER": {
+   "n": "Merchant",
+   "t": 120000,
+   "col": 2,
+   "c": 400000000
+  },
+  "INV": {
+   "n": "Invader",
+   "t": 152000,
+   "col": 3,
+   "c": 600000000
+  },
+  "SLD": {
+   "n": "Star Lord",
+   "t": 274000,
+   "col": 6,
+   "c": 750000000
+  }
+ },
+ "REQ": [
+  {
+   "exp": 0,
+   "rel": 0
+  },
+  {
+   "exp": 0,
+   "rel": 30
+  },
+  {
+   "exp": 1,
+   "rel": 50
+  },
+  {
+   "exp": 2,
+   "rel": 70
+  }
+ ],
+ "BONDP": {
+  "A": 5,
+  "B": 8,
+  "C": 12,
+  "D": 16,
+  "F": 25
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "RKN": {
+  "hg": "Hangar",
+  "ds": "DropShip",
+  "cc": "Centro de control"
+ },
+ "RKD": {
+  "hg": "Pilotas tus mechs en tierra (hasta 2).",
+  "ds": "Despliegas tu lanza completa (hasta 4 mechs).",
+  "cc": "Desplegas tus tropas CityTech (hasta 4)."
+ },
+ "RW": 26,
+ "RH": 17
+}

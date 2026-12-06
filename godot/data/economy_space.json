@@ -1,0 +1,608 @@
+{
+ "SPACE": {
+  "LEO": {
+   "si": 70,
+   "ar": {
+    "N": 60,
+    "L": 45,
+    "R": 45,
+    "A": 27
+   },
+   "tp": 4,
+   "bays": [
+    {
+     "n": "Proa · 2 PPC",
+     "arc": "N",
+     "ff": 20,
+     "r": [
+      6,
+      12,
+      18
+     ]
+    },
+    {
+     "n": "Proa · 3 LRM-20",
+     "arc": "N",
+     "ff": 30,
+     "r": [
+      7,
+      14,
+      21
+     ]
+    },
+    {
+     "n": "Babor · 2 LL y 3 ML",
+     "arc": "L",
+     "ff": 31,
+     "r": [
+      5,
+      10,
+      15
+     ]
+    },
+    {
+     "n": "Estribor · 3 LL y 4 ML",
+     "arc": "R",
+     "ff": 44,
+     "r": [
+      5,
+      10,
+      15
+     ]
+    }
+   ]
+  },
+  "UNI": {
+   "si": 110,
+   "ar": {
+    "N": 75,
+    "L": 62,
+    "R": 62,
+    "A": 26
+   },
+   "tp": 3,
+   "bays": [
+    {
+     "n": "Proa · 3 PPC",
+     "arc": "N",
+     "ff": 30,
+     "r": [
+      6,
+      12,
+      18
+     ]
+    },
+    {
+     "n": "Proa · 6 AC/5",
+     "arc": "N",
+     "ff": 30,
+     "r": [
+      6,
+      12,
+      18
+     ]
+    },
+    {
+     "n": "Babor · 3 LRM-20 y 6 ML",
+     "arc": "L",
+     "ff": 60,
+     "r": [
+      5,
+      10,
+      15
+     ]
+    },
+    {
+     "n": "Estribor · 3 LRM-20 y 6 ML",
+     "arc": "R",
+     "ff": 60,
+     "r": [
+      5,
+      10,
+      15
+     ]
+    },
+    {
+     "n": "Popa · 5 LL",
+     "arc": "A",
+     "ff": 40,
+     "r": [
+      5,
+      10,
+      15
+     ]
+    }
+   ]
+  },
+  "OVL": {
+   "si": 180,
+   "ar": {
+    "N": 90,
+    "L": 75,
+    "R": 75,
+    "A": 30
+   },
+   "tp": 3,
+   "bays": [
+    {
+     "n": "Proa · 3 PPC y 2 AC/20",
+     "arc": "N",
+     "ff": 70,
+     "r": [
+      6,
+      12,
+      18
+     ]
+    },
+    {
+     "n": "Babor · 3 PPC y 6 ML",
+     "arc": "L",
+     "ff": 60,
+     "r": [
+      6,
+      12,
+      18
+     ]
+    },
+    {
+     "n": "Estribor · 6 AC/5 y 6 ML",
+     "arc": "R",
+     "ff": 60,
+     "r": [
+      5,
+      10,
+      15
+     ]
+    },
+    {
+     "n": "Popa · 3 LRM-20 y 6 LL",
+     "arc": "A",
+     "ff": 78,
+     "r": [
+      5,
+      10,
+      15
+     ]
+    }
+   ]
+  },
+  "FOX": {
+   "n": "Fox",
+   "si": 200,
+   "ar": {
+    "N": 110,
+    "L": 90,
+    "R": 90,
+    "A": 50
+   },
+   "tp": 3,
+   "bays": [
+    {
+     "n": "Proa · 2 cañones navales NAC/10",
+     "arc": "N",
+     "ff": 100,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Babor · láser naval y cañones AC",
+     "arc": "L",
+     "ff": 60,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Estribor · láser naval y cañones AC",
+     "arc": "R",
+     "ff": 60,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Popa · láser naval",
+     "arc": "A",
+     "ff": 40,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    }
+   ]
+  },
+  "LOL": {
+   "n": "Lola III",
+   "si": 280,
+   "ar": {
+    "N": 140,
+    "L": 110,
+    "R": 110,
+    "A": 70
+   },
+   "tp": 3,
+   "bays": [
+    {
+     "n": "Proa · 3 NPPC",
+     "arc": "N",
+     "ff": 140,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Babor · 2 NAC/20",
+     "arc": "L",
+     "ff": 90,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Estribor · 2 NAC/20",
+     "arc": "R",
+     "ff": 90,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Popa · 2 láseres navales",
+     "arc": "A",
+     "ff": 50,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    }
+   ]
+  },
+  "AVA": {
+   "n": "Avalon",
+   "si": 400,
+   "ar": {
+    "N": 200,
+    "L": 150,
+    "R": 150,
+    "A": 100
+   },
+   "tp": 2,
+   "bays": [
+    {
+     "n": "Proa · 4 NPPC",
+     "arc": "N",
+     "ff": 180,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Babor · 3 NAC/30",
+     "arc": "L",
+     "ff": 120,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Estribor · 3 NAC/30",
+     "arc": "R",
+     "ff": 120,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Popa · 3 láseres navales",
+     "arc": "A",
+     "ff": 80,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    }
+   ]
+  },
+  "WHW": {
+   "n": "Whirlwind",
+   "si": 300,
+   "ar": {
+    "N": 150,
+    "L": 115,
+    "R": 115,
+    "A": 75
+   },
+   "tp": 3,
+   "bays": [
+    {
+     "n": "Proa · cañones ER de capital",
+     "arc": "N",
+     "ff": 150,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Babor · láser pulsado de capital",
+     "arc": "L",
+     "ff": 90,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Estribor · láser pulsado de capital",
+     "arc": "R",
+     "ff": 90,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Popa · láser ER de capital",
+     "arc": "A",
+     "ff": 60,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    }
+   ]
+  },
+  "AEG": {
+   "n": "Aegis",
+   "si": 480,
+   "ar": {
+    "N": 230,
+    "L": 170,
+    "R": 170,
+    "A": 110
+   },
+   "tp": 2,
+   "bays": [
+    {
+     "n": "Proa · 4 cañones ER de capital",
+     "arc": "N",
+     "ff": 200,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Babor · láseres pulsados de capital",
+     "arc": "L",
+     "ff": 140,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Estribor · láseres pulsados de capital",
+     "arc": "R",
+     "ff": 140,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    },
+    {
+     "n": "Popa · láseres de capital",
+     "arc": "A",
+     "ff": 80,
+     "r": [
+      8,
+      16,
+      24
+     ]
+    }
+   ]
+  },
+  "MRC": {
+   "n": "Mercante",
+   "si": 50,
+   "ar": {
+    "N": 30,
+    "L": 25,
+    "R": 25,
+    "A": 15
+   },
+   "tp": 2,
+   "bays": [
+    {
+     "n": "Proa · defensa ligera",
+     "arc": "N",
+     "ff": 10,
+     "r": [
+      4,
+      8,
+      12
+     ]
+    },
+    {
+     "n": "Popa · defensa ligera",
+     "arc": "A",
+     "ff": 8,
+     "r": [
+      4,
+      8,
+      12
+     ]
+    }
+   ]
+  }
+ },
+ "ARCN": {
+  "N": "proa",
+  "L": "babor",
+  "R": "estribor",
+  "A": "popa"
+ },
+ "ARCMAP": {
+  "front": "N",
+  "left": "L",
+  "right": "R",
+  "rear": "A"
+ },
+ "WSH": {
+  "FOX": {
+   "n": "Fox",
+   "v": "Corbeta",
+   "t": 100000,
+   "c": 250000000,
+   "crew": 120,
+   "buy": 1
+  },
+  "LOL": {
+   "n": "Lola III",
+   "v": "Destructor",
+   "t": 200000,
+   "c": 500000000,
+   "crew": 280,
+   "buy": 1
+  },
+  "AVA": {
+   "n": "Avalon",
+   "v": "Crucero",
+   "t": 450000,
+   "c": 900000000,
+   "crew": 550,
+   "buy": 1
+  },
+  "WHW": {
+   "n": "Whirlwind",
+   "v": "Destructor Clan",
+   "t": 230000,
+   "c": 600000000,
+   "crew": 260,
+   "buy": 0
+  },
+  "AEG": {
+   "n": "Aegis",
+   "v": "Crucero pesado Clan",
+   "t": 500000,
+   "c": 1100000000,
+   "crew": 600,
+   "buy": 0
+  }
+ },
+ "WK": {
+  "esc": {
+   "n": "Escolta de convoy",
+   "b": 6000000,
+   "d": 4
+  },
+  "int": {
+   "n": "Interceptar flotilla",
+   "b": 8000000,
+   "d": 3
+  },
+  "blk": {
+   "n": "Ruptura de bloqueo Clan",
+   "b": 16000000,
+   "d": 5
+  }
+ },
+ "WENEMY": {
+  "esc": [
+   [
+    "LEO",
+    "LEO"
+   ],
+   [
+    "UNI",
+    "LEO"
+   ],
+   [
+    "FOX",
+    "UNI"
+   ],
+   [
+    "LOL",
+    "FOX"
+   ]
+  ],
+  "int": [
+   [
+    "LEO",
+    "LEO"
+   ],
+   [
+    "UNI",
+    "LEO"
+   ],
+   [
+    "FOX",
+    "LEO"
+   ],
+   [
+    "FOX",
+    "UNI"
+   ]
+  ],
+  "blk": [
+   [
+    "UNI",
+    "UNI"
+   ],
+   [
+    "WHW"
+   ],
+   [
+    "WHW",
+    "UNI"
+   ],
+   [
+    "AEG",
+    "WHW"
+   ]
+  ]
+ },
+ "WNAMES": [
+  "Resolución",
+  "Centinela",
+  "Tormenta",
+  "Vanguardia",
+  "Halcón",
+  "Coloso",
+  "Aurora",
+  "Relámpago",
+  "Baluarte",
+  "Ariete"
+ ],
+ "SBW": 26,
+ "SBH": 18
+}
