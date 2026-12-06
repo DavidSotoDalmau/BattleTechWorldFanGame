@@ -40,12 +40,12 @@ static func lc_init() -> void:
 
 static func find_mech(id: Variant) -> Variant:
 	for m in S_()["mechs"]:
-		if m["id"] == id: return m
+		if Universe.id_eq(m["id"], id): return m
 	return null
 
 static func find_warrior(id: Variant) -> Variant:
 	for w in S_()["warriors"]:
-		if w["id"] == id: return w
+		if Universe.id_eq(w["id"], id): return w
 	return null
 
 static func p_score(id: Variant) -> float:
@@ -397,7 +397,7 @@ static func deploy(c: Dictionary) -> Dictionary:
 	var s := S_()
 	if not lc_ready():
 		return {"ok": false, "msg": Universe.tx("Necesitas dos lanzas de al menos dos mechs (Compañía > Gestionar lanzas).", "You need two lances of at least two mechs (Company > Manage lances).", "Du brauchst zwei Lanzen mit je mindestens zwei Mechs (Kompanie > Lanzen verwalten).")}
-	if not (s.get("plan") is Dictionary) or s["plan"]["cid"] != c["id"]: start(c)
+	if not (s.get("plan") is Dictionary) or not Universe.id_eq(s["plan"]["cid"], c["id"]): start(c)
 	return {"ok": true, "msg": ""}
 
 static func plog(m: String) -> void:
@@ -530,7 +530,7 @@ static func _lances_of(c: Dictionary) -> Array:
 	var live := lc_live()
 	for id in c["pl"]:
 		for l in live:
-			if l["id"] == id: out.append(l)
+			if Universe.id_eq(l["id"], id): out.append(l)
 	return out
 
 ## plClashNext: siguiente choque pendiente.

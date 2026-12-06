@@ -577,10 +577,18 @@ static func tr_adv(dest: String, P: Variant) -> int:
 		return jround(float(P["cost"]) * float(c["trans"]) / 100.0)
 	return 0
 
+## Igualdad de identificadores sin error entre tipos (los ids son enteros o cadenas como "plc12").
+static func id_eq(a: Variant, b: Variant) -> bool:
+	var ta := typeof(a); var tb := typeof(b)
+	var na := ta == TYPE_INT or ta == TYPE_FLOAT; var nb := tb == TYPE_INT or tb == TYPE_FLOAT
+	if na and nb: return float(a) == float(b)
+	if ta != tb: return false
+	return a == b
+
 static func find_by_id(arr: Array, id: Variant) -> Variant:
 	if id == null: return null
 	for x in arr:
-		if x is Dictionary and x.get("id") == id: return x
+		if x is Dictionary and id_eq(x.get("id"), id): return x
 	return null
 
 ## Plazo de un contrato: el doble del viaje previsto más tres semanas.
@@ -909,7 +917,7 @@ static func migrate() -> void:
 	for c in s.get("contracts", []):
 		var q2 := sys_key(str(c["sys"])) if truthy(c.get("sys")) else ""
 		if q2 == "":
-			c["sys"] = s["loc"] if c.get("id") == s.get("active") else Rng.pick(pool)
+			c["sys"] = s["loc"] if id_eq(c.get("id"), s.get("active")) else Rng.pick(pool)
 			c["emp"] = emp_of(own(c["sys"]))
 		else:
 			c["sys"] = q2

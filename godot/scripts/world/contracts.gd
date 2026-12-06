@@ -174,7 +174,7 @@ static func _planetary() -> void:
 		if _t(x, "pl"): return
 	var base: Variant = null
 	for x in s["contracts"]:
-		if x["id"] == s.get("active") or _t(x, "special") or _t(x, "story") or _t(x, "order"): continue
+		if Universe.id_eq(x["id"], s.get("active")) or _t(x, "special") or _t(x, "story") or _t(x, "order"): continue
 		var mt = mtype(str(x["types"][0]))
 		if mt != null and not Universe.truthy(mt.get("urban")):
 			base = x; break
@@ -190,7 +190,7 @@ static func _politics() -> void:
 	var s := GameState.s
 	var repf: Array = WorldData.C["REPF"]
 	s["contracts"] = (s["contracts"] as Array).filter(func(c):
-		if _t(c, "fx") or c["id"] == s.get("active") or not plain(c): return true
+		if _t(c, "fx") or Universe.id_eq(c["id"], s.get("active")) or not plain(c): return true
 		var code := Politics.code_of(c)
 		return not (code in repf and Politics.val(code) <= -30))
 	for c in s["contracts"]:
