@@ -8,6 +8,10 @@ config/features=PackedStringArray("4.4", "Forward Plus")
 
 [autoload]
 GameData="*res://scripts/game_data.gd"
+Rng="*res://scripts/core/rng.gd"
+Hooks="*res://scripts/core/hooks.gd"
+I18n="*res://scripts/core/i18n.gd"
+GameState="*res://scripts/core/game_state.gd"
 
 [display]
 window/size/viewport_width=1920
