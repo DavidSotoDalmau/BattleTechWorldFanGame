@@ -2,6 +2,7 @@
 # Uso: godot/tools/gtest.sh <modulo> <escena de prueba res://tests/...tscn>
 # Copia el proyecto a /tmp/work-<modulo> (así varios agentes no se pisan la caché .godot), importa y ejecuta la escena sin ventana.
 set -e
+ulimit -c 0  # sin volcados de memoria (un fallo al cerrar llegó a llenar el disco)
 MOD="$1"; SCENE="${2:-res://tests/core_test.tscn}"
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 W="/tmp/work-$MOD"; GODOT="${GODOT_BIN:-/tmp/godot/Godot_v4.4.1-stable_linux.x86_64}"
