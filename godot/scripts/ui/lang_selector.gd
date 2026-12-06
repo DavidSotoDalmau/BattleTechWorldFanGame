@@ -14,6 +14,7 @@ func _ready() -> void:
 static func set_language(l: String) -> void:
 	if I18n.lang == l: return
 	I18n.set_lang(l)
+	UISettings.save_lang()
 	Hooks.emit("ui:lang_changed", [l])
 	if AppShell.instance: AppShell.instance.rebuild_all()
 

@@ -37,6 +37,8 @@ static func new_id(s: Dictionary) -> int:
 # ---------- mechs ----------
 static func mk_mech(key: String, used := false, s: Dictionary = {}) -> Dictionary:
 	if s.is_empty(): s = GameState.s
+	var cmp: Variant = UILink.company()
+	if cmp != null and s == GameState.s: return cmp.mk_mech(key, used)
 	var st := RulesAdapter.fresh_state(key)
 	if used:
 		for l in RulesAdapter.LOCS:
@@ -46,6 +48,10 @@ static func mk_mech(key: String, used := false, s: Dictionary = {}) -> Dictionar
 	return {"id": new_id(s), "key": key, "st": st, "pilot": null, "sys": s.get("loc", "outreach")}
 
 static func repair_quote(m: Dictionary) -> Dictionary:
+	var wh: Variant = UILink.warehouse()
+	if wh != null:
+		var q: Variant = wh.repair_quote(m)
+		if q is Dictionary: return q
 	var d := RulesAdapter.mech_data(m["key"]); var fresh := RulesAdapter.fresh_state(m["key"])
 	var lost := RulesAdapter.total_pips(fresh) - RulesAdapter.total_pips(m["st"])
 	var cost := int(lost * float(d.get("c", 1000000)) / 3000.0)
@@ -53,6 +59,8 @@ static func repair_quote(m: Dictionary) -> Dictionary:
 	return {"work": lost, "cost": cost, "days": days, "saved": 0}
 
 static func repair(ids: Array) -> Dictionary:
+	var wh: Variant = UILink.warehouse()
+	if wh != null: return wh.do_repair(ids)
 	var s := GameState.s; var total := 0; var n := 0
 	for m in s["mechs"]:
 		if m["id"] in ids:
@@ -90,6 +98,10 @@ static func buy_mech(index: int) -> Dictionary:
 
 static func gen_market(s: Dictionary = {}) -> Array:
 	if s.is_empty(): s = GameState.s
+	var cmp: Variant = UILink.company()
+	if cmp != null and s == GameState.s:
+		cmp.gen_market()          # rellena s.market y s.recruits
+		return s.get("market", [])
 	var keys: Array = GameData.mechs.keys(); var out: Array = []
 	for i in 6:
 		var k: String = Rng.pick(keys); var used := Rng.chance(0.6)
@@ -114,6 +126,12 @@ static func assign_pilot(mech_id: int, pilot_id: Variant) -> void:
 # ---------- personal ----------
 static func gen_warrior(s: Dictionary = {}, pc := false) -> Dictionary:
 	if s.is_empty(): s = GameState.s
+	var cmp: Variant = UILink.company()
+	if cmp != null and s == GameState.s:
+		var w: Dictionary = cmp.mk_warrior()
+		w["id"] = new_id(s)
+		if pc: w["pc"] = true
+		return w
 	var g := 2 + Rng.rnd(4); var p := 3 + Rng.rnd(4)
 	var sk := {}
 	for k in ["Pilotaje", "Puntería", "Táctica", "Mecánica", "Medicina", "Liderazgo"]:
@@ -121,6 +139,8 @@ static func gen_warrior(s: Dictionary = {}, pc := false) -> Dictionary:
 	return {"id": new_id(s), "name": "%s \"%s\" %s" % [Rng.pick(["Ana", "Marcus", "Ilse", "Tomás", "Yuki", "Dmitri", "Aisha", "Lars", "Carla", "Ravi"]), Rng.pick(CALLSIGNS), Rng.pick(SURNAMES)], "g": g, "p": p, "xp": Rng.rnd(120), "w": 0, "pc": pc, "sk": sk}
 
 static func hire_cost(w: Dictionary) -> int:
+	var cmp: Variant = UILink.company()
+	if cmp != null: return int(cmp.recruit_cost(w))
 	return 8000 * (12 - int(w["g"]) - int(w["p"])) + 10000
 
 static func hire(id: int) -> Dictionary:
@@ -159,6 +179,8 @@ static func req_of(df: int) -> Dictionary:
 
 static func req_ok(c: Dictionary, s: Dictionary = {}) -> String:
 	if s.is_empty(): s = GameState.s
+	var u: Variant = UILink.world()
+	if u != null and s == GameState.s: return str(u.req_ok(c))
 	if c.get("noreq", false): return ""
 	var r := req_of(int(c["df"])); var m: Dictionary = s["mrb"]; var en := WorldAdapter.exp_names()
 	if int(m["exp"]) < int(r["exp"]): return UIK.T("La Junta exige experiencia %s o superior" % en[r["exp"]], "The Board demands %s experience or better" % en[r["exp"]], "Das Gremium verlangt Erfahrung %s oder besser" % en[r["exp"]])
@@ -167,17 +189,25 @@ static func req_ok(c: Dictionary, s: Dictionary = {}) -> String:
 
 static func bond_for(c: Dictionary, s: Dictionary = {}) -> int:
 	if s.is_empty(): s = GameState.s
+	var u: Variant = UILink.world()
+	if u != null and s == GameState.s: return int(u.bond_for(c))
 	if c.get("noreq", false): return 0
 	return int(roundf(float(c["est"]) * c["types"].size() * BONDP[rel_letter(s["mrb"]["rel"])] / 100.0 / 1000.0)) * 1000
 
 static func due_days(c: Dictionary, s: Dictionary = {}) -> int:
 	if s.is_empty(): s = GameState.s
+	var u: Variant = UILink.world()
+	if u != null and s == GameState.s: return int(u.due_days(c))
 	if c["sys"] == s["loc"]: return 30
 	var P := WorldAdapter.plan_trip(s["loc"], c["sys"], [], s)
 	return int(ceil(P["days"] * 2.0)) + 21 if not P.is_empty() else 90
 
 static func gen_contracts(s: Dictionary = {}) -> Array:
 	if s.is_empty(): s = GameState.s
+	var ct: Variant = UILink.contracts()
+	if ct != null and s == GameState.s:
+		ct.gen_contracts()        # rellena s.contracts
+		return s.get("contracts", [])
 	WorldAdapter.load_data()
 	var pool: Array = []
 	for k in WorldAdapter.SYSK:
@@ -189,7 +219,17 @@ static func gen_contracts(s: Dictionary = {}) -> Array:
 		out.append({"id": new_id(s), "emp": WorldAdapter.emp_of(WorldAdapter.own(sy, s)), "sys": sy, "df": df, "types": types, "est": (80 + Rng.rnd(220)) * 1000 * (1 + df), "salv": 30 + Rng.rnd(4) * 10, "trans": 50 + Rng.rnd(3) * 25, "done": 0, "due": int(s["day"]) + 60, "foe": "clan" if Rng.chance(0.08) and WorldAdapter.ei(s) == 1 else "", "neg": false})
 	return out
 
+static func new_offers() -> Dictionary:
+	var u: Variant = UILink.world()
+	if u != null: u.new_offers(); return ok(UIK.T("Nuevas ofertas disponibles.", "New offers available.", "Neue Angebote verfügbar."))
+	var s := GameState.s
+	s["contracts"] = gen_contracts(s)
+	if s["loc"] != WorldAdapter.hub(s): s["day"] = int(s["day"]) + 3
+	return ok(UIK.T("Nuevas ofertas disponibles.", "New offers available.", "Neue Angebote verfügbar."))
+
 static func accept_contract(id: int) -> Dictionary:
+	var uw: Variant = UILink.world()
+	if uw != null: return uw.accept_contract(id)
 	var s := GameState.s
 	for c in s["contracts"]:
 		if c["id"] == id:
@@ -204,6 +244,8 @@ static func accept_contract(id: int) -> Dictionary:
 	return fail("?")
 
 static func cancel_contract() -> Dictionary:
+	var uw: Variant = UILink.world()
+	if uw != null: return uw.cancel_contract()
 	var s := GameState.s
 	for c in s["contracts"]:
 		if c["id"] == s.get("active"):
@@ -223,6 +265,8 @@ static func negotiate(id: int) -> Dictionary:
 	return fail("?")
 
 static func mrb_review() -> Dictionary:
+	var uw: Variant = UILink.world()
+	if uw != null: return uw.mrb_review()
 	var s := GameState.s
 	if s["loc"] != WorldAdapter.hub(s): return fail("?")
 	if int(s["cb"]) < 20000: return fail(UIK.T("Fondos insuficientes.", "Insufficient funds.", "Nicht genug Geld."))
@@ -231,10 +275,18 @@ static func mrb_review() -> Dictionary:
 	return ok(UIK.T("La Junta actualiza tu calificación.", "The Board updates your rating.", "Das Gremium aktualisiert deine Bewertung."))
 
 # ---------- almacén y flota ----------
+static func new_warehouse() -> Dictionary:
+	return {"arm": 0, "isp": 0, "loc": 0, "ieq": 0, "wep": {}, "cmp": {}, "hulks": []}
+
+## Resumen del almacén: {hulks, parts (tipos de piezas), value, used, cap}
 static func warehouse(s: Dictionary = {}) -> Dictionary:
 	if s.is_empty(): s = GameState.s
 	var wh: Dictionary = s.get("wh", {})
-	return {"hulks": wh.get("hulks", []).size(), "parts": wh.get("parts", {}).size(), "value": int(wh.get("value", 0))}
+	var parts := (1 if int(wh.get("arm", 0)) > 0 else 0) + (1 if int(wh.get("isp", 0)) > 0 else 0) + (1 if int(wh.get("loc", 0)) > 0 else 0) + (wh.get("wep", {}) as Dictionary).size() + (wh.get("cmp", {}) as Dictionary).size()
+	var value := 0
+	var w: Variant = UILink.warehouse()
+	if w != null and s == GameState.s and wh.has("arm"): value = int(w.part_val(wh))
+	return {"hulks": (wh.get("hulks", []) as Array).size(), "parts": parts, "value": value}
 
 static func unit_counts(s: Dictionary = {}) -> Dictionary:
 	if s.is_empty(): s = GameState.s
@@ -248,5 +300,11 @@ static func unit_counts(s: Dictionary = {}) -> Dictionary:
 
 # ---------- nueva campaña ----------
 static func start_campaign(pack: String, cname: String, custom: Dictionary = {}, era := "3025") -> void:
+	var cmp: Variant = UILink.company()
+	if cmp != null and pack != "career":
+		var P: Variant = custom if not custom.is_empty() else null
+		cmp.start_campaign(pack, cname, P, era)
+		SaveManager.normalize(GameState.s)
+		return
 	var s: Dictionary = SampleData.new_campaign(pack, cname, custom, era)
 	GameState.s = s; GameState.battle = null

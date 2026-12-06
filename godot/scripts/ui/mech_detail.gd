@@ -31,7 +31,7 @@ static func open(m: Dictionary) -> ModalWindow:
 		var W: Dictionary = GameData.weapons.get(w[0], {}); var loc: String = w[1]
 		var bad: bool = gone.get(loc, false)
 		var r: Array = W.get("r", [0, 0, 0])
-		var line := "%s · %s · %s %s · %s %s · %s %d/%d/%d%s" % [W.get("n", w[0]), RulesAdapter.LOC_SHORT.get(loc, loc), UIK.T("daño", "dmg", "Schaden"), W.get("dmg", 0), UIK.T("calor", "heat", "Wärme"), W.get("heat", 0), UIK.T("alcance", "range", "Reichweite"), r[0], r[1], r[2], (" · " + UIK.T("DAÑADA", "DAMAGED", "BESCHÄDIGT")) if bad else ""]
+		var line := "%s · %s · %s %s · %s %s · %s %d/%d/%d%s" % [UITr.t(str(W.get("n", w[0]))), RulesAdapter.LOC_SHORT.get(loc, loc), UIK.T("daño", "dmg", "Schaden"), W.get("dmg", 0), UIK.T("calor", "heat", "Wärme"), W.get("heat", 0), UIK.T("alcance", "range", "Reichweite"), r[0], r[1], r[2], (" · " + UIK.T("DAÑADA", "DAMAGED", "BESCHÄDIGT")) if bad else ""]
 		wb.add_child(UIK.label(line, "Bad" if bad else "", true))
 	box.add_child(wc)
 	return AppShell.open_modal("%s %s" % [d.get("n", "?"), d.get("v", "")], box, {"width": 920})

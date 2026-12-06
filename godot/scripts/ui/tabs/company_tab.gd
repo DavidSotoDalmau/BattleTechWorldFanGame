@@ -89,5 +89,5 @@ static func warehouse(ctx: Dictionary) -> Control:
 	var w := EconomyAdapter.warehouse(s)
 	var card := UIK.card(); var cb := UIK.cbox(card)
 	cb.add_child(UIK.label(UIK.T("Almacén", "Warehouse", "Lager"), "H3"))
-	cb.add_child(UIK.label(UIK.T("Cascos recuperados: %d · tipos de repuestos: %d · valor estimado %s C", "Salvaged hulks: %d · spare part types: %d · estimated value %s C", "Geborgene Wracks: %d · Ersatzteilarten: %d · geschätzter Wert %s C") % [w["hulks"], w["parts"], U.fmt(w["value"])], "Sub", true))
+	cb.add_child(UIK.label(UIK.T("Cascos recuperados: %d · tipos de piezas: %d · valor estimado %s C", "Salvaged hulks: %d · spare part types: %d · estimated value %s C", "Geborgene Wracks: %d · Ersatzteilarten: %d · geschätzter Wert %s C") % [w["hulks"], w["parts"], U.fmt(w["value"])], "Sub", true))
 	return card

@@ -46,8 +46,8 @@ static func diary(ctx: Dictionary) -> Control:
 		UIK.clear(cb)
 		var n := 0
 		for line in s.get("log", []):
-			if q != "" and not str(line).to_lower().contains(q.to_lower()): continue
-			var l := UIK.label(str(line), "", true); l.add_theme_font_size_override("font_size", 17)
+			if q != "" and not UITr.t(str(line)).to_lower().contains(q.to_lower()): continue
+			var l := UIK.label(UITr.t(str(line)), "", true); l.add_theme_font_size_override("font_size", 17)
 			cb.add_child(UIK.margin(l, 0, 6, 0, 6)); cb.add_child(UIK.hsep()); n += 1
 		if n == 0: cb.add_child(UIK.label(UIK.T("Sin entradas.", "No entries.", "Keine Einträge."), "Sub"))
 	fill.call("")
@@ -66,9 +66,8 @@ static func chronicle(ctx: Dictionary) -> Control:
 	box.add_child(head)
 	for e in WorldAdapter.chronicle(s):
 		var c := UIK.card(); var cb := UIK.cbox(c)
-		var t: Array = e["t"]; var b: Array = e["b"]
-		cb.add_child(UIK.label(I18n.tx(t[0], t[1], t[2]), "H3"))
-		cb.add_child(UIK.label("%d/%02d" % [int(e["k"]) / 100, int(e["k"]) % 100], "Sub"))
-		cb.add_child(UIK.label(I18n.tx(b[0], b[1], b[2]), "", true))
+		cb.add_child(UIK.label(UITr.t(e["t"]), "H3"))
+		cb.add_child(UIK.label(UITr.t(str(e["date"])), "Sub"))
+		cb.add_child(UIK.label(UITr.t(e["b"]), "", true))
 		box.add_child(c)
 	return box

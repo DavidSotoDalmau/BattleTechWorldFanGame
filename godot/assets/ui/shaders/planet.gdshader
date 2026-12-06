@@ -49,9 +49,9 @@ void fragment() {
 		float ice = smoothstep(0.82, 0.95, abs(q.y)); c = mix(c, vec3(0.9, 0.95, 1.0), ice * 0.7);
 		float cl = smoothstep(0.55, 0.82, fbm(q * 3.2 + vec3(TIME * 0.015, 0.0, 10.0)));
 		c = mix(c, vec3(1.0), cl * 0.55);
-		vec3 L = normalize(vec3(-0.65, 0.45, 0.62));
+		vec3 L = normalize(vec3(-0.45, 0.35, 0.8));
 		float dif = max(dot(n, L), 0.0);
-		c *= 0.05 + 1.1 * dif;
+		c *= 0.10 + 1.15 * dif;
 		float spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0) * (1.0 - land) * 0.35;
 		c += spec;
 		c += atmo_col.rgb * pow(1.0 - z, 3.0) * (0.25 + dif * 0.9);

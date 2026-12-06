@@ -194,7 +194,7 @@ func _draw_glow(c: Control) -> void:
 		if q["x"] < lo.x or q["x"] > hi.x or q["y"] < lo.y or q["y"] > hi.y: continue
 		if not inhab(k): continue
 		var col := WorldAdapter.fac_color(_own[k])
-		var a := 0.42
+		var a := 0.30
 		if highlight != "": a = 0.9 if _own[k] == highlight else 0.08
 		var sp := m2s(q["x"], q["y"])
 		c.draw_texture_rect(_glow_tex, Rect2(sp - Vector2(rad, rad), Vector2(rad, rad) * 2), false, Color(col, a))

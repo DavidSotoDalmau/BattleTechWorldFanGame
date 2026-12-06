@@ -62,7 +62,9 @@ static func normalize(s: Dictionary) -> void:
 	if not s.has("nid"): s["nid"] = 1000
 	if not s.has("ds") or not GameData.dropships.has(s["ds"]): s["ds"] = "LEO" if s["mechs"].size() <= 4 else "UNI"
 	if not s.has("js"): s["js"] = null
-	if not s.has("wh") or not (s["wh"] is Dictionary): s["wh"] = {"hulks": [], "parts": {}}
+	if not s.has("wh") or not (s["wh"] is Dictionary): s["wh"] = EconomyAdapter.new_warehouse()
+	for k in EconomyAdapter.new_warehouse():
+		if not s["wh"].has(k): s["wh"][k] = EconomyAdapter.new_warehouse()[k]
 	var loc := WorldAdapter.sys_key(s.get("loc", ""))
 	s["loc"] = loc if loc != "" else WorldAdapter.hub(s)
 	var sel := WorldAdapter.sys_key(s.get("sel", ""))
@@ -80,7 +82,8 @@ static func normalize(s: Dictionary) -> void:
 static func import_json(text: String) -> Dictionary:
 	var t := text.strip_edges()
 	if t == "": return {"ok": false, "msg": UIK.T("No hay texto que importar.", "Nothing to import.", "Kein Text zum Importieren.")}
-	var v: Variant = JSON.parse_string(t)
+	var jp := JSON.new()
+	var v: Variant = jp.data if jp.parse(t) == OK else null
 	if v is Dictionary and v.has("S") and v["S"] is Dictionary: v = v["S"]      # por si viene envuelta
 	if not looks_valid(v):
 		return {"ok": false, "msg": UIK.T("El JSON no parece una partida de BattleTech (faltan mechs, cb o day).", "The JSON doesn't look like a BattleTech save (missing mechs, cb or day).", "Das JSON sieht nicht wie ein BattleTech-Spielstand aus (mechs, cb oder day fehlen).")}

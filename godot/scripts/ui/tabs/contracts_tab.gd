@@ -30,10 +30,7 @@ static func contracts(ctx: Dictionary) -> Control:
 		if s["contracts"].is_empty(): box.add_child(_msg(UIK.T("No hay ofertas ahora.", "There are no offers right now.", "Derzeit gibt es keine Angebote.")))
 		for c in s["contracts"]: box.add_child(_offer_card(s, hub, c))
 		var wait_txt := UIK.T("sin espera", "no wait", "ohne Wartezeit") if s["loc"] == WorldAdapter.hub(s) else UIK.T("3 días", "3 days", "3 Tage")
-		box.add_child(UIK.btn(UIK.T("Buscar nuevas ofertas (%s)", "Look for new offers (%s)", "Neue Angebote suchen (%s)") % wait_txt, func():
-			s["contracts"] = EconomyAdapter.gen_contracts(s)
-			if s["loc"] != WorldAdapter.hub(s): s["day"] = int(s["day"]) + 3
-			hub.act({"ok": true, "msg": UIK.T("Nuevas ofertas disponibles.", "New offers available.", "Neue Angebote verfügbar.")}), "", "search"))
+		box.add_child(UIK.btn(UIK.T("Buscar nuevas ofertas (%s)", "Look for new offers (%s)", "Neue Angebote suchen (%s)") % wait_txt, func(): hub.act(EconomyAdapter.new_offers()), "", "search"))
 	return box
 
 static func _msg(t: String) -> Control:
@@ -44,13 +41,13 @@ static func _active_card(s: Dictionary, hub: HubScreen, a: Dictionary) -> Contro
 	var P: Dictionary = {} if here else WorldAdapter.plan_trip(s["loc"], a["sys"], [], s)
 	var mt := mtype(a["types"][mini(int(a.get("done", 0)), a["types"].size() - 1)])
 	var card := UIK.card(true); var cb := UIK.cbox(card)
-	var head := UIK.hbox(10); head.add_child(UIK.icon("flag", 26, UITheme.BRASS)); var t := UIK.label(a["emp"], "H3"); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; head.add_child(t)
+	var head := UIK.hbox(10); head.add_child(UIK.icon("flag", 26, UITheme.BRASS)); var t := UIK.label(UITr.t(str(a["emp"])), "H3"); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; head.add_child(t)
 	head.add_child(UIK.chip(WorldAdapter.sys_name(a["sys"]), WorldAdapter.fac_color(WorldAdapter.own(a["sys"], s))))
 	cb.add_child(head)
 	cb.add_child(UIK.label(UIK.T("Misión %d de %d: %s · %s", "Mission %d of %d: %s · %s", "Mission %d von %d: %s · %s") % [int(a.get("done", 0)) + 1, a["types"].size(), EconomyAdapter.tn(mt["n"]), dn(int(a["df"]))] + (UIK.T(" · Enemigo: Clan", " · Enemy: Clan", " · Gegner: Clan") if a.get("foe") == "clan" else ""), "Sub", true))
 	cb.add_child(UIK.label(EconomyAdapter.tn(mt["d"]), "", true))
 	cb.add_child(UIK.label(UIK.T("Pago estimado %s C · salvamento %d %% · transporte pagado %d %%", "Estimated pay %s C · salvage %d %% · transport paid %d %%", "Geschätzte Bezahlung %s C · Bergung %d %% · Transport bezahlt %d %%") % [U.fmt(a["est"]), a["salv"], a["trans"]] + ((UIK.T(" · fianza retenida %s C", " · bond held %s C", " · Kaution einbehalten %s C") % U.fmt(a["bond"])) if a.get("bond", 0) > 0 else ""), "Sub", true))
-	var left := int(a["due"]) - int(s["day"])
+	var left := int(a.get("due", int(s["day"]) + 60)) - int(s["day"])
 	cb.add_child(UIK.label(UIK.T("Plazo: quedan %d días", "Deadline: %d days left", "Frist: noch %d Tage") % left if left > 0 else UIK.T("Plazo vencido", "Deadline passed", "Frist abgelaufen"), "Sub" if left > 0 else "Bad"))
 	if here: cb.add_child(UIK.label(UIK.T("Estás en el sistema del contrato.", "You are in the contract's system.", "Du bist im System des Vertrags."), "Ok"))
 	elif not P.is_empty(): cb.add_child(UIK.label(UIK.T("Estás en %s: viaje de ~%d días y %s C.", "You are on %s: trip of ~%d days and %s C.", "Du bist auf %s: Reise von ~%d Tagen und %s C.") % [WorldAdapter.sys_name(s["loc"]), P["days"], U.fmt(P["cost"])], "Warn", true))
@@ -68,14 +65,14 @@ static func _offer_card(s: Dictionary, hub: HubScreen, c: Dictionary) -> Control
 	var card := UIK.card(); var cb := UIK.cbox(card)
 	var head := UIK.hbox(10)
 	var left := UIK.vbox(2)
-	left.add_child(UIK.label(c["emp"], "H3"))
+	left.add_child(UIK.label(UITr.t(str(c["emp"])), "H3"))
 	var dist := UIK.T("estás aquí", "you are here", "du bist hier") if c["sys"] == s["loc"] else (UIK.T("%d ly · ~%d d de viaje", "%d ly · ~%d d travel", "%d LJ · ~%d T Reise") % [roundi(P["D"]), P["days"]] if not P.is_empty() else UIK.T("sin ruta", "no route", "keine Route"))
 	left.add_child(UIK.label("%s · %s" % [WorldAdapter.sys_name(c["sys"]), dist], "Sub"))
 	head.add_child(left); head.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if c.get("foe") == "clan": head.add_child(UIK.chip("Clan", UITheme.ENEMY))
 	head.add_child(UIK.chip(dn(int(c["df"]))))
 	cb.add_child(head)
-	if c.get("ctx", "") != "": cb.add_child(UIK.label(c["ctx"], "Warn", true))
+	if str(c.get("ctx", "")) != "": cb.add_child(UIK.label(UITr.t(str(c["ctx"])), "Warn", true))
 	var names: Array = []
 	for tid in c["types"]: names.append(EconomyAdapter.tn(mtype(tid)["n"]))
 	cb.add_child(UIK.label(UIK.T("%d misión(es): %s", "%d mission(s): %s", "%d Mission(en): %s") % [c["types"].size(), ", ".join(names)], "Sub", true))

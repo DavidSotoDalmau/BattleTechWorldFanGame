@@ -9,7 +9,7 @@ static func portrait(name: String, px: int) -> TextureRect:
 
 static func _chips(w: Dictionary) -> Control:
 	var f := UIK.flow(6)
-	for sk in CityAdapter.skill_chips(w, 4): f.add_child(UIK.chip("%s %d" % [sk[0], sk[1]]))
+	for sk in CityAdapter.skill_chips(w, 4): f.add_child(UIK.chip("%s %d" % [UITr.t(str(sk[0])), sk[1]]))
 	return f
 
 static func crew(ctx: Dictionary) -> Control:

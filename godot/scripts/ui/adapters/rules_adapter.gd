@@ -16,6 +16,10 @@ static func mech_name(m: Dictionary) -> String:
 	return "%s %s" % [d.get("n", "?"), d.get("v", "")]
 
 static func fresh_state(key: String) -> Dictionary:
+	var u: Variant = UILink.rules_data()
+	if u != null and GameData.mechs.has(key):
+		var r: Variant = u.fresh_state(key)
+		if r is Dictionary: return r
 	var d := mech_data(key)
 	var t := int(d.get("t", 50)); var row: Array = IS_TABLE.get(clampi(roundi(t / 5.0) * 5, 20, 100), IS_TABLE[50])
 	var isd := {"H": row[0], "CT": row[1], "LT": row[2], "RT": row[2], "LA": row[3], "RA": row[3], "LL": row[4], "RL": row[4]}
@@ -45,6 +49,8 @@ static func st_hp(st: Dictionary, key: String) -> float:
 	return clampf(float(total_pips(st)) / maxf(1.0, float(mx)), 0.0, 1.0)
 
 static func rating(key: String) -> float:
+	var u: Variant = UILink.rules_data()
+	if u != null and GameData.mechs.has(key): return float(u.rating(key))
 	var d := mech_data(key); return float(d.get("t", 50)) * (1.0 + float(d.get("w", 4)) / 10.0) + float(d.get("c", 1000000)) / 100000.0
 
 ## Arranque del combate. La escena de combate (módulo battle) escucha Hooks "ui:start_battle" [ids]. Devuelve false si nadie lo atiende.

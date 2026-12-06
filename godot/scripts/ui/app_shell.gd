@@ -15,6 +15,7 @@ func _ready() -> void:
 	theme = UITheme.build()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	UIBoot.ensure_defaults()
+	if not get_meta("keep_lang", false): UISettings.load_all()
 	var bg := ColorRect.new(); bg.color = UITheme.BG; bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(bg)
 	screen_host = Control.new(); screen_host.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(screen_host)
 	modal_layer = Control.new(); modal_layer.set_anchors_preset(Control.PRESET_FULL_RECT); modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(modal_layer)
@@ -94,5 +95,5 @@ static func toast(text: String, kind := "info") -> void:
 
 static func toast_result(r: Dictionary) -> void:
 	## muestra el mensaje de un resultado {ok,msg} de los adaptadores
-	var msg: String = r.get("msg", "")
+	var msg: String = UITr.t(str(r.get("msg", "")))
 	if msg != "": toast(msg, "ok" if r.get("ok", false) else "warn")

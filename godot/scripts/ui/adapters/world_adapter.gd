@@ -55,6 +55,10 @@ static func ei(s: Dictionary = {}) -> int:
 
 static func owner_at(id: String, key: int) -> String:
 	load_data()
+	var u: Variant = UILink.world()
+	if u != null:
+		var r: Variant = u.owner_at(id, key)
+		return "" if r == null else str(r)
 	var q: Dictionary = SYS[id]; var o: String = q["a0"]
 	var ev: Array = q["ev"]
 	var i := 0
@@ -95,13 +99,13 @@ static func hyp(a: String, b: String) -> float:
 	return Vector2(p["x"], p["y"]).distance_to(Vector2(q["x"], q["y"]))
 
 static func fac_name(code: String) -> String:
-	load_data(); return FAC[code]["n"] if FAC.has(code) else (UIK.T("Sin dueño", "Unclaimed", "Herrenlos") if code == "" else code)
+	load_data(); return UITr.t(FAC[code]["n"]) if FAC.has(code) else (UIK.T("Sin dueño", "Unclaimed", "Herrenlos") if code == "" else code)
 
 static func fac_color(code: String) -> Color:
 	load_data(); return FAC[code]["c"] if FAC.has(code) else Color("6b7680")
 
 static func emp_of(code: String) -> String:
-	return EMPN.get(code, "Cliente independiente")
+	return UITr.t(EMPN.get(code, "Cliente independiente"))
 
 static func pop_fmt(p: float) -> String:
 	if p >= 1e9: return ("%.1f" % (p / 1e9)).replace(".", ",") + UIK.T(" mil millones", " billion", " Mrd.")
@@ -196,6 +200,10 @@ static func fleet_bays(s: Dictionary = {}) -> int:
 static func plan_trip(a: String, b: String, via: Array = [], s: Dictionary = {}) -> Dictionary:
 	if s.is_empty(): s = GameState.s
 	load_data()
+	var u: Variant = UILink.world()
+	if u != null and s == GameState.s:
+		var rp: Variant = u.plan_trip(a, b, via)
+		return rp if rp is Dictionary else {}
 	if not SYS.has(a) or not SYS.has(b): return {}
 	var ck := "%s|%s|%s|%d|%s|%d" % [a, b, ",".join(via), ei(s), ",".join(fleet_keys(s)), 1 if s.get("js") else 0]
 	if _pc.has(ck): return _pc[ck]
@@ -228,14 +236,21 @@ static func plan_trip(a: String, b: String, via: Array = [], s: Dictionary = {})
 ## adelanto del contratante del transporte (trAdv)
 static func tr_adv(dest: String, P: Dictionary, s: Dictionary = {}) -> int:
 	if s.is_empty(): s = GameState.s
+	var u: Variant = UILink.world()
+	if u != null and not P.is_empty(): return int(u.tr_adv(dest, P))
 	for c in s.get("contracts", []):
 		if c.get("id") == s.get("active") and c.get("sys") == dest and not c.get("paid", false) and float(c.get("trans", 0)) > 0 and not P.is_empty():
 			return int(roundf(P["cost"] * float(c["trans"]) / 100.0))
 	return 0
 
 ## Viaje: STUB. world.travel hará encuentros, piratas, días y eventos. Devuelve la lista de eventos para el diario de viaje.
-static func travel(dest: String, ids: Array, s: Dictionary = {}) -> Array:
+static func travel(dest: String, ids: Array, via: Array = [], s: Dictionary = {}) -> Array:
+	## Devuelve el diario de viaje: [{k: "sec"|"txt", t: BBCode}]
 	if s.is_empty(): s = GameState.s
+	var u: Variant = UILink.world()
+	if u != null and s == GameState.s:
+		var ev: Variant = u.do_travel(dest, ids, via)
+		return ev if ev is Array else []
 	var P := plan_trip(s["loc"], dest, [], s)
 	if P.is_empty(): return []
 	s["cb"] = int(s["cb"]) - maxi(0, int(P["cost"]) - tr_adv(dest, P, s))
@@ -246,7 +261,7 @@ static func travel(dest: String, ids: Array, s: Dictionary = {}) -> Array:
 	GameState.s = s
 	GameState.jlog("%s · %s" % [date_str(s), UIK.T("Llegas a %s tras %d saltos." % [sys_name(dest), P["jumps"]], "You arrive at %s after %d jumps." % [sys_name(dest), P["jumps"]], "Du erreichst %s nach %d Sprüngen." % [sys_name(dest), P["jumps"]])])
 	Hooks.emit("world:traveled", [dest, ids])
-	return [{"title": UIK.T("Travesía tranquila", "Uneventful crossing", "Ruhige Überfahrt"), "text": UIK.T("%d saltos, %d días de viaje. Sin incidentes." % [P["jumps"], P["days"]], "%d jumps, %d days in transit. No incidents." % [P["jumps"], P["days"]], "%d Sprünge, %d Tage unterwegs. Keine Zwischenfälle." % [P["jumps"], P["days"]])}]
+	return [{"k": "sec", "t": UIK.T("Travesía tranquila", "Uneventful crossing", "Ruhige Überfahrt")}, {"k": "txt", "t": UIK.T("%d saltos, %d días de viaje. Sin incidentes." % [P["jumps"], P["days"]], "%d jumps, %d days in transit. No incidents." % [P["jumps"], P["days"]], "%d Sprünge, %d Tage unterwegs. Keine Zwischenfälle." % [P["jumps"], P["days"]])}]
 
 # ---------- guerras y época ----------
 static func month_idx(ym: int) -> int:
@@ -258,6 +273,13 @@ static func is_clan(c: String) -> bool:
 ## ¿Hay un frente en este sistema cerca de la fecha K? Devuelve {} o {prev,nw,ym,dm,clan}
 static func war_of(id: String, K: int) -> Dictionary:
 	load_data()
+	var u: Variant = UILink.world()
+	if u != null:
+		var w: Variant = u.war_of(id, K)
+		if w == null: return {}
+		var d: Dictionary = (w as Dictionary).duplicate()
+		d["clan"] = "" if d.get("clan") == null else str(d["clan"])
+		return d
 	var q: Dictionary = SYS[id]; var ev: Array = q["ev"]
 	if ev.is_empty(): return {}
 	var km := month_idx(K); var prev: String = q["a0"]; var i := 0
@@ -289,22 +311,29 @@ static func era_name(K: int) -> String:
 	if K < 306101: return "Operación Bulldog"
 	return UIK.T("Después de la invasión", "After the invasion", "Nach der Invasion")
 
-## Cronología: [{k, t:[es,en,de], b:[es,en,de], yr}] hasta la fecha actual. STUB: world.chronicle() proporcionará el resto.
+## Cronología hasta la fecha, de la más reciente a la más antigua: [{k, date, t, b}] con texto ESPAÑOL (traducir con UITr.t al mostrar).
 static func chronicle(s: Dictionary = {}) -> Array:
-	var K := dkey(s)
-	var all := [
-		{"k": 302808, "t": ["Boda de Hanse Davion y Melissa Steiner", "Wedding of Hanse Davion and Melissa Steiner", "Hochzeit von Hanse Davion und Melissa Steiner"], "b": ["Comienza la Cuarta Guerra de Sucesión: la Federación de Soles y la Mancomunidad Lirana atacan Capela y Draconis.", "The Fourth Succession War begins: the Federated Suns and Lyran Commonwealth attack Capella and Draconis.", "Der Vierte Nachfolgekrieg beginnt: Föderierte Sonnen und Lyranisches Commonwealth greifen Capella und Draconis an."]},
-		{"k": 303001, "t": ["Termina la Cuarta Guerra de Sucesión", "The Fourth Succession War ends", "Der Vierte Nachfolgekrieg endet"], "b": ["Cese de hostilidades en enero de 3030. Los Dragones de Wolf reciben Outreach.", "Hostilities cease in January 3030. Wolf's Dragoons receive Outreach.", "Ende der Feindseligkeiten im Januar 3030. Wolfs Dragoner erhalten Outreach."]},
-		{"k": 303203, "t": ["Outreach abre su sala de contratación", "Outreach opens its hiring hall", "Outreach eröffnet seine Vertragshalle"], "b": ["El centro del negocio mercenario empieza a pasar de Galatea a Outreach.", "The center of the mercenary trade begins to shift from Galatea to Outreach.", "Das Zentrum des Söldnergeschäfts verlagert sich von Galatea nach Outreach."]},
-		{"k": 303907, "t": ["Guerra de 3039", "War of 3039", "Krieg von 3039"], "b": ["La Mancomunidad Federada ataca el Condominio de Draconis.", "The Federated Commonwealth attacks the Draconis Combine.", "Das Föderierte Commonwealth greift das Draconis-Kombinat an."]},
-		{"k": 304908, "t": ["Aparecen los Clanes", "The Clans appear", "Die Clans erscheinen"], "b": ["En agosto de 3049 los Clanes arrasan reinos de la Periferia, a las puertas de la Esfera Interior.", "In August 3049 the Clans overrun Periphery realms at the gates of the Inner Sphere.", "Im August 3049 überrennen die Clans Reiche der Peripherie vor den Toren der Inneren Sphäre."]},
-		{"k": 305205, "t": ["Batalla de Tukayyid", "Battle of Tukayyid", "Schlacht von Tukayyid"], "b": ["Victoria de ComStar: la Tregua de Tukayyid frena a los Clanes quince años.", "ComStar wins: the Truce of Tukayyid halts the Clans for fifteen years.", "ComStar siegt: der Waffenstillstand von Tukayyid stoppt die Clans für fünfzehn Jahre."]},
-		{"k": 305207, "t": ["La Junta de Mercenarios se disuelve", "The Mercenary Review Board is dissolved", "Das Söldner-Prüfgremium wird aufgelöst"], "b": ["Nace la Comisión de Revisión y Fianza (MRBC), con sede en Outreach.", "The Mercenary Review and Bonding Commission (MRBC) is born, based on Outreach.", "Die Söldner-Prüf- und Kautionskommission (MRBC) entsteht mit Sitz auf Outreach."]},
-	]
+	var u: Variant = UILink.chronicle()
 	var out: Array = []
-	for e in all: if e["k"] <= K: out.append(e)
+	if u != null:
+		for it in u.past():
+			var e: Dictionary = it["e"]
+			out.append({"k": int(e["k"]), "date": str(u.tl_date(e)), "t": str(e.get("t", "")), "b": str(e.get("b", ""))})
+		return out
+	var K := dkey(s)
+	var f := FileAccess.open("res://data/world_const.json", FileAccess.READ)
+	if f == null: return out
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	if not (d is Dictionary): return out
+	for e in d.get("TL", []):
+		if int(e["k"]) <= K: out.append({"k": int(e["k"]), "date": "%d/%02d" % [int(e["k"]) / 100, int(e["k"]) % 100], "t": str(e.get("t", "")), "b": str(e.get("b", ""))})
 	out.reverse()
 	return out
+
+## Contexto de un sistema para la ficha del mapa: líneas BBCode en español (Fronts.sys_ctx); [] en el stub.
+static func sys_ctx(id: String) -> Array:
+	var u: Variant = UILink.fronts()
+	return u.sys_ctx(id) if u != null else []
 
 # ---------- Junta de Revisión (MRB) ----------
 static func mrb_name(s: Dictionary = {}) -> String:
@@ -318,6 +347,8 @@ static func rel_letter(r: float) -> String:
 
 static func exp_level(s: Dictionary = {}) -> int:
 	if s.is_empty(): s = GameState.s
+	var u: Variant = UILink.world()
+	if u != null and s == GameState.s: return int(u.exp_level())
 	var w: Array = s.get("warriors", [])
 	if w.is_empty(): return 0
 	var t := 0.0

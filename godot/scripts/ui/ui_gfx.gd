@@ -47,8 +47,8 @@ static func mech_thumb(key: String, px: int = 96) -> Texture2D:
 	var d: Dictionary = GameData.mechs.get(key, {})
 	var t := float(d.get("t", 50)); var f := clampf(t / 100.0, 0.2, 1.0)
 	var hue := float(hash_str(key) % 100) / 100.0
-	var body := Color.from_hsv(0.58, 0.18, 0.62 + 0.2 * hue).to_html(false)
-	var dark := Color.from_hsv(0.58, 0.25, 0.32).to_html(false)
+	var body := "#" + Color.from_hsv(0.58, 0.18, 0.62 + 0.2 * hue).to_html(false)
+	var dark := "#" + Color.from_hsv(0.58, 0.25, 0.32).to_html(false)
 	var w := 16.0 + 22.0 * f; var arm := 7.0 + 6.0 * f
 	var s := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 100 100">' % [px, px]
 	s += '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#27405a"/><stop offset="1" stop-color="#101c27"/></linearGradient></defs><rect width="100" height="100" rx="10" fill="url(#bg)"/>'

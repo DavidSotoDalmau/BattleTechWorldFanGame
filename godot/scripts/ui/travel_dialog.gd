@@ -39,16 +39,17 @@ static func _show(hub: HubScreen, dest: String, via: Array, P: Dictionary, here:
 	if here.is_empty(): box.add_child(UIK.label(UIK.T("No hay mechs tuyos aquí.", "None of your mechs are here.", "Hier sind keine deiner Mechs."), "Sub"))
 	box.add_child(UIK.label(UIK.T("Durante el trayecto pueden surgir encuentros: piratas, tormentas solares o tasas.", "Encounters may occur on the way: pirates, solar storms or fees.", "Unterwegs kann es zu Begegnungen kommen: Piraten, Sonnenstürme oder Gebühren.") + (" " + UIK.T("No tienes fondos suficientes.", "You lack the funds.", "Du hast nicht genug Mittel.") if poor else ""), "Bad" if poor else "Sub", true))
 	var go := UIK.btn(UIK.T("Zarpar", "Set sail", "Aufbrechen"), Callable(), "pri", "ship"); go.disabled = over or poor
-	go.pressed.connect(func(): _sail(hub, dest))
+	go.pressed.connect(func(): _sail(hub, dest, via))
 	var w := AppShell.open_modal("%s %s" % [UIK.T("Viaje a", "Trip to", "Reise nach"), WorldAdapter.sys_name(dest)], box, {"width": 760, "close_button": false, "buttons": [{"text": UIK.T("Cancelar", "Cancel", "Abbrechen"), "cb": Callable()}]})
 	w.footer.add_child(go)
 
-static func _sail(hub: HubScreen, dest: String) -> void:
+static func _sail(hub: HubScreen, dest: String, via_now: Array = []) -> void:
 	AppShell.close_modals()
-	var ev := WorldAdapter.travel(dest, ids.duplicate())
+	var ev := WorldAdapter.travel(dest, ids.duplicate(), via_now)
 	SaveManager.autosave()
-	var box := UIK.vbox(10)
+	var box := UIK.vbox(8)
 	for e in ev:
-		var c := UIK.card(); var cb := UIK.cbox(c)
-		cb.add_child(UIK.label(str(e.get("title", "")), "H3")); cb.add_child(UIK.label(str(e.get("text", "")), "", true)); box.add_child(c)
+		var kind := str(e.get("k", "txt"))
+		if kind == "sec": box.add_child(UIK.label(UITr.t(str(e.get("t", ""))), "H3"))
+		else: box.add_child(UIK.rich(UITr.t(str(e.get("t", e.get("text", ""))))))
 	AppShell.open_modal(UIK.T("Diario de viaje", "Travel log", "Reisetagebuch"), box, {"lock": true, "width": 760, "buttons": [{"text": UIK.T("Continuar", "Continue", "Weiter"), "kind": "pri", "cb": func(): hub.refresh()}]})

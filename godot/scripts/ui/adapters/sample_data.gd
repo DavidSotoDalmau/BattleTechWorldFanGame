@@ -6,7 +6,7 @@ extends RefCounted
 static func new_campaign(pack: String, cname: String, custom: Dictionary = {}, era := "3025") -> Dictionary:
 	WorldAdapter.load_data()
 	var s := {"name": cname if cname != "" else "Los Lobos Grises", "era": int(era), "day": 0, "cb": 0, "rep": 40, "nid": 100, "techs": 2, "mechs": [], "warriors": [], "recruits": [], "contracts": [], "market": [], "active": null,
-		"news": [], "log": [], "ds": "LEO", "js": null, "fleet": [], "sup": [], "aero": [], "wh": {"hulks": [], "parts": {}}, "cityDay": -1, "roles": {}, "specials": []}
+		"news": [], "log": [], "ds": "LEO", "js": null, "fleet": [], "sup": [], "aero": [], "wh": EconomyAdapter.new_warehouse(), "cityDay": -1, "roles": {}, "specials": []}
 	s["loc"] = WorldAdapter.hub(s); s["sel"] = s["loc"]
 	var keys: Array = []
 	if custom.has("mechs"): keys = custom["mechs"]; s["cb"] = int(custom.get("cb", 0))
@@ -49,9 +49,10 @@ static func make_state(seed_v := 11, era := "3050") -> Dictionary:
 	s["ds"] = "UNI"; s["fleet"] = ["LEO"]
 	s["sup"] = [{"id": 900, "kind": "veh", "key": "Manticore", "name": "Manticore"}, {"id": 901, "kind": "inf", "key": "Foot", "name": "Infantería de asalto"}]
 	s["aero"] = [{"id": 910, "key": "SL-17", "name": "Shilone SL-17"}]
-	s["wh"] = {"hulks": [{"id": 950, "key": "WSP1A"}], "parts": {"ML": 3, "AC5": 1}, "value": 380000}
+	s["wh"] = EconomyAdapter.new_warehouse()
+	s["wh"]["hulks"].append({"id": 950, "key": "WSP1A", "st": RulesAdapter.fresh_state("WSP1A")}); s["wh"]["arm"] = 240; s["wh"]["isp"] = 40; s["wh"]["wep"] = {"ML": 3}
 	s["contracts"] = EconomyAdapter.gen_contracts(s)
-	s["active"] = s["contracts"][0]["id"]; s["contracts"][0]["bond"] = 120000
+	s["active"] = s["contracts"][0]["id"]; s["contracts"][0]["bond"] = 120000; s["contracts"][0]["due"] = int(s["day"]) + 60
 	s["news"] = [{"t": "Escalada en el frente", "b": "Se informa de combates en varios sistemas de la frontera."}]
 	s["log"] = []
 	for i in 12: GameState.s = s; GameState.jlog("%d/%d/3051 · %s" % [1 + i, 1 + i % 3, ["Reparas un mech.", "Contratas a un técnico.", "Llegas a Outreach.", "Aceptas un contrato.", "Misión completada: +320.000 C."][i % 5]])

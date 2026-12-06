@@ -27,9 +27,17 @@ static func btn(text: String, cb: Callable = Callable(), kind := "", icon := "")
 		b.icon = UIIcons.tex(icon, 36); b.expand_icon = false; b.add_theme_constant_override("icon_max_width", 20)
 		b.add_theme_color_override("icon_normal_color", UITheme.BG if kind in ["pri", "smpri"] else UITheme.INK2)
 	b.focus_mode = Control.FOCUS_ALL
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if cb.is_valid(): b.pressed.connect(cb)
 	return b
+
+## Texto con BBCode ([b], [color]...) que se ajusta al ancho
+static func rich(bbcode: String) -> RichTextLabel:
+	var r := RichTextLabel.new(); r.bbcode_enabled = true; r.fit_content = true; r.scroll_active = false
+	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.custom_minimum_size.x = 120
+	r.text = bbcode
+	return r
 
 static func vbox(sep := 8) -> VBoxContainer:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", sep); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; return v

@@ -146,6 +146,7 @@ func _refresh_info() -> void:
 	if id == WorldAdapter.hub(s): cb.add_child(UIK.label(UIK.T("Centro mercenario: sede de la %s.", "Mercenary hub: seat of the %s.", "Söldnerzentrum: Sitz der %s.") % WorldAdapter.mrb_name(s), "Ok", true))
 	var K := WorldAdapter.dkey(s); var w := WorldAdapter.war_of(id, K)
 	if not w.is_empty(): cb.add_child(UIK.label(UIK.T("Frente de guerra: %s → %s (%d/%02d).", "War front: %s → %s (%d/%02d).", "Kriegsfront: %s → %s (%d/%02d).") % [WorldAdapter.fac_name(w["prev"]), WorldAdapter.fac_name(w["nw"]), int(w["ym"]) / 100, int(w["ym"]) % 100], "Warn", true))
+	for line in WorldAdapter.sys_ctx(id): cb.add_child(UIK.rich(UITr.t(str(line))))
 	var nc := 0
 	for c in s.get("contracts", []): if c["sys"] == id: nc += 1
 	if nc > 0: cb.add_child(UIK.label(UIK.T("Contratos aquí: %d", "Contracts here: %d", "Verträge hier: %d") % nc, "Sub"))

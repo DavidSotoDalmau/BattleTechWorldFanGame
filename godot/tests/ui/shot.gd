@@ -7,13 +7,13 @@ func _ready() -> void:
 	var out := OS.get_environment("SHOT_OUT"); if out == "": out = "/tmp/ui_shot.png"
 	var wait := float(OS.get_environment("SHOT_WAIT")) if OS.get_environment("SHOT_WAIT") != "" else 1.2
 	var shell: AppShell = load("res://scenes/menu.tscn").instantiate()
-	shell.set_meta("no_autostart", true)
+	shell.set_meta("no_autostart", true); shell.set_meta("keep_lang", true)
 	add_child(shell)
 	await get_tree().process_frame
 	if scr == "menu":
 		SampleData.make_state(); SaveManager.save("auto"); shell.show_menu()
 	else:
-		SampleData.make_state()
+		SampleData.make_state(); GameState.s["news"] = []
 		var tab := scr
 		if scr in ["mech", "travel", "saves", "lance"]: tab = "unit"
 		shell.show_hub(tab)
