@@ -247,7 +247,8 @@ static func opt(i: int) -> void:
 	var g := st_g()
 	var cu: Dictionary = g["cur"]
 	var n: Dictionary = STORY()[cu["mod"]]["nodes"][cu["node"]]
-	if i < 0 or i >= (n["o"] as Array).size(): return
+	if not n.has("o") or i < 0 or i >= (n["o"] as Array).size():
+		return
 	var o: Dictionary = n["o"][i]
 	if o.has("sk"):
 		var a: Dictionary = st_actor(o["sk"], int(o.get("d", 0)))

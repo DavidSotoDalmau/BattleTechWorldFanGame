@@ -221,7 +221,7 @@ static func arena_result(res: String, c: Dictionary, u: Dictionary) -> Array:
 			if m["id"] == a.get("mechId"): mech = m
 	var pil: Dictionary = u["pilot"]
 	if mech != null:
-		if exh and a.get("snap") != null: mech["st"] = JSON.parse_string(a["snap"])
+		if exh and a.get("snap") != null: mech["st"] = CityDeps.intify(JSON.parse_string(a["snap"]))
 		elif CityDeps.truthy(u.get("dead")):
 			var fs := CityDeps.fresh_state(mech["key"])
 			for l in Scenes.LOCS:
