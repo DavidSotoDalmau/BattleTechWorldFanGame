@@ -90,4 +90,26 @@ func _terrain() -> void:
 	cam.position = Vector3(0, 7.5, -12.0); cam.look_at(Vector3(0, 0.3, 0))
 
 func _vfx() -> void:
-	pass
+	if keys == "boom":
+		cam.position = Vector3(0, 2.0, -5.0); cam.look_at(Vector3(0, 1.0, 0))
+		await get_tree().process_frame
+		Vfx.explosion(self, Vector3(0, 1.0, 0), 1.3)
+		Vfx.muzzle(self, Vector3(1.5, 1.0, 0), Vector3.FORWARD, "cannon")
+		Vfx.impact(self, Vector3(-1.5, 1.0, 0), Vector3.UP, "armor")
+		return
+	var a := MechBuilder.build("WHM6R", "steiner", 1); a.position = Vector3(-3, 0, 0); a.rotation.y = deg_to_rad(-90); add_child(a)
+	var b := MechBuilder.build("AS7D", "kurita", 2); b.position = Vector3(3, 0, 0); b.rotation.y = deg_to_rad(90); add_child(b)
+	cam.position = Vector3(0, 3.2, -7.5); cam.look_at(Vector3(0, 1.0, 0))
+	await get_tree().process_frame
+	a.fire("RA"); a.fire("LA")
+	for loc in ["RA", "LA"]:
+		var m: Node3D = a.muzzle_for(loc)
+		if m: Vfx.beam(self, m.global_position, b.global_position + Vector3(0, 1.2, 0), "ppc", 3.0)
+	var m2: Node3D = a.muzzle_for("RT")
+	if m2: Vfx.beam(self, m2.global_position, b.global_position + Vector3(0.3, 1.0, 0.2), "laser", 3.0)
+	Vfx.explosion(self, Vector3(3.3, 1.5, 0.4), 1.3)
+	Vfx.impact(self, Vector3(2.8, 1.8, -0.3), Vector3(-1, 0, 0), "armor")
+	b.set_damage(0.8)
+	Vfx.missile(self, Vector3(3, 2.5, 0.5), Vector3(-2.4, 1.4, 0.1), 1.0, 3.0)
+	Vfx.crater(self, Vector3(0, 0, 1.5), 1.0)
+	Vfx.footstep(self, Vector3(-1.2, 0, 0.8), 80.0)

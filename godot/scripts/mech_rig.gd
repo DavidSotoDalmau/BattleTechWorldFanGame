@@ -232,7 +232,7 @@ func _process(delta: float) -> void:
 			f.scale = Vector3(fl * 0.9, fl * (1.0 + 0.4 * sin(_t * 31.0 + i)), fl * 0.9)
 	# --- caída
 	_fall = move_toward(_fall, _fall_target, delta * (1.6 if _fall_target > _fall else 0.7))
-	if _fall > 0.001 or _fall_target > 0.0:
+	if _fall > 0.001 or _fall_target > 0.0 or (state == "fallen" and not dead):
 		var e := _fall * _fall * (3.0 - 2.0 * _fall)
 		rotation.x = _fall_dir * e * deg_to_rad(88.0)
 		position.y = lerpf(position.y, position.y, 1.0)

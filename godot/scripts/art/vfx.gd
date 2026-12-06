@@ -33,7 +33,7 @@ static func burst(root: Node, pos: Vector3, tex: String, count: int, life: float
 	if not _ok(root): return null
 	var p := CPUParticles3D.new()
 	p.amount = count; p.lifetime = life; p.one_shot = one_shot; p.explosiveness = 0.95 if one_shot else 0.0
-	p.emitting = true; p.direction = dir; p.spread = spread
+	p.emitting = false; p.direction = dir; p.spread = spread
 	p.initial_velocity_min = speed.x; p.initial_velocity_max = speed.y
 	p.gravity = gravity; p.damping_min = damping; p.damping_max = damping
 	p.scale_amount_min = size.x; p.scale_amount_max = size.y
@@ -41,6 +41,7 @@ static func burst(root: Node, pos: Vector3, tex: String, count: int, life: float
 	var q := QuadMesh.new(); q.size = Vector2(1, 1); q.material = _mat(tex, add)
 	p.mesh = q; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(p); p.global_position = pos
+	p.restart(); p.emitting = true
 	if one_shot:
 		p.finished.connect(p.queue_free)
 	return p
@@ -97,9 +98,9 @@ static func beam(root: Node, from: Vector3, to: Vector3, kind := "laser", life :
 	var w := width * (2.0 if k == "ppc" else 1.0)
 	var core := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = w * 0.35; cm.bottom_radius = w * 0.35; cm.height = len; cm.radial_segments = 6
 	core.mesh = cm; core.rotation_degrees = Vector3(90, 0, 0)
-	core.material_override = ArtMats.glow(Color(1, 1, 1, 1).lerp(col, 0.15), null, 2.5)
+	core.material_override = ArtMats.glow(Color(1, 1, 1, 1).lerp(col, 0.4), null, 1.0)
 	var halo := MeshInstance3D.new(); var hm := CylinderMesh.new(); hm.top_radius = w; hm.bottom_radius = w; hm.height = len; hm.radial_segments = 8
-	halo.mesh = hm; halo.rotation_degrees = Vector3(90, 0, 0); halo.material_override = ArtMats.glow(Color(col.r, col.g, col.b, 0.55), null, 1.6)
+	halo.mesh = hm; halo.rotation_degrees = Vector3(90, 0, 0); halo.material_override = ArtMats.glow(Color(col.r, col.g, col.b, 0.7), null, 2.0)
 	for n in [core, halo]: (n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; holder.add_child(n)
 	if k == "ppc":
 		var arc := MeshInstance3D.new(); var am := CylinderMesh.new(); am.top_radius = w * 2.2; am.bottom_radius = w * 2.2; am.height = len; am.radial_segments = 6
