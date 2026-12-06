@@ -541,6 +541,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("whModal();");
   ok(E("!!document.querySelector('[data-act=whsel]')||pmList().length===0"),'el almacén ofrece vender por pieza');
   E("closeModal();");
+  console.log('pestaña Mi unidad');
+  E("localStorage.clear();S=null;ACT.new({k:'bal'});ACT.ccgo();closeModal();B=null;S.sup=S.sup||[];S.aero=S.aero||[];");
+  E("TAB='un';hubView();");
+  ok(E("[...document.querySelectorAll('#nav button')].some(b=>b.dataset.k==='un')"),'la barra tiene la pestaña Mi unidad');
+  ok(E("!!document.querySelector('#un-mech')&&!!document.querySelector('#un-sup')&&!!document.querySelector('#un-aero')&&!!document.querySelector('#un-ship')"),'Mi unidad muestra mechs, apoyo, aeroespacial y naves');
+  ok(E("S.mechs.every(m=>document.querySelector('[data-act=sell][data-id=\"'+m.id+'\"]')||m.sys!==S.loc)"),'cada mech de aquí se puede vender desde Mi unidad');
+  E("TAB='ma';hubView();");
+  ok(E("!document.querySelector('#view').textContent.includes('Vender (aquí)')&&!document.querySelector('[data-act=sell]')"),'el mercado ya no mezcla las unidades propias');
+  E("TAB='co';hubView();");
+  ok(E("!!document.querySelector('[data-act=tab][data-k=un]')&&!document.querySelector('[data-act=repair]')"),'la sala de control enlaza a Mi unidad en vez de duplicar la bahía');
+  E("closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

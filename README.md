@@ -174,3 +174,13 @@ La IA también reparte las armas sobrantes (por calor, alcance o arco) entre otr
 ## Dirección de la pasada aérea
 
 Al ordenar una pasada, tocas el hexágono objetivo y eliges una de las seis direcciones de vuelo (↑ ↗ ↘ ↓ ↙ ↖). Los tres hexágonos afectados (objetivo y los dos contiguos en esa línea) se marcan antes de atacar. Toca de nuevo el objetivo o pulsa "Atacar" para confirmar; "Cancelar" lo anula.
+
+## Pestaña "Mi unidad"
+
+Todo lo que posees vive en la pestaña **Mi unidad** (entre Personal y Mercado), separado del mercado:
+- **Mechs:** pilotos, reparaciones, "Reparar todo", detalle y venta (la venta de mechs ya no está en Mercado).
+- **Vehículos e infantería:** cabida, reparar/reponer bajas y vender.
+- **Aeroespacial:** cazas, pilotos (contratar/asignar), reparar y vender.
+- **Naves:** DropShips, flota auxiliar, JumpShip, acceso al Astillero y almacén.
+
+**Mercado** queda solo para comprar (mechs, repuestos, apoyo CityTech y cazas). La Sala de control muestra un resumen de tu unidad con un acceso directo.

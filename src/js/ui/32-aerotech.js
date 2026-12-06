@@ -38,16 +38,20 @@ function aeroSum(d){
   return `${d.t} t · empuje ${d.ts}/${d.tm} · estructura ${d.si} · blindaje ${ar} · ${d.bb} bombas · ${Object.entries(cnt).map(([k,n])=>(n>1?n+'× ':'')+WPN[k].n).join(', ')}`;
 }
 /* ---- hangar (pestaña Mercado) ---- */
-function aeroMarket(){
-  S.aero=S.aero||[];S.apool=S.apool||[];const cap=aeroCap(),n=S.aero.length,yr=aeroYear();
-  const shop=Object.entries(AFT).filter(([k,d])=>d.y<=yr).map(([k,d])=>`<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${aeroSum(d)}</div></div><button class="btn sm pri" data-act="aerb" data-k="${k}" ${S.cb>=d.c&&n<cap?'':'disabled'}>Comprar ${fmt(d.c)} C</button></div></div>`).join('');
+function aeroOwn(){
+  S.aero=S.aero||[];S.apool=S.apool||[];const cap=aeroCap(),n=S.aero.length;
   const own=S.aero.map(a=>{const d=AFT[a.key],cond=aeroCond(a),rc=aeroRepairCost(a),p=a.pil;
     return `<div class="card"><div class="rowh"><div class="who">${p?GFX.avatar(p.name,{sz:46,w:p.w||0,alt:p.name}):GFX.empty(46)}<div><b>${d.n}</b> <span class="sub">${d.v}</span><div class="sub">Estado ${Math.round(cond*100)} % · ${a.m||0} misión(es)</div>
     <div class="sub">${p?`Piloto: ${esc(p.name)} · artillería ${p.g} · pilotaje ${p.p}${p.w?`<span> · ${p.w} herida(s)</span>`:''}${p.k?`<span> · ${p.k} derribo(s)</span>`:''}`:'<span class="warn">Sin piloto</span>'}</div></div></div></div>
     <div class="btns">${p?'':`<button class="btn sm pri" data-act="aerh" data-id="${a.id}" ${S.apool.length||S.cb>=30000?'':'disabled'}>${S.apool.length?'Asignar piloto de la reserva':'Contratar piloto 30.000 C'}</button>`}
     <button class="btn sm" data-act="aerr" data-id="${a.id}" ${rc>0&&S.cb>=rc?'':'disabled'}>Reparar ${rc?fmt(rc)+' C':'(intacto)'}</button><button class="btn sm dan" data-act="aers" data-id="${a.id}">Vender ${fmt(AFT[a.key].c*.5*Math.max(.4,cond))} C</button></div></div>`;}).join('')||'<div class="sub">Aún no tienes cazas.</div>';
-  return `<h2 style="margin-top:22px">Hangar aeroespacial · AeroTech</h2><p class="sub">Cazas para misiones aéreas y aeroespaciales (en Contratos). Bahías de cazas del ${DROPS[S.ds||'LEO'].n}: <b>${n}/${cap}</b>. Mantenimiento: ${fmt(aeroMonthly())} C/mes. Pilotos de reserva: ${S.apool.length}.</p>
-  <h3>Tus cazas</h3>${own}<h3>Cazas a la venta</h3>${shop}`;
+  return `<p class="sub">Bahías de cazas del ${DROPS[S.ds||'LEO'].n}: <b>${n}/${cap}</b>. Mantenimiento: ${fmt(aeroMonthly())} C/mes. Pilotos de reserva: ${S.apool.length}.</p>${own}`;
+}
+function aeroMarket(){
+  S.aero=S.aero||[];S.apool=S.apool||[];const cap=aeroCap(),n=S.aero.length,yr=aeroYear();
+  const shop=Object.entries(AFT).filter(([k,d])=>d.y<=yr).map(([k,d])=>`<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${aeroSum(d)}</div></div><button class="btn sm pri" data-act="aerb" data-k="${k}" ${S.cb>=d.c&&n<cap?'':'disabled'}>Comprar ${fmt(d.c)} C</button></div></div>`).join('');
+  return `<h2 style="margin-top:22px">Hangar aeroespacial · AeroTech</h2><p class="sub">Cazas para misiones aéreas y aeroespaciales (en Contratos). Bahías de cazas del ${DROPS[S.ds||'LEO'].n}: <b>${n}/${cap}</b>. Lo que compres lo gestionas en <b>Mi unidad</b>.</p>
+  <h3>Cazas a la venta</h3>${shop}`;
 }
 /* ---- misiones aéreas ---- */
 function aeroJobGen(){

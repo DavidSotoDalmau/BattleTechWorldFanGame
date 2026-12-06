@@ -54,6 +54,7 @@ function hubView(){
   else if(TAB==='mrb')v.innerHTML=viewMrb();
   else if(TAB==='cr')v.innerHTML=viewChron();
   else if(TAB==='pe')v.innerHTML=viewPeople();
+  else if(TAB==='un')v.innerHTML=HOOK.filter('view:unit',viewUnit());
   else if(TAB==='ma')v.innerHTML=HOOK.filter('view:market',viewMarket());
   else if(TAB==='ta')v.innerHTML=viewWorkshop();
   else if(TAB==='di')v.innerHTML=`<h2>Diario</h2><div class="card lg">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')||'<div>Sin entradas.</div>'}</div>`;
@@ -95,16 +96,19 @@ function bridgeView(){
     <div class="bk bwait"><i class="led g"></i>${ic('M12 4a8 8 0 100 16a8 8 0 000-16zM12 8v4l3 2')}<b>Esperar</b><span class="bws"><button class="btn sm" data-act="wait" data-n="1">1 día</button><button class="btn sm" data-act="wait" data-n="7">1 semana</button></span></div>
   </div></div>`;
 }
-function viewCompany(){
+/* bahía de mechs propios (pestaña Mi unidad) */
+function mechBay(){
   const loc=S.mechs.filter(m=>m.sys===S.loc),tot=loc.reduce((a,m)=>a+repairQuote(m).cost,0),dmg=loc.filter(m=>repairQuote(m).work>0).length,ds=DROPS[S.ds];
-  return `<h2>Sala de control</h2>${bridgeView()}<h3 class="bayh">Bahía de mechs <small>${S.mechs.length} mechs (${loc.length} aquí) · ${S.warriors.length} pilotos · ${S.techs} técnicos</small></h3>
-  ${whCard()}
+  return `<h3 class="bayh">Bahía de mechs <small>${S.mechs.length} mechs (${loc.length} aquí) · ${S.warriors.length} pilotos · ${S.techs} técnicos</small></h3>
   ${dmg?`<div class="card"><b>${dmg} mech(s) con daños o sin munición</b><div class="sub">Reparar todo: ${fmt(tot)} C</div><div class="btns"><button class="btn pri" data-act="repall">Reparar todo</button></div></div>`:''}
   ${S.mechs.map(m=>{const d=MECHS[m.key],here=m.sys===S.loc,q=repairQuote(m),hp=stHp(m.st,m.key);
     const free=S.warriors.slice();
     return `<div class="card"><div class="rowh"><div class="who">${mechImg(m.key,60)}<div><h3>${esc(d.n)} <small>${esc(d.v)}</small></h3><div class="sub">${d.t} t · mov ${d.w}/${Math.ceil(d.w*1.5)}${d.j?'/'+d.j:''}${here?'':' · <b class="warn">en '+esc(SYS[m.sys]?SYS[m.sys].n:'?')+'</b>'}</div></div></div><button class="btn sm" data-act="mech" data-id="${m.id}">Detalle</button></div>${bar(hp)}
     ${here?`<label class="l">Piloto <select data-act="assign" data-id="${m.id}"><option value="">— sin piloto —</option>${free.map(w=>`<option value="${w.id}" ${m.pilot===w.id?'selected':''}>${esc(w.name)}${w.pc?' ★':''} (${w.g}/${w.p}${w.w?' · '+w.w+' her.':''})${(()=>{const o=S.mechs.find(x=>x!==m&&x.pilot===w.id);return o?' · en '+esc(MECHS[o.key].n)+' (se intercambian)':'';})()}</option>`).join('')}</select></label>
-    ${q.work?`<div class="sub">Reparación: ${fmt(q.cost)} C · ${q.days} d${q.saved?` <span>· el almacén aporta ${fmt(q.saved)} C</span>`:''}</div><div class="btns"><button class="btn sm" data-act="repair" data-id="${m.id}">Reparar</button></div>`:'<div class="sub ok">Operativo</div>'}`:'<div class="sub">Guardado en el hangar; no viaja contigo.</div>'}</div>`;}).join('')||'<div class="card">No tienes mechs. Compra uno en el mercado.</div>'}`;
+    ${q.work?`<div class="sub">Reparación: ${fmt(q.cost)} C · ${q.days} d${q.saved?` <span>· el almacén aporta ${fmt(q.saved)} C</span>`:''}</div><div class="btns"><button class="btn sm" data-act="repair" data-id="${m.id}">Reparar</button></div>`:'<div class="sub ok">Operativo</div>'}`:'<div class="sub">Guardado en el hangar; no viaja contigo.</div>'}${here?`<div class="btns"><button class="btn sm dan" data-act="sell" data-id="${m.id}">Vender · ${fmt(d.c*.5*Math.max(.4,hp))} C</button></div>`:''}</div>`;}).join('')||'<div class="card">No tienes mechs. Compra uno en el mercado.</div>'}`;
+}
+function viewCompany(){
+  return `<h2>Sala de control</h2>${bridgeView()}<h3 class="bayh">${TX('Mi unidad','My unit','Meine Einheit')} <small>${S.mechs.length} mechs · ${S.warriors.length} ${TX('pilotos','pilots','Piloten')} · ${S.techs} ${TX('técnicos','technicians','Techniker')}</small></h3>${unitSummary()}${whCard()}`;
 }
 function reqOk(c){if(c.noreq)return '';const r=reqOf(c.df),m=S.mrb;if(m.exp<r.exp)return `La Junta exige experiencia ${EXPN[r.exp]} o superior`;if(m.rel<r.rel)return `La Junta exige fiabilidad ${relLetter(r.rel)} o mejor`;return '';}
 const reqTxt=c=>{const r=reqOf(c.df);return `${EXPN[r.exp]}+ · fiabilidad ${r.rel?relLetter(r.rel)+'+':'sin mínimo'}`;};
@@ -148,11 +152,9 @@ function viewPeople(){
   <h3>Reclutas disponibles</h3>${S.recruits.map(w=>{const c=recruitCost(w);return `<div class="card"><div class="rowh"><div class="who">${avW(w,52)}<div><b>${esc(w.name)}</b>${w.disc?' <span class="chip">oferta</span>':''}<div class="sub">Artillería ${w.g} · Pilotaje ${w.p}</div></div></div><div style="display:flex;gap:6px"><button class="btn sm" data-act="sheet" data-id="${w.id}" data-r="1">Ficha</button><button class="btn sm pri" data-act="hire" data-id="${w.id}">${fmt(c)} C</button></div></div><div style="margin-top:6px">${skChips(w)}${(w.tr||[]).map(t=>`<span class="chip">${TRAITS[t].n}</span>`).join('')}</div></div>`;}).join('')||'<div class="sub">Ninguno por ahora.</div>'}`;
 }
 function viewMarket(){
-  const loc=S.mechs.filter(m=>m.sys===S.loc);
-  return `<h2>Mercado</h2><p class="sub">Los mechs comprados aparecen en ${esc(SYS[S.loc].n)}. Se renueva cada 30 días. Los usados vienen dañados y más baratos.</p>${S.market.map((e,i)=>{const d=MECHS[e.m.key],hp=stHp(e.m.st,e.m.key);
+  return `<h2>Mercado</h2><p class="sub">Los mechs comprados aparecen en ${esc(SYS[S.loc].n)} y los gestionas en <b>Mi unidad</b>. Se renueva cada 30 días. Los usados vienen dañados y más baratos.</p>${S.market.map((e,i)=>{const d=MECHS[e.m.key],hp=stHp(e.m.st,e.m.key);
     return `<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${d.t} t · mov ${d.w}/${Math.ceil(d.w*1.5)}${d.j?'/'+d.j:''} · ${hp<.98?'usado':'nuevo'}${d.clan?' · Clan':''}</div></div><button class="btn sm" data-act="mkd" data-i="${i}">Ver</button></div>
-    <div class="btns"><button class="btn pri sm" data-act="buy" data-i="${i}">Comprar ${fmt(e.price)} C</button></div></div>`;}).join('')}
-  <h3>Vender (aquí)</h3>${loc.map(m=>`<div class="card rowh"><div><b>${MECHS[m.key].n} ${MECHS[m.key].v}</b><div class="sub">${fmt(MECHS[m.key].c*.5*Math.max(.4,stHp(m.st,m.key)))} C</div></div><button class="btn sm dan" data-act="sell" data-id="${m.id}">Vender</button></div>`).join('')||'<div class="sub">No hay mechs tuyos aquí.</div>'}`;
+    <div class="btns"><button class="btn pri sm" data-act="buy" data-i="${i}">Comprar ${fmt(e.price)} C</button></div></div>`;}).join('')}`;
 }
 let BUILD=null;
 function wsum(k){const c={};MECHS[k].wp.forEach(([w])=>c[w]=(c[w]||0)+1);return Object.entries(c).map(([w,n])=>(n>1?n+'× ':'')+WPN[w].n).join(', ');}
