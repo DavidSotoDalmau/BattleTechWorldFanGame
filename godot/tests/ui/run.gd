@@ -15,7 +15,7 @@ func frames(n := 2) -> void:
 func fresh_shell() -> void:
 	if shell and is_instance_valid(shell): shell.queue_free(); await frames(1)
 	shell = load("res://scenes/menu.tscn").instantiate()
-	shell.set_meta("no_autostart", true); shell.set_meta("keep_lang", true)
+	shell.set_meta("no_autostart", true); shell.set_meta("keep_lang", true); shell.set_meta("no_boot", true)
 	add_child(shell)
 	await frames(1)
 
@@ -35,6 +35,7 @@ func _ready() -> void:
 	get_tree().quit(1 if fails else 0)
 
 func run_all() -> void:
+	GameBoot.disabled = true   # el módulo ui se prueba aislado (stubs); la integración la prueba tests/game
 	I18n.set_lang("es")
 	test_theme_and_gfx()
 	test_registry()
@@ -142,7 +143,7 @@ func test_sample_and_saves() -> void:
 	var web := {"name": "Web Co", "era": "3050", "day": 400, "cb": 9000000, "rep": 55, "loc": "atreus", "mechs": [{"id": 1, "key": "WHM6R", "pilot": 2, "st": {"ar": {}, "is": {}}}], "warriors": [{"id": 2, "name": "Ana", "g": 3, "p": 4, "xp": 5, "w": 0}], "contracts": [], "log": ["1/1/3050 · hola"], "news": []}
 	var r := SaveManager.import_json(JSON.stringify(web))
 	var g := GameState.s
-	ok(r["ok"] and g["name"] == "Web Co" and g["era"] is int and g["era"] == 3050, "importar partida web (época texto → entero)")
+	ok(r["ok"] and g["name"] == "Web Co" and g["era"] is String and g["era"] == "3050", "importar partida web (la época sigue siendo texto, como en la web)")
 	ok(g["loc"] == "atreusfwl" or WorldAdapter.SYS.has(g["loc"]), "alias de sistema web (atreus → %s)" % g["loc"])
 	ok(g.has("mrb") and g.has("wh") and g["ds"] == "LEO" and g["sel"] == g["loc"] and g["mechs"][0]["sys"] == g["loc"], "migrate: mrb, almacén, nave y ubicación de los mechs")
 	ok(not SaveManager.import_json("no es json")["ok"] and not SaveManager.import_json("{\"a\":1}")["ok"] and not SaveManager.import_json("")["ok"], "rechaza JSON inválido")

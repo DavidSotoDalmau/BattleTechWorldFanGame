@@ -13,11 +13,13 @@ const REGISTERS := [
 ]
 
 static var booted := false
+## true: boot() no hace nada (las pruebas del módulo ui prueban la interfaz aislada con adaptadores stub)
+static var disabled := false
 ## register.gd cargados: ruta -> "ok" | "sin install()" | "no existe"
 static var registers: Dictionary = {}
 
 static func boot() -> void:
-	if booted: return
+	if booted or disabled: return
 	booted = true
 	_wire_data()
 	_wire_adapters()

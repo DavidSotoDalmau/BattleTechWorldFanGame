@@ -47,8 +47,8 @@ static func make_state(seed_v := 11, era := "3050") -> Dictionary:
 		m["st"]["ar"]["CT"] = int(m["st"]["ar"]["CT"] * 0.4); m["st"]["ar"]["LA"] = 0; m["st"]["is"]["LA"] = maxi(1, int(m["st"]["is"]["LA"]) - 3)
 	s["mechs"][2]["st"]["gone"]["RA"] = true
 	s["ds"] = "UNI"; s["fleet"] = ["LEO"]
-	s["sup"] = [{"id": 900, "kind": "veh", "key": "Manticore", "name": "Manticore"}, {"id": 901, "kind": "inf", "key": "Foot", "name": "Infantería de asalto"}]
-	s["aero"] = [{"id": 910, "key": "SL-17", "name": "Shilone SL-17"}]
+	s["sup"] = [{"id": 900, "kind": "veh", "key": "SCRP", "name": "Scorpion"}, {"id": 901, "kind": "inf", "key": "IRFP", "name": "Infantería"}]
+	s["aero"] = [{"id": 910, "key": "CSR", "name": "Corsair"}]
 	s["wh"] = EconomyAdapter.new_warehouse()
 	s["wh"]["hulks"].append({"id": 950, "key": "WSP1A", "st": RulesAdapter.fresh_state("WSP1A")}); s["wh"]["arm"] = 240; s["wh"]["isp"] = 40; s["wh"]["wep"] = {"ML": 3}
 	s["contracts"] = EconomyAdapter.gen_contracts(s)

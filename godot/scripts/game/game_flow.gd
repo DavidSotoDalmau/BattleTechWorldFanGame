@@ -159,16 +159,21 @@ static func play_auto(b, max_turns := 60) -> String:
 	return b.over
 
 ## showResult: aplica pagos, bajas, salvamento, política, equilibrio, carrera y noticias; cierra el combate. Devuelve las líneas del informe (BBCode).
-static func finish_battle(b) -> Array:
+static func report_battle(b) -> Array:
+	## apply_result + informe de los casos que consume un gancho (arena de Solaris, choque planetario, incursión). No cierra el combate.
 	var res: String = b.over if b.over != "" else "retreat"
 	GameHooks.last_lines = []
 	var lines: Array = b.apply_result(res)
 	if lines.is_empty() and ["arena", "plc"].has(GameHooks.last_kind): lines = GameHooks.last_lines
 	elif lines.is_empty() and GameHooks.last_kind == "raid": lines = Raids.last_end.get("lines", [])
 	b.reported = true
-	b.close()
 	if not GameHooks.lance_plan.is_empty():
 		Career.lance_cleanup(); GameHooks.lance_plan = {}
+	return lines
+
+static func finish_battle(b) -> Array:
+	var lines := report_battle(b)
+	b.close()
 	return lines
 
 ## ACT.home: tras el informe. Historias (stAfter) y fin de campaña. Devuelve {gameover, story_node}.
