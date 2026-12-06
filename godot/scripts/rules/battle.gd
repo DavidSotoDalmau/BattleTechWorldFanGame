@@ -40,6 +40,38 @@ func _place(list: Array, rows: Array, f: int) -> void:
 		var h2 := HexRules.from_off(x, y)
 		u.q = h2.q; u.r = h2.r; u.f = f
 
+## Escaramuza sin campaña (pruebas, simulaciones, modo libre). p_list/e_list: claves de mech ("AS7D") o {"k": clave, "kind": "mech"|"veh"|"inf"}.
+## opts: biome ("tem"), mission ("raid"; id de MTYPES), g/p (puntería y pilotaje, por defecto 4/5), quick (true), ai_p (true: el bando p lo juega la IA),
+##       clan_foe (false), zell (según clan_foe), map (mapa ya hecho)
+static func skirmish(p_list: Array, e_list: Array, opts: Dictionary = {}) -> Battle:
+	RulesData.ensure()
+	var mt := _mtype(opts.get("mission", "raid"))
+	if mt.is_empty(): mt = {"id": "raid", "obj": "destroy"}
+	var m: Dictionary
+	if opts.has("map"): m = opts.map
+	elif mt.get("urban", false): m = RulesMaps.gen_city(15, 17)
+	else: m = RulesMaps.gen_map(15, 17, opts.get("biome", "tem"))
+	var units_: Array = []; var ctr := [0]   ## (las lambdas capturan por valor: contador en Array)
+	var mk := func(side: String, e: Variant) -> void:
+		var ent: Dictionary = e if e is Dictionary else {"k": e, "kind": "mech"}
+		ctr[0] += 1
+		var id: int = ctr[0]
+		var crew := {"name": "Piloto %d" % id, "g": opts.get("g", 4), "p": opts.get("p", 5), "w": 0}
+		match ent.get("kind", "mech"):
+			"veh": units_.append(mk_veh(id, side, ent.k, crew))
+			"inf": units_.append(mk_inf(id, side, ent.k, crew))
+			_: units_.append(mk_unit(id, side, null, crew, ent.k, RulesData.fresh_state(ent.k)))
+	for e in p_list: mk.call("p", e)
+	for e in e_list: mk.call("e", e)
+	var b := Battle.create(m, units_, mt.duplicate(true), opts.get("quick", true))
+	var e_rows: Array = [3, 4, 5] if (["amb", "def", "cdef", "dem"].has(mt.get("id", "")) or mt.get("gar", false)) else [0, 1]
+	b._place(units_.filter(func(u): return u.side == "p"), [m.H - 1, m.H - 2], 0)
+	b._place(units_.filter(func(u): return u.side == "e"), e_rows, 3)
+	b.clan_foe = opts.get("clan_foe", false); b.zell = b.clan_foe and opts.get("zell", zell_enabled)
+	if opts.get("ai_p", false): b.all_ai()
+	b.new_turn()
+	return b
+
 ## startBattle(ids, quick): monta el combate del contrato activo con los mechs `ids` de GameState.s
 static func start(ids: Array, p_quick: bool = false) -> Battle:
 	RulesData.ensure()
