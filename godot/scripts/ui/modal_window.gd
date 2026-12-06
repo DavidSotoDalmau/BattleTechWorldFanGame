@@ -46,19 +46,21 @@ static func make(title: String, content: Control, opts: Dictionary = {}) -> Moda
 
 func _ready() -> void:
 	# altura máxima: 86 % del viewport
-	var vs := get_viewport_rect().size
 	panel.custom_minimum_size.y = 0
 	var sc: ScrollContainer = body.get_parent()
 	sc.custom_minimum_size.y = 80
 	resized.connect(_fit)
 	_fit()
+	for i in 3:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		_fit()
 	modulate.a = 0.0
 	panel.pivot_offset = panel.size / 2.0
 	panel.scale = Vector2(0.96, 0.96)
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "modulate:a", 1.0, 0.18)
 	tw.tween_property(panel, "scale", Vector2.ONE, 0.22)
-	vs = vs
 
 func _fit() -> void:
 	var sc: ScrollContainer = body.get_parent()
