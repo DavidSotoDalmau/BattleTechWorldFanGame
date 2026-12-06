@@ -1,7 +1,7 @@
 # API del módulo city
 
 Lógica de la vida del personaje y la ciudad de BattleTech (sin interfaz). Código en `godot/scripts/city/`, datos en `godot/data/city_*.json`
-(generados por `godot/tools/export-city.js` a partir de `src/js/ui/29, 30, 36, 40-45`), pruebas en `godot/tests/city/` (`godot/tools/gtest.sh city res://tests/city/run.tscn`, 435 comprobaciones).
+(generados por `godot/tools/export-city.js` a partir de `src/js/ui/29, 30, 36, 40-45`), pruebas en `godot/tests/city/` (`godot/tools/gtest.sh city res://tests/city/run.tscn`, 440 comprobaciones).
 
 Todas las clases son `class_name` con `static func` que operan sobre `GameState.s` (mismos campos que el estado web). Nombres en snake_case
 traducidos de la web (`rpgCheck` -> `rpg_check`, `cityStart` -> `city_start`...). No hay HTML ni modales: cada flujo web con `modal()`/`setTimeout` se
