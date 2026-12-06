@@ -4,19 +4,24 @@ extends RefCounted
 ## Engancha: Hooks `ui:open_city` (ciudad), `ui:new_campaign` / `ui:new_career` (creación de personaje, la usa el menú), `ui:story_after`
 ## (siguiente nodo de una historia tras cobrar su misión) y las secciones/pestañas de TabRegistry (carrera, fichas, reclutas, trabajos locales,
 ## Solaris, historias). También deja enlazada la lógica: CityDeps.wire_default() y CityHooks.install().
-static var _installed := false
+static var _cbs: Dictionary = {}
 
-static func install(force := false) -> void:
-	if _installed and not force: return
-	_installed = true
+static func _hook(evt: String, f: Callable) -> void:
+	if not _cbs.has(evt): _cbs[evt] = f
+	var l: Array = Hooks._h.get(evt, [])
+	if not (_cbs[evt] in l): Hooks.on(evt, _cbs[evt])
+
+## Idempotente; si Hooks.clear_all() borró los ganchos, vuelve a engancharlos.
+static func install(_force := false) -> void:
 	CityDeps.wire_default()
 	CityHooks.install()
-	Hooks.on("ui:open_city", func(): return CityScreen.enter())
-	Hooks.on("ui:new_campaign", func(pack, cname, custom, era):
-		CharCreator.open(pack, str(cname), custom, str(era), str(pack) == "career"); return true)
-	Hooks.on("ui:new_career", func(cname, era):
+	_hook("ui:open_city", func(): return CityScreen.enter())
+	_hook("ui:new_campaign", func(pack, cname, custom, era):
+		var cu: Variant = custom if (custom is Dictionary and not (custom as Dictionary).is_empty()) else null
+		CharCreator.open(pack if str(pack) != "" else null, str(cname), cu, str(era), str(pack) == "career"); return true)
+	_hook("ui:new_career", func(cname, era):
 		CharCreator.open(null, str(cname), null, str(era), true); return true)
-	Hooks.on("ui:story_after", func(): return StoryDialog.after_battle())
+	_hook("ui:story_after", func(): return StoryDialog.after_battle())
 	register_tabs()
 
 static func register_tabs() -> void:

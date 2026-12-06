@@ -100,6 +100,8 @@ func _continue(slot: String) -> void:
 	else: AppShell.toast(UIK.T("No se pudo cargar la partida.", "Could not load the save.", "Spielstand konnte nicht geladen werden."), "bad")
 
 func _start(pack: String, custom: Dictionary) -> void:
+	# pantalla de creación de personaje (screens/city): el hook devuelve true si la abre; si no, arranque directo (stub)
+	if Hooks.first("ui:new_career" if pack == "career" else "ui:new_campaign", [_name(), _era()] if pack == "career" else [pack, _name(), custom, _era()]): return
 	EconomyAdapter.start_campaign(pack, _name(), custom, _era())
 	SaveManager.autosave()
 	AppShell.instance.show_hub("company")
