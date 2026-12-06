@@ -19,6 +19,7 @@ func _ready() -> void:
 		"grid": _mechs(GameData.mechs.keys(), false)
 		"terrain": _terrain()
 		"vfx": _vfx()
+		"vehicles", "infantry", "aero", "ships", "buildings": _units(mode)
 		_: _mechs(GameData.mechs.keys(), false)
 
 func _setup_env() -> void:
@@ -53,6 +54,26 @@ func _mechs(list: Array, single: bool) -> void:
 	else:
 		cam.position = Vector3(cx, 4 + rows * 2.2, cz - 8 - rows * 3.5)
 		cam.look_at(Vector3(cx, 1.0, cz))
+
+func _units(what: String) -> void:
+	var items: Array = []
+	var pals := ArtMats.PAL.keys()
+	match what:
+		"vehicles": for k in GameData.vehicles.keys(): items.append(VehicleBuilder.build(k, pals[items.size() % pals.size()], items.size()))
+		"infantry": for k in GameData.infantry.keys(): items.append(InfantryBuilder.build(k, pals[items.size() % pals.size()], items.size()))
+		"aero": for k in AeroBuilder.keys(): items.append(AeroBuilder.build(k, pals[items.size() % pals.size()], items.size()))
+		"ships": for k in GameData.dropships.keys(): items.append(ShipBuilder.build(k, pals[items.size() % pals.size()], items.size()))
+		"buildings": for k in GameData.buildings.keys(): items.append(BuildingBuilder.build(k, "urban", items.size()))
+	var cols := 6 if what != "ships" else 3
+	var gap := 2.2 if what != "ships" else 6.0
+	var i := 0
+	for n in items:
+		(n as Node3D).position = Vector3((i % cols) * gap, 0 if what != "aero" else 1.2, (i / cols) * gap)
+		add_child(n); i += 1
+	var rows := int(ceil(float(items.size()) / cols))
+	var cx := (mini(items.size(), cols) - 1) * gap * 0.5; var cz := (rows - 1) * gap * 0.5
+	cam.position = Vector3(cx + gap * 0.5, 2.5 + rows * 1.2 + (gap * 0.4 if what == "ships" else 0.0), cz - 5.5 - rows * 2.0 - (gap * 1.2 if what == "ships" else 0.0))
+	cam.look_at(Vector3(cx, 0.4, cz))
 
 func _terrain() -> void:
 	pass

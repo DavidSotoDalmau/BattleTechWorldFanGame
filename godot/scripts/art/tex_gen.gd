@@ -335,3 +335,40 @@ static func particle(kind: String) -> ImageTexture:
 	var t := _tex(img)
 	_cache[key] = t
 	return t
+
+## Fachada con ventanas: {albedo, emission, normal}. 4x4 ventanas por repetición; hormigón con manchas.
+static func windows(style := "office") -> Dictionary:
+	var key := "win:" + style
+	if _cache.has(key): return _cache[key]
+	var cnt := N * N
+	var n1 := _noise(61, 0.03, 4); var n2 := _noise(62, 0.2, 2)
+	var rng := RandomNumberGenerator.new(); rng.seed = hash(style)
+	var alb := PackedByteArray(); alb.resize(cnt * 3)
+	var emi := PackedByteArray(); emi.resize(cnt * 3)
+	var h := PackedFloat32Array(); h.resize(cnt)
+	var lit := []
+	for i in 16: lit.append(rng.randf() < 0.35)
+	for y in N:
+		for x in N:
+			var i := y * N + x
+			var cx := (x % 64); var cy := (y % 64)
+			var wi := (x / 64) + (y / 64) * 4
+			var inwin := cx > 12 and cx < 52 and cy > 14 and cy < 50
+			var wall := 0.55 + (float(n1[i]) / 255.0 - 0.5) * 0.3 + (float(n2[i]) / 255.0 - 0.5) * 0.08
+			var col := Vector3(wall, wall, wall * 0.97)
+			var em := Vector3.ZERO
+			var hv := 0.0
+			if inwin:
+				var on: bool = lit[wi]
+				col = Vector3(0.05, 0.08, 0.1)
+				if on: em = Vector3(0.9, 0.75, 0.4) * (0.7 + float(n2[i]) / 255.0 * 0.5)
+				hv = -1.0
+				if cy == 14 + 1 or cx == 12 + 1: col = Vector3(0.02, 0.02, 0.02)
+				if cx == 32 or cy == 32: col = Vector3(0.3, 0.3, 0.3); em = Vector3.ZERO
+			elif cy < 6 and cy >= 0 and (cx > 8 and cx < 56): hv = 0.4; col *= 0.9
+			alb[i * 3] = int(clampf(col.x, 0, 1) * 255.0); alb[i * 3 + 1] = int(clampf(col.y, 0, 1) * 255.0); alb[i * 3 + 2] = int(clampf(col.z, 0, 1) * 255.0)
+			emi[i * 3] = int(clampf(em.x, 0, 1) * 255.0); emi[i * 3 + 1] = int(clampf(em.y, 0, 1) * 255.0); emi[i * 3 + 2] = int(clampf(em.z, 0, 1) * 255.0)
+			h[i] = hv
+	var res := {"albedo": _tex(Image.create_from_data(N, N, false, Image.FORMAT_RGB8, alb)), "emission": _tex(Image.create_from_data(N, N, false, Image.FORMAT_RGB8, emi)), "normal": _tex(_normal_from_height(h, N, 1.5))}
+	_cache[key] = res
+	return res
