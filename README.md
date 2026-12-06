@@ -150,3 +150,10 @@ Cada mech que no es el tuyo recuerda su orden (`m.sord`, Manual por defecto). Se
 
 ## Flota de DropShips
 Además del DropShip principal (`S.ds`) se pueden comprar DropShips auxiliares (`S.fleet`) en el Astillero de la vista de mapa. Sus bahías de mechs se suman (viaje, almacén, apoyo CityTech y cazas), el mantenimiento mensual suma el de cada nave, el combustible depende de la masa total y el convoy viaja al empuje de la nave más lenta. Con JumpShip propio cada DropShip ocupa un collar; sin él, la flota admite hasta 4 naves y el pasaje comercial se paga por nave. Las naves auxiliares se venden por el 50 % de su valor. Código en `13-universo.js` (`fleetKeys`, `fleetBays`, `fleetCap`) y `26-mapa-estelar.js`.
+
+## Equilibrio de fuerzas: el jugador prevalece sobre la historia
+Los dueños de cada sistema siguen la historia mes a mes, salvo en los mundos donde tus contratos inclinan la balanza (`src/js/ui/54-equilibrio.js`, estado en `S.bal`):
+- **Victoria de la Casa que te contrata en un mundo que no es suyo:** gana influencia (1 + dificultad, +1 si el contrato tiene varias misiones, +5 si es una campaña planetaria). Al llegar al umbral, que depende de la población (4, 6, 9 o 13), el mundo pasa a su bando y la historia deja de moverlo.
+- **Victoria de la Casa que ya lo posee:** el mundo queda protegido de cambios históricos durante 24 meses.
+- **Derrota:** la influencia va al enemigo si es una Casa o un Clan.
+- Sin acciones tuyas en un mundo todo sigue la historia. La conquista de un reino propio (`S.conq`) tiene prioridad sobre todo lo demás. Un mundo fijado no genera contratos de frente ni anillo de guerra. El panel del sistema muestra tu influencia y la protección.
