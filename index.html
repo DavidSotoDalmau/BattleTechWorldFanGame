@@ -9866,12 +9866,12 @@ function aiMoveUnit(u){
   if(retreat&&isEdge(B.map,u.q,u.r))retire(u);
 }
 function aiMoveSide(side){for(const u of B.units.filter(x=>x.side===side&&isAlive(x)&&!x.done))aiMoveUnit(u);}
-function planFire(u,t,budget){
+function planFire(u,t,budget,ex,h0){
   if(u.kind)budget=99;
   const los=losInfo(u,t),opts=[];
-  u.d.wp.forEach(([k],i)=>{const th=toHitW(u,t,i,los);if(th.ok){const p=P2(th.need);opts.push({i,heat:WPN[k].heat*(WPN[k].ultra?2:1),e:expDmg(k,p,u),p});}});
+  u.d.wp.forEach(([k],i)=>{if(ex&&ex.has(i))return;const th=toHitW(u,t,i,los);if(th.ok){const p=P2(th.need);opts.push({i,heat:WPN[k].heat*(WPN[k].ultra?2:1),e:expDmg(k,p,u),p});}});
   opts.sort((a,b)=>b.e/(b.heat+.6)-a.e/(a.heat+.6));
-  const sel=[];let heat=u.heat+u.turnHeat-dissip(u);let tot=0;
+  const sel=[];let heat=u.heat+u.turnHeat-dissip(u)+(h0||0);let tot=0;
   for(const o of opts){if(o.heat===0||heat+o.heat<=budget||(o.e>=8&&heat+o.heat<=budget+4)){sel.push(o.i);heat+=o.heat;tot+=o.e;}}
   return {sel,e:tot};
 }
@@ -9882,7 +9882,18 @@ function aiFireSide(side,f){
       for(const t of foesOf(u)){if(hdist(u,t)>24)continue;if(B.zell&&!B.dezgra&&u.side==='e'&&t.id!==u.duel)continue;const pl=planFire(u,t,12);if(!pl.sel.length)continue;
         const sc=pl.e*(1+(1-hpOf(t))*.6)+(t.prone||immobile(t)?1:0)-(tw?.01:0)+(u.side==='p'&&u.ai&&u.ord==='sup'&&(ancF||(ancF=ordAnchor(u)))&&hdist(t,ancF)<=5?1.2:0);if(!best||sc>best.sc)best={sc,t,sel:pl.sel,tw};}}
     u.tw=best?best.tw:tw0;
-    if(best)setDecl(u,best.t,best.sel);
+    if(best){setDecl(u,best.t,best.sel);aiSplit(u,best);}
+  }
+}
+/* la IA tambien reparte armas sobrantes entre otros objetivos (los Clanes en zellbrigen y las unidades no mech no lo hacen) */
+function aiSplit(u,best){
+  if(u.kind||(u.side==='e'&&B.clanFoe)||(u.d&&u.d.clan))return;
+  const used=new Set(best.sel);let h0=0;best.sel.forEach(i=>{const k=u.d.wp[i][0];h0+=WPN[k].heat*(WPN[k].ultra?2:1);});
+  const alts=foesOf(u).filter(t=>t.id!==best.t.id&&hdist(u,t)<=24).map(t=>({t,pl:planFire(u,t,12,used,h0)})).filter(x=>x.pl.sel.length&&x.pl.e>=1.5).sort((a,b)=>b.pl.e-a.pl.e);
+  for(const a of alts){
+    const sel=a.pl.sel.filter(i=>!used.has(i));if(!sel.length)continue;
+    sel.forEach(i=>{used.add(i);const k=u.d.wp[i][0];h0+=WPN[k].heat*(WPN[k].ultra?2:1);});
+    addDecl(u,a.t,sel);
   }
 }
 function setDecl(u,t,ws){B.decl=B.decl.filter(d=>d.a!==u.id);if(ws.length)B.decl.push({a:u.id,t:t.id,ws});}

@@ -505,6 +505,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("B.decl.filter(d=>d.a===__a.id).length===1"),'se puede quitar un objetivo sin tocar los demás');
   E("addDecl(__a,__es[0],[0]);resolveFire();closeModal();");
   ok(E("B.decl.length===0"),'el fuego a varios objetivos se resuelve');
+  E("B.decl=[];B.clanFoe=false;B.zell=false;window.__ai=B.units.find(u=>u.side==='p'&&isAlive(u)&&!u.kind);__ai.ai=true;__ai.q=__es[0].q-2;__ai.r=__es[0].r;__ai.heat=0;__ai.turnHeat=0;__es[0].q=__ai.q+2;__es[1].q=__ai.q+3;");
+  E("aiFireSide('p');window.__nd=B.decl.filter(d=>d.a===__ai.id).length;window.__ws=[].concat(...B.decl.filter(d=>d.a===__ai.id).map(d=>d.ws));");
+  ok(E("__nd>=1&&new Set(__ws).size===__ws.length"),'la IA declara sin repetir armas entre objetivos');
+  E("B.decl=[];B.clanFoe=true;B.zell=true;B.units.filter(u=>u.side==='e').forEach(u=>{u.d=Object.assign({},u.d)});");
+  ok(E("(function(){const e=__es[0];const before=B.decl.length;aiSplit(e,{t:__ai,sel:[]});return B.decl.length===before;})()"),'los Clanes en zellbrigen no reparten fuego');
   E("closeModal();B=null;");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

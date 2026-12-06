@@ -163,3 +163,4 @@ Los dueños de cada sistema siguen la historia mes a mes, salvo en los mundos do
 
 En la fase de fuego cada arma puede apuntar a un objetivo distinto. Al elegir un objetivo se marcan solo las armas que aún no están asignadas a otro; las que ya apuntan a otro objetivo lo indican en la lista. Las armas de cada objetivo se fijan con "Declarar" y se pueden quitar por objetivo con ✕.
 El primer objetivo declarado es el principal. Los secundarios sufren +1 a impactar si están en el arco frontal y +2 si no. El calor de todas las armas declaradas se suma.
+La IA también reparte las armas sobrantes (por calor, alcance o arco) entre otros objetivos con el mismo penalizador. No lo hacen los Clanes en zellbrigen ni las unidades que no son mechs.
