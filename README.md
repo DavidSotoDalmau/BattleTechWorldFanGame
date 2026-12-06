@@ -184,3 +184,7 @@ Todo lo que posees vive en la pestaña **Mi unidad** (entre Personal y Mercado),
 - **Naves:** DropShips, flota auxiliar, JumpShip, acceso al Astillero y almacén.
 
 **Mercado** queda solo para comprar (mechs, repuestos, apoyo CityTech y cazas). La Sala de control muestra un resumen de tu unidad con un acceso directo.
+
+## Si cae tu mech, el combate sigue
+
+La misión ya no termina en derrota mientras quede cualquier unidad tuya en pie (mechs de tu lanza con órdenes automáticas, vehículos, infantería). Si tu mech cae, tus pilotos restantes siguen luchando por su cuenta: avanzas las fases con los botones de siempre y la IA mueve y dispara por ellos. Es derrota cuando caen todos, y si te retiras tú se cuenta como retirada aunque queden aliados.

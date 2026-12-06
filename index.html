@@ -10092,11 +10092,13 @@ function afterPhys(){
   newTurn();
 }
 function checkEnd(){
-  const p=B.units.some(u=>u.side==='p'&&!u.ai&&isAlive(u)),e=B.units.some(u=>u.side==='e'&&isAlive(u));
+  const pm=B.units.some(u=>u.side==='p'&&!u.ai&&isAlive(u)),pa=B.units.some(u=>u.side==='p'&&isAlive(u)),p=pm||pa,e=B.units.some(u=>u.side==='e'&&isAlive(u));
   if(B.mission.obj==='dem'&&B.mission.tgt&&!(B.map.bd&&B.map.bd[B.mission.tgt]))return 'win';
   if(B.mission.wps&&B.mission.wps.every(w=>w.done))return 'win';
   if(B.mission.objs&&typeof baseCheck==='function'){const r=baseCheck();if(r)return r;}
   if(!e&&!B.mission.wps)return 'win';
+  if(!pm&&B.units.some(u=>u.side==='p'&&!u.ai&&u.retired&&!u.dead))return 'retreat';
+  if(!pm&&pa&&!B.autoNote){B.autoNote=true;blog('<b class="warn">Tu mech ha caído.</b> Las unidades que siguen en pie continúan el combate por su cuenta; pulsa los botones de fase para avanzar.');}
   if(!p)return B.units.some(u=>u.side==='p'&&u.retired&&!u.dead)?'retreat':'lose';
   return null;
 }
