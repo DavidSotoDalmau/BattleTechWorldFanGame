@@ -158,3 +158,8 @@ Los dueños de cada sistema siguen la historia mes a mes, salvo en los mundos do
 - **Derrota:** la influencia va al enemigo si es una Casa o un Clan.
 - Sin acciones tuyas en un mundo todo sigue la historia. La conquista de un reino propio (`S.conq`) tiene prioridad sobre todo lo demás. Un mundo fijado no genera contratos de frente ni anillo de guerra. El panel del sistema muestra tu influencia y la protección.
 - **Contraofensivas:** en cada generación de contratos un mundo que conquistaste puede recibir una oferta de su antiguo dueño (o de un rival del nuevo) para recuperarlo. Si la aceptas y ganas, suma influencia; al llegar al umbral el mundo vuelve a cambiar de manos. Nada se revierte sin un contrato tuyo.
+
+## Fuego a varios objetivos
+
+En la fase de fuego cada arma puede apuntar a un objetivo distinto. Al elegir un objetivo se marcan solo las armas que aún no están asignadas a otro; las que ya apuntan a otro objetivo lo indican en la lista. Las armas de cada objetivo se fijan con "Declarar" y se pueden quitar por objetivo con ✕.
+El primer objetivo declarado es el principal. Los secundarios sufren +1 a impactar si están en el arco frontal y +2 si no. El calor de todas las armas declaradas se suma.

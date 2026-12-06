@@ -157,9 +157,9 @@ function tapHex(h){
     if(u&&u.side==='p'&&!u.ai){ui.sel=u.id;ui.tgt=null;ui.ws=new Set();ui.info=null;}
     else if(u&&ui.sel){ui.tgt=u.id;ui.info=u.id;const a=U(ui.sel);
       const ex=B.decl.find(d=>d.a===a.id&&d.t===u.id);
-      ui.ws=new Set(ex?ex.ws:planFire(a,u,12).sel);}
+      ui.ws=new Set(ex?ex.ws:planFire(a,u,12).sel.filter(i=>!B.decl.some(d=>d.a===a.id&&d.t!==u.id&&d.ws.includes(i))));}
     else if(u)ui.info=u.id;
-    else if(!u&&ui.sel&&B.phase==='fire'&&BLD[B.map.t[hk(h.q,h.r)]]){const px=bproxy('b:'+hk(h.q,h.r)),a=U(ui.sel);ui.tgt=px.id;ui.info=null;const ex=B.decl.find(d=>d.a===a.id&&d.t===px.id);ui.ws=new Set(ex?ex.ws:planFire(a,px,12).sel);}
+    else if(!u&&ui.sel&&B.phase==='fire'&&BLD[B.map.t[hk(h.q,h.r)]]){const px=bproxy('b:'+hk(h.q,h.r)),a=U(ui.sel);ui.tgt=px.id;ui.info=null;const ex=B.decl.find(d=>d.a===a.id&&d.t===px.id);ui.ws=new Set(ex?ex.ws:planFire(a,px,12).sel.filter(i=>!B.decl.some(d=>d.a===a.id&&d.t!==px.id&&d.ws.includes(i))));}
   }
   updUI();draw();
 }
@@ -201,10 +201,15 @@ function updUI(){
         const t=ui.tgt&&U(ui.tgt);
         if(t&&isAlive(t)){
           const los=losInfo(sel,t);let heat=sel.heat+sel.turnHeat-dissip(sel),tot=0;
+          const dl=B.decl.filter(d=>d.a===sel.id),usedBy={};
+          dl.filter(d=>d.t!==t.id).forEach(d=>d.ws.forEach(i=>{usedBy[i]=d.t;const kk=sel.d.wp[i][0];heat+=WPN[kk].heat*(WPN[kk].ultra?2:1);}));
+          if(dl.length)h+=`<div class="sub">${TX('Objetivos fijados','Targets set','Gesetzte Ziele')}: ${dl.map((d,ix)=>{const tt=U(d.t);return `<b class="e">${esc(tt?uname(tt):'?')}</b> (${ix===0?TX('principal','primary','primär'):TX('secundario','secondary','sekundär')}, ${d.ws.length} ${TX('arma(s)','weapon(s)','Waffe(n)')}) <button class="btn sm" data-act="undecl1" data-id="${d.t}">✕</button>`;}).join(' · ')}</div>`;
+          if(dl.length&&dl[0].t!==t.id)h+=`<div class="sub warn">${TX('Objetivo secundario: +1 a impactar si está al frente, +2 si no. Cada arma solo dispara a un objetivo.','Secondary target: +1 to hit if in front, +2 otherwise. Each weapon fires at one target only.','Sekundärziel: +1 auf Treffer im Frontbereich, sonst +2. Jede Waffe schießt nur auf ein Ziel.')}</div>`;
           h+=`<div class="sub">Objetivo: <b class="e">${esc(uname(t))}</b> a ${hdist(sel,t)} hex. · ${sideOf(sel,t)==='front'?'frente':sideOf(sel,t)==='rear'?'espalda':'flanco'}</div>`;
           sel.d.wp.forEach(([k,loc],i)=>{const th=toHitW(sel,t,i,los),on=ui.ws.has(i);
             if(th.ok&&on){heat+=WPN[k].heat*(WPN[k].ultra?2:1);tot+=expDmg(k,P2(th.need),sel);}
-            h+=`<div class="wr ${th.ok?'':'dis'}"><input type="checkbox" ${on?'checked':''} ${th.ok?'':'disabled'} data-act="tw" data-i="${i}"><div>${WPN[k].n} <span class="sub">${loc} · ${WPN[k].cl?WPN[k].cl+' mis.':WPN[k].dmg+' daño'} · calor ${WPN[k].heat}</span></div><b>${th.ok?pct(P2(th.need)):''}<span class="sub">${th.ok?'':th.why}</span></b></div>`;});
+            const ob=usedBy[i]!=null&&!on&&U(usedBy[i]);
+            h+=`<div class="wr ${th.ok?'':'dis'}"><input type="checkbox" ${on?'checked':''} ${th.ok?'':'disabled'} data-act="tw" data-i="${i}"><div>${WPN[k].n} <span class="sub">${loc} · ${WPN[k].cl?WPN[k].cl+' mis.':WPN[k].dmg+' daño'} · calor ${WPN[k].heat}${ob?' · '+TX('ya apunta a ','already aimed at ','zielt bereits auf ')+esc(uname(ob)):''}</span></div><b>${th.ok?pct(P2(th.need)):''}<span class="sub">${th.ok?'':th.why}</span></b></div>`;});
           h+=`<div class="sub">Calor previsto: <b class="${heat>=14?'bad':heat>=8?'warn':''}">${Math.max(0,heat)}</b> · daño esperado ${tot.toFixed(1)}</div><div class="btns"><button class="btn pri" data-act="decl">Fijar fuego</button><button class="btn" data-act="undecl">Quitar</button></div>`;
         }else h+=`<div class="sub">Toca un enemigo para elegir objetivo.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo.</div>`;

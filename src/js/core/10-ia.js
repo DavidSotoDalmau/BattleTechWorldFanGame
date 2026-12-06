@@ -69,6 +69,16 @@ function aiFireSide(side,f){
   }
 }
 function setDecl(u,t,ws){B.decl=B.decl.filter(d=>d.a!==u.id);if(ws.length)B.decl.push({a:u.id,t:t.id,ws});}
+/* fuego a varios objetivos: cada arma va a un solo objetivo; el primero declarado es el principal y los demás son secundarios */
+function addDecl(u,t,ws){
+  const keep=[];let found=false;
+  for(const d of B.decl.filter(x=>x.a===u.id)){
+    if(d.t===t.id){found=true;if(ws.length)keep.push({a:u.id,t:t.id,ws:[...ws]});}
+    else{const rest=d.ws.filter(i=>!ws.includes(i));if(rest.length)keep.push({a:u.id,t:d.t,ws:rest});}
+  }
+  if(!found&&ws.length)keep.push({a:u.id,t:t.id,ws:[...ws]});
+  B.decl=B.decl.filter(x=>x.a!==u.id).concat(keep);
+}
 function aiPhysSide(side,f){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone&&(!f||f(x)))){
     let best=null;

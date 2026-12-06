@@ -24,6 +24,7 @@ function toHitW(a,t,wi,los){
   const parts=[['Artillero',a.pilot.g],...moveMods(a,t)];
   if(a.prone)parts.push(['Atacante caído',2]);
   parts.push(['Alcance',R<=w.r[0]?0:R<=w.r[1]?2:4]);
+  {const dd=B.decl&&B.decl.find(x=>x.a===a.id);if(dd&&dd.t!==t.id)parts.push(['Objetivo secundario',arc==='front'?1:2]);}
   if(w.min&&R<=w.min)parts.push(['Alcance mínimo',w.min-R+1]);
   if(los.mod)parts.push(['Bosque / edificios',los.mod]);
   {const la=lvlAt(B.map,a.q,a.r),lt=lvlAt(B.map,t.q,t.r);if(lt>la)parts.push(['Objetivo en altura',1]);else if(la>lt)parts.push(['Atacante en altura',-1]);}
