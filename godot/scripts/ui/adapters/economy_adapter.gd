@@ -303,8 +303,7 @@ static func start_campaign(pack: String, cname: String, custom: Dictionary = {},
 	var cmp: Variant = UILink.company()
 	if cmp != null and pack != "career":
 		var P: Variant = custom if not custom.is_empty() else null
-		cmp.start_campaign(pack, cname, P, era)
-		SaveManager.normalize(GameState.s)
+		GameFlow.new_campaign(pack, cname, P, era)   # integración: start_campaign + migración + contratos completos
 		return
 	var s: Dictionary = SampleData.new_campaign(pack, cname, custom, era)
 	GameState.s = s; GameState.battle = null

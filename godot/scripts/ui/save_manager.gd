@@ -21,7 +21,7 @@ static func autosave() -> void:
 static func load_slot(slot := "auto") -> bool:
 	if not exists(slot): return false
 	var ok := GameState.load_from_disk(slot)
-	if ok: normalize(GameState.s)
+	if ok: normalize(GameState.s); GameMigrate.migrate()
 	return ok
 
 static func delete_slot(slot: String) -> void:
@@ -53,7 +53,7 @@ static func looks_valid(v: Variant) -> bool:
 static func normalize(s: Dictionary) -> void:
 	WorldAdapter.load_data()
 	if not s.has("era"): s["era"] = 3025
-	s["era"] = int(s["era"])           # la web guarda la época como texto
+	s["era"] = str(int(s["era"]))      # la web guarda la época como texto
 	for k in ["warriors", "contracts", "news", "log", "sup", "aero", "fleet", "recruits", "market", "specials"]:
 		if not (s.get(k) is Array): s[k] = []
 	if not s.has("name"): s["name"] = "Los Lobos Grises"
@@ -90,6 +90,7 @@ static func import_json(text: String) -> Dictionary:
 	var s: Dictionary = v
 	normalize(s)
 	GameState.s = s; GameState.battle = null
+	GameMigrate.migrate()
 	return {"ok": true, "msg": UIK.T("Partida importada: %s." % s["name"], "Save imported: %s." % s["name"], "Spielstand importiert: %s." % s["name"])}
 
 static func import_file(file_path: String) -> Dictionary:

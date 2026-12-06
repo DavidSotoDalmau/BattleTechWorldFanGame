@@ -15,6 +15,7 @@ func _ready() -> void:
 	theme = UITheme.build()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	UIBoot.ensure_defaults()
+	GameBoot.boot()   # integración: ganchos, adaptadores y register.gd de los módulos (godot/scripts/game/boot.gd)
 	if not get_meta("keep_lang", false): UISettings.load_all()
 	var bg := ColorRect.new(); bg.color = UITheme.BG; bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(bg)
 	screen_host = Control.new(); screen_host.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(screen_host)
