@@ -566,6 +566,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("retire(__p2[0]);");
   ok(E("checkEnd()==='retreat'"),'si te retiras tú, la misión acaba en retirada aunque queden aliados');
   E("closeModal();B=null;");
+  console.log('hospital abierto siempre');
+  ok(E("POIS.find(p=>p.id==='clinica').s.join()==='0,1,2'"),'la clínica abre en las tres franjas del día');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

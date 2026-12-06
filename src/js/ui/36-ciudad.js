@@ -55,7 +55,7 @@ const POIS=[
  {id:'mercado',n:'Mercado',ic:'🛒',col:'#6c7a3a',s:[0,1],sc:['mercado']},
  {id:'chatar',n:'Chatarrería',ic:'🔧',col:'#6d6f73',s:[0,1],sc:['ch1']},
  {id:'armeria',n:'Armería',ic:'🔫',col:'#596072',s:[0,1],sc:['am1']},
- {id:'clinica',n:'Clínica',ic:'⚕️',col:'#3b8f8a',s:[0,1],sc:['clinica','cl2']},
+ {id:'clinica',n:'Clínica',ic:'⚕️',col:'#3b8f8a',s:[0,1,2],sc:['clinica','cl2']},
  {id:'taberna',n:'Taberna',ic:'🍺',col:'#9a6a24',s:[0,1,2],sc:['taberna','pelea']},
  {id:'bar',n:'Bar de copas',ic:'🍸',col:'#7a3a76',s:[1,2],sc:['br1','br2']},
  {id:'disco',n:'Discoteca',ic:'🪩',col:'#a02f8a',s:[2],sc:['ds1','ds2']},
