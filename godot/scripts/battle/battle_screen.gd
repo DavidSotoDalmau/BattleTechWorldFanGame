@@ -19,7 +19,10 @@ static func create(b: Battle, o := {}) -> BattleScreen:
 	return s
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not (get_parent() is Control):
+		_fit_viewport()
+		get_viewport().size_changed.connect(_fit_viewport)
 	theme = UITheme.build()
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	ctl = BattleController.new(); ctl.name = "Controller"; add_child(ctl)
@@ -37,6 +40,10 @@ func _ready() -> void:
 		hud = BattleHud.new(); hud.name = "Hud"; add_child(hud)
 		hud.setup(ctl)
 	if opts.get("begin", true): ctl.begin()
+
+func _fit_viewport() -> void:
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
 
 ## muestra el combate: como pantalla del AppShell si existe, si no sobre la raíz de la escena actual
 static func open(b: Battle, o := {}) -> BattleScreen:

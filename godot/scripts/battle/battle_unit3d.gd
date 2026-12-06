@@ -114,8 +114,8 @@ func _build_marker(u: Dictionary) -> void:
 	yaw_node.add_child(ar)
 
 func _build_label(u: Dictionary) -> void:
-	label = Label3D.new(); label.text = u.d.n; label.font_size = 40; label.outline_size = 14; label.outline_modulate = Color(0, 0, 0, 0.85)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED; label.no_depth_test = true; label.pixel_size = 0.0042; label.render_priority = 5; label.fixed_size = false
+	label = Label3D.new(); label.text = u.d.n; label.font_size = 56; label.outline_size = 14; label.outline_modulate = Color(0, 0, 0, 0.85)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED; label.no_depth_test = true; label.pixel_size = 0.0050; label.render_priority = 5; label.fixed_size = false
 	label.modulate = Color("#e4e8e2")
 	add_child(label)
 	bar_bg = _bar_quad(Color(0, 0, 0, 0.7), 1)

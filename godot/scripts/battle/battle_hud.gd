@@ -36,7 +36,7 @@ class HeatBar extends Control:
 func setup(c: BattleController) -> BattleHud:
 	ctl = c; b = c.b
 	c.auto_continue = false
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_layout()
 	c.changed.connect(_queue_rebuild)
@@ -56,7 +56,7 @@ func _panel(variation := "Card") -> PanelContainer:
 
 func _build_layout() -> void:
 	# barra superior
-	var bar := _panel("Bar"); bar.set_anchors_preset(Control.PRESET_TOP_WIDE); bar.offset_bottom = 58
+	var bar := _panel("Bar"); bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); bar.offset_bottom = 58
 	add_child(bar)
 	var h := UIK.hbox(18); bar.add_child(h)
 	top_turn = UIK.label("", "H3"); h.add_child(top_turn)
@@ -71,17 +71,17 @@ func _build_layout() -> void:
 	h.add_child(UIK.btn(T("Órdenes", "Orders", "Befehle"), func(): show_orders(), "sm"))
 	h.add_child(UIK.btn(T("Menú", "Menu", "Menü"), func(): show_menu(), "sm"))
 	# panel izquierdo: unidades
-	var lp := _panel(); lp.set_anchors_preset(Control.PRESET_LEFT_WIDE); lp.offset_top = 66; lp.offset_bottom = -200; lp.offset_right = 292; lp.offset_left = 8
+	var lp := _panel(); lp.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); lp.offset_top = 66; lp.offset_bottom = -200; lp.offset_right = 292; lp.offset_left = 8
 	add_child(lp)
 	var ls := ScrollContainer.new(); ls.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; lp.add_child(ls)
 	left_box = UIK.vbox(6); ls.add_child(left_box)
 	# panel derecho: contexto
-	var rp := _panel(); rp.set_anchors_preset(Control.PRESET_RIGHT_WIDE); rp.offset_top = 66; rp.offset_bottom = -8; rp.offset_left = -500; rp.offset_right = -8
+	var rp := _panel(); rp.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); rp.offset_top = 66; rp.offset_bottom = -8; rp.offset_left = -500; rp.offset_right = -8
 	add_child(rp)
 	var rs := ScrollContainer.new(); rs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; rp.add_child(rs)
 	right_box = UIK.vbox(8); rs.add_child(right_box)
 	# registro (abajo izquierda)
-	var lg := _panel(); lg.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); lg.offset_left = 8; lg.offset_bottom = -8; lg.offset_top = -190; lg.offset_right = 760
+	var lg := _panel(); lg.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); lg.offset_left = 8; lg.offset_bottom = -8; lg.offset_top = -190; lg.offset_right = 760
 	lg.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(lg)
 	var lv := UIK.vbox(4); lg.add_child(lv)
 	lv.add_child(UIK.label(T("Registro de combate", "Combat log", "Kampfprotokoll"), "Sub"))
@@ -89,14 +89,14 @@ func _build_layout() -> void:
 	log_label.add_theme_font_size_override("normal_font_size", 15); log_label.add_theme_font_size_override("bold_font_size", 15)
 	lv.add_child(log_label)
 	# barra de órdenes (abajo, entre registro y panel derecho)
-	var op := _panel(); op.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); op.offset_left = 768; op.offset_bottom = -8; op.offset_top = -120; op.offset_right = 1400
+	var op := _panel(); op.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); op.offset_left = 768; op.offset_bottom = -8; op.anchor_right = 1.0; op.offset_top = -120; op.offset_right = -508
 	add_child(op)
 	var os := ScrollContainer.new(); os.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; op.add_child(os)
 	var ov := UIK.vbox(2); os.add_child(ov)
 	ov.add_child(UIK.label(T("Órdenes a tus unidades", "Orders to your units", "Befehle an deine Einheiten"), "Sub"))
 	orders_box = UIK.hbox(10); ov.add_child(orders_box)
 	op.set_meta("orders_panel", true)
-	modal_layer = Control.new(); modal_layer.set_anchors_preset(Control.PRESET_FULL_RECT); modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(modal_layer)
+	modal_layer = Control.new(); modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(modal_layer)
 
 func _queue_rebuild() -> void:
 	if _pending: return

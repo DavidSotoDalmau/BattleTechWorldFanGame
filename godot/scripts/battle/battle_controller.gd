@@ -436,7 +436,7 @@ func after_report() -> void:
 func show_result() -> void:
 	if b.reported: return
 	b.reported = true
-	result_lines = b.apply_result(b.over)
+	result_lines = GameFlow.report_battle(b)   # integración: apply_result + arena/choque planetario/incursión + limpieza de lanza
 	_changed()
 	result_ready.emit(b.over, result_lines)
 

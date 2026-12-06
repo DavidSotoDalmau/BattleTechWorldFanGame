@@ -40,8 +40,8 @@ func _setup_environment() -> void:
 	var sky := Sky.new(); var psm := ProceduralSkyMaterial.new()
 	psm.sky_top_color = Color("#3d6ea8"); psm.sky_horizon_color = Color("#bcd0e4"); psm.ground_horizon_color = Color("#8e9aa4"); psm.ground_bottom_color = Color("#252b33")
 	sky.sky_material = psm; env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.0
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.42
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 0.9
 	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	if not compat:
 		env.ssao_enabled = true; env.ssao_radius = 1.2; env.ssao_intensity = 1.8
@@ -50,7 +50,7 @@ func _setup_environment() -> void:
 	env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.05
 	var we := WorldEnvironment.new(); we.environment = env; we.name = "WorldEnvironment"; add_child(we)
 	sun = DirectionalLight3D.new(); sun.name = "Sun"; sun.rotation_degrees = Vector3(-52, -32, 0)
-	sun.light_energy = 1.3; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 70.0
+	sun.light_energy = 0.85; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 70.0
 	if not compat:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.shadow_blur = 1.2
 	add_child(sun)
@@ -213,7 +213,7 @@ func _tri_arrow(pos: Vector3, f: float, c: Color, sc := 0.8) -> void:
 	overlay.add_child(mi)
 
 func _cost_label(pos: Vector3, text: String) -> void:
-	var l := Label3D.new(); l.text = text; l.font_size = 44; l.outline_size = 12; l.pixel_size = 0.0042; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	var l := Label3D.new(); l.text = text; l.font_size = 64; l.outline_size = 12; l.pixel_size = 0.0042; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true; l.position = pos + Vector3(0, 0.25, 0.42); l.modulate = Color("#e4f0ff"); l.render_priority = 3
 	overlay.add_child(l)
 

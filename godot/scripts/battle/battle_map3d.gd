@@ -71,7 +71,7 @@ func _add_hex(st: SurfaceTool, c: Vector3, y: float, col: Color, skirt := -0.9) 
 	for i in 6:
 		var a := Hex.corner(i, 0.985); var b := Hex.corner((i + 1) % 6, 0.985)
 		var va := Vector3(c.x + a.x, y, c.z + a.y); var vb := Vector3(c.x + b.x, y, c.z + b.y)
-		for v in [topv, vb, va]:
+		for v in [topv, va, vb]:
 			st.set_color(col); st.set_normal(Vector3.UP); st.add_vertex(v)
 		var dark := col.darkened(0.4)
 		var n := Vector3(vb.z - va.z, 0, -(vb.x - va.x)).normalized()
@@ -84,7 +84,7 @@ func _build_ground(hexes: Array) -> void:
 	var lst := SurfaceTool.new(); lst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var have_w := false; var have_l := false
 	for o in hexes:
-		var col := _col(o.t).lightened((_h2(o.x, o.y, 2) - 0.5) * 0.08)
+		var col := _col(o.t).darkened(0.12).lightened((_h2(o.x, o.y, 2) - 0.5) * 0.08)
 		match o.t:
 			"wa", "sw":
 				_add_hex(st, o.p, o.h - 0.12, col.darkened(0.45))   # lecho
@@ -138,7 +138,7 @@ func _decorate(hexes: Array) -> void:
 			"ro":
 				for i in 4:
 					var s := 0.14 + _h2(x, y, i) * 0.18
-					rocks.append({"pos": Vector3(c.x + (_h2(x, y, i + 4) - 0.5) * 1.1, h + s * 0.35, c.z + (_h2(x, y, i + 8) - 0.5) * 1.1), "sx": s, "sy": s * 0.8, "sz": s * 1.1, "ry": _h2(x, y, i) * 3.0, "c": Color(pal.ro).lightened((_h2(x, y, i + 2) - 0.5) * 0.3)})
+					rocks.append({"pos": Vector3(c.x + (_h2(x, y, i + 4) - 0.5) * 1.1, h + s * 0.35, c.z + (_h2(x, y, i + 8) - 0.5) * 1.1), "sx": s, "sy": s * 0.8, "sz": s * 1.1, "ry": _h2(x, y, i) * 3.0, "c": Color(pal.ro).darkened(0.25 + _h2(x, y, i + 2) * 0.2)})
 			"mt":
 				peaks.append({"pos": Vector3(c.x, h + 0.5, c.z), "sx": 0.85, "sy": 1.0, "ry": _h2(x, y, 2) * 3.0, "c": Color(BASE.mt).lightened(0.1)})
 				peaks.append({"pos": Vector3(c.x + 0.32, h + 0.28, c.z - 0.25), "sx": 0.42, "sy": 0.56, "c": Color(BASE.mt).darkened(0.05)})
@@ -202,6 +202,6 @@ func _grid(hexes: Array) -> void:
 		for i in 6:
 			var a := Hex.corner(i, 0.985); var b := Hex.corner((i + 1) % 6, 0.985)
 			st.add_vertex(Vector3(c.x + a.x, o.h + 0.012, c.z + a.y)); st.add_vertex(Vector3(c.x + b.x, o.h + 0.012, c.z + b.y))
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0, 0, 0, 0.26); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0, 0, 0, 0.38); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var mi := MeshInstance3D.new(); mi.name = "Grid"; mi.mesh = st.commit(); mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
