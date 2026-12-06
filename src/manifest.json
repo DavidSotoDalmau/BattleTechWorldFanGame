@@ -58,6 +58,7 @@
     "js/ui/52-frentes.js",
     "js/ui/53-ordenes-previas.js",
     "js/ui/54-equilibrio.js",
+    "js/ui/55-mercado-partes.js",
     "js/ui/99-i18n-engine.js"
   ]
 }

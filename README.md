@@ -164,3 +164,9 @@ Los dueños de cada sistema siguen la historia mes a mes, salvo en los mundos do
 En la fase de fuego cada arma puede apuntar a un objetivo distinto. Al elegir un objetivo se marcan solo las armas que aún no están asignadas a otro; las que ya apuntan a otro objetivo lo indican en la lista. Las armas de cada objetivo se fijan con "Declarar" y se pueden quitar por objetivo con ✕.
 El primer objetivo declarado es el principal. Los secundarios sufren +1 a impactar si están en el arco frontal y +2 si no. El calor de todas las armas declaradas se suma.
 La IA también reparte las armas sobrantes (por calor, alcance o arco) entre otros objetivos con el mismo penalizador. No lo hacen los Clanes en zellbrigen ni las unidades que no son mechs.
+
+## Almacén: venta selectiva y mercado de repuestos
+
+- **Vender lo que quieras:** en el almacén cada pieza tiene su cantidad y su precio (% del valor de catálogo). Hasta el 40 % se vende todo al instante; más caro, solo compra una parte (a 65 % ronda la mitad, a 90 % nadie) y solo hay un intento por día y pieza. "Vender todo al 40 %" sigue disponible.
+- **Mercado de repuestos** (pestaña Mercado): cada sistema ofrece blindaje, estructura, secciones de chasis, equipo de infantería, armas y componentes con existencias limitadas, renovadas cada mes (persisten si vuelves en el mismo mes). Precio ~115-160 % del valor; las armas Clan solo aparecen desde 3051 y cuestan 2,5 veces más. La compra respeta la capacidad del almacén (se compran solo las unidades que caben).
+- Lo que compras rebaja las reparaciones y la fabricación en el taller, como cualquier pieza del almacén.

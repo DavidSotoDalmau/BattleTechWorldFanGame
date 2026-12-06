@@ -9,7 +9,7 @@ function whModal(){
   for(const [k,n] of Object.entries(w.cmp))if(n)parts.push(`<tr><td>${CMPN[k]}</td><td>${n}</td></tr>`);
   modal(`<h3>Almacén de la nave</h3><div class="sub">Capacidad: <b>${used}/${cap}</b>. Lo que no cabe se vende al 40 %. Las reparaciones y el taller usan primero las piezas del almacén.</div>${bar(Math.max(0,1-used/cap))}
   <h3 style="margin-top:12px">Chasis</h3>${hulks||'<div class="sub">No hay chasis guardados. Tras una victoria puedes recuperar mechs enemigos en mal estado.</div>'}
-  <h3 style="margin-top:12px">Piezas</h3>${parts.length?`<table>${parts.join('')}</table><div class="btns"><button class="btn sm" data-act="whsell">Vender todo · ${fmt(val)} C</button></div>`:'<div class="sub">Sin piezas. Se recuperan armas, blindaje y componentes de los enemigos abatidos.</div>'}
+  <h3 style="margin-top:12px">Piezas</h3>${parts.length?`${pmSellTable()}<div class="btns"><button class="btn sm" data-act="whsell">Vender todo al 40 % · ${fmt(val)} C</button></div>`:'<div class="sub">Sin piezas. Se recuperan armas, blindaje y componentes de los enemigos abatidos.</div>'}
   <div class="btns"><button class="btn pri" data-act="close">Cerrar</button></div>`);
 }
 Object.assign(ACT,{
