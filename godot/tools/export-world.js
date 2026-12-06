@@ -26,6 +26,7 @@ const G=JSON.parse(E(`JSON.stringify((()=>{
   [[null,[]],['MER',['UNI']]].forEach(([js,fl])=>{S.js=js;S.fleet=fl;pairs.forEach(([a,b])=>{const P=planTrip(a,b);g.trips.push({js,fl,a,b,P:P&&{D:P.D,straight:P.straight,jumps:P.jumps,hops:P.hops,days:P.days,fee:P.fee,fuel:P.fuel,cost:P.cost,out:P.out,inn:P.inn,stops:P.stops}});});});
   S.js=null;S.fleet=[];
   g.pop=g.sample.map(id=>[POP(id),inhab(id),hasStation(id),stBits(id),rcOf(id),trOf(id)]);
+  g.plgen=[7,123,4096,99991].map(sd=>plGen(sd));
   g.misc={hub:[HUB()],ei:EI(),dk:dkey(),warName:keys.map(warName),eraName:keys.map(eraName)};
   return g;})())`));
 fs.writeFileSync(path.join(out,'world_golden.json'),JSON.stringify(G));
