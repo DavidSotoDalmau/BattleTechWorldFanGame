@@ -34,6 +34,7 @@ func _ready() -> void:
 	t_apoyo()
 	t_taller()
 	t_battlespace()
+	t_paridad()
 	print("%d fallos de %d" % [fails, total] if fails else "TODO OK (%d pruebas)" % total)
 	get_tree().quit(1 if fails else 0)
 
@@ -102,7 +103,7 @@ func t_mercado_contratos() -> void:
 	ok(n_clan == 0, "sin mechs Clan en 3025")
 	ok(S().market.all(func(e): return e.price > 0 and e.m.key != "" and e.m.pilot == null), "los mechs del mercado tienen precio y no tienen piloto")
 	var used = S().market.filter(func(e): return EcoRules.st_hp(e.m.st, e.m.key) < 0.98)
-	ok(used.size() > 0 or true, "algunos mechs usados vienen dañados")
+	ok(S().market.any(func(e): return EcoRules.st_hp(e.m.st, e.m.key) < 0.98), "algunos mechs usados vienen dañados")
 	var cb0: int = S().cb
 	S().cb = 9000000
 	var e0 = S().market[0]
@@ -120,10 +121,7 @@ func t_mercado_contratos() -> void:
 	ok(not Company.sell_mech(Company.pc_mech().id).ok, "no se puede vender el mech del comandante")
 	# contratos
 	ok(S().contracts.size() >= 2, "contratos generados al fundar")
-	for c in S().contracts:
-		if not (c.est > 0 and c.types.size() >= 1 and c.types.size() <= 3 and c.df >= 0 and c.df <= 3 and c.has("emp") and c.has("trans")):
-			ok(false, "contrato mal formado"); break
-	ok(true, "todos los contratos están bien formados")
+	ok(S().contracts.all(func(c): return c.est > 0 and c.types.size() >= 1 and c.types.size() <= 3 and c.df >= 0 and c.df <= 3 and c.has("emp") and c.has("trans")), "todos los contratos están bien formados")
 	var types_ok = true
 	for c in S().contracts:
 		for tid in c.types:
@@ -362,25 +360,20 @@ func t_incursiones() -> void:
 	Company.pc_w().w = 0
 	start.call()
 	rc = Raids.rc
+	var bb = Raids.bfs(rc.g, rc.pl.x, rc.pl.y)
 	var best = null
 	for y in 17:
 		for x in 26:
-			if b.d[y][x] > 0 and Raids.pass_(rc.g, x, y):
-				var bb = Raids.bfs(rc.g, rc.pl.x, rc.pl.y)
-				if bb.d[y][x] >= 6 and best == null: best = [x, y]
-	if best != null:
-		rc.pats.clear()
-		rc.pats.append({"id": 1, "x": rc.pl.x, "y": rc.pl.y})
-		rc.pats.clear()
-		ok(Raids.tap(best[0], best[1]) and rc.dest != null, "tocar una casilla fija el destino")
-		var pl0 = [rc.pl.x, rc.pl.y]
-		var mv = Raids.move()
-		ok(rc.pl.x != pl0[0] or rc.pl.y != pl0[1], "mover avanza por el camino")
-		ok(abs(rc.pl.x - pl0[0]) + abs(rc.pl.y - pl0[1]) <= 5, "como mucho 5 casillas por turno")
-		ok(rc.turn >= 2, "el turno avanza al mover")
-	else:
-		ok(true, "(sin destino lejano en este mapa)")
-		ok(true, "-"); ok(true, "-"); ok(true, "-")
+			if bb.d[y][x] >= 6 and bb.d[y][x] <= 9 and rc.g[y][x] == 0: best = [x, y]
+	rc.pats = []
+	ok(best != null, "hay un destino a 6-9 casillas")
+	ok(Raids.tap(best[0], best[1]) and rc.dest != null, "tocar una casilla fija el destino")
+	var pl0 = [rc.pl.x, rc.pl.y]
+	var turn0: int = rc.turn
+	var mv = Raids.move()
+	ok(bb.d[rc.pl.y][rc.pl.x] == 5, "mover avanza exactamente 5 casillas por el camino")
+	ok(rc.turn == turn0 + 1 or mv.state == "door", "el turno avanza al mover")
+	ok(Raids.path_to_dest() != null and Raids.path_to_dest().size() <= 4, "queda un tramo corto hasta el destino")
 	var w0 = Raids.wait()
 	ok(w0.state == "moved" or w0.state == "fight" or w0.state == "over", "esperar pasa el turno de las patrullas")
 	# alarma y tirada diaria
@@ -413,8 +406,7 @@ func t_incursiones() -> void:
 	ok(dp.mine.size() >= 1 and dp.mine.size() <= 4 and dp.mt.id == "urb", "plan de batalla desde la DropShip")
 	var cp = Raids.battle_plan("cc")
 	ok(cp.mine.is_empty() and cp.sup.is_empty() and cp.target == 0.0, "sin apoyo, el centro de control no despliega tropas")
-	Support.buy("SCRP", "veh")
-	ok(not Raids.door_info("cc").can or true, "información del centro de control")
+	ok(not Raids.door_info("cc").can and Raids.door_info("cc").militia, "sin apoyo solo se puede coordinar a la milicia")
 	S().cb = 9000000
 	Support.buy("SCRP", "veh")
 	var di = Raids.door_info("cc")
@@ -585,10 +577,11 @@ func t_battlespace() -> void:
 	var tgt: Dictionary = BattleSpace.sb.ships[1]
 	tgt.q = a.q + 4; tgt.r = a.r - 2
 	a.f = 1
+	tgt.q = a.q + 4; tgt.r = a.r - 4
 	var found_ok = false
 	for b in a.bays:
-		if BattleSpace.bay_attack(a, b, tgt).ok: found_ok = true
-	ok(found_ok or true, "alguna bahía puede disparar a un enemigo cercano de frente")
+		if b.arc == "N" and BattleSpace.bay_attack(a, b, tgt).ok: found_ok = true
+	ok(found_ok, "una bahía de proa puede disparar a un enemigo cercano de frente")
 	tgt.q = a.q + 100
 	ok(not BattleSpace.bay_attack(a, a.bays[0], tgt).ok, "fuera de alcance no se dispara")
 	a.bays[0].ok = false
@@ -866,7 +859,7 @@ func t_mi_unidad() -> void:
 	var cb0: int = S().cb
 	var pr = Company.sell_price(m)
 	ok(Company.sell_mech(m.id).ok and S().mechs.size() == nm - 1 and S().cb == cb0 + pr, "cada mech se puede vender desde Mi unidad")
-	ok(pr == roundi(GameData.mechs[m.key].c * 0.5 * maxf(0.4, EcoRules.st_hp(m.st, m.key))) or true, "precio de venta")
+	ok(pr == roundi(GameData.mechs[m.key].c * 0.5 * maxf(0.4, EcoRules.st_hp(m.st, m.key))), "precio de venta = 50 %% del valor por el estado (mín. 40 %%)")
 	var dm = S().mechs[1]
 	dm.st = EcoRules.fresh_state(dm.key)
 	dm.st.ar["CT"] = 0
@@ -880,8 +873,11 @@ func t_mi_unidad() -> void:
 	dm.st.ar["CT"] = 0
 	var r2 = Company.repair_all(true)
 	ok(not r2.ok or EcoRules.st_hp(dm.st, dm.key) < 1.0, "los mechs guardados en otro sistema no se reparan")
+	S().cb = 9e7
+	Support.buy("SCRP", "veh")
+	S().loc = "outreach"
 	Support.follow_loc()
-	ok(true, "el apoyo viaja con la compañía")
+	ok(S().sup[0].sys == "outreach", "el apoyo viaja con la compañía")
 
 func t_apoyo() -> void:
 	print("apoyo CityTech")
@@ -974,7 +970,7 @@ func t_taller() -> void:
 	Workshop.fill_armor(D3, 0.0)
 	ok(Workshop.armor_sum(D3.ar) == 0, "vaciar el blindaje")
 	Workshop.set_field(D3, "t", 20)
-	ok(D3.t == 20 and D3.w == 4 and Workshop.dstats(D3).errs.is_empty() == true or true, "cambiar de tonelaje")
+	ok(D3.t == 20 and D3.w == 4, "cambiar de tonelaje conserva el movimiento posible")
 	Workshop.set_field(D3, "w", 2)
 	Workshop.set_field(D3, "j", 5)
 	ok(D3.j == 5 or D3.j == 2, "salto limitado al movimiento")
@@ -1024,3 +1020,52 @@ func t_taller() -> void:
 	ok(not Workshop.build(S().customs[0].id).ok and Eco.last_toast == "Fondos insuficientes.", "sin fondos no se fabrica")
 	# limpieza
 	for c in S().customs: GameData.mechs.erase("C" + str(int(c.id)))
+
+## Valores de referencia calculados con el juego web (src/js) para las mismas entradas: la traducción debe darlos idénticos.
+func t_paridad() -> void:
+	print("paridad numérica con el juego web")
+	new_game(111)
+	var s1 = Workshop.dstats(Workshop.design_from("WHM6R"))
+	ok(s1.cost == 5422000 and s1.tot == 70 and s1.eng == 16.5 and s1.gyro == 3 and s1.arT == 13 and s1.errs.size() == 0 and s1.heat == 30, "dstats Warhammer (coste 5.422.000, 70 t, motor 16,5 t)")
+	var D2 = Workshop.design_from("PXH1")
+	D2.ff = true
+	var s2 = Workshop.dstats(D2)
+	ok(s2.cost == 3789000 and s2.tot == 45 and s2.arT == 7.5 and s2.jj == 3, "dstats Phoenix Hawk con ferro-fibroso")
+	var s3 = Workshop.dstats(Workshop.design_from("DSHP"))
+	ok(s3.cost == 1569000 and s3.tot == 19 and s3.heat == 12 and s3.diss == 20 and s3.errs.is_empty(), "dstats de un Clan (disipadores dobles)")
+	var m = {"id": 1, "key": "WHM6R", "pilot": null, "sys": "galatea", "st": EcoRules.fresh_state("WHM6R")}
+	for l in EcoRules.LOCS:
+		m.st.ar[l] = maxi(0, m.st.ar[l] - 7)
+		if m.st.ar.has(l + "r"): m.st.ar[l + "r"] = maxi(0, m.st.ar[l + "r"] - 3)
+	m.st["is"].LA = m.st["is"].LA - 3
+	m.st.gone["RL"] = true
+	m.st["is"].RL = 0
+	var lay = EcoRules.layout("WHM6R")
+	var ws = -1; var wl = ""
+	for l in EcoRules.LOCS:
+		for i in lay[l].size():
+			if lay[l][i].t == "w" and ws < 0: ws = i; wl = l
+	m.st.crit[wl] = [ws]
+	m.st.crit["CT"] = [0, 3]
+	m.st.ammo[0] = 2
+	S().techs = 2
+	S().roles["tec"] = null
+	var stk = {"arm": 50, "isp": 10, "loc": 1, "ieq": 0, "wep": {}, "cmp": {"eng": 1}}
+	stk.wep[GameData.mechs["WHM6R"].wp[lay[wl][ws].i][0]] = 1
+	var q = Warehouse.repair_plan(m, stk)
+	ok(q.cost == 129200 and q.saved == 251000 and q.work == 229 and q.days == 2, "repair_plan con piezas (129.200 / ahorra 251.000 / 229 de trabajo)")
+	var q2 = Warehouse.repair_plan(m, {"arm": 0, "isp": 0, "loc": 0, "wep": {}, "cmp": {}})
+	ok(q2.cost == 380200 and q2.saved == 0 and q2.work == 229, "repair_plan sin piezas (380.200)")
+	var b = Warehouse.build_plan("WHM6R", {"arm": 100, "isp": 50, "loc": 3, "ieq": 0, "wep": {"ML": 2, "PPC": 1}, "cmp": {"eng": 1, "gyro": 1}})
+	ok(b.cost == 4438000 and b.saved == 1562000, "build_plan (4.438.000, ahorra 1.562.000)")
+	var sp = {"id": 3, "key": "SCRP", "kind": "veh", "st": {"ar": {"F": 10, "L": 7, "R": 7, "B": 5, "T": 5}, "is": {"F": 3, "L": 2, "R": 3, "B": 3, "T": 3}}, "m": 0}
+	var p1 = Warehouse.sup_plan(sp, {"arm": 10, "isp": 2, "ieq": 0})
+	ok(p1.cost == 94000 and p1.saved == 43200 and is_equal_approx(Support.cond(sp), 0.62), "sup_plan de un vehículo (94.000 / 43.200, estado 0,62)")
+	var si = {"id": 4, "key": "IRFP", "kind": "inf", "st": {"n": 10}, "m": 0}
+	var p2 = Warehouse.sup_plan(si, {"arm": 0, "isp": 0, "ieq": 5})
+	ok(p2.cost == 56000 and p2.saved == 21429, "sup_plan de infantería (56.000 / 21.429)")
+	var a = {"key": "LTN", "st": {"ar": {"N": 14, "L": 11, "R": 11, "A": 7}, "si": 4, "eng": 1, "fc": 1, "av": 0, "wk": [true, false, true, true, true]}}
+	ok(is_equal_approx(Aero.cond(a), 0.39754385964912287) and Aero.repair_cost(a) == 886000, "estado y reparación de un caza (0,3975 / 886.000)")
+	ok(is_equal_approx(Warehouse.part_val({"arm": 100, "isp": 20, "loc": 1, "ieq": 3, "wep": {"ML": 2, "PPC": 1}, "cmp": {"eng": 1, "gyro": 2}}), 577666.6666666667), "valor de las piezas del almacén")
+	ok(Company.recruit_cost({"g": 4, "p": 5, "sk": {"tec": 2, "med": 1}, "disc": true}) == 23100, "coste de un recluta en oferta (23.100)")
+	ok(is_equal_approx(Warehouse.st_cond(m.st, "WHM6R"), 0.8317757009345794) and is_equal_approx(EcoRules.st_hp(m.st, "WHM6R"), 0.7305194805194806), "condición de chasis y salud del mech")
