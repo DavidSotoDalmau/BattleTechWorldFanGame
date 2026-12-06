@@ -70,6 +70,7 @@ static func skirmish(p_list: Array, e_list: Array, opts: Dictionary = {}) -> Bat
 	b.clan_foe = opts.get("clan_foe", false); b.zell = b.clan_foe and opts.get("zell", zell_enabled)
 	if opts.get("ai_p", false): b.all_ai()
 	b.new_turn()
+	GameState.battle = b
 	return b
 
 ## startBattle(ids, quick): monta el combate del contrato activo con los mechs `ids` de GameState.s
@@ -148,6 +149,7 @@ static func start(ids: Array, p_quick: bool = false) -> Battle:
 	b.apply_standing_orders()
 	b.battle_prep(mt, m)
 	b.new_turn()
+	GameState.battle = b
 	Hooks.emit("battle:started", [b])
 	return b
 
@@ -262,6 +264,7 @@ func end_move() -> void:
 	if first == "p": ai_move_side("e")
 	phase = "fire"; ui.sel = null; ui.reach = null; ui.mode = null; ui.tgt = null
 	blogl("[i]— Fase de fuego —[/i]")
+	Hooks.emit("battle:end_move", [self])   ## p. ej. world/misiones de rutina: patCheck() + check_end()
 
 func after_fire() -> void:
 	var r := check_end()
@@ -321,6 +324,10 @@ func check_end() -> String:
 			if u.side == "p" and u.retired and not u.dead: return "retreat"
 		return "lose"
 	return ""
+
+## Cierra el combate (GameState.battle = null). Llamar tras apply_result.
+func close() -> void:
+	if GameState.battle == self: GameState.battle = null
 
 func end_battle(res: String) -> void:
 	over = res; phase = "over"

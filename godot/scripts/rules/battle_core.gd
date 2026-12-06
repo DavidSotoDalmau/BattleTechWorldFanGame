@@ -181,7 +181,7 @@ static func mk_unit(id: int, side: String, mech: Variant, pilot: Dictionary, key
 	var d: Dictionary = RulesData.mechs[key]
 	var s: Dictionary = RulesData.norm(st.duplicate(true))
 	var u := _unit_base(id, side, key, d, pilot)
-	u.merge({"kind": "", "mech": mech, "ar": s.ar, "is": s["is"], "gone": s.get("gone", {}), "crit": s.get("crit", {}), "ammo": s.ammo, "fresh": RulesData.fresh_state(key)})
+	u.merge({"kind": "", "mech": mech, "ar": s.ar, "is": s["is"], "gone": s.get("gone", {}), "crit": s.get("crit", {}), "ammo": s.ammo, "fresh": RulesData.fresh_state(key)}, true)
 	return u
 
 static func mk_veh(id: int, side: String, key: String, crew: Dictionary) -> Dictionary:
@@ -191,12 +191,12 @@ static func mk_veh(id: int, side: String, key: String, crew: Dictionary) -> Dict
 	for a in d.am: ammo.append(a[2] * RulesData.wpn[a[0]].am)
 	var u := _unit_base(id, side, key, d, crew)
 	u.merge({"kind": "veh", "ar": d.ar.duplicate(), "is": d["is"].duplicate(), "gone": {}, "crit": {}, "ammo": ammo,
-		"fresh": {"ar": d.ar.duplicate(), "is": d["is"].duplicate()}, "mot": 0, "wout": []})
+		"fresh": {"ar": d.ar.duplicate(), "is": d["is"].duplicate()}, "mot": 0, "wout": []}, true)
 	return u
 
 static func mk_inf(id: int, side: String, key: String, crew: Dictionary) -> Dictionary:
 	RulesData.ensure()
 	var d: Dictionary = RulesData.infs[key]
 	var u := _unit_base(id, side, key, d, crew)
-	u.merge({"kind": "inf", "n": d.n0, "ar": {}, "is": {}, "gone": {}, "crit": {}, "ammo": [], "fresh": {"ar": {}, "is": {}}, "mot": 0, "wout": []})
+	u.merge({"kind": "inf", "n": d.n0, "ar": {}, "is": {}, "gone": {}, "crit": {}, "ammo": [], "fresh": {"ar": {}, "is": {}}, "mot": 0, "wout": []}, true)
 	return u
