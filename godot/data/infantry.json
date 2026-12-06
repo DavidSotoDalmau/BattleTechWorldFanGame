@@ -1,0 +1,104 @@
+{
+ "IRFP": {
+  "n": "Pelotón de fusileros",
+  "v": "Infantería a pie",
+  "n0": 28,
+  "w": 1,
+  "j": 0,
+  "pd": 0.18,
+  "t": 0,
+  "hs": 0,
+  "ar": {},
+  "is": {},
+  "wp": [
+   [
+    "IRF",
+    "T"
+   ]
+  ],
+  "am": [],
+  "c": 150000
+ },
+ "ISRP": {
+  "n": "Pelotón lanzamisiles",
+  "v": "Infantería a pie",
+  "n0": 21,
+  "w": 1,
+  "j": 0,
+  "pd": 0.55,
+  "t": 0,
+  "hs": 0,
+  "ar": {},
+  "is": {},
+  "wp": [
+   [
+    "ISR",
+    "T"
+   ]
+  ],
+  "am": [],
+  "c": 260000
+ },
+ "IMTP": {
+  "n": "Pelotón motorizado",
+  "v": "Infantería motorizada",
+  "n0": 24,
+  "w": 3,
+  "j": 0,
+  "pd": 0.18,
+  "t": 0,
+  "hs": 0,
+  "ar": {},
+  "is": {},
+  "wp": [
+   [
+    "IRF",
+    "T"
+   ]
+  ],
+  "am": [],
+  "c": 200000
+ },
+ "ELEM": {
+  "n": "Punto de Elementales",
+  "v": "Armadura de combate Clan",
+  "n0": 5,
+  "w": 1,
+  "j": 3,
+  "pd": 2.2,
+  "hard": 4,
+  "clan": 1,
+  "t": 0,
+  "hs": 0,
+  "ar": {},
+  "is": {},
+  "wp": [
+   [
+    "IEM",
+    "T"
+   ]
+  ],
+  "am": [],
+  "c": 0
+ },
+ "IJPP": {
+  "n": "Pelotón de salto",
+  "v": "Infantería de salto",
+  "n0": 20,
+  "w": 3,
+  "j": 3,
+  "pd": 0.3,
+  "t": 0,
+  "hs": 0,
+  "ar": {},
+  "is": {},
+  "wp": [
+   [
+    "ILS",
+    "T"
+   ]
+  ],
+  "am": [],
+  "c": 320000
+ }
+}

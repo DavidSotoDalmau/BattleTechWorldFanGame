@@ -1,0 +1,22 @@
+{
+ "bl": {
+  "n": "Edificio ligero",
+  "cf": 20,
+  "h": 1
+ },
+ "bm": {
+  "n": "Edificio medio",
+  "cf": 40,
+  "h": 2
+ },
+ "bh": {
+  "n": "Edificio pesado",
+  "cf": 80,
+  "h": 3
+ },
+ "bx": {
+  "n": "Edificio reforzado",
+  "cf": 120,
+  "h": 2
+ }
+}

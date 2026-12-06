@@ -1,0 +1,68 @@
+{
+ "tem": {
+  "n": "Llanuras templadas",
+  "d": "Campo abierto, bosques y alguna colina.",
+  "pal": null,
+  "heat": 0
+ },
+ "des": {
+  "n": "Desierto árido",
+  "d": "Dunas que frenan a los vehículos de ruedas y calor ambiental: los mechs disipan peor.",
+  "pal": {
+   "c": "#b99a5e",
+   "lw": "#8a8a4a",
+   "hw": "#6a7a3e",
+   "ro": "#8c6a4a",
+   "wa": "#3a8ea8"
+  },
+  "heat": -1
+ },
+ "arc": {
+  "n": "Tundra helada",
+  "d": "Nieve profunda, lagos helados donde es fácil resbalar y frío que ayuda a disipar calor.",
+  "pal": {
+   "c": "#d4e0e6",
+   "lw": "#9fb8b0",
+   "hw": "#5f857c",
+   "ro": "#8d98a2",
+   "wa": "#7fb4cf"
+  },
+  "heat": 1
+ },
+ "vol": {
+  "n": "Campo volcánico",
+  "d": "Ríos de lava (+5 de calor por turno dentro de ellos), ceniza y calor ambiental.",
+  "pal": {
+   "c": "#3b3532",
+   "lw": "#4f4136",
+   "hw": "#5a3a2c",
+   "ro": "#2d2927",
+   "wa": "#3b3f4a"
+  },
+  "heat": -2
+ },
+ "pan": {
+  "n": "Pantano",
+  "d": "Barro y charcas: los vehículos de ruedas se atascan.",
+  "pal": {
+   "c": "#4e5f3a",
+   "lw": "#3f5a35",
+   "hw": "#2c4a2e",
+   "ro": "#5b5a46",
+   "wa": "#3c6a58"
+  },
+  "heat": 0
+ },
+ "alt": {
+  "n": "Tierras altas",
+  "d": "Colinas y montañas: la altura da ventaja y bloquea la visión.",
+  "pal": {
+   "c": "#6a7a52",
+   "lw": "#4f7a46",
+   "hw": "#32623a",
+   "ro": "#8a8478",
+   "wa": "#2f6f99"
+  },
+  "heat": 0
+ }
+}
