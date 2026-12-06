@@ -16,7 +16,7 @@ Object.assign(ACT,{
   depair(d){const id=+d.id;if(DEPA.has(id))DEPA.delete(id);else if(DEPA.size<AIRMAX){const a=(S.aero||[]).find(x=>x.id===id);if(a&&aeroFlyable(a))DEPA.add(id);}deployModal();},
   airsel(d){if(!B||B.phase!=='fire')return;const f=B.air.find(x=>x.id==d.id);if(!f||f.gone||f.fled||f.used===B.turn)return;B.ui.air=B.ui.air==f.id?null:f.id;updUI();},
   aircl(){if(B){B.ui.air=null;updUI();}},
-  airok(){closeModal();if(!B)return;B.ui.air=null;B.airFx=B.airFx;const r=checkEnd();if(r){endBattle(r);return;}updUI();draw();}
+  airok(){closeModal();if(!B)return;B.ui.air=null;B.airFx=B.airFx;const r=checkEnd();if(r){endBattle(r);flushReport();return;}updUI();draw();}
 });
 const _sb=startBattle;
 startBattle=function(ids,quick){
