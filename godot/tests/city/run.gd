@@ -101,7 +101,7 @@ func pc() -> Dictionary: return Fichas.pc_w()
 # ---------------------------------------------------------------- pruebas
 func _ready() -> void:
 	var only := OS.get_environment("CITY_ONLY").split(",", false)
-	for n in ["load", "fichas", "scenes", "city", "citygen", "landmarks", "jobs", "fc", "career", "stories", "solaris", "i18n", "hooks"]:
+	for n in ["load", "fichas", "scenes", "city", "citygen", "landmarks", "jobs", "fc", "career", "stories", "solaris", "i18n", "hooks", "wired"]:
 		if only.is_empty() or n in only: call("t_" + n)
 	print("%d/%d OK" % [total - fails, total])
 	print("%d fallos" % fails if fails else "TODO OK")
@@ -1525,3 +1525,70 @@ func t_hooks() -> void:
 	ok(LocalJobs.fc != null and LocalJobs.fc["job"]["raid"] == 1 and ps().size() == 2, "raid:foot_fight arranca el combate a pie de la incursión")
 	LocalJobs.fc = null
 	Hooks.clear_all()
+
+# ---------------------------------------------------------------- integración con economy y world reales
+func t_wired() -> void:
+	print("integración con economy/world reales (CityDeps.wire_default)")
+	CityDeps.clear_impl(); Hooks.clear_all()
+	CityDeps.wire_default(); CityHooks.install(true)
+	Rng.seed_with(77); I18n.set_lang("es")
+	Scenes.clear(); LocalJobs.fc = null; CityLogic.cw = null
+	# campaña normal
+	var ccp := Fichas.cc_new("bal", "Los Reales", null, "3025", false)
+	Fichas.cc_roll(ccp)
+	var r := Fichas.cc_go(ccp)
+	var S := st()
+	ok(r["started"] and S["name"] == "Los Reales" and S["mechs"].size() >= 4 and pc() != null and pc()["pc"] == true, "cc_go arranca la campaña con Company.start_campaign")
+	ok(S["contracts"].size() > 0 and Fichas.pc_mech() != null, "hay contratos y el protagonista pilota")
+	# ciudad
+	var cs := CityLogic.city_start()
+	ok(cs["ok"] and CityLogic.out_live() and CityLogic.walk_map()["nodes"].size() > 10, "salir a la ciudad con el universo real (%s)" % S["loc"])
+	var vis := 0
+	for p in CityLogic.pois_here():
+		S["out"]["slot"] = 1 if p["s"].has(1) else (0 if p["s"].has(0) else 2)
+		var v := CityLogic.poi_visit(p["id"])
+		if v["ok"] and Scenes.sc != null:
+			vis += 1
+			Scenes.choose(0)
+			if Scenes.sc != null and Scenes.sc["pend"] != null: Scenes.finish()
+			Scenes.clear()
+		S["out"]["live"] = true
+	ok(vis >= 8, "se visitan lugares y se resuelven escenas (%d)" % vis)
+	# trabajos locales
+	LocalJobs.fc_mig()
+	var L := LocalJobs.jobs_ensure()
+	ok(L.size() >= 4, "el tablón de trabajos del sistema real tiene ofertas (%d)" % L.size())
+	LocalJobs.fc_start(L[0], squad(3))
+	ok(LocalJobs.fc != null or LocalJobs.last_result != null, "se arranca un trabajo con el sistema real")
+	var res := bot_play()
+	ok(res != "", "el trabajo termina: %s" % res)
+	# pasan los días: mensualidad con los ganchos reales
+	var cb0: float = S["cb"]
+	CityDeps.add_days(31)
+	ok(S["day"] >= 31 and S["cb"] != cb0, "Company.add_days: nómina mensual")
+	# carrera
+	Rng.seed_with(78)
+	var cc2 := Fichas.cc_new(null, "", null, "3025", true)
+	Fichas.cc_roll(cc2)
+	var rr := Fichas.cc_go(cc2)
+	var info := Career.start_career(rr["offers"][1], rr["ch"], "3025")
+	S = st()
+	ok(info["ok"] and S["career"]["k"] == "house" and S["mechs"].all(func(m): return m["loan"]), "start_career con la economía real")
+	ok(S["contracts"].size() > 0 and S["contracts"].any(func(c): return c["emp"] == S["career"]["emp"]), "los contratos son órdenes del empleador (world)")
+	var pts0: int = S["career"]["pts"]
+	CityDeps.add_days(30)
+	ok(S["log"].slice(0, 6).any(func(l): return str(l).contains("Sueldo") or str(l).contains("sueldo")) or S["cb"] > 0, "career:pay se ejecuta con add_days real")
+	# Solaris real
+	S["loc"] = "solaris"
+	for m in S["mechs"]: m["sys"] = "solaris"
+	var ro: Array = Solaris.sol_mech_opts()["rent"]
+	Solaris.set_mech("rent:" + str(ro[0]))
+	var av := Solaris.arena_view()
+	ok(ro.size() > 0 and av["offers"].size() == 3, "la arena genera ofertas y alquileres con la tabla de mechs real (%d)" % ro.size())
+	# historias reales
+	Stories.st_g()["done"] = {}
+	ok(Stories.begin("primera"), "empieza «Primera sangre» con carrera")
+	Stories.opt(0)
+	ok(Stories.st_g()["cur"]["node"] != "a0", "avanza por la historia")
+	Hooks.clear_all()
+	CityDeps.clear_impl()

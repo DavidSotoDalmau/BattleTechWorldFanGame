@@ -224,8 +224,34 @@ static func start_campaign(pk: Variant, name: String, custom: Variant, era: Stri
 	if not impl.has("start_campaign"):
 		push_warning("CityDeps: falta la implementación de start_campaign (economy)")
 		return false
-	impl["start_campaign"].call(pk, name, custom, era, cmdr)
-	return true
+	var r: Variant = impl["start_campaign"].call(pk, name, custom, era, cmdr)
+	return r == null or (r is bool and r) or r is Dictionary
 
 static func battle_active() -> bool:
 	return GameState.battle != null
+
+## Enlaza city con las implementaciones reales de economy y world (si existen en el proyecto). Llamar una vez al arrancar, después de
+## CityHooks.install(). Sin esto, city usa sus mínimos por defecto y los stubs de las pruebas. NOTA: Contracts.gen_contracts (world) ya aplica
+## el reparto del empleador en servicio (su paso _career equivale a Career.after_gen_contracts), por eso NO se vuelve a llamar aquí.
+static func wire_default() -> void:
+	set_impl("start_campaign", func(pk, name, custom, era, cmdr): return Company.start_campaign(pk, name, custom, era, cmdr))
+	set_impl("mk_mech", func(key, used): return Company.mk_mech(key, used))
+	set_impl("fresh_state", func(key): return EcoRules.fresh_state(key))
+	set_impl("gen_contracts", func(): Contracts.gen_contracts())
+	set_impl("gen_market", func(): Company.gen_market())
+	set_impl("add_days", func(n): Company.add_days(n))
+	set_impl("mech_name", func(m): return Company.mech_name(m))
+	set_impl("comp_rating", func(): return Company.comp_rating())
+	set_impl("rating", func(key): return EcoRules.rating(key))
+	set_impl("repair_quote", func(m): return Warehouse.repair_quote(m))
+	set_impl("loot_parts", func(): return Warehouse.loot_parts())
+	set_impl("wh_add", func(p): Warehouse.wh_add(p))
+	set_impl("parts_lines", func(p): return Warehouse.parts_lines(p))
+	set_impl("mrb_sync", func(): Universe.mrb_sync())
+	set_impl("exp_level", func(): return Universe.exp_level())
+	set_impl("sys_name", func(id): return Universe.sys_name(id))
+	set_impl("own", func(id): return Universe.own(id))
+	set_impl("pop", func(id): return Universe.pop(id))
+	set_impl("inhab", func(id): return Universe.inhab(id))
+	set_impl("hub", func(): return Universe.hub())
+	set_impl("war_of", func(id, k): return Universe.war_of(id, k))
