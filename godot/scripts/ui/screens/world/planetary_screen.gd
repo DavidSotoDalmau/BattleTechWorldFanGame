@@ -116,7 +116,7 @@ static func _build(w: SWC.Win) -> void:
 		var ld: Dictionary = l
 		var card := UIK.card(); var cb := UIK.cbox(card)
 		var o: Dictionary = ld.get("order", {"t": "hold"})
-		cb.add_child(UIK.label("%s · %s · %s" % [str(ld["n"]), str(P["nodes"][int(ld["at"])]["n"]), str(o["t"])], "Brass"))
+		cb.add_child(UIK.label("%s · %s · %s" % [str(ld["n"]), str(P["nodes"][int(ld["at"])]["n"]), {"hold": SWC.T("mantiene", "holding", "hält"), "seek": SWC.T("busca", "seeking", "sucht"), "defend": SWC.T("defiende", "defending", "verteidigt"), "retreat": SWC.T("se retira", "retreating", "zieht sich zurück"), "go": SWC.T("en marcha", "moving", "unterwegs")}.get(str(o["t"]), str(o["t"]))], "Brass"))
 		var fl := UIK.flow(6)
 		for t in [["hold", SWC.T("Mantener", "Hold", "Halten")], ["seek", SWC.T("Buscar", "Seek", "Suchen")], ["defend", SWC.T("Defender", "Defend", "Verteidigen")], ["retreat", SWC.T("Retirada", "Retreat", "Rückzug")]]:
 			var tt: String = t[0]

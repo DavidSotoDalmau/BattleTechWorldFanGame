@@ -36,7 +36,7 @@ func _ready() -> void:
 	var rs := rail.get_theme_stylebox("panel").duplicate() as StyleBoxFlat; rs.border_width_bottom = 0; rs.border_width_left = 1; rs.border_color = UITheme.LINE
 	rail.add_theme_stylebox_override("panel", rs); body.add_child(rail)
 	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; rail.add_child(sc)
-	side = UIK.vbox(10); sc.add_child(side)
+	side = UIK.vbox(10); sc.add_child(UIK.margin(side, 8, 0, 14, 8)); side.custom_minimum_size.x = 400
 	rebuild()
 
 func rebuild() -> void:
