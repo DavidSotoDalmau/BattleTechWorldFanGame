@@ -1,0 +1,1191 @@
+{
+ "FNAME": {
+  "LA": "Mancomunidad Lirana",
+  "FS": "Federación de Soles",
+  "FC": "Mancomunidad Federada",
+  "DC": "Condominio de Draconis",
+  "CC": "Confederación de Capela",
+  "FWL": "Liga de Mundos Libres",
+  "FRR": "República Libre de Rasalhague",
+  "CS": "ComStar",
+  "IND": "Independiente",
+  "MOC": "Magistratura de Canopus",
+  "TC": "Concordato Tauriano",
+  "OA": "Alianza de los Mundos Exteriores",
+  "HL": "Liga Hanseática",
+  "MH": "Hegemonía Mariana",
+  "ABN": "Abandonado",
+  "UND": "Sin explorar",
+  "ARC": "Coalición Auriga",
+  "SIC": "Compacto de St. Ives",
+  "TD": "Dominios de Tortuga",
+  "NC": "Nueva Castilla",
+  "CIR": "Federación de Circinus",
+  "MERC": "Mercenario",
+  "PIR": "Piratas",
+  "CW": "Clan Lobo",
+  "CJF": "Clan Halcón de Jade",
+  "CSJ": "Clan Jaguar de Humo",
+  "CGB": "Clan Oso Fantasma",
+  "CNC": "Clan Gato Nova",
+  "CSV": "Clan Víbora de Acero",
+  "CDS": "Clan Zorro Marino"
+ },
+ "EMPN": {
+  "LA": "Casa Steiner",
+  "FS": "Casa Davion",
+  "DC": "Casa Kurita",
+  "CC": "Casa Liao",
+  "FWL": "Casa Marik",
+  "FC": "Mancomunidad Federada",
+  "FRR": "República de Rasalhague",
+  "TC": "Concordato Tauriano",
+  "MOC": "Magistratura de Canopus",
+  "OA": "Alianza de los Mundos Exteriores",
+  "HL": "Liga Hanseática",
+  "MH": "Hegemonía Mariana"
+ },
+ "CLANCODES": [
+  "CW",
+  "CJF",
+  "CSJ",
+  "CGB",
+  "CNC",
+  "CSV",
+  "CDS",
+  "CHH",
+  "CBS",
+  "CFM",
+  "CMG",
+  "CSR",
+  "CCO",
+  "CGS",
+  "CIH",
+  "CSA",
+  "CSL",
+  "CB",
+  "CP",
+  "CCC"
+ ],
+ "NATION": {
+  "FS": "FED",
+  "LA": "FED",
+  "FC": "FED",
+  "DC": "DC",
+  "FRR": "DC",
+  "CC": "CC",
+  "SIC": "CC",
+  "FWL": "FWL",
+  "DA": "FWL",
+  "CS": "CS",
+  "MOC": "MOC",
+  "TC": "TC",
+  "OA": "OA"
+ },
+ "CLANPREF": {
+  "CJF": [
+   "STCP",
+   "TWP",
+   "THRP",
+   "EBJP",
+   "VULP",
+   "NOVP"
+  ],
+  "CW": [
+   "TWP",
+   "TWA",
+   "VULP",
+   "THRP",
+   "STCP",
+   "TWB"
+  ],
+  "CSJ": [
+   "LOKP",
+   "EBJP",
+   "PUMP",
+   "NOVP",
+   "VULA",
+   "THRP"
+  ],
+  "CGB": [
+   "DWLP",
+   "MSKP",
+   "VULP",
+   "THRP",
+   "TWA"
+  ],
+  "CSV": [
+   "VULP",
+   "VULA",
+   "LOKP",
+   "ULLP",
+   "PUMP"
+  ],
+  "CNC": [
+   "NOVP",
+   "VULA",
+   "ULLP",
+   "DSHP",
+   "STCP"
+  ],
+  "CDS": [
+   "DSHA",
+   "PUMP",
+   "ULLP",
+   "NOVP",
+   "STCP"
+  ]
+ },
+ "TL": [
+  {
+   "k": 302808,
+   "t": "Boda de Hanse Davion y Melissa Steiner",
+   "b": "El 20 de agosto de 3028 se casan en Terra el Príncipe de la Federación de Soles y la heredera lirana. Comienza la Cuarta Guerra de Sucesión: la Federación de Soles y la Mancomunidad Lirana atacan Capela y Draconis."
+  },
+  {
+   "k": 302907,
+   "yr": 1,
+   "t": "Nace el Compacto de St. Ives (3029)",
+   "b": "Parte de la Confederación de Capela se separa en plena guerra. ComStar interdicta a la Federación de Soles."
+  },
+  {
+   "k": 303001,
+   "t": "Termina la Cuarta Guerra de Sucesión",
+   "b": "Cese de hostilidades en enero de 3030. Capela pierde buena parte de su territorio y Draconis más de cincuenta mundos; un corredor de mundos conquistados une a la Federación con la Mancomunidad Lirana. Los Dragones de Wolf reciben Outreach."
+  },
+  {
+   "k": 303107,
+   "yr": 1,
+   "t": "Tikonov se une a la Federación de Soles (3031)",
+   "b": "La República Libre de Tikonov vota integrarse en la Federación."
+  },
+  {
+   "k": 303203,
+   "t": "Outreach abre su sala de contratación",
+   "b": "En marzo de 3032 los Dragones de Wolf abren una sala provisional en Outreach. El centro del negocio mercenario empieza a pasar de Galatea a Outreach."
+  },
+  {
+   "k": 303403,
+   "t": "Nace la República Libre de Rasalhague",
+   "b": "El 13 de marzo de 3034 Haakon Magnusson se proclama Príncipe y Theodore Kurita lo acepta."
+  },
+  {
+   "k": 303907,
+   "yr": 1,
+   "t": "Guerra de 3039",
+   "b": "La Mancomunidad Federada ataca el Condominio de Draconis. El conflicto dura hasta enero de 3040."
+  },
+  {
+   "k": 304001,
+   "t": "Acuerdos de Exeter",
+   "b": "El 19 de enero de 3040 termina la Guerra de 3039."
+  },
+  {
+   "k": 304107,
+   "yr": 1,
+   "t": "Fuerzas Armadas de la Mancomunidad Federada (hacia 3041)",
+   "b": "Tras la guerra se unifican los ejércitos de la Federación y de la Mancomunidad Lirana."
+  },
+  {
+   "k": 304908,
+   "t": "Aparecen los Clanes",
+   "b": "En agosto de 3049 los Clanes Lobo, Halcón de Jade, Oso Fantasma y Jaguar de Humo arrasan reinos de la Periferia, a las puertas de la Esfera Interior."
+  },
+  {
+   "k": 305003,
+   "t": "Operación Revival: primera oleada",
+   "b": "Entre marzo y abril de 3050 los Clanes golpean con fuerza a la Mancomunidad Lirana, Rasalhague y Draconis. Sus OmniMechs y sus ritos de honor (batchall y zellbrigen) cambian la guerra."
+  },
+  {
+   "k": 305005,
+   "t": "Segunda oleada",
+   "b": "En mayo y junio de 3050 los Jaguares de Humo destruyen desde la órbita la ciudad de Edo, en Turtle Bay."
+  },
+  {
+   "k": 305006,
+   "t": "Tercera oleada",
+   "b": "Entre junio y julio de 3050."
+  },
+  {
+   "k": 305007,
+   "t": "Cuarta oleada",
+   "b": "De julio a octubre de 3050."
+  },
+  {
+   "k": 305111,
+   "t": "Quinta oleada",
+   "b": "De noviembre de 3051 a enero de 3052."
+  },
+  {
+   "k": 305201,
+   "t": "Batalla de Luthien",
+   "b": "Enero de 3052: Draconis y la Mancomunidad Federada defienden la capital del Condominio contra los Jaguares de Humo y los Gatos Nova."
+  },
+  {
+   "k": 305205,
+   "t": "Batalla de Tukayyid",
+   "b": "Del 1 al 21 de mayo de 3052, las Com Guards defienden Tukayyid frente a los siete Clanes invasores. Victoria de ComStar: la Tregua de Tukayyid frena a los Clanes quince años. ComStar contrata mercenarios para la defensa.",
+   "fx": "tukayyid"
+  },
+  {
+   "k": 305206,
+   "t": "Sexta oleada",
+   "b": "El 4 de junio de 3052, apenas dos semanas después de Tukayyid, los Jaguares de Humo lanzan otra ofensiva."
+  },
+  {
+   "k": 305207,
+   "yr": 1,
+   "t": "La Junta de Mercenarios se disuelve (3052)",
+   "b": "ComStar pierde credibilidad y nace la Comisión de Revisión y Fianza (MRBC), con sede en Outreach."
+  },
+  {
+   "k": 305210,
+   "yr": 1,
+   "t": "Conferencia de Whitting (3052)",
+   "b": "Nace la Segunda Liga Estelar, con Sun-Tzu Liao como Primer Señor."
+  },
+  {
+   "k": 305407,
+   "yr": 1,
+   "t": "Acuerdos de la MRBC (3054)",
+   "b": "Se firman los Acuerdos de Revisión y Fianza."
+  },
+  {
+   "k": 305905,
+   "t": "Operación Bulldog",
+   "b": "En mayo de 3059 la Segunda Liga Estelar lanza la Operación Bulldog contra el Clan Jaguar de Humo; el primer choque es en Hyner, el 15 de mayo."
+  },
+  {
+   "k": 306006,
+   "yr": 1,
+   "t": "Operación Serpent (3060)",
+   "b": "La Fuerza de Tarea Serpent asalta Huntress, el mundo natal de los Jaguares de Humo, y los aniquila."
+  },
+  {
+   "k": 306010,
+   "yr": 1,
+   "t": "El Gran Rechazo (3060)",
+   "b": "La invasión Clan termina oficialmente."
+  },
+  {
+   "k": 304701,
+   "yr": 1,
+   "t": "Rumores en la Periferia (3047)",
+   "b": "Los transportistas hablan de comerciantes desconocidos que compran información y suministros en los reinos de la Periferia. Nadie en la Esfera Interior les da importancia."
+  },
+  {
+   "k": 304908,
+   "t": "Batalla de The Rock",
+   "b": "El 13 de agosto de 3049 el Clan Lobo derrota en The Rock a un batallón de los Kell Hounds, al servicio de la Mancomunidad Lirana. Es uno de los primeros choques de la invasión."
+  },
+  {
+   "k": 304910,
+   "t": "Cae el último mundo de la Periferia",
+   "b": "En octubre de 3049 los Clanes terminan de conquistar los mundos periféricos. Pasan dos meses preparándose antes de entrar en la Esfera Interior."
+  }
+ ],
+ "END_KEY": 306101,
+ "SPL": {
+  "O": 0,
+  "B": 1,
+  "A": 2,
+  "F": 3,
+  "G": 4,
+  "K": 5,
+  "M": 6,
+  "L": 7
+ },
+ "TRPT": [
+  [
+   21,
+   47
+  ],
+  [
+   32,
+   18.75
+  ],
+  [
+   34,
+   16.1
+  ],
+  [
+   35,
+   14.94
+  ],
+  [
+   38,
+   12.01
+  ],
+  [
+   40,
+   10.43
+  ],
+  [
+   42,
+   9.12
+  ],
+  [
+   43,
+   8.53
+  ],
+  [
+   45,
+   7.47
+  ],
+  [
+   46,
+   7.01
+  ],
+  [
+   48,
+   6.19
+  ],
+  [
+   50,
+   5.48
+  ],
+  [
+   51,
+   5.18
+  ],
+  [
+   54,
+   4.31
+  ],
+  [
+   59,
+   3.31
+  ]
+ ],
+ "RCPT": [
+  [
+   21,
+   162
+  ],
+  [
+   32,
+   173
+  ],
+  [
+   34,
+   175
+  ],
+  [
+   35,
+   176
+  ],
+  [
+   38,
+   179
+  ],
+  [
+   40,
+   181
+  ],
+  [
+   42,
+   183
+  ],
+  [
+   43,
+   184
+  ],
+  [
+   45,
+   186
+  ],
+  [
+   46,
+   187
+  ],
+  [
+   48,
+   189
+  ],
+  [
+   50,
+   191
+  ],
+  [
+   54,
+   195
+  ],
+  [
+   59,
+   200
+  ]
+ ],
+ "EXPN": [
+  "Novato",
+  "Regular",
+  "Veterano",
+  "Élite"
+ ],
+ "REQ": [
+  {
+   "exp": 0,
+   "rel": 0
+  },
+  {
+   "exp": 0,
+   "rel": 30
+  },
+  {
+   "exp": 1,
+   "rel": 50
+  },
+  {
+   "exp": 2,
+   "rel": 70
+  }
+ ],
+ "BONDP": {
+  "A": 5,
+  "B": 8,
+  "C": 12,
+  "D": 16,
+  "F": 25
+ },
+ "JUMPS": {
+  "SCO": {
+   "n": "Scout",
+   "t": 90000,
+   "col": 1,
+   "c": 300000000
+  },
+  "MER": {
+   "n": "Merchant",
+   "t": 120000,
+   "col": 2,
+   "c": 400000000
+  },
+  "INV": {
+   "n": "Invader",
+   "t": 152000,
+   "col": 3,
+   "c": 600000000
+  },
+  "SLD": {
+   "n": "Star Lord",
+   "t": 274000,
+   "col": 6,
+   "c": 750000000
+  }
+ },
+ "DROPS": {
+  "LEO": {
+   "n": "Leopard",
+   "t": 1900,
+   "bays": 4,
+   "ftr": 2,
+   "cargo": 34,
+   "g": 2,
+   "gm": 3,
+   "crew": 9,
+   "c": 30000000,
+   "pw": 2
+  },
+  "UNI": {
+   "n": "Union",
+   "t": 3600,
+   "bays": 12,
+   "ftr": 2,
+   "cargo": 74,
+   "g": 1.5,
+   "gm": 2.5,
+   "crew": 14,
+   "c": 55000000,
+   "pw": 3
+  },
+  "OVL": {
+   "n": "Overlord",
+   "t": 9700,
+   "bays": 36,
+   "ftr": 6,
+   "cargo": 132,
+   "g": 1.5,
+   "gm": 2.5,
+   "crew": 43,
+   "c": 200000000,
+   "pw": 5
+  }
+ },
+ "ALIAS": {
+  "atreus": "atreusfwl",
+  "hesperus": "hesperusii"
+ },
+ "FLEETMAX": 4,
+ "POLRIV": {
+  "FS": [
+   "DC",
+   "CC",
+   "FWL"
+  ],
+  "DC": [
+   "FS",
+   "LA",
+   "FC",
+   "FRR"
+  ],
+  "CC": [
+   "FS",
+   "FC",
+   "MOC",
+   "TC",
+   "FWL"
+  ],
+  "FWL": [
+   "FS",
+   "LA",
+   "FC",
+   "CC"
+  ],
+  "LA": [
+   "DC",
+   "FWL"
+  ],
+  "FC": [
+   "DC",
+   "CC",
+   "FWL"
+  ],
+  "FRR": [
+   "DC"
+  ],
+  "MOC": [
+   "CC",
+   "TC"
+  ],
+  "TC": [
+   "CC",
+   "MOC"
+  ]
+ },
+ "POLALLY": {
+  "FS": [
+   "FC",
+   "LA"
+  ],
+  "LA": [
+   "FC",
+   "FS"
+  ],
+  "FC": [
+   "FS",
+   "LA"
+  ]
+ },
+ "REPF": [
+  "LA",
+  "FS",
+  "DC",
+  "CC",
+  "FWL",
+  "FC",
+  "FRR",
+  "TC",
+  "MOC",
+  "OA",
+  "HL",
+  "MH",
+  "IND"
+ ],
+ "POLTIER": [
+  [
+   -50,
+   {
+    "es": "Enemigo",
+    "en": "Enemy",
+    "de": "Feind"
+   }
+  ],
+  [
+   -20,
+   {
+    "es": "Hostil",
+    "en": "Hostile",
+    "de": "Feindselig"
+   }
+  ],
+  [
+   10,
+   {
+    "es": "Desconocido",
+    "en": "Unknown",
+    "de": "Unbekannt"
+   }
+  ],
+  [
+   30,
+   {
+    "es": "Conocido",
+    "en": "Known",
+    "de": "Bekannt"
+   }
+  ],
+  [
+   50,
+   {
+    "es": "Respetado",
+    "en": "Respected",
+    "de": "Angesehen"
+   }
+  ],
+  [
+   70,
+   {
+    "es": "Honrado",
+    "en": "Honoured",
+    "de": "Geehrt"
+   }
+  ],
+  [
+   90,
+   {
+    "es": "Leal",
+    "en": "Loyal",
+    "de": "Loyal"
+   }
+  ],
+  [
+   101,
+   {
+    "es": "Héroe",
+    "en": "Hero",
+    "de": "Held"
+   }
+  ]
+ ],
+ "MEDT": [
+  [
+   30,
+   {
+    "es": "Medalla al Mérito",
+    "en": "Merit Medal",
+    "de": "Verdienstmedaille"
+   }
+  ],
+  [
+   55,
+   {
+    "es": "Cruz del Valor",
+    "en": "Cross of Valour",
+    "de": "Tapferkeitskreuz"
+   }
+  ],
+  [
+   80,
+   {
+    "es": "Estrella de Honor",
+    "en": "Star of Honour",
+    "de": "Ehrenstern"
+   }
+  ]
+ ],
+ "TITT": [
+  [
+   60,
+   6,
+   4000,
+   {
+    "es": "Caballero",
+    "en": "Knight",
+    "de": "Ritter"
+   }
+  ],
+  [
+   75,
+   12,
+   12000,
+   {
+    "es": "Barón",
+    "en": "Baron",
+    "de": "Baron"
+   }
+  ],
+  [
+   90,
+   20,
+   30000,
+   {
+    "es": "Conde",
+    "en": "Count",
+    "de": "Graf"
+   }
+  ]
+ ],
+ "REGM": 36,
+ "REGN": 3,
+ "BALLOCK": 24,
+ "SLH": [
+  "LA",
+  "FS",
+  "DC",
+  "CC",
+  "FWL"
+ ],
+ "SLMIN": 75,
+ "SLCOST": 300000,
+ "SLTRIB": 50000,
+ "MTYPES": [
+  {
+   "id": "raid",
+   "n": "Incursión",
+   "obj": "destroy",
+   "d": "Destruye o expulsa a todas las fuerzas enemigas."
+  },
+  {
+   "id": "amb",
+   "n": "Emboscada",
+   "obj": "destroy",
+   "d": "El enemigo despliega cerca. Destruye o expulsa a todos."
+  },
+  {
+   "id": "def",
+   "n": "Defensa de posición",
+   "obj": "survive",
+   "turns": 8,
+   "d": "Resiste 8 turnos o elimina al enemigo."
+  },
+  {
+   "id": "urb",
+   "n": "Combate urbano",
+   "obj": "destroy",
+   "urban": true,
+   "d": "Ciudad: los edificios bloquean la visión y pueden derrumbarse. El enemigo usa mechs, vehículos e infantería. Destruye o expulsa a todos."
+  },
+  {
+   "id": "cdef",
+   "n": "Defensa de la ciudad",
+   "obj": "survive",
+   "turns": 8,
+   "urban": true,
+   "d": "Aguanta 8 turnos entre los edificios o elimina al enemigo."
+  },
+  {
+   "id": "dem",
+   "n": "Demolición",
+   "obj": "dem",
+   "turns": 10,
+   "urban": true,
+   "d": "Derriba el edificio marcado con ★ (o elimina al enemigo) en 10 turnos."
+  },
+  {
+   "id": "sur",
+   "n": "Supervivencia",
+   "obj": "survive",
+   "turns": 10,
+   "d": "Terreno hostil y sin respaldo: aguanta 10 turnos o elimina al enemigo. Antes del combate hay pruebas de Supervivencia y Percepción."
+  },
+  {
+   "id": "rec",
+   "n": "Recuperación tecnológica",
+   "obj": "destroy",
+   "d": "Asegura un convoy con tecnología enemiga: tu mejor Técnico decide cuánto material recuperas."
+  },
+  {
+   "id": "gar",
+   "n": "Guarnición",
+   "obj": "destroy",
+   "gar": 1,
+   "d": "Mantén la posición y vigila la zona. Puede que no pase nada… o que el enemigo ataque."
+  },
+  {
+   "id": "ugar",
+   "n": "Guarnición urbana",
+   "obj": "destroy",
+   "urban": true,
+   "gar": 1,
+   "d": "Mantén la posición y vigila la zona. Puede que no pase nada… o que el enemigo ataque."
+  },
+  {
+   "id": "pat",
+   "n": "Patrulla",
+   "obj": "pat",
+   "pat": 1,
+   "turns": 14,
+   "d": "Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos."
+  },
+  {
+   "id": "upat",
+   "n": "Patrulla urbana",
+   "obj": "pat",
+   "urban": true,
+   "pat": 1,
+   "turns": 14,
+   "d": "Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos."
+  },
+  {
+   "id": "sab",
+   "n": "Sabotaje industrial",
+   "obj": "base",
+   "big": 1,
+   "base": "sab",
+   "turns": 30,
+   "d": "Destruye el generador que alimenta las torretas de la instalación y limpia a los defensores. Sin energía, las torretas se apagan."
+  },
+  {
+   "id": "rcm",
+   "n": "Incursión de comunicaciones",
+   "obj": "base",
+   "big": 1,
+   "base": "rcm",
+   "turns": 30,
+   "d": "Destruye las torres de comunicaciones antes de que la milicia local coordine su defensa. Hay torretas autónomas."
+  },
+  {
+   "id": "dep",
+   "n": "Voladura de depósitos",
+   "obj": "base",
+   "big": 1,
+   "base": "dep",
+   "turns": 30,
+   "d": "Destruye los depósitos de munición y el generador. Cuidado: las explosiones dañan a quien esté cerca."
+  },
+  {
+   "id": "dsa",
+   "n": "Ataque a nave de descenso",
+   "obj": "base",
+   "big": 1,
+   "base": "dsa",
+   "turns": 14,
+   "d": "Un DropShip enemigo está en tierra, a punto de despegar. Solo una lanza muy pesada puede destruirlo: blindaje de nave de descenso y un tiempo limitado.",
+   "req": "heavyLance"
+  },
+  {
+   "id": "dsb",
+   "n": "Impedir la carga del DropShip",
+   "obj": "base",
+   "big": 1,
+   "base": "dsb",
+   "turns": 14,
+   "d": "Un DropShip enemigo carga suministros. No puedes derribarlo, pero sí destruir los contenedores de carga antes de que despegue."
+  },
+  {
+   "id": "asl",
+   "n": "Asalto a base fortificada",
+   "obj": "base",
+   "big": 1,
+   "base": "asl",
+   "turns": 32,
+   "d": "Destruye la torre de mando que controla las torretas y elimina a los defensores."
+  },
+  {
+   "id": "pl",
+   "n": "Campaña planetaria",
+   "obj": "plan",
+   "pl": 1,
+   "d": "Campaña por turnos sobre un mapa de regiones con tus lanzas (BattleForce): toma la capital enemiga antes de que se agote el tiempo.",
+   "req": "never"
+  }
+ ],
+ "DIFF": [
+  {
+   "n": "Fácil",
+   "f": 0.7,
+   "p": 0.8
+  },
+  {
+   "n": "Normal",
+   "f": 0.95,
+   "p": 1
+  },
+  {
+   "n": "Difícil",
+   "f": 1.2,
+   "p": 1.35
+  },
+  {
+   "n": "Brutal",
+   "f": 1.5,
+   "p": 1.8
+  }
+ ],
+ "LNAME": [
+  "Alfa",
+  "Bravo",
+  "Charlie",
+  "Delta",
+  "Eco"
+ ],
+ "LMAX": 27,
+ "LORD": {
+  "hold": {
+   "es": "Mantener",
+   "en": "Hold",
+   "de": "Halten"
+  },
+  "defend": {
+   "es": "Defender",
+   "en": "Defend",
+   "de": "Verteidigen"
+  },
+  "seek": {
+   "es": "Buscar y atacar",
+   "en": "Seek and attack",
+   "de": "Suchen und angreifen"
+  },
+  "go": {
+   "es": "Ir a una región",
+   "en": "Go to region",
+   "de": "Zu Region"
+  },
+  "retreat": {
+   "es": "Retirada al puerto",
+   "en": "Retreat to port",
+   "de": "Rückzug zum Hafen"
+  }
+ },
+ "PTY": {
+  "port": {
+   "es": "Puerto espacial",
+   "en": "Spaceport",
+   "de": "Raumhafen"
+  },
+  "cap": {
+   "es": "Capital enemiga",
+   "en": "Enemy capital",
+   "de": "Feindliche Hauptstadt"
+  },
+  "city": {
+   "es": "Ciudad",
+   "en": "City",
+   "de": "Stadt"
+  },
+  "fact": {
+   "es": "Fábrica",
+   "en": "Factory",
+   "de": "Fabrik"
+  },
+  "mine": {
+   "es": "Mina",
+   "en": "Mine",
+   "de": "Mine"
+  },
+  "pass": {
+   "es": "Paso de montaña",
+   "en": "Mountain pass",
+   "de": "Gebirgspass"
+  },
+  "plain": {
+   "es": "Llanura",
+   "en": "Plains",
+   "de": "Ebene"
+  }
+ },
+ "PGL": {
+  "port": "⚓",
+  "cap": "★",
+  "city": "C",
+  "fact": "F",
+  "mine": "M",
+  "pass": "^",
+  "plain": "·"
+ },
+ "GQ": [
+  {
+   "es": "Cinco días de turnos de guardia, café frío y revisiones de sistemas. El radar no detecta nada más grande que una bandada de aves.",
+   "en": "Five days of guard shifts, cold coffee and systems checks. The radar picks up nothing bigger than a flock of birds.",
+   "de": "Fünf Tage Wachdienst, kalter Kaffee und Systemchecks. Das Radar erfasst nichts Größeres als einen Vogelschwarm."
+  },
+  {
+   "es": "La guarnición pasa la semana en calma. Los técnicos aprovechan para engrasar articulaciones y los pilotos juegan a las cartas en la sombra de los mechs.",
+   "en": "The garrison spends a calm week. Techs grease joints while pilots play cards in the shadow of the mechs.",
+   "de": "Die Garnison verbringt eine ruhige Woche. Techniker fetten Gelenke, Piloten spielen Karten im Schatten der Mechs."
+  },
+  {
+   "es": "Un par de falsas alarmas y un tendero que quiere venderte pasteles. Ningún enemigo asoma la nariz.",
+   "en": "A couple of false alarms and a shopkeeper trying to sell you pastries. No enemy shows his face.",
+   "de": "Ein paar Fehlalarme und ein Händler, der dir Gebäck verkaufen will. Kein Feind lässt sich blicken."
+  },
+  {
+   "es": "Noches frías y días largos. Los rumores hablan de incursiones en otro sector, pero aquí no se mueve nadie.",
+   "en": "Cold nights and long days. Rumours speak of raids in another sector, but nobody moves here.",
+   "de": "Kalte Nächte und lange Tage. Gerüchte sprechen von Überfällen in einem anderen Sektor, aber hier rührt sich niemand."
+  }
+ ],
+ "GA": [
+  {
+   "es": "¡Alarma! El radar detecta una fuerza enemiga acercándose al perímetro. A los mechs, ¡ya!",
+   "en": "Alarm! Radar picks up an enemy force closing on the perimeter. To the mechs, now!",
+   "de": "Alarm! Das Radar erfasst eine feindliche Streitmacht am Perimeter. Zu den Mechs, sofort!"
+  },
+  {
+   "es": "Un centinela da la voz: columnas de polvo en el horizonte. No son amigos.",
+   "en": "A sentry shouts: dust columns on the horizon. They are not friends.",
+   "de": "Ein Posten ruft: Staubsäulen am Horizont. Das sind keine Freunde."
+  }
+ ],
+ "BRIEF": {
+  "sab": [
+   {
+    "es": "Planta de la competencia: inteligencia dice que una compañía mercenaria contratada vigila el perímetro. Destruye el generador y las torretas quedarán fuera de servicio.",
+    "en": "Rival plant: intel says a hired mercenary company watches the perimeter. Destroy the generator and the turrets go offline.",
+    "de": "Konkurrenzwerk: Aufklärung meldet eine angeheuerte Söldnerkompanie am Perimeter. Zerstöre den Generator und die Türme fallen aus."
+   }
+  ],
+  "rcm": [
+   {
+    "es": "La milicia local coordina su defensa desde estas torres. Derríbalas antes de que lleguen refuerzos: cada minuto cuenta.",
+    "en": "The local militia coordinates its defence from these towers. Bring them down before reinforcements arrive.",
+    "de": "Die lokale Miliz koordiniert ihre Verteidigung von diesen Türmen aus. Reiße sie nieder, bevor Verstärkung eintrifft."
+   }
+  ],
+  "dep": [
+   {
+    "es": "Un depósito de munición y su generador abastecen a la guarnición. Vuélalo todo, pero no te acerques a las explosiones.",
+    "en": "An ammunition depot and its generator supply the garrison. Blow it all up, but keep clear of the blasts.",
+    "de": "Ein Munitionsdepot und sein Generator versorgen die Garnison. Sprenge alles, aber halte Abstand von den Explosionen."
+   }
+  ],
+  "dsa": [
+   {
+    "es": "Un DropShip enemigo carga suministros y se prepara para despegar. Cuando se vaya, la oportunidad se habrá perdido: cae sobre él antes de que acabe la cuenta atrás.",
+    "en": "An enemy DropShip is loading cargo and preparing to lift off. Once it is gone the chance is lost: hit it before the countdown ends.",
+    "de": "Ein feindliches Landungsschiff lädt Fracht und macht sich startklar. Ist es fort, ist die Chance vertan: schlage zu, bevor der Countdown abläuft."
+   }
+  ],
+  "dsb": [
+   {
+    "es": "Un DropShip se carga con suministros que alimentarán al enemigo. No podrás abatir la nave, pero sí destruir los contenedores antes de que despegue.",
+    "en": "A DropShip is being loaded with supplies for the enemy. You cannot bring the ship down, but you can destroy the cargo containers before liftoff.",
+    "de": "Ein Landungsschiff wird mit Nachschub für den Feind beladen. Du kannst es nicht abschießen, aber die Frachtcontainer vor dem Start zerstören."
+   }
+  ],
+  "asl": [
+   {
+    "es": "Una torre de mando gobierna un cinturón de torretas y protege a la guarnición. Rómpela y acaba con el mech de cabeza.",
+    "en": "A command tower runs a belt of turrets and shields the garrison. Break it and finish off the lead mech.",
+    "de": "Ein Kommandoturm steuert einen Gürtel von Türmen und schützt die Garnison. Brich ihn und erledige den Führungsmech."
+   }
+  ]
+ },
+ "MESES": [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre"
+ ],
+ "IS_TAB": {
+  "20": [
+   6,
+   5,
+   3,
+   4
+  ],
+  "25": [
+   8,
+   6,
+   4,
+   6
+  ],
+  "30": [
+   10,
+   7,
+   5,
+   7
+  ],
+  "35": [
+   11,
+   8,
+   6,
+   8
+  ],
+  "40": [
+   12,
+   10,
+   6,
+   10
+  ],
+  "45": [
+   14,
+   11,
+   7,
+   11
+  ],
+  "50": [
+   16,
+   12,
+   8,
+   12
+  ],
+  "55": [
+   18,
+   13,
+   9,
+   13
+  ],
+  "60": [
+   20,
+   14,
+   10,
+   14
+  ],
+  "65": [
+   21,
+   15,
+   10,
+   15
+  ],
+  "70": [
+   22,
+   15,
+   11,
+   15
+  ],
+  "75": [
+   23,
+   16,
+   12,
+   16
+  ],
+  "80": [
+   25,
+   17,
+   13,
+   17
+  ],
+  "85": [
+   27,
+   18,
+   14,
+   18
+  ],
+  "90": [
+   29,
+   19,
+   15,
+   19
+  ],
+  "95": [
+   30,
+   20,
+   16,
+   20
+  ],
+  "100": [
+   31,
+   21,
+   17,
+   21
+  ]
+ },
+ "LOCS": [
+  "H",
+  "CT",
+  "LT",
+  "RT",
+  "LA",
+  "RA",
+  "LL",
+  "RL"
+ ]
+}

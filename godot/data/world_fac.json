@@ -1,0 +1,202 @@
+{
+ "FC": {
+  "n": "Mancomunidad Federada",
+  "c": "#ffdd00"
+ },
+ "LA": {
+  "n": "Mancomunidad Lirana",
+  "c": "#0072bc"
+ },
+ "ABN": {
+  "n": "Abandonado",
+  "c": "#6b7680"
+ },
+ "FS": {
+  "n": "Federación de Soles",
+  "c": "#ffdd00"
+ },
+ "DC": {
+  "n": "Condominio de Draconis",
+  "c": "#ed1c24"
+ },
+ "FWL": {
+  "n": "Liga de Mundos Libres",
+  "c": "#a43695"
+ },
+ "CC": {
+  "n": "Confederación de Capela",
+  "c": "#007f0e"
+ },
+ "CW": {
+  "n": "Clan Lobo",
+  "c": "#d6703d"
+ },
+ "IND": {
+  "n": "Independiente",
+  "c": "#bfb399"
+ },
+ "FRR": {
+  "n": "República Libre de Rasalhague",
+  "c": "#80a8bf"
+ },
+ "CJF": {
+  "n": "Clan Halcón de Jade",
+  "c": "#aed670"
+ },
+ "CSJ": {
+  "n": "Clan Jaguar de Humo",
+  "c": "#999999"
+ },
+ "MOC": {
+  "n": "Magistratura de Canopus",
+  "c": "#4da899"
+ },
+ "CGB": {
+  "n": "Clan Oso Fantasma",
+  "c": "#bfe8ff"
+ },
+ "TC": {
+  "n": "Concordato Tauriano",
+  "c": "#b53a21"
+ },
+ "DA": {
+  "n": "Duchy of Andurien",
+  "c": "#9494ff"
+ },
+ "CM": {
+  "n": "Chaos March",
+  "c": "#a9a9a9"
+ },
+ "OA": {
+  "n": "Alianza de los Mundos Exteriores",
+  "c": "#d9c699"
+ },
+ "UND": {
+  "n": "Sin explorar",
+  "c": "#6b7680"
+ },
+ "TFR": {
+  "n": "Tikonov Free Republic",
+  "c": "#ffa07a"
+ },
+ "ARD": {
+  "n": "Aurigan Directorate",
+  "c": "#678c49"
+ },
+ "ARC": {
+  "n": "Coalición Auriga",
+  "c": "#ff2400"
+ },
+ "CNC": {
+  "n": "Clan Gato Nova",
+  "c": "#ffcc33"
+ },
+ "CSV": {
+  "n": "Clan Víbora de Acero",
+  "c": "#3b6460"
+ },
+ "ARDC": {
+  "n": "Arc-Royal Defense Cordon",
+  "c": "#daa520"
+ },
+ "MH": {
+  "n": "Hegemonía Mariana",
+  "c": "#f68c47"
+ },
+ "SIC": {
+  "n": "Compacto de St. Ives",
+  "c": "#99c6ed"
+ },
+ "CIR": {
+  "n": "Federación de Circinus",
+  "c": "#c6243a"
+ },
+ "NCR": {
+  "n": "New Colony Region",
+  "c": "#20b2aa"
+ },
+ "OC": {
+  "n": "Oberon Confederation",
+  "c": "#32cd32"
+ },
+ "LL": {
+  "n": "Lothian League",
+  "c": "#ff8c00"
+ },
+ "WOB": {
+  "n": "Word of Blake",
+  "c": "#cdc0b0"
+ },
+ "RIM": {
+  "n": "Rim Collection",
+  "c": "#5f9ea0"
+ },
+ "GV": {
+  "n": "Greater Valkyrate",
+  "c": "#ff69b4"
+ },
+ "MV": {
+  "n": "Morgraine's Valkyrate",
+  "c": "#ff69b4"
+ },
+ "MERC": {
+  "n": "Mercenario",
+  "c": "#a9a9a9"
+ },
+ "EF": {
+  "n": "Elysian Fields",
+  "c": "#ff00ff"
+ },
+ "CI": {
+  "n": "Chainelane Isles",
+  "c": "#ff505d"
+ },
+ "CS": {
+  "n": "ComStar",
+  "c": "#cdd3d8"
+ },
+ "IP": {
+  "n": "Illyrian Palatinate",
+  "c": "#b5bfd1"
+ },
+ "SSUP": {
+  "n": "Sarna Supremacy",
+  "c": "#b8860b"
+ },
+ "ST": {
+  "n": "Saiph Triumvirate",
+  "c": "#808000"
+ },
+ "TCC": {
+  "n": "Terracap Confederation",
+  "c": "#e9967a"
+ },
+ "DD": {
+  "n": "Duchy of Don't",
+  "c": "#7a6754"
+ },
+ "SKC": {
+  "n": "Styk Commonality",
+  "c": "#008b8b"
+ },
+ "DS": {
+  "n": "Duchy of Small",
+  "c": "#6b8e23"
+ },
+ "CDS": {
+  "n": "Clan Zorro Marino",
+  "c": "#b5bfd1"
+ },
+ "SH": {
+  "n": "Sirian Holds",
+  "c": "#be50b4"
+ },
+ "PIR": {
+  "n": "Piratas",
+  "c": "#802800"
+ },
+ "IE": {
+  "n": "Interstellar Expeditions",
+  "c": "#ffff66"
+ }
+}
