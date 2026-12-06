@@ -1,0 +1,744 @@
+{
+ "LOCS": [
+  "H",
+  "CT",
+  "LT",
+  "RT",
+  "LA",
+  "RA",
+  "LL",
+  "RL"
+ ],
+ "LOCN": {
+  "H": "Cabeza",
+  "CT": "Torso central",
+  "LT": "Torso izq.",
+  "RT": "Torso der.",
+  "LA": "Brazo izq.",
+  "RA": "Brazo der.",
+  "LL": "Pierna izq.",
+  "RL": "Pierna der."
+ },
+ "XFER": {
+  "LA": "LT",
+  "RA": "RT",
+  "LL": "LT",
+  "RL": "RT",
+  "LT": "CT",
+  "RT": "CT"
+ },
+ "IS_TAB": {
+  "20": [
+   6,
+   5,
+   3,
+   4
+  ],
+  "25": [
+   8,
+   6,
+   4,
+   6
+  ],
+  "30": [
+   10,
+   7,
+   5,
+   7
+  ],
+  "35": [
+   11,
+   8,
+   6,
+   8
+  ],
+  "40": [
+   12,
+   10,
+   6,
+   10
+  ],
+  "45": [
+   14,
+   11,
+   7,
+   11
+  ],
+  "50": [
+   16,
+   12,
+   8,
+   12
+  ],
+  "55": [
+   18,
+   13,
+   9,
+   13
+  ],
+  "60": [
+   20,
+   14,
+   10,
+   14
+  ],
+  "65": [
+   21,
+   15,
+   10,
+   15
+  ],
+  "70": [
+   22,
+   15,
+   11,
+   15
+  ],
+  "75": [
+   23,
+   16,
+   12,
+   16
+  ],
+  "80": [
+   25,
+   17,
+   13,
+   17
+  ],
+  "85": [
+   27,
+   18,
+   14,
+   18
+  ],
+  "90": [
+   29,
+   19,
+   15,
+   19
+  ],
+  "95": [
+   30,
+   20,
+   16,
+   20
+  ],
+  "100": [
+   31,
+   21,
+   17,
+   21
+  ]
+ },
+ "LT_F": {
+  "2": "CT",
+  "3": "RA",
+  "4": "RA",
+  "5": "RL",
+  "6": "RT",
+  "7": "CT",
+  "8": "LT",
+  "9": "LL",
+  "10": "LA",
+  "11": "LA",
+  "12": "H"
+ },
+ "LT_L": {
+  "2": "LT",
+  "3": "LL",
+  "4": "LL",
+  "5": "LA",
+  "6": "LA",
+  "7": "LT",
+  "8": "CT",
+  "9": "RT",
+  "10": "RA",
+  "11": "RL",
+  "12": "H"
+ },
+ "LT_R": {
+  "2": "RT",
+  "3": "RL",
+  "4": "RL",
+  "5": "RA",
+  "6": "RA",
+  "7": "RT",
+  "8": "CT",
+  "9": "LT",
+  "10": "LA",
+  "11": "LL",
+  "12": "H"
+ },
+ "PUNCH": {
+  "1": "LA",
+  "2": "LT",
+  "3": "CT",
+  "4": "RT",
+  "5": "RA",
+  "6": "H"
+ },
+ "CL": {
+  "2": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "4": [
+   1,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3,
+   3,
+   3,
+   4,
+   4
+  ],
+  "5": [
+   1,
+   2,
+   2,
+   3,
+   3,
+   3,
+   3,
+   4,
+   4,
+   5,
+   5
+  ],
+  "6": [
+   2,
+   2,
+   3,
+   3,
+   4,
+   4,
+   4,
+   5,
+   5,
+   6,
+   6
+  ],
+  "10": [
+   3,
+   3,
+   4,
+   6,
+   6,
+   6,
+   6,
+   8,
+   8,
+   10,
+   10
+  ],
+  "15": [
+   5,
+   5,
+   6,
+   9,
+   9,
+   9,
+   9,
+   12,
+   12,
+   15,
+   15
+  ],
+  "20": [
+   6,
+   6,
+   9,
+   12,
+   12,
+   12,
+   12,
+   16,
+   16,
+   20,
+   20
+  ]
+ },
+ "WT": {
+  "SL": 0.5,
+  "ML": 1,
+  "LL": 5,
+  "PPC": 7,
+  "MG": 0.5,
+  "AC2": 6,
+  "AC5": 8,
+  "AC10": 12,
+  "AC20": 14,
+  "LRM5": 2,
+  "LRM10": 5,
+  "LRM15": 7,
+  "LRM20": 10,
+  "SRM2": 1,
+  "SRM4": 2,
+  "SRM6": 3,
+  "CERSL": 0.5,
+  "CERML": 1,
+  "CERLL": 4,
+  "CERPPC": 6,
+  "CMPL": 2,
+  "CLRM10": 2.5,
+  "CLRM15": 3.5,
+  "CLRM20": 5,
+  "CSSRM2": 1,
+  "CSSRM4": 2,
+  "CSSRM6": 3,
+  "CUAC10": 10,
+  "CGAUSS": 12,
+  "CLB10X": 10
+ },
+ "COST": {
+  "hl": 2,
+  "mt": 3,
+  "la": 3,
+  "ic": 1,
+  "sw": 2,
+  "dp": 1,
+  "c": 1,
+  "lw": 2,
+  "hw": 3,
+  "ro": 2,
+  "wa": 2,
+  "rd": 1,
+  "ru": 2,
+  "bl": 2,
+  "bm": 2,
+  "bh": 3,
+  "bx": 4
+ },
+ "LV": {
+  "hl": 1,
+  "mt": 2
+ },
+ "VT": {
+  "front": {
+   "2": "F*",
+   "3": "R",
+   "4": "F",
+   "5": "F",
+   "6": "F",
+   "7": "F",
+   "8": "F",
+   "9": "F",
+   "10": "L",
+   "11": "T",
+   "12": "T"
+  },
+  "left": {
+   "2": "L*",
+   "3": "F",
+   "4": "L",
+   "5": "L",
+   "6": "L",
+   "7": "L",
+   "8": "L",
+   "9": "L",
+   "10": "B",
+   "11": "T",
+   "12": "T"
+  },
+  "right": {
+   "2": "R*",
+   "3": "F",
+   "4": "R",
+   "5": "R",
+   "6": "R",
+   "7": "R",
+   "8": "R",
+   "9": "R",
+   "10": "B",
+   "11": "T",
+   "12": "T"
+  },
+  "rear": {
+   "2": "B*",
+   "3": "L",
+   "4": "B",
+   "5": "B",
+   "6": "B",
+   "7": "B",
+   "8": "B",
+   "9": "B",
+   "10": "R",
+   "11": "T",
+   "12": "T"
+  }
+ },
+ "LOCV": {
+  "F": "Frontal",
+  "L": "Costado izq.",
+  "R": "Costado der.",
+  "B": "Trasero",
+  "T": "Torreta"
+ },
+ "FORM": {
+  "CS": {
+   "n": "Nivel II",
+   "size": 6
+  },
+  "WOB": {
+   "n": "Nivel II",
+   "size": 6
+  },
+  "PIR": {
+   "n": "Banda",
+   "size": 4
+  },
+  "_clan": {
+   "n": "Estrella",
+   "size": 5
+  },
+  "_def": {
+   "n": "Lanza",
+   "size": 4
+  }
+ },
+ "BIOFIX": {
+  "tharkad": "arc",
+  "northwind": "alt",
+  "hesperusii": "des",
+  "helm": "des",
+  "luthien": "tem",
+  "galatea": "tem",
+  "outreach": "tem",
+  "solaris": "tem",
+  "terra": "tem",
+  "coventry": "tem",
+  "newavalon": "tem",
+  "sian": "tem",
+  "tikonov": "tem",
+  "wolcott": "alt",
+  "tukayyid": "tem"
+ },
+ "BIOFORCE": {
+  "des": {
+   "mech": 0.6,
+   "inf": 0.25,
+   "mv": [
+    "hv",
+    "hv",
+    "hv",
+    "tr"
+   ]
+  },
+  "pan": {
+   "mech": 0.65,
+   "inf": 0.4,
+   "mv": [
+    "hv"
+   ]
+  },
+  "arc": {
+   "mech": 0.6,
+   "inf": 0.35,
+   "mv": [
+    "tr"
+   ]
+  },
+  "alt": {
+   "mech": 0.55,
+   "inf": 0.7,
+   "mv": [
+    "tr"
+   ]
+  }
+ },
+ "CLANPREF": {
+  "CJF": [
+   "STCP",
+   "TWP",
+   "THRP",
+   "EBJP",
+   "VULP",
+   "NOVP"
+  ],
+  "CW": [
+   "TWP",
+   "TWA",
+   "VULP",
+   "THRP",
+   "STCP",
+   "TWB"
+  ],
+  "CSJ": [
+   "LOKP",
+   "EBJP",
+   "PUMP",
+   "NOVP",
+   "VULA",
+   "THRP"
+  ],
+  "CGB": [
+   "DWLP",
+   "MSKP",
+   "VULP",
+   "THRP",
+   "TWA"
+  ],
+  "CSV": [
+   "VULP",
+   "VULA",
+   "LOKP",
+   "ULLP",
+   "PUMP"
+  ],
+  "CNC": [
+   "NOVP",
+   "VULA",
+   "ULLP",
+   "DSHP",
+   "STCP"
+  ],
+  "CDS": [
+   "DSHA",
+   "PUMP",
+   "ULLP",
+   "NOVP",
+   "STCP"
+  ]
+ },
+ "CLANCODES": [
+  "CW",
+  "CJF",
+  "CSJ",
+  "CGB",
+  "CNC",
+  "CSV",
+  "CDS",
+  "CHH",
+  "CBS",
+  "CFM",
+  "CMG",
+  "CSR",
+  "CCO",
+  "CGS",
+  "CIH",
+  "CSA",
+  "CSL",
+  "CB",
+  "CP",
+  "CCC"
+ ],
+ "MTYPES": [
+  {
+   "id": "raid",
+   "n": "Incursión",
+   "obj": "destroy",
+   "d": "Destruye o expulsa a todas las fuerzas enemigas."
+  },
+  {
+   "id": "amb",
+   "n": "Emboscada",
+   "obj": "destroy",
+   "d": "El enemigo despliega cerca. Destruye o expulsa a todos."
+  },
+  {
+   "id": "def",
+   "n": "Defensa de posición",
+   "obj": "survive",
+   "turns": 8,
+   "d": "Resiste 8 turnos o elimina al enemigo."
+  },
+  {
+   "id": "urb",
+   "n": "Combate urbano",
+   "obj": "destroy",
+   "urban": true,
+   "d": "Ciudad: los edificios bloquean la visión y pueden derrumbarse. El enemigo usa mechs, vehículos e infantería. Destruye o expulsa a todos."
+  },
+  {
+   "id": "cdef",
+   "n": "Defensa de la ciudad",
+   "obj": "survive",
+   "turns": 8,
+   "urban": true,
+   "d": "Aguanta 8 turnos entre los edificios o elimina al enemigo."
+  },
+  {
+   "id": "dem",
+   "n": "Demolición",
+   "obj": "dem",
+   "turns": 10,
+   "urban": true,
+   "d": "Derriba el edificio marcado con ★ (o elimina al enemigo) en 10 turnos."
+  },
+  {
+   "id": "sur",
+   "n": "Supervivencia",
+   "obj": "survive",
+   "turns": 10,
+   "d": "Terreno hostil y sin respaldo: aguanta 10 turnos o elimina al enemigo. Antes del combate hay pruebas de Supervivencia y Percepción."
+  },
+  {
+   "id": "rec",
+   "n": "Recuperación tecnológica",
+   "obj": "destroy",
+   "d": "Asegura un convoy con tecnología enemiga: tu mejor Técnico decide cuánto material recuperas."
+  },
+  {
+   "id": "gar",
+   "n": "Guarnición",
+   "obj": "destroy",
+   "gar": 1,
+   "d": "Mantén la posición y vigila la zona. Puede que no pase nada… o que el enemigo ataque."
+  },
+  {
+   "id": "ugar",
+   "n": "Guarnición urbana",
+   "obj": "destroy",
+   "urban": true,
+   "gar": 1,
+   "d": "Mantén la posición y vigila la zona. Puede que no pase nada… o que el enemigo ataque."
+  },
+  {
+   "id": "pat",
+   "n": "Patrulla",
+   "obj": "pat",
+   "pat": 1,
+   "turns": 14,
+   "d": "Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos."
+  },
+  {
+   "id": "upat",
+   "n": "Patrulla urbana",
+   "obj": "pat",
+   "urban": true,
+   "pat": 1,
+   "turns": 14,
+   "d": "Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos."
+  },
+  {
+   "id": "sab",
+   "n": "Sabotaje industrial",
+   "obj": "base",
+   "big": 1,
+   "base": "sab",
+   "turns": 30,
+   "d": "Destruye el generador que alimenta las torretas de la instalación y limpia a los defensores. Sin energía, las torretas se apagan."
+  },
+  {
+   "id": "rcm",
+   "n": "Incursión de comunicaciones",
+   "obj": "base",
+   "big": 1,
+   "base": "rcm",
+   "turns": 30,
+   "d": "Destruye las torres de comunicaciones antes de que la milicia local coordine su defensa. Hay torretas autónomas."
+  },
+  {
+   "id": "dep",
+   "n": "Voladura de depósitos",
+   "obj": "base",
+   "big": 1,
+   "base": "dep",
+   "turns": 30,
+   "d": "Destruye los depósitos de munición y el generador. Cuidado: las explosiones dañan a quien esté cerca."
+  },
+  {
+   "id": "dsa",
+   "n": "Ataque a nave de descenso",
+   "obj": "base",
+   "big": 1,
+   "base": "dsa",
+   "turns": 14,
+   "d": "Un DropShip enemigo está en tierra, a punto de despegar. Solo una lanza muy pesada puede destruirlo: blindaje de nave de descenso y un tiempo limitado."
+  },
+  {
+   "id": "dsb",
+   "n": "Impedir la carga del DropShip",
+   "obj": "base",
+   "big": 1,
+   "base": "dsb",
+   "turns": 14,
+   "d": "Un DropShip enemigo carga suministros. No puedes derribarlo, pero sí destruir los contenedores de carga antes de que despegue."
+  },
+  {
+   "id": "asl",
+   "n": "Asalto a base fortificada",
+   "obj": "base",
+   "big": 1,
+   "base": "asl",
+   "turns": 32,
+   "d": "Destruye la torre de mando que controla las torretas y elimina a los defensores."
+  },
+  {
+   "id": "pl",
+   "n": "Campaña planetaria",
+   "obj": "plan",
+   "pl": 1,
+   "d": "Campaña por turnos sobre un mapa de regiones con tus lanzas (BattleForce): toma la capital enemiga antes de que se agote el tiempo."
+  }
+ ],
+ "DIFF": [
+  {
+   "n": "Fácil",
+   "f": 0.7,
+   "p": 0.8
+  },
+  {
+   "n": "Normal",
+   "f": 0.95,
+   "p": 1
+  },
+  {
+   "n": "Difícil",
+   "f": 1.2,
+   "p": 1.35
+  },
+  {
+   "n": "Brutal",
+   "f": 1.5,
+   "p": 1.8
+  }
+ ],
+ "CRITC": {
+  "eng": 150000,
+  "gyro": 100000,
+  "sens": 30000,
+  "cock": 100000,
+  "life": 20000,
+  "act": 20000
+ },
+ "DIRS": [
+  [
+   0,
+   -1
+  ],
+  [
+   1,
+   -1
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   0,
+   1
+  ],
+  [
+   -1,
+   1
+  ],
+  [
+   -1,
+   0
+  ]
+ ]
+}
