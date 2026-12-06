@@ -101,7 +101,7 @@ func pc() -> Dictionary: return Fichas.pc_w()
 # ---------------------------------------------------------------- pruebas
 func _ready() -> void:
 	var only := OS.get_environment("CITY_ONLY").split(",", false)
-	for n in ["load", "fichas", "scenes", "city", "citygen", "landmarks", "jobs", "fc", "career", "stories", "solaris", "i18n"]:
+	for n in ["load", "fichas", "scenes", "city", "citygen", "landmarks", "jobs", "fc", "career", "stories", "solaris", "i18n", "hooks"]:
 		if only.is_empty() or n in only: call("t_" + n)
 	print("%d/%d OK" % [total - fails, total])
 	print("%d fallos" % fails if fails else "TODO OK")
@@ -904,7 +904,7 @@ func t_fc() -> void:
 	# intercepción del hook fc:finish (incursiones)
 	new_game(53); LocalJobs.fc_mig(); start_fc("ban")
 	var seen_res := []
-	Hooks.on("fc:finish", func(r, _w): seen_res.append(r); return true)
+	Hooks.on("fc:finish", func(r, _w, fcx): seen_res.append(r); return fcx != null)
 	var intercepted := LocalJobs.fc_finish("win")
 	ok(intercepted.get("intercepted", false) and LocalJobs.fc != null and seen_res == ["win"], "el hook fc:finish puede interceptar el cierre")
 	Hooks.clear_all()
@@ -1494,3 +1494,34 @@ func t_i18n() -> void:
 	ok(Scenes.lt({"es": "a", "en": "b", "de": "c"}) == "a" and Scenes.lt("hola") == "hola" and Scenes.lt(null) == "", "Scenes.lt")
 	var dd = Scenes.deep_lt({"t": {"es": "a", "en": "b"}, "o": [{"tx": {"es": "x", "en": "y", "de": "z"}}], "sk": "cal"})
 	ok(dd["t"] == "a" and dd["o"][0]["tx"] == "x" and dd["sk"] == "cal", "deep_lt resuelve y copia")
+
+# ---------------------------------------------------------------- enlaces con el bus Hooks
+func t_hooks() -> void:
+	print("enlaces Hooks (CityHooks)")
+	new_career(0, 140)
+	var S := st()
+	Hooks.clear_all(); CityHooks.install(true)
+	S["career"]["pts"] = 0
+	var cb0: float = S["cb"]
+	Hooks.emit("career:pay", [])
+	ok(S["cb"] == cb0 + Career.career_sal(S["career"]), "career:pay cobra el sueldo")
+	S["sol"] = {"pts": 0, "fame": 0, "champ": false, "sp": true, "w": 0, "l": 0, "streakL": 0, "bet": 0}
+	var cb1: float = S["cb"]
+	Hooks.emit("sol:month", [])
+	ok(S["cb"] > cb1, "sol:month paga al patrocinador")
+	ok(Hooks.first("battle:ord_cadet", []) == true, "cadete: sin órdenes permanentes")
+	var pm: Dictionary = Fichas.pc_mech()
+	var other: Dictionary = S["mechs"].filter(func(m): return m["id"] != pm["id"])[0]
+	ok(Hooks.first("battle:ord_locked", [{"mech": other}]) == true and Hooks.first("battle:ord_locked", [{"mech": pm}]) == false, "cadete: solo se bloquea el mando de los demás mechs")
+	S["career"]["pts"] = 7
+	ok(Hooks.first("battle:ord_cadet", []) == false and Hooks.first("battle:ord_locked", [{"mech": other}]) == false, "tras el primer ascenso se levantan los bloqueos")
+	ok(Hooks.first("city:eq_of", [pc()]) is Dictionary, "city:eq_of devuelve el equipo del piloto")
+	var L: Array = []
+	var ctr: Dictionary = S["contracts"][0]; var p0: int = S["career"]["pts"]
+	Hooks.emit("battle:career_after", ["win", ctr, L, []])
+	ok(S["career"]["pts"] == p0 + 1, "battle:career_after da puntos de carrera")
+	var job := {"id": 5, "k": "ban", "df": 1, "rew": 0, "days": 0, "cl": "Incursores", "raid": 1}
+	Hooks.emit("raid:foot_fight", [{"job": job, "ids": squad(2)}])
+	ok(LocalJobs.fc != null and LocalJobs.fc["job"]["raid"] == 1 and ps().size() == 2, "raid:foot_fight arranca el combate a pie de la incursión")
+	LocalJobs.fc = null
+	Hooks.clear_all()

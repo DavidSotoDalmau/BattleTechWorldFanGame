@@ -819,8 +819,8 @@ static func fc_start(job: Dictionary, ids: Array) -> Dictionary:
 # ---------- final ----------
 static func fc_finish(res: String, why: String = "") -> Dictionary:
 	## Cierra el trabajo: cobra, reparte heridas/XP, avanza los días. Devuelve {lines, pay, days, result}.
-	if Hooks.first("fc:finish", [res, why]): return {"intercepted": true}
 	var F: Variant = fc
+	if F != null and Hooks.first("fc:finish", [res, why, F]): return {"intercepted": true}
 	if F == null or F["over"]: return {}
 	F["over"] = true
 	var S := st()
