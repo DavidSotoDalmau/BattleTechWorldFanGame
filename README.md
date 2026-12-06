@@ -153,7 +153,8 @@ Además del DropShip principal (`S.ds`) se pueden comprar DropShips auxiliares (
 
 ## Equilibrio de fuerzas: el jugador prevalece sobre la historia
 Los dueños de cada sistema siguen la historia mes a mes, salvo en los mundos donde tus contratos inclinan la balanza (`src/js/ui/54-equilibrio.js`, estado en `S.bal`):
-- **Victoria de la Casa que te contrata en un mundo que no es suyo:** gana influencia (1 + dificultad, +1 si el contrato tiene varias misiones, +5 si es una campaña planetaria). Al llegar al umbral, que depende de la población (4, 6, 9 o 13), el mundo pasa a su bando y la historia deja de moverlo.
+- **Victoria de la Casa que te contrata en un mundo que no es suyo:** gana influencia (1 + dificultad, +1 si el contrato tiene varias misiones, +5 si es una campaña planetaria). Al llegar al umbral, que depende de la población (4, 6, 9 o 13), el mundo pasa a su bando y la historia deja de moverlo (solo otra conquista tuya puede revertirlo, nunca la historia).
 - **Victoria de la Casa que ya lo posee:** el mundo queda protegido de cambios históricos durante 24 meses.
 - **Derrota:** la influencia va al enemigo si es una Casa o un Clan.
 - Sin acciones tuyas en un mundo todo sigue la historia. La conquista de un reino propio (`S.conq`) tiene prioridad sobre todo lo demás. Un mundo fijado no genera contratos de frente ni anillo de guerra. El panel del sistema muestra tu influencia y la protección.
+- **Contraofensivas:** en cada generación de contratos un mundo que conquistaste puede recibir una oferta de su antiguo dueño (o de un rival del nuevo) para recuperarlo. Si la aceptas y ganas, suma influencia; al llegar al umbral el mundo vuelve a cambiar de manos. Nada se revierte sin un contrato tuyo.

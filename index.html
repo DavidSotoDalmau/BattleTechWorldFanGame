@@ -16318,6 +16318,23 @@ function balLine(id){
   const h=_mi.apply(this,arguments);if(typeof h!=='string')return h;
   try{const ln=balLine(S.sel||S.loc);if(ln&&h.endsWith('</div>'))return h.slice(0,-6)+ln+'</div>';}catch(e){}
   return h;};}
+/* contraofensivas: un mundo que cambió de manos por tu intervención puede reconquistarse, pero solo con una nueva conquista (nunca de forma automática).
+   Cada generación de contratos puede ofrecer una contraofensiva de su antiguo dueño o de un rival del nuevo; si la ganas, suma influencia como cualquier otra. */
+function balCounter(){
+  const b=S.bal;if(!b||!S.contracts.length)return;const K=dkey();let n=0;
+  const tpl=S.contracts.find(x=>!x.special&&!x.story&&!x.order&&!x.pl&&!x.conq);if(!tpl)return;
+  for(const id of Object.keys(b.ovr)){
+    const o=b.ovr[id];if(o.why!=='flip'||!balActive(id,K)||n>=2||S.contracts.some(c=>c.sys===id)||Math.random()>.5)continue;
+    const cur=o.o,cand=[o.from].concat(POLRIV[cur]||[]).filter((f,i,a)=>f&&f!==cur&&EMPN[f]&&FAC[f]&&a.indexOf(f)===i&&(typeof polVal!=='function'||polVal(f)>-30));
+    if(!cand.length)continue;
+    const F=cand[0]===o.from&&Math.random()<.6?cand[0]:pick(cand),urb=Math.random()<urbP(id),
+      types=Array.from({length:1+rnd(3)},()=>pick(MTYPES.filter(t=>!!t.urban===urb&&(!t.req||t.req()))).id);
+    S.contracts.push(Object.assign({},tpl,{id:newId(),sys:id,emp:EMPN[F],fc:F,fx:1,bal:1,ef:cur,foe:'is',cl:null,done:0,types,
+      ctx:TX(`Contraofensiva: ${balName(F)} quiere recuperar ${SYS[id].n} de manos de ${balName(cur)}`,`Counter-offensive: ${balName(F)} wants to retake ${SYS[id].n} from ${balName(cur)}`,`Gegenoffensive: ${balName(F)} will ${SYS[id].n} von ${balName(cur)} zurückerobern`)}));
+    n++;
+  }
+}
+{const _gc=genContracts;genContracts=function(){_gc.apply(this,arguments);try{balCounter();}catch(e){}};}
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';
 const I18N=(function(){
