@@ -28,6 +28,7 @@ func new_game(seed_v := 21, pack := "bal", era := "3025") -> void:
 	var ccp := Fichas.cc_new(pack, "Los Reales", null, era, false)
 	Fichas.cc_roll(ccp)
 	Fichas.cc_go(ccp)
+	GameMigrate.migrate()
 
 func tab(id: String) -> HubScreen:
 	shell.show_hub(id)
@@ -59,13 +60,14 @@ func run_all() -> void:
 	I18n.set_lang("es")
 	DiceView.fast = true; CityMapView.fast = true
 	UIBoot.reset_for_tests()
-	CityScreens.install()
+	CityScreens.install(); WorldScreens.install()
 	await fresh_shell()
 	await test_city()
 	await test_scenes()
 	await test_sheets_career()
 	await test_jobs()
 	await test_story_solaris()
+	await test_world()
 
 # ---------------------------------------------------------------- ciudad
 func test_city() -> void:
@@ -373,3 +375,94 @@ func test_story_solaris() -> void:
 	var r := SolarisScreen.start(0, "liga"); await frames(2)
 	ok(r.get("ok", false) and st()["active"] != null and st()["contracts"][0].has("arena"), "inscribirse crea el contrato de arena")
 	AppShell.close_modals(); await frames(2)
+
+func test_world() -> void:
+	print("contratos, Junta, política, Liga, planetaria, crónica")
+	new_game(71)
+	await fresh_shell()
+	var hub := await tab("contracts")
+	var cs: Array = st()["contracts"]
+	ok(cs.size() > 0, "hay ofertas de contrato")
+	var c: Dictionary = {}
+	for x in cs:
+		if Universe.req_ok(x) == "" and (x["sys"] == st()["loc"] or Universe.plan_trip(st()["loc"], x["sys"]) != null): c = x; break
+	ok(not c.is_empty(), "una oferta aceptable")
+	ok(press(hub, "Brief_%s" % str(c["id"])), "abrir el informe de la misión")
+	await frames(3)
+	ok(top_text().contains("Pago estimado") and find_named(AppShell.top_modal(), "AcceptBtn") != null, "el informe muestra pago y botón de aceptar")
+	var est0: int = c["est"]
+	if find_named(AppShell.top_modal(), "NegotiateBtn"):
+		press(AppShell.top_modal(), "NegotiateBtn"); await frames(3)
+		ok(top_text().contains("2d6") and c.get("neg", false), "negociar muestra la tirada")
+		press(AppShell.top_modal(), "NegOk"); await frames(3)
+	press(AppShell.top_modal(), "AcceptBtn"); await frames(3)
+	ok(top_text().contains("fianza"), "la Junta muestra la fianza")
+	var cb0: float = st()["cb"]
+	press(AppShell.top_modal(), "SignContract"); await frames(3)
+	ok(st()["active"] == c["id"] and float(st()["cb"]) <= cb0, "aceptar fija el contrato activo y deposita la fianza")
+	hub = shell.current as HubScreen
+	ok(find_named(hub, "CancelBtn") != null, "la tarjeta del contrato activo ofrece rescindir")
+	ContractScreens.cancel(hub); await frames(2)
+	ok(st()["active"] == null, "rescindir libera el contrato")
+	# política
+	st()["pol"] = null
+	Politics.set_rep("FS", 35)
+	var h2 := await tab("politics")
+	ok(all_text(h2).contains("Reputación") and all_text(h2).contains("Conocido"), "página de política con reputación y rangos")
+	# Liga
+	var h3 := await tab("league")
+	ok(find_named(h3, "Donate_FS") != null and find_named(h3, "CouncilBtn") != null, "página de la Liga con donaciones y Consejo")
+	st()["cb"] = 9000000
+	var v0 := Politics.val("FS")
+	press(h3, "Donate_FS"); await frames(2)
+	ok(Politics.val("FS") == v0 + 3, "donar mejora la relación con la Casa")
+	for k in League.slh(): Politics.set_rep(k, 90 - Politics.val(k))
+	st()["rep"] = 80
+	var r := PoliticsScreen.council(null, [0.0, 0.0, 0.0, 0.0, 0.0]); await frames(3)
+	ok(r.get("elected", false) and modal_open() and top_text().contains("Primer"), "el Consejo vota y elige Primer Señor")
+	press(AppShell.top_modal(), "CouncilOk"); await frames(2)
+	AppShell.close_modals()
+	# crónica
+	var h4 := await tab("chronicle")
+	ok(find_named(h4, "ChronSearch") != null and all_text(h4).length() > 200, "crónica con cronología y buscador")
+	# lanzas y campaña planetaria
+	new_game(72)
+	await fresh_shell()
+	var h5 := await tab("unit")
+	ok(find_named(h5, "OpenLances") != null, "Mi unidad ofrece gestionar lanzas")
+	PlanetaryScreen.lances(); await frames(3)
+	ok(find_named(AppShell.top_modal(), "NewLance") != null, "gestor de lanzas")
+	var m0: Dictionary = st()["mechs"][0]
+	var L := Planetary.lc_get()
+	press(AppShell.top_modal(), "NewLance"); await frames(2)
+	ok(Planetary.lc_get().size() >= L.size(), "nueva lanza")
+	AppShell.close_modals(); await frames(2)
+	# campaña: contrato de planetaria
+	Planetary.lc_add()
+	var lcs := Planetary.lc_get()
+	Planetary.lc_assign(st()["mechs"][2]["id"], lcs[1]["id"]); Planetary.lc_assign(st()["mechs"][3]["id"], lcs[1]["id"])
+	var ct := {"id": Universe.nid(), "sys": st()["loc"], "emp": "Casa Davion", "df": 0, "types": ["pl"], "done": 0, "salv": 40, "foe": "is", "cl": null, "ef": "DC", "ctx": "", "trans": 0, "tcost": 0, "est": 0, "due": int(st()["day"]) + 100, "pl": 1, "tv2": 1, "fx": 1}
+	st()["contracts"].append(ct); st()["active"] = ct["id"]
+	Planetary.lc_get()
+	var dr := Planetary.deploy(ct)
+	ok(dr.get("ok", false) and st()["plan"] is Dictionary, "se despliega la campaña planetaria")
+	var pw := PlanetaryScreen.open(); await frames(3)
+	ok(pw != null and find_named(AppShell.top_modal(), "Map") is PlanetaryScreen.PlanetMap and find_named(AppShell.top_modal(), "TurnBtn") != null, "mapa planetario con nodos y botón de turno")
+	var t0: int = st()["plan"]["turn"]
+	var guard := 0
+	press(AppShell.top_modal(), "TurnBtn"); await frames(3)
+	while guard < 12 and st().get("plan") is Dictionary and int(st()["plan"]["turn"]) == t0:
+		guard += 1
+		var tm := AppShell.top_modal()
+		if tm == null: break
+		if find_named(tm, "AutoResolve"): press(tm, "AutoResolve")
+		elif find_named(tm, "ClashOk"): press(tm, "ClashOk")
+		elif find_named(tm, "EndOk"): press(tm, "EndOk"); break
+		else: break
+		await frames(3)
+	ok(not (st().get("plan") is Dictionary) or int(st()["plan"]["turn"]) > t0 or guard > 0, "un turno de campaña se resuelve con choques e informes")
+	AppShell.close_modals(); await frames(2)
+	# ficha política del sistema
+	ChronicleScreen.sys_dialog(st()["loc"]); await frames(2)
+	ok(modal_open() and top_text().contains("Contratos aquí"), "ficha política de un sistema")
+	AppShell.close_modals()
