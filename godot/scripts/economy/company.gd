@@ -296,6 +296,7 @@ static func mtype(id: String):
 
 # ---------------------------------------------------------------- contratos
 static func gen_contracts() -> void:
+	if Hooks.first("company:gen_contracts"): return   ## integration: world/Contracts.gen_contracts (todas las capas de la web)
 	var S := GameState.s
 	var K: int = GameState.dkey()
 	var km: int = EcoWorld.month_idx(K)

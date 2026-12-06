@@ -15,7 +15,7 @@ static func heavy_lance() -> bool:
 static func _L3(o: Variant) -> String:
 	return Universe.lt(o)
 
-static func base_hexes(B: Dictionary, c: Dictionary, rmin: int, rmax: int) -> Array:
+static func base_hexes(B, c: Dictionary, rmin: int, rmax: int) -> Array:
 	var out: Array = []
 	var M: Dictionary = B["map"]
 	var bld: Dictionary = GameData.buildings
@@ -31,7 +31,7 @@ static func base_hexes(B: Dictionary, c: Dictionary, rmin: int, rmax: int) -> Ar
 				if not occ: out.append(h)
 	return out
 
-static func base_walls(B: Dictionary, ctr: Dictionary, R: int, df: int, nowall: bool) -> void:
+static func base_walls(B, ctr: Dictionary, R: int, df: int, nowall: bool) -> void:
 	var M: Dictionary = B["map"]
 	if not M.has("bd"): M["bd"] = {}
 	for k in M["t"].keys():
@@ -70,7 +70,7 @@ static func base_walls(B: Dictionary, ctr: Dictionary, R: int, df: int, nowall: 
 	B["mission"]["walls"] = ring.size() - gset.size()
 
 ## baseSetup: coloca el recinto, objetivos, torretas y guarnición. Llamar justo después de montar el combate de una misión obj == "base".
-static func setup(B: Dictionary) -> void:
+static func setup(B) -> void:
 	var s := GameState.s
 	var mt: Dictionary = B["mission"]
 	var c = Universe.find_by_id(s["contracts"], mt.get("contract"))
@@ -81,7 +81,7 @@ static func setup(B: Dictionary) -> void:
 	var is_ds := k == "dsa" or k == "dsb"
 	var WR := 5 if k == "rcm" else (3 if is_ds else 4)
 	base_walls(B, ctr, WR, df, is_ds)
-	var uid := [int(B.get("uid", 0))]
+	var uid := [int(B["uid"] if "uid" in B else 0)]
 	var crew := func() -> Dictionary:
 		return {"name": "Sistema", "g": clampi(4 - df / 2 + Rng.rnd(2), 2, 6), "p": 5, "w": 0}
 	var VEHS: Dictionary = GameData.vehicles
@@ -178,24 +178,24 @@ static func setup(B: Dictionary) -> void:
 		"Defences: %d turrets%s and %d mobile units. Walls of varying strength surround the compound, with gaps; objectives are marked ★." % [nT, " (autonomous)" if k == "rcm" else " powered by the facility", nM],
 		"Verteidigung: %d Türme%s und %d mobile Einheiten. Mauern unterschiedlicher Stärke umgeben die Anlage, mit Durchlässen; Ziele sind mit ★ markiert." % [nT, " (autonom)" if k == "rcm" else " vom Werk gespeist", nM]))
 
-static func shut(B: Dictionary, why: String) -> void:
+static func shut(B, why: String) -> void:
 	var ts: Array = (B["units"] as Array).filter(func(u): return Universe.truthy(u.get("pw")) and not Universe.truthy(u.get("dead")))
 	for u in ts:
 		u["off"] = true; u["pw"] = false
 	if not ts.is_empty():
 		BattleGlue.blog(Universe.ok_(Universe.tx("%s %d torreta(s) quedan fuera de servicio." % [why, ts.size()], "%s %d turret(s) go offline." % [why, ts.size()], "%s %d Turm/Türme fallen aus." % [why, ts.size()])))
 
-static func blast(B: Dictionary, u: Dictionary) -> void:
+static func blast(B, u: Dictionary) -> void:
 	var hit: Array = (B["units"] as Array).filter(func(x): return not is_same(x, u) and not Universe.truthy(x.get("dead")) and BattleGlue.hdist(x, u) <= 1)
 	for x in hit: BattleGlue.hit_at(x, "F", 12, true)
 	BattleGlue.blog(Universe.bad(Universe.tx("¡Explosión del depósito! %d unidad(es) alcanzadas por la onda expansiva." % hit.size(), "Depot explosion! %d unit(s) caught in the blast." % hit.size(), "Depot-Explosion! %d Einheit(en) von der Druckwelle erfasst." % hit.size())))
 
-static func _unit(B: Dictionary, id: Variant) -> Variant:
+static func _unit(B, id: Variant) -> Variant:
 	for x in B["units"]:
 		if x["id"] == id: return x
 	return null
 
-static func update(B: Dictionary) -> void:
+static func update(B) -> void:
 	var mt: Dictionary = B["mission"]
 	if not mt.has("objs"): return
 	for o in mt["objs"]:
@@ -214,7 +214,7 @@ static func update(B: Dictionary) -> void:
 			"ds": BattleGlue.blog(Universe.ok_(Universe.tx("¡La nave de descenso queda destruida antes de despegar!", "The DropShip is destroyed before liftoff!", "Das Landungsschiff wird vor dem Start zerstört!")))
 
 ## baseCheck: "win" si todos los objetivos han caído (y, si procede, la guarnición móvil), o null.
-static func check(B: Dictionary) -> Variant:
+static func check(B) -> Variant:
 	update(B)
 	var mt: Dictionary = B["mission"]
 	for o in mt["objs"]:
@@ -226,7 +226,7 @@ static func check(B: Dictionary) -> Variant:
 	return "win"
 
 ## Cuenta atrás de los DropShip al empezar cada turno (newTurn).
-static func on_new_turn(B: Dictionary) -> void:
+static func on_new_turn(B) -> void:
 	var m: Dictionary = B["mission"]
 	if not m.has("base") or not str(m["base"]).begins_with("ds"): return
 	var left := int(m["turns"]) - int(B["turn"])
@@ -234,7 +234,7 @@ static func on_new_turn(B: Dictionary) -> void:
 	elif left in [8, 5, 3, 2, 1]: BattleGlue.blog(Universe.bad(Universe.tx("⏱ Despegue en %d turno(s)." % left, "⏱ Liftoff in %d turn(s)." % left, "⏱ Start in %d Runde(n)." % left)))
 
 ## Texto del HUD: objetivos pendientes y cuenta atrás.
-static func hud(B: Dictionary) -> String:
+static func hud(B) -> String:
 	var m: Dictionary = B["mission"]
 	if not m.has("objs"): return ""
 	var n := 0

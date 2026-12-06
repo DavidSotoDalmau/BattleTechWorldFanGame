@@ -7,6 +7,8 @@ static var SYSK: Array = []
 static var FCODE: Array = []
 static var FCNAME: Dictionary = {}
 static var _loaded := false
+## integration: con true (GameBoot) los propietarios/población/centro salen del módulo world (incluye equilibrio y conquistas de S.bal / S.conq)
+static var use_universe := false
 
 static func _ensure() -> void:
 	if _loaded: return
@@ -50,16 +52,22 @@ static func owner_at(id: String, key: int):
 	return o
 
 static func own(id: String):
+	if use_universe:
+		var o: String = Universe.own(id)
+		return null if o == "" else o
 	return owner_at(id, GameState.dkey())
 
 static func pop(id: String) -> float:
+	if use_universe: return Universe.pop(id)
 	return float(sys(id).pop[ei()])
 
 static func inhab(id: String) -> bool:
+	if use_universe: return Universe.inhab(id)
 	var o = own(id)
 	return pop(id) > 0 and o != null and o != "ABN" and o != "UND"
 
 static func hub() -> String:
+	if use_universe: return Universe.hub()
 	return "outreach" if GameState.dkey() >= 303203 else "galatea"
 
 static func hyp(a: String, b: String) -> float:

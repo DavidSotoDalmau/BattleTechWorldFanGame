@@ -39,7 +39,7 @@ static func quiet_result(c: Dictionary) -> Dictionary:
 
 # ---------------------------------------------------------------- patrulla
 ## patPlace: tres puntos de control. B.map = {W,H,t,biome}
-static func pat_place(B: Dictionary) -> Array:
+static func pat_place(B) -> Array:
 	var m: Dictionary = B["map"]
 	var out: Array = []
 	var rows := [maxi(2, int(m["H"]) - 6), floori(int(m["H"]) / 2.0), 3]
@@ -66,7 +66,7 @@ static func pat_place(B: Dictionary) -> Array:
 	return out
 
 ## patSpawn: surge una fuerza enemiga cerca del punto w. Necesita las fábricas de unidades de rules (WorldDeps mk_unit/mk_veh/mk_inf, bio_force, urban_force).
-static func pat_spawn(B: Dictionary, w: Dictionary) -> int:
+static func pat_spawn(B, w: Dictionary) -> int:
 	var s := GameState.s
 	var mt: Dictionary = B["mission"]
 	var c = Universe.find_by_id(s["contracts"], mt.get("contract"))
@@ -113,7 +113,7 @@ static func pat_spawn(B: Dictionary, w: Dictionary) -> int:
 	return n
 
 ## patCheck: marca los puntos alcanzados (un mech vivo a ≤1 hex) y puede hacer surgir contactos. Llamar al terminar el movimiento.
-static func pat_check(B: Dictionary) -> void:
+static func pat_check(B) -> void:
 	var mt: Dictionary = B["mission"]
 	if not mt.has("wps") or mt["wps"] == null: return
 	var wps: Array = mt["wps"]
@@ -131,10 +131,10 @@ static func pat_check(B: Dictionary) -> void:
 			else: BattleGlue.blog(Universe.tx("Todo en calma en este punto.", "All quiet at this point.", "An diesem Punkt ist alles ruhig."))
 
 ## startBattle (envoltorio): ajusta las misiones de guarnición y patrulla recién montadas.
-static func on_battle_started(B: Dictionary) -> void:
+static func on_battle_started(B) -> void:
 	var s := GameState.s
 	var c = Universe.find_by_id(s["contracts"], s.get("active"))
-	if c == null or not B.has("mission") or not (Universe.truthy(B["mission"].get("gar")) or Universe.truthy(B["mission"].get("pat"))): return
+	if c == null or not ("mission" in B) or not (Universe.truthy(B["mission"].get("gar")) or Universe.truthy(B["mission"].get("pat"))): return
 	B["mission"]["minPay"] = rt_base(c)
 	if Universe.truthy(B["mission"].get("pat")):
 		B["units"] = (B["units"] as Array).filter(func(u): return u["side"] != "e")
@@ -144,7 +144,7 @@ static func on_battle_started(B: Dictionary) -> void:
 		BattleGlue.blog("[b]%s[/b] %s" % [Universe.tx("Patrulla:", "Patrol:", "Patrouille:"), Universe.tx("visita los %d puntos de control (⚑). No sabes si encontrarás oposición." % n, "visit the %d checkpoints (⚑). You do not know whether you will meet opposition." % n, "besuche die %d Kontrollpunkte (⚑). Du weißt nicht, ob du auf Widerstand triffst." % n)])
 
 ## Texto del HUD de patrulla (puntos alcanzados).
-static func hud(B: Dictionary) -> String:
+static func hud(B) -> String:
 	var m: Dictionary = B["mission"]
 	if not m.has("wps") or m["wps"] == null: return ""
 	return " · ⚑ %d/%d" % [(m["wps"] as Array).filter(func(w): return w["done"]).size(), (m["wps"] as Array).size()]

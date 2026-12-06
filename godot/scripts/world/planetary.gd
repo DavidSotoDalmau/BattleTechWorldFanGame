@@ -730,7 +730,7 @@ static func play(c: Dictionary = {}) -> Dictionary:
 	return {"contract_id": pc["id"], "mech_ids": ids, "enemy_keys": keys, "auto_mech_ids": auto}
 
 ## Tras montar el combate táctico: marca la misión como choque planetario, pone la IA en las lanzas automáticas y numera enemigos.
-static func mark_battle(B: Dictionary, auto_mech_ids: Array) -> void:
+static func mark_battle(B, auto_mech_ids: Array) -> void:
 	B["mission"]["plc"] = true
 	for u in B["units"]:
 		if u["side"] == "p" and u.get("mech") != null and (u["mech"]["id"] in auto_mech_ids): u["ai"] = true

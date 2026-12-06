@@ -25,9 +25,9 @@ static func blog(text: String) -> void:
 		WorldDeps.call_fn("blog", [text]); return
 	var B = GameState.battle
 	if B == null: return
-	if not B.has("log"): B["log"] = []
+	if not ("log" in B): B["log"] = []
 	(B["log"] as Array).push_front(text)
-	if not B.has("ev"): B["ev"] = []
+	if not ("ev" in B): B["ev"] = []
 	(B["ev"] as Array).append({"k": "txt", "t": text})
 
 static func is_alive(u: Dictionary) -> bool:
