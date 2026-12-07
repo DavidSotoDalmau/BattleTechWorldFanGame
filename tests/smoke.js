@@ -624,9 +624,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("closeModal()");
   ok(E("(()=>{const c=S.customs[S.customs.length-1];ACT.dskin({id:c.id},{value:'Meshy_AI_Iron_Vanguard_20260610_texture.glb'});return c.skin.includes('Iron_Vanguard')&&MECHS['C'+c.id].skin===c.skin})()"),'cambiar el aspecto de un custom ya fabricado');
   ok(E("(()=>{ACT.livset({f:'pat'},{value:'tiger'});ACT.livset({f:'c1'},{value:'#112233'});return S.livery.pat==='tiger'&&S.livery.c1==='#112233'&&livOf({side:'p'}).pat==='tiger'})()"),'librea del jugador editable');
-  ok(E("livFaction('DC').pat==='tiger'&&livFaction('XYZ').pat===livFaction('XYZ').pat&&livFaction('CGB').c1&&livOf({side:'e'})===null"),'librea de facción (y sin facción = original)');
+  ok(E("new Set(Array.from({length:40},(_,i)=>JSON.stringify(livFaction('PIR',i)))).size>=6&&livFaction('DC').pat==='tiger'&&livFaction('XYZ').pat===livFaction('XYZ').pat&&livFaction('CGB').c1&&livOf({side:'e'})===null"),'librea de facción (y sin facción = original)');
   ok(E("Object.keys(MODEL_MAP.aero).every(k=>AFT[k])&&Object.values(MODEL_MAP.aero).every(f=>MODELS_LIGHT[f])"),'cazas con modelo ligero');
   {const fs=require('fs'),pa=require('path'),bad=[];for(const d of ['full','light'])for(const f of fs.readdirSync(pa.join(__dirname,'..','models',d)).filter(x=>x.endsWith('.glb'))){const b=fs.readFileSync(pa.join(__dirname,'..','models',d,f)),jl=b.readUInt32LE(12),j=b.slice(20,20+jl).toString();try{JSON.parse(j);}catch(e){bad.push(d+'/'+f);}}ok(!bad.length,'los .glb tienen JSON válido (sin NaN) '+bad.join(','));}
+  console.log('relieve');
+  ok(E("(()=>{let bad=0;for(let i=0;i<30;i++){const M=genMap(25,29,['alt','arc','vol','tem'][i%4]);for(const k in M.t){if(M.t[k]!=='mt')continue;const [q,r]=k.split(',').map(Number);for(const d of DIRS){const t=M.t[hk(q+d[0],r+d[1])];if(t&&['c','lw','hw','ro','dp','sw','ic','rd','ru'].includes(t))bad++;}}}return bad===0})()"),'toda montaña lleva colinas alrededor (rampa)');
+  ok(E("(()=>{B={map:{W:9,H:9,t:{},bd:{},biome:'tem'},units:[],uid:0,ui:{}};const M=B.map;for(let x=0;x<9;x++)for(let y=0;y<9;y++){const h=fromOff(x,y);M.t[hk(h.q,h.r)]='c';}const a=fromOff(4,4);M.t[hk(a.q+1,a.r)]='hl';M.t[hk(a.q+2,a.r)]='mt';M.t[hk(a.q-1,a.r)]='mt';const m0=S.mechs[0],u=mkUnit(1,'p',m0,S.warriors[0],m0.key,m0.st);u.q=a.q;u.r=a.r;u.f=0;B.units.push(u);const re=reach(u,20),sees=(q,r)=>re.has(hk(q,r));const okUp=sees(a.q+1,a.r)&&sees(a.q+2,a.r),noJump=!sees(a.q-1,a.r);B=null;return okUp&&noJump})()"),'a pie: 0→1→2 sí, 0→2 directo no');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

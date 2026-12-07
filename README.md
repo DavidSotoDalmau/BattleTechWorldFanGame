@@ -212,3 +212,8 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 - La nave es un **Leopard** (dificultad 0–1, 65 m), **Union** (2, 81 m) u **Overlord** (3, 99 × 131 m), con su modelo 3D en metros reales (1 hex = 30 m).
 - Ocupa **7 hexágonos** (`B.dsf`): no se puede entrar ni saltar sobre ellos, y el alcance (y el cuerpo a cuerpo) se mide desde su borde (`hdistE`, campo `fp` de la unidad).
 - El mapa de estas misiones es mayor (31×35), el recinto defensivo tiene radio 6 y la cuenta atrás sube a 18 turnos.
+
+### Relieve en pendiente
+- En 3D la tierra es una malla continua (`buildLand3` en `src/js/ui/38-batalla3d.js`): cada casilla tiene su altura en el centro y las esquinas promedian a las vecinas, con colores mezclados; colinas (nivel 1) y montañas (nivel 2) suben en pendiente suave. Marcadores, anillos y casillas alcanzables se adaptan al terreno (`drape`).
+- **Regla:** a pie solo se sube o baja un nivel de una vez (0↔1↔2); para ir de 0 a 2 hay que saltar. Toda montaña se genera rodeada de colinas para tener rampa; las carreteras ya no cortan colinas.
+- Libreas enemigas: piratas y enemigos sin facción llevan una librea distinta por banda (contrato); las Casas y los clanes, la suya.

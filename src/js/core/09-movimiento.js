@@ -13,6 +13,7 @@ function reach(u,mp){
       for(const dr of [s.f,(s.f+3)%6]){
         const nq=s.q+DIRS[dr][0],nr=s.r+DIRS[dr][1];
         if(!inMap(B.map,nq,nr))continue;if(B.dsf&&B.dsf.has(hk(nq,nr)))continue;const o=unitAt(nq,nr);if(o&&o!==u)continue;
+        if(Math.abs(lvlAt(B.map,nq,nr)-lvlAt(B.map,s.q,s.r))>1)continue;   // a pie solo se sube/baja un nivel de una vez: 0↔1↔2 (para ir de 0 a 2 hay que saltar)
         const cost=moveCost(u,B.map.t[hk(nq,nr)]||'c');if(cost>=99)continue;const nc=s.c+cost;if(nc>mp)continue;
         const k3=nq+','+nr+','+s.f;if(best.get(k3)===undefined||best.get(k3)>nc){best.set(k3,nc);push({q:nq,r:nr,f:s.f,c:nc,hx:s.hx+1,prev:s});}
       }

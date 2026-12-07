@@ -23,7 +23,7 @@ function startBattle(ids,quick){
   const eRows=['amb','def','cdef','dem'].includes(mt.id)||mt.gar?[3,4,5]:[0,1];
   place(units.filter(u=>u.side==='p'),[map.H-1,map.H-2],0);
   place(units.filter(u=>u.side==='e'),eRows,3);
-  B={efac:c.ef||(cln?c.cl:'IS'),map,units,turn:0,phase:'move',first:'p',init:{p:0,e:0},decl:[],pdecl:[],log:[],ev:[],quick:!!quick,pendingAI:false,mission:{...mt,contract:c.id},ui:{sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'},v:{x:0,y:0,s:1},uid};
+  B={efac:c.ef||(cln?c.cl:'IS'),eseed:c.id,map,units,turn:0,phase:'move',first:'p',init:{p:0,e:0},decl:[],pdecl:[],log:[],ev:[],quick:!!quick,pendingAI:false,mission:{...mt,contract:c.id},ui:{sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'},v:{x:0,y:0,s:1},uid};
   blog(`Misión: ${mt.n} para ${c.emp}. ${mt.d}`);
   if(map.biome&&BIOMES[map.biome]&&!mt.urban)blog(`<b>Escenario: ${BIOMES[map.biome].n}.</b> ${BIOMES[map.biome].d}`);
   {const fm=formOf(c.ef||(cln?c.cl:'IS'));blog(`Formación enemiga: ${fm.n} (${units.filter(x=>x.side==='e').length} de ${fm.size} unidades).`);}

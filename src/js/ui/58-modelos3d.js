@@ -97,15 +97,18 @@ const LIVF={LA:{pat:'chev',c1:'#27486e',c2:'#c9a24a'},FS:{pat:'band',c1:'#8a2323
   CJF:{pat:'spot',c1:'#3f7d3a',c2:'#1a1a1a'},CW:{pat:'dig',c1:'#6b6f75',c2:'#c9ccd1'},CGB:{pat:'blot',c1:'#dfe6ec',c2:'#35577a'},CSV:{pat:'tiger',c1:'#4a4f2a',c2:'#b88a2c'},CCC:{pat:'spot',c1:'#9b7a3c',c2:'#4d3a1d'}};
 const LIVPIRATA={pat:'band',c1:'#7a2a2a',c2:'#222222'};
 function livHash(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;}
-function livFaction(code){
-  if(!code||code==='IS')return {pat:'dig',c1:'#6b5a3a',c2:'#2c2c2c'};if(LIVF[code])return LIVF[code];
+const LIVBANDAS=[{pat:'band',c1:'#1c1c1c',c2:'#a32020'},{pat:'blot',c1:'#5b3a1e',c2:'#8c7a4a'},{pat:'dig',c1:'#2d4a3a',c2:'#18241c'},{pat:'tiger',c1:'#b39a5c',c2:'#3a2d1c'},{pat:'chev',c1:'#2a3f6b',c2:'#d9d4c0'},{pat:'spot',c1:'#6b2a6b',c2:'#202020'},{pat:'band',c1:'#d0d0d0',c2:'#2a2a2a'},{pat:'blot',c1:'#7a1f1f',c2:'#2a2a2a'},{pat:'dig',c1:'#8a8f98',c2:'#3c4048'},{pat:'tiger',c1:'#2f6b57',c2:'#d2b25f'}];
+function livFaction(code,seed){
+  /* piratas, mercenarios y enemigos sin facción: cada banda (contrato) lleva su propia librea */
+  if(!code||code==='IS'||code==='PIR'||code==='UND'||code==='ABN'||code==='MRC')return LIVBANDAS[livHash(String(code||'')+'|'+String(seed==null?'':seed))%LIVBANDAS.length];
+  if(LIVF[code])return LIVF[code];
   const pats=['blot','tiger','dig','band','chev','spot'],col=(typeof FAC!=='undefined'&&FAC[code]&&FAC[code].c)||'#888888',k=new THREE.Color(col).multiplyScalar(.4);
   return {pat:pats[livHash(code)%6],c1:col,c2:'#'+k.getHexString()};
 }
 function livOf(u){
   if(!u||u.kind==='inf')return null;
   if(u.side==='p'){const l=typeof S!=='undefined'&&S&&S.livery;return l&&l.pat?l:null;}
-  return typeof B!=='undefined'&&B&&B.efac?livFaction(B.efac):null;
+  return typeof B!=='undefined'&&B&&B.efac?livFaction(B.efac,B.eseed):null;
 }
 function mdLivKey(u){const l=livOf(u);return l?l.pat+l.c1+l.c2:'';}
 const LIVGLSL=`
@@ -174,7 +177,7 @@ function mdLivPreview(){
 /* sprite de caza para el mapa 2D de AeroTech; false = usa el dibujo clásico */
 function mdFighter(cx,X,Y,f,side,sz,key){
   if(mdOff()||typeof MODEL_MAP==='undefined'||!MODEL_MAP.aero)return false;const file=MODEL_MAP.aero[key];if(!file)return false;
-  let liv=null;if(side==='p'){liv=S.livery&&S.livery.pat?S.livery:null;}else{const j=AT&&AT.job;liv=j&&(j.ef||j.fac)?livFaction(j.ef||j.fac):LIVPIRATA;}
+  let liv=null;if(side==='p'){liv=S.livery&&S.livery.pat?S.livery:null;}else{const j=AT&&AT.job;liv=j&&(j.ef||j.fac)?livFaction(j.ef||j.fac,j.id):livFaction('PIR',j&&j.id);}
   const cv=mdSnap(file,'aero',liv,96,'top');if(!cv)return false;
   cx.save();cx.translate(X,Y);cx.strokeStyle=side==='p'?'#5d9be0':'#e0675c';cx.globalAlpha=.8;cx.lineWidth=2;cx.beginPath();cx.arc(0,0,sz*.95,0,7);cx.stroke();cx.globalAlpha=1;
   cx.rotate(f*Math.PI/3);cx.drawImage(cv,-sz*1.05,-sz*1.05,sz*2.1,sz*2.1);cx.restore();return true;

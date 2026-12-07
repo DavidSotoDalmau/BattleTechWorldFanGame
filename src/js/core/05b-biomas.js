@@ -45,10 +45,12 @@ function genMap(W=15,H=17,bio='tem'){
   /* poblado con carretera */
   if(Math.random()<(bio==='pan'?.3:.5)){
     const cx=3+rnd(W-6),cy=5+rnd(H-10),c0=fromOff(cx,cy);
-    for(let y=0;y<H;y++){const h=fromOff(cx,y),k=hk(h.q,h.r);if(M.t[k]!=='la'&&!/^b/.test(M.t[k]||''))M.t[k]='rd';}
+    for(let y=0;y<H;y++){const h=fromOff(cx,y),k=hk(h.q,h.r);if(M.t[k]!=='la'&&!LV[M.t[k]]&&!/^b/.test(M.t[k]||''))M.t[k]='rd';}
     const spots=[[c0.q,c0.r],...DIRS.map(d=>[c0.q+d[0],c0.r+d[1]]).filter(()=>Math.random()<.55)];
     for(const [q,r] of spots){if(!inMap(M,q,r))continue;const t=Math.random()<.2?'bh':Math.random()<.5?'bm':'bl';M.t[hk(q,r)]=t;M.bd[hk(q,r)]={cf:BLD[t].cf,max:BLD[t].cf};}
   }
+  /* rampa: toda montaña (nivel 2) queda rodeada de colinas (nivel 1) para poder subir andando */
+  for(const [q,r] of all)if(M.t[hk(q,r)]==='mt')for(const d of DIRS){const k=hk(q+d[0],r+d[1]);if(inMap(M,q+d[0],r+d[1])&&['c','lw','hw','ro','dp','sw','ic','rd','ru'].includes(M.t[k])){M.t[k]='hl';if(M.bd)delete M.bd[k];}}
   return M;
 }
 /* el enemigo adapta su fuerza al terreno: aerodeslizadores en desierto y pantano, infantería en las montañas */
