@@ -125,7 +125,7 @@ function oBuild(){
   rr((S.sup||[]).filter(s=>s.kind!=='inf').sort((a,b)=>(VEHS[b.key]?VEHS[b.key].t:0)-(VEHS[a.key]?VEHS[a.key].t:0)),'s');
   rr((S.sup||[]).filter(s=>s.kind==='inf'),'s');
   rr((S.aero||[]).slice().sort((a,b)=>AFT[b.key].t-AFT[a.key].t),'a');
-  S.org.roots=nodes;S.org.open={};nodes.forEach(n=>S.org.open[n.id]=1);S.org.sel=null;
+  S.org.roots=nodes;S.org.built=1;S.org.open={};nodes.forEach(n=>S.org.open[n.id]=1);S.org.sel=null;
 }
 /* ---- fuerza de despliegue desde un grupo ---- */
 function oDeploySets(n){
@@ -163,6 +163,8 @@ function oNodeHTML(n){
   let h=`<div class="card" style="margin-left:${(3-n.lv)*0}px;border-left:3px solid ${sel?'var(--brass,#c9a24a)':'rgba(128,128,128,.35)'}"><div class="rowh"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-act="ortog" data-id="${n.id}">${open?'▾':'▸'}</button><input value="${esc(n.name)}" data-act="orname" data-chg="1" data-id="${n.id}" style="width:150px;font-weight:700"><span class="chip">${oLvN()[n.lv]}</span><span class="sub">${oSum(s)}${s.vac?` · <b class="warn">${s.vac} ${TX('baja(s)','loss(es)','Verlust(e)')}</b>`:''}${s.nop?` · <span class="warn">${s.nop} ${TX('sin piloto','unpiloted','ohne Pilot')}</span>`:''}${s.xp?` · <b>${s.xp} ${TX('pueden subir de nivel','can level up','können aufsteigen')}</b>`:''}</span></div></div>`;
   if(open){
     h+=`<div class="btns"><button class="btn sm ${s.xp?'pri':''}" data-act="ortrain" data-id="${n.id}" ${s.xp?'':'disabled'}>${TX('Subir de nivel (1 clic)','Level up (1 click)','Aufstufen (1 Klick)')}</button><button class="btn sm" data-act="orpil" data-id="${n.id}">${TX('Auto-asignar pilotos','Auto-assign pilots','Piloten automatisch zuweisen')}</button><button class="btn sm" data-act="orpil" data-id="${n.id}" data-o="1">${TX('Optimizar pilotos','Optimise pilots','Piloten optimieren')}</button><button class="btn sm" data-act="orrep" data-id="${n.id}" ${s.vac?'':'disabled'}>${TX('Reponer bajas (reserva)','Replace losses (reserve)','Verluste ersetzen (Reserve)')}</button><button class="btn sm" data-act="orrep" data-id="${n.id}" data-buy="1" ${s.vac?'':'disabled'}>${TX('Reponer comprando','Replace by buying','Durch Kauf ersetzen')}</button><button class="btn sm ${sel?'pri':''}" data-act="orsel" data-id="${n.id}">${sel?TX('Fuerza de despliegue ✓','Deployment force ✓','Einsatztruppe ✓'):TX('Usar para desplegar','Use to deploy','Für Einsatz nutzen')}</button>${n.lv>0?`<button class="btn sm" data-act="oradd" data-id="${n.id}">+ ${oLvN()[n.lv-1]}</button>`:''}<button class="btn sm dan" data-act="ordel" data-id="${n.id}">${TX('Disolver','Disband','Auflösen')}</button></div>`;
+    if(n.lv===0){const lc=lcGet().find(x=>x.id===n.id);if(lc){const ps=lcMechs(lc).map(m=>S.warriors.find(w=>w.id===m.pilot)).filter(Boolean);
+      h+=`<div class="rowh"><span class="sub">${TX('Comandante','Commander','Kommandeur')}</span><select data-act="lccmd" data-chg="1" data-id="${n.id}">${ps.map(w=>`<option value="${w.id}"${lc.cmd===w.id?' selected':''}>${esc(w.name)}</option>`).join('')||'<option value="">—</option>'}</select><span class="sub">${TX('Control','Control','Steuerung')}</span><select data-act="lcmode" data-chg="1" data-id="${n.id}"><option value="auto"${lc.mode==='auto'?' selected':''}>${TX('Auto (sigue órdenes)','Auto (follows orders)','Auto (folgt Befehlen)')}</option><option value="manual"${lc.mode==='manual'?' selected':''}>${TX('Manual (la diriges tú)','Manual (you direct it)','Manuell (du führst)')}</option></select></div>`;}}
     h+=n.kids.map(oNodeHTML).join('');
     h+=n.vac.map(v=>`<div class="sub warn" style="padding:2px 0">⚠ ${TX('Baja','Loss','Verlust')}: ${oClsTxt(v.cls)}${v.key&&MECHS[v.key]&&v.t==='m'?' ('+esc(MECHS[v.key].n)+')':''}</div>`).join('');
     const rows=n.u.map(r=>oRow(r,n)).join('');
@@ -195,7 +197,7 @@ Object.assign(ACT,{
   orauto2(){closeModal();oBuild();oDone();},
   ortog(d){oInit();const id=+d.id;S.org.open[id]=S.org.open[id]?0:1;oDone();},
   orname(d,el){const n=oNodeById(d.id);if(n&&n.id){n.name=String(el.value||'').trim().slice(0,40)||n.name;save();}},
-  orroot(d){oInit();const lv=+d.lv,c=S.org.roots.filter(n=>n.lv===lv).length+1;const n=oNode(lv,lv===1?`${oLvN()[1]} ${NATO[(c-1)%20]}`:lv===0?`${oLvN()[0]} ${c}`:`${c}.º ${oLvN()[lv]}`);S.org.roots.push(n);S.org.open[n.id]=1;oDone();},
+  orroot(d){oInit();const lv=+d.lv,c=S.org.roots.filter(n=>n.lv===lv).length+1;const n=oNode(lv,lv===1?`${oLvN()[1]} ${NATO[(c-1)%20]}`:lv===0?`${oLvN()[0]} ${c}`:`${c}.º ${oLvN()[lv]}`);S.org.roots.push(n);S.org.built=1;S.org.open[n.id]=1;oDone();},
   oradd(d){const p=oNodeById(d.id);if(!p||!p.id||p.lv<1)return;const lv=p.lv-1,c=p.kids.length+1;const n=oNode(lv,`${p.name} · ${oLvN()[lv]} ${c}`);p.kids.push(n);S.org.open[p.id]=1;S.org.open[n.id]=1;oDone();},
   ordel(d){const n=oNodeById(d.id);if(!n||!n.id)return;const L=oParentList(n);if(L)L.splice(L.indexOf(n),1);if(S.org.sel===n.id)S.org.sel=null;oDone();},
   orsel(d){oInit();S.org.sel=S.org.sel===+d.id?null:+d.id;if(S.org.sel){const x=oDeploySets(oNodeById(S.org.sel));jlog(`${oNodeById(S.org.sel).name}: ${x.mechs.length} mechs${x.extra?` (+${x.extra} de relevo)`:''} y ${x.sup.length} de apoyo para desplegar.`);}oDone();},
@@ -225,3 +227,30 @@ ACT.ordepsel=function(d,el){oInit();S.org.sel=el.value?+el.value:null;
   return r;};}
 {const _ac=ACT.aeracc;ACT.aeracc=function(d){const r=_ac.apply(this,arguments);
   try{if(S.org&&S.org.sel&&AQ){const n=oNodeById(S.org.sel);if(n){const x=oDeploySets(n);if(x.air.length){AQ.ids=x.air.slice(0,4);aeroSquadModal();}}}}catch(e){}return r;};}
+
+/* ---- las lanzas de la campaña planetaria salen de la organización general ----
+   cada nodo de nivel «lanza» es una lanza; su estado (comandante, modo, órdenes, posición) vive en n.lc */
+const OLC=new WeakMap();
+function oMigrate(){
+  oInit();if(S.org.built||S.org.roots.length)return;
+  if(S.lances&&S.lances.length){   // partida antigua con lanzas propias: se conservan como grupos de la organización
+    const ids={m:new Set(S.mechs.map(m=>m.id))};
+    for(const l of S.lances){const n={id:l.id,lv:0,name:l.n,kids:[],u:[],vac:[],lc:{cmd:l.cmd||null,mode:l.mode||'auto',order:l.order||{t:'hold'},at:l.at||null,prev:l.prev||null}};
+      for(const id of l.mechs||[]){const m=S.mechs.find(x=>x.id===id);if(m)n.u.push(oRef('m',m));}S.org.roots.push(n);S.org.open[n.id]=1;}
+    S.org.built=1;return;}
+  if(S.mechs.length||S.sup&&S.sup.length||S.aero&&S.aero.length)oBuild();
+}
+lcGet=function(){
+  oSync();oMigrate();const L=[];
+  oWalk(S.org.roots,n=>{if(n.lv!==0)return;n.lc=n.lc||{cmd:null,mode:'auto',order:{t:'hold'},at:null,prev:null};
+    let p=OLC.get(n);if(!p){p=new Proxy(n,{get(t,k){
+      if(k==='id')return t.id;if(k==='n')return t.name;
+      if(k==='mechs')return t.u.filter(r=>r.t==='m'&&oObj('m',r.id)).map(r=>r.id);
+      if(k==='cmd'){const ps=t.u.filter(r=>r.t==='m').map(r=>(oObj('m',r.id)||{}).pilot).filter(Boolean);if(!ps.includes(t.lc.cmd))t.lc.cmd=ps.length?ps.slice().sort((a,b)=>pScore(b)-pScore(a))[0]:null;return t.lc.cmd;}
+      return t.lc[k];},
+      set(t,k,v){if(k==='mechs'||k==='id'||k==='n')return true;t.lc[k]=v;return true;}});OLC.set(n,p);}
+    L.push(p);});
+  return L;
+};
+ACT.lances=function(){TAB='un';hubView();const e=document.getElementById('un-org');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});};
+ACT.lccmd=function(d,el){const l=lcGet().find(x=>x.id==d.id);if(l&&el.value)l.cmd=+el.value;save();};

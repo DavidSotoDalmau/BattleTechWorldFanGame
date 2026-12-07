@@ -88,7 +88,7 @@ function bridgeView(){
   <div class="bro bl"><small>Sistema</small><b>${esc(SYS[S.loc].n)}</b><span>${esc(fn)}</span></div>
   <div class="bro br"><small>Fecha</small><b>${esc(dateStr())}</b></div>
   <div class="bmull"></div></div>
-  <div class="bplate"><div><b>${esc(ds.n)}</b> <span class="sub">DropShip · ${ds.t} t · ${fleetBays()} bahías${fleetKeys().length>1?' ('+fleetKeys().length+' naves)':''}${S.js?' · JumpShip: '+esc(JUMPS[S.js].n):''}</span></div></div>
+  <div class="bplate"><div><b>${esc(ds.n)}</b> <span class="sub">DropShip · ${ds.t} t · ${fleetBays()} bahías${fleetKeys().length>1?' ('+fleetKeys().length+' naves)':''}${S.js?' · JumpShip: '+esc(jumpKeys().map(k=>JUMPS[k].n).join(', ')):''}</span></div></div>
   <div class="bcon">
     <button class="bk" data-act="tab" data-k="mp"><i class="led g"></i>${ic(NAVI.mp)}<b>Navegar</b><span>Trazar ruta de salto</span></button>
     <button class="bk" data-act="tab" data-k="ct"><i class="led ${act?'a':'g'}"></i>${ic(NAVI.ct)}<b>Contratos</b><span>${act?`${S.contracts.length} ofertas · contrato activo`:`${S.contracts.length} ofertas · sin contrato activo`}</span></button>

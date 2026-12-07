@@ -120,12 +120,15 @@ const JUMPS={
 /* Flota: el DropShip principal (S.ds) y los auxiliares (S.fleet). Las bahías, la carga de apoyo, los cazas y el almacén suman; el convoy viaja al empuje del más lento. */
 const fleetKeys=()=>[(S&&S.ds)||'LEO',...((S&&S.fleet)||[])];
 const fleetBays=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].bays,0);
-const fleetFtr=()=>fleetKeys().reduce((a,k)=>a+(DROPS[k].ftr||0),0)+((S&&S.js&&JUMPS[S.js])?JUMPS[S.js].ftr||0:0);   // cazas: todos los DropShips + el JumpShip
+/* JumpShips propios: el principal (S.js) y los adicionales (S.jfleet); los collares y las bahías de cazas se suman */
+const jumpKeys=()=>S&&S.js&&JUMPS[S.js]?[S.js,...((S.jfleet||[]).filter(k=>JUMPS[k]))]:[];
+const jumpCol=()=>jumpKeys().reduce((a,k)=>a+JUMPS[k].col,0);
+const fleetFtr=()=>fleetKeys().reduce((a,k)=>a+(DROPS[k].ftr||0),0)+jumpKeys().reduce((a,k)=>a+(JUMPS[k].ftr||0),0);   // cazas: todos los DropShips + todos los JumpShips
 const fleetT=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].t,0);
 const fleetG=()=>Math.min(...fleetKeys().map(k=>DROPS[k].g));
 const FLEETMAX=4;
-const fleetCap=()=>S&&S.js?JUMPS[S.js].col:FLEETMAX;
-function shipMonthly(){let c=0;fleetKeys().forEach(k=>{const d=DROPS[k];c+=d.crew*1000+d.c*.0003;});if(S&&S.js)c+=JUMPS[S.js].c*.0002;return Math.round(c);}
+const fleetCap=()=>S&&S.js?jumpCol():FLEETMAX;
+function shipMonthly(){let c=0;fleetKeys().forEach(k=>{const d=DROPS[k];c+=d.crew*1000+d.c*.0003;});jumpKeys().forEach(k=>{c+=JUMPS[k].c*.0002;});return Math.round(c);}
 /* Ruta real de salto en salto: saltos de hasta 30 ly entre sistemas del catálogo; el tránsito al punto de salto va a 1 g / raíz(empuje). */
 let ADJ=null;
 function getAdj(){

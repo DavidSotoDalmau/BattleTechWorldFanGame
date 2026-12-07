@@ -42,7 +42,7 @@ Object.assign(ACT,{
 HOOK.on('view:company',h=>{
   if(!S||(S.career&&!S.career.indep)||S.mechs.length<2)return h;
   const L=lcGet(),ok=lcReady();
-  return `<div class="card"><div class="rowh"><h3>${TX('Lanzas','Lances','Lanzen')}</h3><button class="btn" data-act="lances">${TX('Gestionar lanzas','Manage lances','Lanzen verwalten')}</button></div>
+  return `<div class="card"><div class="rowh"><h3>${TX('Lanzas','Lances','Lanzen')}</h3><button class="btn" data-act="lances">${TX('Ver en Organización','Open in Organisation','In Organisation öffnen')}</button></div>
   <div class="sub">${L.filter(l=>lcMechs(l).length).map(l=>esc(l.n)+' ('+lcMechs(l).length+')').join(' · ')||'—'}${S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length?' · '+TX('sin lanza','unassigned','ohne Lanze')+': '+S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length:''}</div>
   <div class="sub ${ok?'ok':'warn'}">${ok?TX('Campañas planetarias disponibles en el tablón de contratos.','Planetary campaigns are available on the contract board.','Planetenkampagnen sind im Auftragsbrett verfügbar.'):TX('Para las campañas planetarias necesitas dos lanzas de al menos dos mechs.','Planetary campaigns need two lances of at least two mechs.','Für Planetenkampagnen brauchst du zwei Lanzen mit je mindestens zwei Mechs.')}</div></div>`+h;
 });
@@ -309,6 +309,6 @@ MTYPES.push({id:'pl',n:'Campaña planetaria',obj:'plan',pl:1,d:'Campaña por tur
 {const _dp=ACT.deploy;ACT.deploy=function(d,el){
   const c=S.contracts.find(x=>x.id===S.active);
   if(!c||!c.pl||S.loc!==c.sys||S.day>c.due)return _dp(d,el);
-  if(!lcReady())return toast(TX('Necesitas dos lanzas de al menos dos mechs (Compañía > Gestionar lanzas).','You need two lances of at least two mechs (Company > Manage lances).','Du brauchst zwei Lanzen mit je mindestens zwei Mechs (Kompanie > Lanzen verwalten).'));
+  if(!lcReady())return toast(TX('Necesitas dos lanzas de al menos dos mechs (Mi unidad > Organización).','You need two lances of at least two mechs (Company > Manage lances).','Du brauchst zwei Lanzen mit je mindestens zwei Mechs (Kompanie > Lanzen verwalten).'));
   if(!S.plan||S.plan.cid!==c.id)plStart(c);
   plRender();};}
