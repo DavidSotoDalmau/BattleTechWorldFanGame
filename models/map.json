@@ -114,5 +114,14 @@
    "f": "Custom100.glb",
    "n": "Custom 100"
   }
- ]
+ ],
+ "aero": {
+  "CSR": "Meshy_AI_SC_Attacker_20260120_texture.glb",
+  "LTN": "Meshy_AI_SC_Attacker_20260120_texture.glb",
+  "SL21": "Meshy_AI_SC_Attacker_20260120_texture.glb",
+  "SL15": "Meshy_AI_SC_Attacker_20260120_texture.glb",
+  "TRB": "Meshy_AI_SC_Attacker_20260120_texture.glb",
+  "STU": "Meshy_AI_SC_Attacker_20260120_texture.glb",
+  "CHP": "Meshy_AI_SC_Attacker_20260120_texture.glb"
+ }
 }

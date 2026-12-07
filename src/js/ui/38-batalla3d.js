@@ -109,7 +109,7 @@ function syncU3(){
     if(u.retired||(u.dead&&u.kind==='inf'))continue;seen.add(u.id);
     let e=R3.U.get(u.id);const base=u.side==='p'?fr:en,wreck=!!u.dead;
     const lost=u.is?Object.keys(u.is).filter(l=>u.is[l]<=0).sort().join(''):'';
-    const key=[u.d.n,u.d.v,base,lost,u.prone?1:0,wreck?1:0,u.kind==='inf'?u.n:0].join('|');
+    const key=[u.d.n,u.d.v,base,lost,u.prone?1:0,wreck?1:0,u.kind==='inf'?u.n:0,typeof mdLivKey==='function'?mdLivKey(u):''].join('|');
     if(!e||e.key!==key){if(e){R3.dyn.remove(e.g);}
       const root=new THREE.Group(),mdl=unit3(u,base,wreck);root.add(mdl);
       if(!wreck){const disc=new THREE.Mesh(discG,ovm(base,{opacity:.28}));disc.position.y=.04;const rg=new THREE.Mesh(ringG,ovm(base,{opacity:.9}));rg.position.y=.045;const ar=new THREE.Mesh(arrG,ovm('#ffffff',{opacity:.9}));ar.position.set(1.12,.05,0);ar.scale.setScalar(.45);root.add(disc,rg,ar);}

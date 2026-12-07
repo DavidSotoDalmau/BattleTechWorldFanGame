@@ -362,7 +362,7 @@ function atDraw(){
     if(x===me&&AT.phase==='move'&&x.plan){const e=atPlanEnd(x),[ex,ey]=toPx(e.q,e.r);cx.strokeStyle='#d2b25f';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(X,Y);cx.lineTo(ex*SZS,ey*SZS);cx.stroke();tri(ex*SZS,ey*SZS,x.plan.f,sbIn(e.q,e.r)?'#d2b25f':'#e0a24a',.6,false);}
     if(x===me&&AT.phase==='fire'){cx.strokeStyle='#d2b25f';cx.lineWidth=2;cx.beginPath();cx.arc(X,Y,SZS*1.05,0,7);cx.stroke();}
     if(x.id===AT.ui.tgt){cx.strokeStyle='#e0a24a';cx.lineWidth=3;cx.beginPath();cx.arc(X,Y,SZS*.95,0,7);cx.stroke();}
-    if(x.kind==='ftr')GFX.fighter(cx,X,Y,x.f,col,SZS,Math.abs(x.vq)+Math.abs(x.vr)>0);
+    if(x.kind==='ftr'){if(!(typeof mdFighter==='function'&&mdFighter(cx,X,Y,x.f,x.side,SZS,x.key||x.k)))GFX.fighter(cx,X,Y,x.f,col,SZS,Math.abs(x.vq)+Math.abs(x.vr)>0);}
     else if(x.kind==='cnv')GFX.ship(cx,X,Y,x.f,col,'MRC',SZS,false);
     else if(x.kind==='ds'){hp(X,Y,SZS*.95);cx.fillStyle=col;cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();}
     else GFX.tank(cx,X,Y,col,SZS,x.kind==='aa');

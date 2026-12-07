@@ -203,3 +203,7 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 ### Nombres de piloto y protagonista en cazas
 - Los nombres (guerreros, reclutas y pilotos de caza) salen de listas de ~125 nombres × ~115 apellidos (`FIRST`/`LAST` en `src/js/core/14-mechwarrior-rpg.js`) y `uniqueName()` evita repetir los que ya hay en la compañía.
 - En el hangar (Mercado) cada caza tiene **Pilotar tú**: el protagonista ocupa la cabina de un caza (solo uno a la vez, gratis; usa sus habilidades de la ficha). Si el caza cae, el protagonista siempre se eyecta y sobrevive. Los demás cazas siguen necesitando un piloto contratado (30.000 C).
+
+### Libreas y cazas con modelo
+- **Libreas** (`src/js/ui/58-modelos3d.js`): un shader repinta las texturas de los modelos con un patrón (manchas, rayas, digital, franjas, chevron, moteado) y dos colores, conservando el detalle. Tu librea se edita en el Taller («Librea de la compañía», con vista previa). Los enemigos usan la de su facción (tabla `LIVF`; el resto se genera a partir del color de la facción) y `B.efac` guarda la facción del combate.
+- **Cazas**: las misiones de AeroTech siguen siendo 2D, pero los cazas se dibujan como sprites generados del modelo 3D (con la librea correspondiente); si no hay WebGL o modelo se usa el dibujo clásico.
