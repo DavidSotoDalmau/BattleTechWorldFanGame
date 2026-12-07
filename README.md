@@ -217,3 +217,12 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 - En 3D la tierra es una malla continua (`buildLand3` en `src/js/ui/38-batalla3d.js`): cada casilla tiene su altura en el centro y las esquinas promedian a las vecinas, con colores mezclados; colinas (nivel 1) y montañas (nivel 2) suben en pendiente suave. Marcadores, anillos y casillas alcanzables se adaptan al terreno (`drape`).
 - **Regla:** a pie solo se sube o baja un nivel de una vez (0↔1↔2); para ir de 0 a 2 hay que saltar. Toda montaña se genera rodeada de colinas para tener rampa; las carreteras ya no cortan colinas.
 - Libreas enemigas: piratas y enemigos sin facción llevan una librea distinta por banda (contrato); las Casas y los clanes, la suya.
+
+
+## Organización (Mi unidad)
+- Estructura **lanza (4 mechs) → compañía (3 lanzas) → batallón (3 compañías) → regimiento (3 batallones)**, con grupos propios de mechs, vehículos, infantería y cazas (`S.org`, `src/js/ui/59-organizacion.js`).
+- **Auto-organizar toda la fuerza**: reparte mechs por peso (los más pesados en las primeras lanzas, el comandante en la primera) y el apoyo y los cazas entre las lanzas. También se pueden crear, renombrar, disolver grupos y mover unidades (a otro grupo o a la reserva).
+- **Subir de nivel con un clic** (por unidad, grupo o toda la fuerza): gasta la XP en pilotaje y artillería empezando por la peor habilidad. Los pilotos de caza ganan 6 XP por misión.
+- **Auto-asignar pilotos** (rellena los mechs vacíos con los mejores libres) y **Optimizar** (los mejores pilotos a los mechs más pesados; el comandante conserva el suyo).
+- **Bajas**: al perder una unidad queda una vacante con su clase (mech del mismo peso, vehículo del mismo tipo y peso, infantería del mismo tipo, caza del mismo peso). **Reponer** usa material equivalente de la reserva; **Reponer comprando** compra el equivalente más barato (mercado de mechs, apoyo, hangar) si no queda reserva.
+- **Usar para desplegar**: al abrir el despliegue de un contrato se preseleccionan hasta 6 mechs (comandante incluido) y 4 de apoyo de ese grupo.
