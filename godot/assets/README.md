@@ -49,4 +49,6 @@ Sin asignar (no encajan): Titanium_Sentinel (cuadrúpedo pesado), a_robot_with_e
 
 `ModelLib` (scripts/art/model_lib.gd) normaliza cada modelo: pies en el suelo, centrado, tamaño de juego según tonelaje y frente hacia -Z (`yaw` del mapa: mechs 180°, resto -90° porque esos modelos miran a -X). Para mallas con esqueleto se ignora la escala del `Armature`.
 
-**Instalación:** los `.glb` pesan 10-143 MB (1-3 M de triángulos) y no están en git (`godot/models/` en `.gitignore`). Copia los necesarios con `python tools/install_models.py "C:\\ruta\\resources"` y abre el proyecto en Godot una vez para que los importe. Para el juego conviene reducirlos (decimar a 30-80 k triángulos y texturas de 1-2 K) antes de distribuirlos.
+**Archivos:** los 17 modelos están en `godot/models/` ya reducidos (25-40 mil triángulos, texturas de 1-1,5 K en JPEG; 1,2-2,5 MB cada uno, 34 MB en total) con `tools/reduce_models.py`: decimación cuádrica de la malla, nuevo mapa UV (xatlas) y horneado del color y de metal/rugosidad desde el original por vértice más cercano. Se pierden el mapa de normales y la animación del 3_story_light_mech (el juego usa su propia animación). Los originales de 10-143 MB no están en git.
+
+Para regenerarlos desde otra carpeta de originales: `pip install pymeshlab trimesh xatlas scipy pillow numpy` y `python tools/reduce_models.py "C:\\ruta\\resources"`. `tools/install_models.py` solo copia los archivos tal cual (sin reducir) y ya no hace falta.
