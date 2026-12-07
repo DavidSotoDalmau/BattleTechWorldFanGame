@@ -14,7 +14,7 @@ const ACT={
   close(){closeModal();},
   bg(d,el,e){if(e.target===el)closeModal();},
   home(){closeModal();B=null;TAB='co';
-    if(!S.mechs.length&&S.cb<MECHS.LCT1V.c){modal(`<h2>Campaña terminada</h2><p>Te has quedado sin mechs ni fondos.</p><div class="btns"><button class="btn pri" data-act="wipe2">Menú principal</button></div>`,true);return;}
+    if(!S.mechs.length&&S.cb<MECHS.LCT1V.c&&!(typeof cr==='function'&&cr())){modal(`<h2>Campaña terminada</h2><p>Te has quedado sin mechs ni fondos.</p><div class="btns"><button class="btn pri" data-act="wipe2">Menú principal</button></div>`,true);return;}
     show();},
   wipe2(){closeModal();ACT.wipe();},
   mech(d){mechDetail(S.mechs.find(m=>m.id==d.id));},
