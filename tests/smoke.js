@@ -402,7 +402,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("closeModal();");
   E("S.cb=9e9;while(S.mechs.length<108){const m=mkMech('WVR6R');const w=mkWarrior();w.id=newId();S.warriors.push(w);m.pilot=w.id;S.mechs.push(m);}S.lances=null;S.org=null;oBuild();");
   ok(E("polRegs()===3"),'108 mechs en lanzas son tres regimientos');
-  E("conqStart(conqTargets()[0].k)");
+  E("polModal();ACT.conq({id:document.querySelector('[data-act=conq]').dataset.id})");
   ok(E("!!S.plan&&S.contracts.some(c=>c.conq)"),'la conquista abre una campaña planetaria');
   E("lcLive().forEach(l=>{l.mode='auto';l.order={t:'go',node:1}});for(let t=0;t<20&&S.plan;t++){plTurn();for(let k=0;k<12&&S.plan&&S.plan.clashes.length;k++)plClashNext();if(S.plan)lcLive().forEach(l=>{if(l.order.t!=='go')l.order={t:'go',node:1}});}");
   ok(E("!S.plan&&Object.keys(S.conq||{}).length===1&&!!pol().realm&&OWN(Object.keys(S.conq)[0])==='REALM'"),'al ganar el mundo pasa a tu reino');
