@@ -37,8 +37,8 @@ function dstats(D){
   if(!String(D.n).trim())errs.push('Falta el nombre');
   return {rat,eng,gyro,cock,struct,hsx,jj,arT,arP,wep,amm,tot,used,heat,cost,errs,diss:D.hs*(D.dh?2:1)};
 }
-function emptyDesign(){const D={id:null,n:'Mi mech',v:'CUS-1',clan:false,t:50,w:4,j:0,hs:10,dh:false,ff:false,ar:{},wp:[],am:[]};fillArmor(D,.7);return D;}
-function designFrom(key){const d=MECHS[key];return {id:null,n:d.n+' mod.',v:'CUS-1',clan:!!d.clan,t:d.t,w:d.w,j:d.j,hs:d.hs,dh:!!d.dh||!!d.clan,ff:false,ar:{...freshState(key).ar},wp:d.wp.map(x=>[...x]),am:d.am.map(x=>[...x])};}
+function emptyDesign(){const D={skin:'',id:null,n:'Mi mech',v:'CUS-1',clan:false,t:50,w:4,j:0,hs:10,dh:false,ff:false,ar:{},wp:[],am:[]};fillArmor(D,.7);return D;}
+function designFrom(key){const d=MECHS[key];return {skin:(typeof MODEL_MAP==='object'&&(MODEL_MAP.mechs||{})[key])||'',id:null,n:d.n+' mod.',v:'CUS-1',clan:!!d.clan,t:d.t,w:d.w,j:d.j,hs:d.hs,dh:!!d.dh||!!d.clan,ff:false,ar:{...freshState(key).ar},wp:d.wp.map(x=>[...x]),am:d.am.map(x=>[...x])};}
 function regCustoms(){if(!S)return;(S.customs||[]).forEach(c=>{MECHS['C'+c.id]={...c,custom:true};});}
 function dRender(){const v=$('#view'),st=v.scrollTop;TAB='ta';hubView();v.scrollTop=st;}
 function viewWorkshop(){
@@ -70,6 +70,7 @@ function designEditor(){
    <label>Movimiento (andar)<select ${ch('w')}>${opts(ws,D.w)}</select></label>
    <label>Salto<select ${ch('j')}>${opts(js,D.j)}</select></label>
    <label>Disipadores<select ${ch('hs')}>${opts(hss,D.hs)}</select></label>
+   ${typeof MODEL_MAP==='object'&&MODEL_MAP.skins?`<label>Aspecto 3D<select ${ch('skin')}><option value="">Sin modelo (cajas)</option>${MODEL_MAP.skins.map(k=>`<option value="${esc(k.f)}" ${D.skin===k.f?'selected':''}>${esc(k.n)}</option>`).join('')}</select></label>`:''}
    <label class="ck"><input type="checkbox" ${ch('dh')} ${D.dh||D.clan?'checked':''} ${D.clan?'disabled':''}>Disipadores dobles</label>
    <label class="ck"><input type="checkbox" ${ch('ff')} ${D.ff?'checked':''}>Blindaje ferro-fibroso</label></div></div>
   <div class="card"><h3>Peso</h3><table>${W('Estructura interna',st.struct)}${W('Motor (rating '+st.rat+')',st.eng)}${W('Giroscopio',st.gyro)}${W('Cabina',st.cock)}${W('Disipadores extra ('+st.hsx+')',st.hsx)}${W('Propulsores de salto',st.jj)}${W('Blindaje ('+st.arP+' pts)',st.arT)}${W('Armas',st.wep)}${W('Munición',st.amm)}<tr><th>Total</th><th style="text-align:right">${ft(st.tot)} t</th></tr></table></div>
@@ -84,7 +85,7 @@ function designEditor(){
 }
 Object.assign(ACT,{
   dnew(){const b=($('#dbase')||{}).value;DES=b?designFrom(b):emptyDesign();DV='edit';dRender();},
-  dedit(d){const c=S.customs.find(x=>x.id==d.id);DES={id:c.id,n:c.n,v:c.v,clan:c.clan,t:c.t,w:c.w,j:c.j,hs:c.hs,dh:!!c.dh,ff:!!c.ff,ar:{...c.ar},wp:c.wp.map(x=>[...x]),am:c.am.map(x=>[...x])};DV='edit';dRender();},
+  dedit(d){const c=S.customs.find(x=>x.id==d.id);DES={skin:c.skin||'',id:c.id,n:c.n,v:c.v,clan:c.clan,t:c.t,w:c.w,j:c.j,hs:c.hs,dh:!!c.dh,ff:!!c.ff,ar:{...c.ar},wp:c.wp.map(x=>[...x]),am:c.am.map(x=>[...x])};DV='edit';dRender();},
   dcancel(){DV='list';DES=null;dRender();},
   dset(d,el){const f=d.f,D=DES;let v=el.type==='checkbox'?el.checked:el.value;
     if(f==='clan'){D.clan=v==='1';if(D.clan)D.dh=true;const ok=weaponList(D.clan);D.wp=D.wp.filter(([k])=>ok.includes(k));D.am=D.am.filter(([k])=>ok.includes(k));}
@@ -103,7 +104,7 @@ Object.assign(ACT,{
   dsave(){const D=DES,st=dstats(D);if(st.errs.length)return;
     S.customs=S.customs||[];let rec;const used=D.id&&S.mechs.some(m=>m.key==='C'+D.id);
     if(D.id&&!used){rec=S.customs.find(c=>c.id===D.id);delete LC['C'+D.id];}else{rec={id:newId()};S.customs.push(rec);}
-    Object.assign(rec,{n:String(D.n).trim(),v:String(D.v).trim()||'CUS',clan:D.clan,t:D.t,w:D.w,j:D.j,hs:D.hs,dh:D.dh||D.clan,ff:D.ff,ar:{...D.ar},wp:D.wp.map(x=>[...x]),am:D.am.map(x=>[...x]),c:st.cost,af:st.arP});
+    Object.assign(rec,{skin:D.skin||'',n:String(D.n).trim(),v:String(D.v).trim()||'CUS',clan:D.clan,t:D.t,w:D.w,j:D.j,hs:D.hs,dh:D.dh||D.clan,ff:D.ff,ar:{...D.ar},wp:D.wp.map(x=>[...x]),am:D.am.map(x=>[...x]),c:st.cost,af:st.arP});
     regCustoms();DV='list';DES=null;save();dRender();
     if(used)toast('Ya hay mechs fabricados con la versión anterior; se ha guardado como un diseño nuevo.');},
   dbuild(d){const c=S.customs.find(x=>x.id==d.id),key='C'+c.id,stk=whStock(),q=buildPlan(key,stk);if(q.cost>S.cb)return toast('Fondos insuficientes.');

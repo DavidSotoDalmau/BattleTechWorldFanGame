@@ -64,5 +64,55 @@
   "TPPC": "Meshy_AI_Auto_Turret_20261111_texture.glb",
   "TSRM": "Meshy_AI_T19_Cluster_Cannon_X_20260228_texture.glb",
   "TLRM": "Meshy_AI_Crimson_Missile_Turret_X_20260228_texture.glb"
- }
+ },
+ "skins": [
+  {
+   "f": "Meshy_AI_3_story_light_mech_designed_for_20250825_animate.glb",
+   "n": "3 story light mech"
+  },
+  {
+   "f": "Meshy_AI_A_battle_mech_with_powerful_weapons_20260429_texture.glb",
+   "n": "A battle mech with powerful weapons"
+  },
+  {
+   "f": "Meshy_AI_Iron_Juggernaut_20260518_texture.glb",
+   "n": "Iron Juggernaut"
+  },
+  {
+   "f": "Meshy_AI_Iron_Vanguard_20260610_texture.glb",
+   "n": "Iron Vanguard"
+  },
+  {
+   "f": "Meshy_AI_Mecha_Sentinel_20260123_texture.glb",
+   "n": "Mecha Sentinel"
+  },
+  {
+   "f": "Meshy_AI_Nightfall_Colossus_20260605_texture.glb",
+   "n": "Nightfall Colossus"
+  },
+  {
+   "f": "Meshy_AI_ORCA_AC_BLOWHOLE_20251008_texture.glb",
+   "n": "ORCA AC BLOWHOLE"
+  },
+  {
+   "f": "Meshy_AI_Olive_Green_Battle_Mech_20260622_texture.glb",
+   "n": "Olive Green Battle Mech"
+  },
+  {
+   "f": "Meshy_AI_Post_Enforcer_20251205_texture.glb",
+   "n": "Post Enforcer"
+  },
+  {
+   "f": "Meshy_AI_Sentinel_Walker_20260823_texture.glb",
+   "n": "Sentinel Walker"
+  },
+  {
+   "f": "Meshy_AI_Thunderclap_Colossus_20260227_texture.glb",
+   "n": "Thunderclap Colossus"
+  },
+  {
+   "f": "Custom100.glb",
+   "n": "Custom 100"
+  }
+ ]
 }

@@ -614,6 +614,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("Object.keys(MODEL_MAP.mechs).every(k=>MECHS[k])&&Object.keys(MODEL_MAP.vehicles).concat(Object.keys(MODEL_MAP.turrets)).every(k=>VEHS[k])"),'el mapa solo usa unidades que existen');
   ok(E("Object.values(MODEL_MAP.mechs).every(f=>MODELS_LIGHT[f])"),'cada mech del mapa tiene versión ligera');
   ok(E("(()=>{const k=Object.keys(MODEL_MAP.mechs)[0];const m=mdKey({d:MECHS[k]});return m&&m.c==='mechs'})()"),'mdKey resuelve un mech');
+  ok(E("(()=>{S.customs=S.customs||[];const D=emptyDesign();D.n='Skin';D.wp=[['ML','RA']];fillArmor(D,.5);DES=D;ACT.dset({f:'skin'},{type:'select',value:'Custom100.glb'});ACT.dsave();const c=S.customs[S.customs.length-1];const k='C'+c.id;return c.skin==='Custom100.glb'&&mdKey({d:MECHS[k]}).f==='Custom100.glb'&&MODELS_LIGHT['Custom100.glb']&&dRender()!==false})()"),'un custom elige skin y se resuelve su modelo');
+  E("closeModal()");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

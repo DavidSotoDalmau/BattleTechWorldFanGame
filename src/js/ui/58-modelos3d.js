@@ -10,7 +10,7 @@ function mdKey(u){
   if(!u||!u.d||typeof MODEL_MAP==='undefined')return null;
   if(u.kind==='veh'){const k=Object.keys(VEHS).find(x=>VEHS[x]===u.d);if(!k)return null;const c=u.d.mv==='tu'?'turrets':'vehicles';const f=(MODEL_MAP[c]||{})[k];return f?{f,c}:null;}
   if(u.kind==='inf')return null;
-  const k=Object.keys(MECHS).find(x=>MECHS[x]===u.d);const f=k&&(MODEL_MAP.mechs||{})[k];return f?{f,c:'mechs'}:null;
+  const k=Object.keys(MECHS).find(x=>MECHS[x]===u.d);const f=k&&((MODEL_MAP.mechs||{})[k]||(u.d.custom&&u.d.skin)||null);return f?{f,c:'mechs'}:null;
 }
 /* ---- lector mínimo de GLB (mallas estáticas, texturas incrustadas, jerarquía de nodos) ---- */
 function glbParse(buf){
