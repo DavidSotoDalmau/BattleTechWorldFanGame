@@ -34,7 +34,7 @@
   "LOKP": "Meshy_AI_ORCA_AC_BLOWHOLE_20251008_texture.glb",
   "EBJP": "Meshy_AI_ORCA_AC_BLOWHOLE_20251008_texture.glb",
   "WHM6R": "Meshy_AI_A_battle_mech_with_powerful_weapons_20260429_texture.glb",
-  "MAD3R": "Meshy_AI_A_battle_mech_with_powerful_weapons_20260429_texture.glb",
+  "MAD3R": "marauder-mad-3r-rojo.glb",
   "ARC2R": "Meshy_AI_A_battle_mech_with_powerful_weapons_20260429_texture.glb",
   "ON1K": "Meshy_AI_A_battle_mech_with_powerful_weapons_20260429_texture.glb",
   "THRP": "Meshy_AI_A_battle_mech_with_powerful_weapons_20260429_texture.glb",
@@ -55,7 +55,8 @@
   "MANT": "Meshy_AI_Desert_Sentinel_20260131_texture.glb",
   "DEMO": "Meshy_AI_Desert_Sentinel_20260131_texture.glb",
   "SRMC": "Meshy_AI_DROE_Titan_Rover_20260608_texture.glb",
-  "LRMC": "Meshy_AI_DROE_Titan_Rover_20260608_texture.glb"
+  "LRMC": "Meshy_AI_DROE_Titan_Rover_20260608_texture.glb",
+  "PEGA": "pegasus-aerodeslizador.glb"
  },
  "turrets": {
   "TMG": "Meshy_AI_Auto_Turret_20261111_texture.glb",
@@ -119,6 +120,10 @@
    "n": "Valkyrie VLK-QA"
   },
   {
+   "f": "marauder-mad-3r-rojo.glb",
+   "n": "Marauder MAD-3R"
+  },
+  {
    "f": "Custom100.glb",
    "n": "Custom 100"
   }
@@ -136,5 +141,9 @@
   "LEO": "leopard.glb",
   "UNI": "union.glb",
   "OVL": "overlord.glb"
+ },
+ "yaw_file": {
+  "pegasus-aerodeslizador.glb": 0,
+  "_nota": "giro en grados por archivo (sustituye al de la categoría)"
  }
 }

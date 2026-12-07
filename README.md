@@ -210,8 +210,8 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 
 ### DropShip hostil a escala (misiones «Ataque a nave de descenso» / «Impedir la carga»)
 - La nave es un **Leopard** (dificultad 0–1, 65 m), **Union** (2, 81 m) u **Overlord** (3, 99 × 131 m), con su modelo 3D en metros reales (1 hex = 30 m).
-- Ocupa **7 hexágonos** (`B.dsf`): no se puede entrar ni saltar sobre ellos, y el alcance (y el cuerpo a cuerpo) se mide desde su borde (`hdistE`, campo `fp` de la unidad).
-- El mapa de estas misiones es mayor (31×35), el recinto defensivo tiene radio 6 y la cuenta atrás sube a 18 turnos.
+- Ocupa **19 (Leopard), 37 (Union) o 61 (Overlord) hexágonos** (`B.dsf`; la escala visual es 1 unidad = 8 m para que quepan mechs dentro): no se puede entrar ni saltar sobre ellos, y el alcance (y el cuerpo a cuerpo) se mide desde su borde (`hdistE`, campo `fp` de la unidad).
+- El mapa de estas misiones es mayor (31×35), el recinto defensivo se ajusta al tamaño de la nave y la cuenta atrás sube a 18 turnos.
 
 ### Relieve en pendiente
 - En 3D la tierra es una malla continua (`buildLand3` en `src/js/ui/38-batalla3d.js`): cada casilla tiene su altura en el centro y las esquinas promedian a las vecinas, con colores mezclados; colinas (nivel 1) y montañas (nivel 2) suben en pendiente suave. Marcadores, anillos y casillas alcanzables se adaptan al terreno (`drape`).

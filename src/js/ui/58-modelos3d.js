@@ -21,11 +21,11 @@ function glbParse(buf){
   const CT={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array},NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
   const acc=i=>{const a=J.accessors[i],bv=J.bufferViews[a.bufferView],T=CT[a.componentType],n=NC[a.type],es=T.BYTES_PER_ELEMENT*n,st=bv.byteStride||es,o=(bv.byteOffset||0)+(a.byteOffset||0);
     if(st===es)return new T(BIN.slice(o,o+a.count*es));const out=new T(a.count*n),src=new Uint8Array(BIN);for(let k=0;k<a.count;k++){const sl=src.slice(o+k*st,o+k*st+es);out.set(new T(sl.buffer),k*n);}return out;};
-  const texs={};
+  const texs={},texList=[];
   const tex=i=>{if(i==null)return null;if(texs[i])return texs[i];const t=J.textures[i],im=J.images[t.source],bv=J.bufferViews[im.bufferView];
     const blob=new Blob([BIN.slice(bv.byteOffset||0,(bv.byteOffset||0)+bv.byteLength)],{type:im.mimeType||'image/jpeg'});
     const img=new Image();const tx=new THREE.Texture(img);tx.flipY=false;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.anisotropy=4;
-    img.onload=()=>{tx.needsUpdate=true;if(typeof MD3!=='undefined')MD3.redraw();};img.src=URL.createObjectURL(blob);return(texs[i]=tx);};
+    img.onload=()=>{tx.needsUpdate=true;if(typeof MD3!=='undefined'){MD3.redraw();if(MD3.onTex)MD3.onTex();}};img.src=URL.createObjectURL(blob);(texList.push(tx));return(texs[i]=tx);};
   const mats={};
   const mat=i=>{const k=i==null?-1:i;if(mats[k])return mats[k];const m=i==null?{}:J.materials[i],p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1];
     const M=new THREE.MeshStandardMaterial({color:new THREE.Color(c[0],c[1],c[2]),roughness:p.roughnessFactor!=null?Math.max(.55,p.roughnessFactor):.7,metalness:Math.min(.3,p.metallicFactor||0)});
@@ -46,24 +46,25 @@ function glbParse(buf){
     else{if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);}
     if(n.mesh!=null)for(const c of mesh(n.mesh).children)o.add(new THREE.Mesh(c.geometry,c.material));
     for(const c of n.children||[])o.add(node(c));return o;};
-  const root=new THREE.Group();for(const i of J.scenes[J.scene||0].nodes)root.add(node(i));return root;
+  const root=new THREE.Group();for(const i of J.scenes[J.scene||0].nodes)root.add(node(i));root.userData.texs=texList;return root;
 }
 /* normaliza: suelo en y=0, centrado, mira a +X, altura 1 (mechs) o mayor lado horizontal 1 (resto) */
 function mdNormShip(root,key){
-  /* los modelos de nave están en metros reales: 1 unidad del mapa = 17,32 m (un hex = 30 m). El morro del Leopard (aerodino) se orienta a +X */
+  /* los modelos de nave están en metros reales; los mechs del juego son ~1,5 veces más altos de lo que tocaría, así que 1 unidad del mapa = 8 m para que dentro quepan mechs (un hex ≈ 14 m en pantalla). El morro del Leopard (aerodino) se orienta a +X */
   const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=key==='LEO'?-Math.PI/2:0;inner.add(root);w.add(inner);w.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(w),c=b.getCenter(new THREE.Vector3());w.position.set(-c.x,-b.min.y,-c.z);
-  const fit=new THREE.Group();fit.add(w);fit.scale.setScalar(1/17.32);fit.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  const out=new THREE.Group();out.add(fit);out.userData.dim=(b.max.y-b.min.y)/17.32;return out;
+  const fit=new THREE.Group();fit.add(w);fit.scale.setScalar(1/8);fit.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  const out=new THREE.Group();out.add(fit);out.userData.dim=(b.max.y-b.min.y)/8;out.userData.texs=root.userData.texs;return out;
 }
-function mdNorm(root,cat,shipKey){
+function mdNorm(root,cat,shipKey,file){
   if(cat==='ships')return mdNormShip(root,shipKey);
-  const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=MDYAW[cat];inner.add(root);w.add(inner);w.updateMatrixWorld(true);
+  const yf=(typeof MODEL_MAP==='object'&&MODEL_MAP.yaw_file)||{};
+  const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=file in yf?yf[file]*Math.PI/180:MDYAW[cat];inner.add(root);w.add(inner);w.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(w),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   const dim=cat==='mechs'?sz.y:Math.max(sz.x,sz.z),s=1/Math.max(dim,1e-6);
   const fit=new THREE.Group();fit.add(w);w.position.set(-c.x,-b.min.y,-c.z);fit.scale.setScalar(s);
   fit.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
-  const out=new THREE.Group();out.add(fit);out.userData.dim=cat==='mechs'?sz.y*s:Math.max(sz.x,sz.z)*s;return out;
+  const out=new THREE.Group();out.add(fit);out.userData.dim=cat==='mechs'?sz.y*s:Math.max(sz.x,sz.z)*s;out.userData.texs=root.userData.texs;return out;
 }
 MD3.redraw=function(){for(const e of(typeof R3!=='undefined'?R3.U.values():[]))e.key='';if(typeof AT!=='undefined'&&AT&&typeof atDraw==='function'){try{atDraw();}catch(x){}}if(typeof B!=='undefined'&&B&&typeof draw==='function'){try{draw();}catch(x){}}};
 function mdBytes(f){const l=typeof MODELS_LIGHT!=='undefined'&&MODELS_LIGHT[f];if(!l)return null;const s=atob(l),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;}
@@ -75,7 +76,7 @@ async function mdFetch(f){
 }
 function mdLoad(f,cat,shipKey){
   const k=f+'|'+cat;if(MD3.tpl.has(k)||MD3.pend.has(k)||MD3.fails.has(k))return;
-  MD3.pend.set(k,mdFetch(f).then(b=>{if(!b)throw 0;try{MD3.tpl.set(k,mdNorm(glbParse(b),cat,shipKey));}catch(e){const l=mdBytes(f);if(!l)throw e;MD3.tpl.set(k,mdNorm(glbParse(l),cat,shipKey));}}).catch(()=>{MD3.fails.add(k);}).then(()=>{MD3.pend.delete(k);MD3.redraw();}));
+  MD3.pend.set(k,mdFetch(f).then(b=>{if(!b)throw 0;try{MD3.tpl.set(k,mdNorm(glbParse(b),cat,shipKey,f));}catch(e){const l=mdBytes(f);if(!l)throw e;MD3.tpl.set(k,mdNorm(glbParse(l),cat,shipKey,f));}}).catch(()=>{MD3.fails.add(k);}).then(()=>{MD3.pend.delete(k);MD3.redraw();}));
 }
 /* instancia para una unidad, o null si aún no está cargado / no hay modelo */
 function mdInst(u,ud){
@@ -83,6 +84,7 @@ function mdInst(u,ud){
   const k=m.f+'|'+m.c,t=MD3.tpl.get(k);if(!t){mdLoad(m.f,m.c,u.dsc);return null;}
   const s=ud.s||1,target=m.c==='mechs'?ud.h:m.c==='turrets'?1.2*s:1.5*s;
   const c=t.clone(true);mdLiveryApply(c,livOf(u));if(m.c!=='ships')c.scale.setScalar(target);
+  if(m.c==='vehicles'&&(u.d.mv==='hv'||u.mv==='hv'))c.position.y+=.28*s;   // aerodeslizador: flota sobre el suelo
   const g=new THREE.Group();g.add(c);g.userData={s,h:m.c==='mechs'?ud.h:m.c==='ships'?(t.userData.dim||4):Math.max(ud.h*.5,target*.5),torso:null,model:1};return g;
 }
 {const _u3=unit3;unit3=function(u,base,wreck){const g=_u3(u,base,wreck);if(wreck||u.kind==='inf')return g;return mdInst(u,g.userData)||g;};}
@@ -152,6 +154,7 @@ function liveryCard(){
 const MDSNAP={r:null,cache:new Map()};
 function mdSnap(file,cat,liv,size,view){
   const k=file+'|'+cat,t=MD3.tpl.get(k);if(!t){mdLoad(file,cat);return null;}
+  if((t.userData.texs||[]).some(x=>!x.image||!x.image.complete||!x.image.naturalWidth))return null;   // texturas aún sin cargar: no cachear una imagen negra
   const ck=[k,liv?liv.pat+liv.c1+liv.c2:'',size,view].join('|');if(MDSNAP.cache.has(ck))return MDSNAP.cache.get(ck);
   try{
     if(!MDSNAP.r){MDSNAP.r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});}
@@ -166,6 +169,7 @@ function mdSnap(file,cat,liv,size,view){
     MDSNAP.cache.set(ck,cv);return cv;
   }catch(e){return null;}
 }
+MD3.onTex=()=>{try{mdLivPreview();}catch(e){}if(typeof AT!=='undefined'&&AT&&typeof atDraw==='function'){try{atDraw();}catch(e){}}};
 function mdLivPreview(){
   const img=document.getElementById('livprev');if(!img||typeof S==='undefined'||!S)return;
   const key=(S.mechs||[]).map(m=>mdKey({d:MECHS[m.key]})).find(Boolean)||{f:'Custom100.glb',c:'mechs'};
