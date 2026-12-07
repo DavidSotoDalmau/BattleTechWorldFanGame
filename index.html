@@ -11790,7 +11790,7 @@ function viewWorkshop(){
   const list=(S.customs||[]).map(c=>{const key='C'+c.id,used=S.mechs.filter(m=>m.key===key).length;
     const wsm={};c.wp.forEach(([w])=>wsm[w]=(wsm[w]||0)+1);const ws=Object.entries(wsm).map(([w,n])=>(n>1?n+'× ':'')+WPN[w].n).join(', ')||'sin armas';
     return `<div class="card"><div class="rowh"><div><h3>${esc(c.n)} <small>${esc(c.v)}</small></h3><div class="sub">${c.t} t · mov ${c.w}/${Math.ceil(c.w*1.5)}${c.j?'/'+c.j:''} · ${c.clan?'Clan':'Esfera Interior'} · ${used} fabricado(s)</div></div><b>${fmt(c.c)} C</b></div>${(()=>{const q=buildQuote('C'+c.id);return q.saved>0?`<div class="sub ok"><span>Con piezas del almacén:</span> <b>${fmt(q.cost)} C</b> (−${fmt(q.saved)} C)</div>`:'';})()}
-    <div class="sub">${ws}</div><div class="btns"><button class="btn pri sm" data-act="dbuild" data-id="${c.id}">Fabricar (${Math.max(3,Math.ceil(c.t/10))} d)</button><button class="btn sm" data-act="dedit" data-id="${c.id}">Editar</button><button class="btn sm dan" data-act="ddel" data-id="${c.id}">Eliminar</button></div></div>`;}).join('');
+    <div class="sub">${ws}</div>${typeof MODEL_MAP==='object'&&MODEL_MAP.skins?`<label class="sub">Aspecto 3D <select data-act="dskin" data-id="${c.id}" data-chg="1"><option value="">Sin modelo (cajas)</option>${MODEL_MAP.skins.map(k=>`<option value="${esc(k.f)}" ${c.skin===k.f?'selected':''}>${esc(k.n)}</option>`).join('')}</select></label>`:''}<div class="btns"><button class="btn pri sm" data-act="dbuild" data-id="${c.id}">Fabricar (${Math.max(3,Math.ceil(c.t/10))} d)</button><button class="btn sm" data-act="dedit" data-id="${c.id}">Editar</button><button class="btn sm dan" data-act="ddel" data-id="${c.id}">Eliminar</button></div></div>`;}).join('');
   return `<h2>Taller</h2><p class="sub">Diseña tus propios mechs: chasis, motor, blindaje, disipadores y armas, con las reglas de peso y de ranuras. Fabricarlos cuesta C-bills y unos días.</p>
   <div class="card"><h3>Nuevo diseño</h3><label class="l">Partir de <select id="dbase"><option value="">Chasis vacío</option>${cats.map(k=>`<option value="${k}">${esc(MECHS[k].n)} ${esc(MECHS[k].v)} (${MECHS[k].t} t)${MECHS[k].clan?' · Clan':''}</option>`).join('')}</select></label>
   <div class="btns"><button class="btn pri" data-act="dnew">Crear diseño</button></div></div>${list||'<div class="card sub">Aún no has guardado ningún diseño.</div>'}`;
@@ -11829,6 +11829,7 @@ function designEditor(){
 Object.assign(ACT,{
   dnew(){const b=($('#dbase')||{}).value;DES=b?designFrom(b):emptyDesign();DV='edit';dRender();},
   dedit(d){const c=S.customs.find(x=>x.id==d.id);DES={skin:c.skin||'',id:c.id,n:c.n,v:c.v,clan:c.clan,t:c.t,w:c.w,j:c.j,hs:c.hs,dh:!!c.dh,ff:!!c.ff,ar:{...c.ar},wp:c.wp.map(x=>[...x]),am:c.am.map(x=>[...x])};DV='edit';dRender();},
+  dskin(d,el){const c=S.customs.find(x=>x.id==d.id);if(!c)return;c.skin=el.value;const m=MECHS['C'+c.id];if(m)m.skin=c.skin;save();if(typeof MD3==='object')MD3.redraw();toast('Aspecto 3D actualizado: '+c.n+' (también en los mechs ya fabricados).');},
   dcancel(){DV='list';DES=null;dRender();},
   dset(d,el){const f=d.f,D=DES;let v=el.type==='checkbox'?el.checked:el.value;
     if(f==='clan'){D.clan=v==='1';if(D.clan)D.dh=true;const ok=weaponList(D.clan);D.wp=D.wp.filter(([k])=>ok.includes(k));D.am=D.am.filter(([k])=>ok.includes(k));}
@@ -11846,6 +11847,9 @@ Object.assign(ACT,{
   dadel(d){const b=DES.am[+d.i];b[2]--;if(b[2]<=0)DES.am.splice(+d.i,1);dRender();},
   dsave(){const D=DES,st=dstats(D);if(st.errs.length)return;
     S.customs=S.customs||[];let rec;const used=D.id&&S.mechs.some(m=>m.key==='C'+D.id);
+    const old=D.id&&S.customs.find(c=>c.id===D.id);
+    if(used&&old&&old.skin!==(D.skin||'')){const sig=o=>JSON.stringify([o.n,o.v,o.clan,o.t,o.w,o.j,o.hs,!!o.dh,!!o.ff,o.ar,o.wp,o.am]);
+      if(sig(old)===sig({...D,dh:D.dh||D.clan})){old.skin=D.skin||'';regCustoms();DV='list';DES=null;save();dRender();return toast('Aspecto 3D actualizado en el diseño y en los mechs ya fabricados.');}}
     if(D.id&&!used){rec=S.customs.find(c=>c.id===D.id);delete LC['C'+D.id];}else{rec={id:newId()};S.customs.push(rec);}
     Object.assign(rec,{skin:D.skin||'',n:String(D.n).trim(),v:String(D.v).trim()||'CUS',clan:D.clan,t:D.t,w:D.w,j:D.j,hs:D.hs,dh:D.dh||D.clan,ff:D.ff,ar:{...D.ar},wp:D.wp.map(x=>[...x]),am:D.am.map(x=>[...x]),c:st.cost,af:st.arP});
     regCustoms();DV='list';DES=null;save();dRender();

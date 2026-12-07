@@ -620,6 +620,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const k=Object.keys(MODEL_MAP.mechs)[0];const m=mdKey({d:MECHS[k]});return m&&m.c==='mechs'})()"),'mdKey resuelve un mech');
   ok(E("(()=>{S.customs=S.customs||[];const D=emptyDesign();D.n='Skin';D.wp=[['ML','RA']];fillArmor(D,.5);DES=D;ACT.dset({f:'skin'},{type:'select',value:'Custom100.glb'});ACT.dsave();const c=S.customs[S.customs.length-1];const k='C'+c.id;return c.skin==='Custom100.glb'&&mdKey({d:MECHS[k]}).f==='Custom100.glb'&&MODELS_LIGHT['Custom100.glb']&&dRender()!==false})()"),'un custom elige skin y se resuelve su modelo');
   E("closeModal()");
+  ok(E("(()=>{const c=S.customs[S.customs.length-1];ACT.dskin({id:c.id},{value:'Meshy_AI_Iron_Vanguard_20260610_texture.glb'});return c.skin.includes('Iron_Vanguard')&&MECHS['C'+c.id].skin===c.skin})()"),'cambiar el aspecto de un custom ya fabricado');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
