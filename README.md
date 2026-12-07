@@ -188,3 +188,12 @@ Todo lo que posees vive en la pestaña **Mi unidad** (entre Personal y Mercado),
 ## Si cae tu mech, el combate sigue
 
 La misión ya no termina en derrota mientras quede cualquier unidad tuya en pie (mechs de tu lanza con órdenes automáticas, vehículos, infantería). Si tu mech cae, tus pilotos restantes siguen luchando por su cuenta: avanzas las fases con los botones de siempre y la IA mueve y dispara por ellos. Es derrota cuando caen todos, y si te retiras tú se cuenta como retirada aunque queden aliados.
+
+## Movimiento por etapas
+Al seleccionar un mech en la fase de movimiento se muestran sobre el mapa las casillas alcanzables: **verdes** (andar) y **azules** (correr). Ya no hay botones andar/correr/quieto: tocas casillas y giras (⟲/⟳) mientras queden puntos de movimiento; solo queda el botón **Saltar** y **✓ Listo** para terminar. Al acabar se decide si ha caminado o corrido (calor y hielo incluidos).
+
+## Nave principal nueva
+Al comprar una DropShip superior, la anterior pasa a la flota auxiliar si hay hueco (precio completo); si no, se entrega a cambio al 50 %.
+
+## Guardado en misión
+El combate en curso se guarda con la partida (al empezar, cada turno y con "Guardar misión" / "Guardar y salir" en el menú de batalla). Al volver aparece una tarjeta para **Reanudar** o **Descartar**; se borra al terminar la misión.

@@ -36,11 +36,11 @@ const ACT={
   dep(d){const id=+d.id;const pm=pcMech();if(pm&&pm.id===id&&DEP.has(id))return toast('Tu comandante pilota este mech: no puede quedarse en reserva.');if(DEP.has(id))DEP.delete(id);else if(DEP.size<6)DEP.add(id);deployModal();},
   go(){if(!DEP.size)return;const ids=[...DEP];closeModal();startBattle(ids);},
   // batalla
-  pick(d){if(!B)return;const u=U(+d.id);B.ui.sel=u.id;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;B.ui.info=null;centerOn(u);updUI();draw();},
-  mode(d){const u=U(B.ui.sel);B.ui.mode=d.m;B.ui.reach=reachFor(u,d.m);updUI();draw();},
-  still(){const u=U(B.ui.sel);standStill(u);B.ui.reach=null;B.ui.mode=null;updUI();draw();},
+  pick(d){if(!B)return;const u=U(+d.id);B.ui.sel=u.id;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;B.ui.info=null;mvRefresh();centerOn(u);updUI();draw();},
+  mode(d){const u=U(B.ui.sel);if(!u||u.done)return;if(d.m==='jump'&&B.ui.mode!=='jump'&&!(u.mv&&u.hexes>0)){u.mv=false;B.ui.mode='jump';}else B.ui.mode=null;mvRefresh();updUI();draw();},
+  still(){const u=U(B.ui.sel);if(!u||u.done)return;finishMove(u);B.ui.reach=null;B.ui.mode=null;updUI();draw();},
   stand(){const u=U(B.ui.sel);standUp(u);updUI();draw();},
-  rot(d){rotate(U(B.ui.sel),+d.d);updUI();draw();},
+  rot(d){const u=U(B.ui.sel);rotate(u,+d.d);if(!u.done)mvRefresh();else B.ui.reach=null;updUI();draw();},
   tors(d){const u=U(B.ui.sel);if(!u||!canAct(u))return;const n=+d.d;u.tw=n===0?0:clamp((u.tw||0)+n,-1,1);
     if(B.phase==='fire'&&B.ui.tgt){const t=U(B.ui.tgt);if(t)B.ui.ws=new Set(planFire(u,t,12).sel);}updUI();draw();},
   retire(){const u=U(B.ui.sel);retire(u);B.ui.sel=null;const r=checkEnd();updUI();draw();if(r)endBattle(r);},

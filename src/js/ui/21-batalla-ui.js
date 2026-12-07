@@ -106,8 +106,8 @@ function draw(){
     cx.globalAlpha=1;
   }
   const ui=B.ui;
-  if(ui.reach){for(const [k,s] of ui.reach){const [X,Y]=[toPx(s.q,s.r)[0]*SZ,toPx(s.q,s.r)[1]*SZ];hexPath(X,Y,SZ-2);cx.fillStyle=C('--friend');cx.globalAlpha=.32;cx.fill();cx.globalAlpha=1;
-    if(ui.mode!=='jump'){const a=(-90+60*s.f)*Math.PI/180;cx.beginPath();cx.moveTo(X+Math.cos(a)*SZ*.5,Y+Math.sin(a)*SZ*.5);cx.lineTo(X+Math.cos(a+2.5)*SZ*.35,Y+Math.sin(a+2.5)*SZ*.35);cx.lineTo(X+Math.cos(a-2.5)*SZ*.35,Y+Math.sin(a-2.5)*SZ*.35);cx.closePath();cx.fillStyle=C('--friend');cx.globalAlpha=.9;cx.fill();cx.globalAlpha=1;}}}
+  if(ui.reach){const mu=ui.sel&&U(ui.sel);for(const [k,s] of ui.reach){const [X,Y]=[toPx(s.q,s.r)[0]*SZ,toPx(s.q,s.r)[1]*SZ],col=ui.mode==='jump'||!mu?C('--friend'):MVCOL[mvClass(mu,s)];hexPath(X,Y,SZ-2);cx.fillStyle=col;cx.globalAlpha=.32;cx.fill();cx.globalAlpha=1;
+    if(ui.mode!=='jump'){const a=(-90+60*s.f)*Math.PI/180;cx.beginPath();cx.moveTo(X+Math.cos(a)*SZ*.5,Y+Math.sin(a)*SZ*.5);cx.lineTo(X+Math.cos(a+2.5)*SZ*.35,Y+Math.sin(a+2.5)*SZ*.35);cx.lineTo(X+Math.cos(a-2.5)*SZ*.35,Y+Math.sin(a-2.5)*SZ*.35);cx.closePath();cx.fillStyle=col;cx.globalAlpha=.9;cx.fill();cx.globalAlpha=1;}}}
   // líneas de fuego declaradas
   const lines=B.phase==='fire'?B.decl:B.phase==='phys'?B.pdecl:[];
   for(const d of lines){const a=U(d.a),t=U(d.t),[x1,y1]=toPx(a.q,a.r),[x2,y2]=toPx(t.q,t.r);cx.beginPath();cx.moveTo(x1*SZ,y1*SZ);cx.lineTo(x2*SZ,y2*SZ);cx.strokeStyle=C('--warn');cx.lineWidth=3;cx.setLineDash([8,5]);cx.stroke();cx.setLineDash([]);}
@@ -150,8 +150,10 @@ function tapHex(h){
   if(!inMap(B.map,h.q,h.r))return;
   const u=unitAt(h.q,h.r),ui=B.ui;
   if(B.phase==='move'){
-    if(ui.reach&&ui.sel&&ui.reach.has(hk(h.q,h.r))&&!u){const me=U(ui.sel);applyMove(me,ui.mode,ui.reach.get(hk(h.q,h.r)));ui.reach=null;ui.mode=null;blog(`${ln(me)} se mueve (${{walk:'camina',run:'corre',jump:'salta'}[me.moved]}).`);}
-    else if(u&&u.side==='p'&&!u.ai&&canAct(u)||(u&&u.side==='p'&&!u.ai&&u.prone)){ui.sel=u.id;ui.reach=null;ui.mode=null;ui.info=null;}
+    if(ui.reach&&ui.sel&&ui.reach.has(hk(h.q,h.r))&&!u){const me=U(ui.sel),st=ui.reach.get(hk(h.q,h.r));
+      if(ui.mode==='jump'){applyMove(me,'jump',st);ui.reach=null;ui.mode=null;blog(`${ln(me)} salta.`);}
+      else{moveStep(me,st);if(me.done)ui.reach=null;else mvRefresh();}}
+    else if(u&&u.side==='p'&&!u.ai&&canAct(u)||(u&&u.side==='p'&&!u.ai&&u.prone)){ui.sel=u.id;ui.reach=null;ui.mode=null;ui.info=null;mvRefresh();}
     else if(u){ui.info=u.id;}
   }else if(B.phase==='fire'||B.phase==='phys'){
     if(u&&u.side==='p'&&!u.ai){ui.sel=u.id;ui.tgt=null;ui.ws=new Set();ui.info=null;}
@@ -190,7 +192,8 @@ function updUI(){
         h+=unitInfo(sel,true,false,'head');
         if(sel.prone&&!sel.done)h+=`<div class="btns"><button class="btn pri" data-act="stand">Levantarse</button></div>`;
         else if(!sel.done){
-          h+=`<div class="btns"><button class="btn ${ui.mode==='walk'?'on':''}" data-act="mode" data-m="walk" ${walkMP(sel)?'':'disabled'}>Caminar</button><button class="btn ${ui.mode==='run'?'on':''}" data-act="mode" data-m="run" ${runMP(sel)?'':'disabled'}>Correr</button>${jumpMP(sel)?`<button class="btn ${ui.mode==='jump'?'on':''}" data-act="mode" data-m="jump">Saltar</button>`:''}<button class="btn" data-act="still">Quieto</button>${isEdge(B.map,sel.q,sel.r)?`<button class="btn dan" data-act="retire">Retirarse</button>`:''}</div>${ui.mode?'<div class="sub">Toca una casilla azul. Avanzar o retroceder en línea recta no cuesta giro; girar cuesta 1 PM por cada 60°.</div>':''}`;
+          const mb=mvBudget(sel),wl=Math.max(0,walkMP(sel)-(sel.mv?sel.mpUsed:0)),moved=sel.mv&&sel.hexes>0;
+          h+=`<div class="btns"><button class="btn" data-act="rot" data-d="-1" ${mb>0&&ui.mode!=='jump'?'':'disabled'}>⟲ Girar</button><button class="btn" data-act="rot" data-d="1" ${mb>0&&ui.mode!=='jump'?'':'disabled'}>Girar ⟳</button>${jumpMP(sel)?`<button class="btn ${ui.mode==='jump'?'on':''}" data-act="mode" data-m="jump" ${moved?'disabled':''}>Saltar</button>`:''}<button class="btn pri" data-act="still">✓ Listo</button>${isEdge(B.map,sel.q,sel.r)?`<button class="btn dan" data-act="retire">Retirarse</button>`:''}</div><div class="sub">${ui.mode==='jump'?'Toca una casilla para saltar.':`PM: <b>${mb}</b> (<b style="color:#4ade80">verde</b> andar ${wl} · <b style="color:#4aa8ff">azul</b> correr). Toca una casilla para moverte; puedes seguir moviendo y girando mientras queden PM. Girar cuesta 1 PM por cada 60°. Al acabar se decide si has andado o corrido.`}</div>`;
         }else h+=`<div class="btns"><button class="btn" data-act="rot" data-d="-1" ${sel.mpLeft>0?'':'disabled'}>⟲ Girar</button><button class="btn" data-act="rot" data-d="1" ${sel.mpLeft>0?'':'disabled'}>Girar ⟳</button>${isEdge(B.map,sel.q,sel.r)?`<button class="btn dan" data-act="retire">Retirarse</button>`:''}</div><div class="sub">Ya ha movido. Girar cuesta 1 PM.</div>`;
       }else h+=`<div class="sub">Selecciona uno de tus mechs en el mapa o en la lista.</div>`;
       h+=`<div class="btns last"><button class="btn pri" data-act="endmove">Terminar movimiento ▶</button></div>`;

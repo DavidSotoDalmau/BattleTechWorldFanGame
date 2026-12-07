@@ -27,14 +27,33 @@ function jumpReach(u){
 }
 function reachFor(u,mode){return mode==='jump'?jumpReach(u):reach(u,mode==='walk'?walkMP(u):runMP(u));}
 function applyMove(u,mode,st){
-  u.q=st.q;u.r=st.r;u.f=st.f;u.moved=mode;u.hexes=st.hx;u.done=true;
+  u.q=st.q;u.r=st.r;u.f=st.f;u.moved=mode;u.hexes=st.hx;u.done=true;u.mv=false;
   u.mpLeft=mode==='jump'?99:Math.max(0,(mode==='walk'?walkMP(u):runMP(u))-st.c);
   if(!u.kind)u.turnHeat+=mode==='walk'?1:mode==='run'?2:Math.max(3,st.hx);
   bldEnter(u);
   if(!u.kind&&mode==='run'&&B.map.t[hk(u.q,u.r)]==='ic'){blog(`${ln(u)} corre sobre hielo.`);psr(u,0,'hielo');}
 }
 function standStill(u){u.moved='stand';u.hexes=0;u.done=true;u.mpLeft=walkMP(u);}
-function rotate(u,dir){if(u.mpLeft<=0)return;u.f=(u.f+dir+6)%6;if(u.moved!=='jump')u.mpLeft--;}
+const MVCOL={walk:'#4ade80',run:'#4aa8ff'};
+function mvRefresh(){const ui=B.ui,u=ui.sel&&U(ui.sel);ui.reach=null;if(!u||B.phase!=='move'||u.done||u.prone||!isAlive(u)||u.ai||!canAct(u))return;ui.reach=ui.mode==='jump'?jumpReach(u):reach(u,mvBudget(u));}
+/* movimiento por etapas del jugador: se puede mover y girar mientras queden PM (hasta correr) y al acabar se decide si ha andado o corrido */
+function mvBegin(u){if(!u.mv){u.mv=true;u.mpUsed=0;u.mpLeft=runMP(u);u.hexes=0;}}
+const mvBudget=u=>u.mv?u.mpLeft:runMP(u);
+const mvClass=(u,st)=>((u.mv?u.mpUsed:0)+st.c<=walkMP(u)?'walk':'run');
+function moveStep(u,st){mvBegin(u);u.q=st.q;u.r=st.r;u.f=st.f;u.mpUsed+=st.c;u.mpLeft-=st.c;u.hexes+=st.hx;bldEnter(u);if(u.mpLeft<=0)finishMove(u);}
+function finishMove(u){
+  if(u.done)return;
+  const used=u.mv?u.mpUsed:0;
+  u.moved=u.hexes>0?(used<=walkMP(u)?'walk':'run'):'stand';
+  u.done=true;u.mpLeft=0;u.mv=false;
+  if(u.moved!=='stand'&&!u.kind)u.turnHeat+=u.moved==='walk'?1:2;
+  if(u.moved!=='stand')blog(`${ln(u)} ${u.moved==='walk'?'camina':'corre'}.`);
+  if(!u.kind&&u.moved==='run'&&B.map.t[hk(u.q,u.r)]==='ic'){blog(`${ln(u)} corre sobre hielo.`);psr(u,0,'hielo');}
+}
+function rotate(u,dir){
+  if(!u.done){mvBegin(u);if(u.mpLeft<=0)return;u.f=(u.f+dir+6)%6;u.mpLeft--;u.mpUsed++;if(u.mpLeft<=0)finishMove(u);return;}
+  if(u.mpLeft<=0)return;u.f=(u.f+dir+6)%6;if(u.moved!=='jump')u.mpLeft--;
+}
 function standUp(u){
   u.done=true;u.moved='stand';u.hexes=0;u.mpLeft=0;
   if(immobile(u)){blog(`${ln(u)} no puede levantarse.`);return;}

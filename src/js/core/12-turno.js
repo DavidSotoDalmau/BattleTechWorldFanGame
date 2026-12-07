@@ -1,7 +1,7 @@
 /* ================= bucle de turno ================= */
 function newTurn(){
   B.turn++;B.decl=[];B.pdecl=[];
-  for(const u of B.units){u.tw=0;u.done=false;u.moved='stand';u.hexes=0;u.mpLeft=0;u.turnHeat=0;u.dmgPhase=0;}
+  for(const u of B.units){u.tw=0;u.done=false;u.mv=false;u.mpUsed=0;u.moved='stand';u.hexes=0;u.mpLeft=0;u.turnHeat=0;u.dmgPhase=0;}
   const tries=[],ib=initBonus();let pa,pb;
   do{const a=[d6(),d6()],b=[d6(),d6()];tries.push([a,b]);pa=a[0]+a[1]+ib;pb=b[0]+b[1];}while(pa===pb);
   B.init={p:pa,e:pb};B.first=pa<pb?'p':'e';B.phase='move';B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;
@@ -10,6 +10,7 @@ function newTurn(){
   if(B.first==='e'){if(B.quick)aiMoveSide('e');else B.pendingAI=true;}
 }
 function endMove(){
+  for(const u of B.units.filter(x=>x.side==='p'&&isAlive(x)&&!x.done&&x.mv))finishMove(u);
   for(const u of B.units.filter(x=>x.side==='p'&&x.ai&&isAlive(x)&&!x.done))aiMoveUnit(u);
   for(const u of B.units.filter(x=>x.side==='p'&&isAlive(x)&&!x.done)){u.moved='stand';}
   if(B.first==='p')aiMoveSide('e');

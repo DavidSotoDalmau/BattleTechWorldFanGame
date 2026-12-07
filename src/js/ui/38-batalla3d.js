@@ -128,9 +128,9 @@ function syncU3(){
 function ovl3(){
   clearG(R3.ovl);const ui=B.ui,m=B.map,th=hk;
   const tile=(q,r)=>gH(m.t[hk(q,r)]||'c');
-  if(ui.reach){for(const [k,s] of ui.reach){const [x,z]=toPx(s.q,s.r),h=tile(s.q,s.r);
-    const hx=new THREE.Mesh(hexG,ovm(cssv('--friend'),{opacity:.4}));hx.scale.set(.93,.05,.93);hx.position.set(x,h+.04,z);R3.ovl.add(hx);
-    if(ui.mode!=='jump'){const ar=new THREE.Mesh(arrG,ovm('#ffffff',{opacity:.9}));ar.position.set(x,h+.08,z);ar.rotation.y=-((-90+60*s.f)*Math.PI/180);ar.scale.setScalar(.8);R3.ovl.add(ar);}}}
+  if(ui.reach){const mu=ui.sel&&U(ui.sel);for(const [k,s] of ui.reach){const [x,z]=toPx(s.q,s.r),h=tile(s.q,s.r),col=ui.mode==='jump'||!mu?cssv('--friend'):MVCOL[mvClass(mu,s)];
+    const hx=new THREE.Mesh(hexG,ovm(col,{opacity:.4}));hx.scale.set(.93,.05,.93);hx.position.set(x,h+.04,z);R3.ovl.add(hx);
+    if(ui.mode!=='jump'){const ar=new THREE.Mesh(arrG,ovm(col,{opacity:.95}));ar.position.set(x,h+.08,z);ar.rotation.y=-((-90+60*s.f)*Math.PI/180);ar.scale.setScalar(.8);R3.ovl.add(ar);}}}
   const lines=B.phase==='fire'?B.decl:B.phase==='phys'?B.pdecl:[];
   for(const d of lines){const a=U(d.a),t=U(d.t);if(!a||!t)continue;const [x1,z1]=toPx(a.q,a.r),[x2,z2]=toPx(t.q,t.r),y1=tile(a.q,a.r)+1.3,y2=tile(t.q,t.r)+1.2;
     const v=new THREE.Vector3(x2-x1,y2-y1,z2-z1),L=v.length(),o=new THREE.Mesh(CYLG,new THREE.MeshBasicMaterial({color:cssv('--warn')}));

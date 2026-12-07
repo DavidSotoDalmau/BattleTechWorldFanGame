@@ -153,10 +153,13 @@ function shipCard(){
   <div class="sub">${js?`JumpShip propio: <b>${js.n}</b> (${js.col} collar${js.col>1?'es':''}).`:'Sin JumpShip propio: contratas pasaje comercial en cada trayecto.'}</div>
   <div class="sub">Mantenimiento mensual de las naves: ${fmt(shipMonthly())} C</div><div class="btns"><button class="btn sm" data-act="yard">Astillero</button></div></div>`;
 }
+/* al subir de nave la anterior pasa a la flota auxiliar si hay hueco; si no, se entrega a cambio por el 50 % */
+const dsUpKeeps=()=>fleetKeys().length<fleetCap();
+const dsUpPrice=k=>DROPS[k].c-(dsUpKeeps()?0:Math.round(DROPS[S.ds].c*.5));
 function shipyardModal(){
   const cur=DROPS[S.ds];
-  modal(`<h3>Astillero</h3><div class="sub">Precios estimados (no oficiales). Cambiar de nave vende la actual por el 50 % de su valor.</div>
-  <h3 style="margin-top:12px">DropShips</h3>${Object.entries(DROPS).map(([k,d])=>`<div class="card rowh"><div><b>${d.n}</b><div class="sub">${d.t} t · ${d.bays} mechs · ${d.cargo} t · ${d.g}/${d.gm} g · valor ${fmt(d.c)} C</div></div>${k===S.ds?'<span class="chip">Actual</span>':`<button class="btn sm pri" data-act="buyds" data-k="${k}">${fmt(d.c-Math.round(cur.c*.5))} C</button>`}</div>`).join('')}
+  modal(`<h3>Astillero</h3><div class="sub">Precios estimados (no oficiales). Al comprar un DropShip mayor, el actual pasa a la flota auxiliar; solo si no hay hueco (collares) se entrega a cambio por el 50 % de su valor.</div>
+  <h3 style="margin-top:12px">DropShips</h3>${Object.entries(DROPS).map(([k,d])=>`<div class="card rowh"><div><b>${d.n}</b><div class="sub">${d.t} t · ${d.bays} mechs · ${d.cargo} t · ${d.g}/${d.gm} g · valor ${fmt(d.c)} C</div></div>${k===S.ds?'<span class="chip">Actual</span>':`<button class="btn sm pri" data-act="buyds" data-k="${k}">${fmt(dsUpPrice(k))} C</button>`}</div>`).join('')}
   <h3>Flota auxiliar</h3><div class="sub">Compra DropShips adicionales para llevar más mechs: sus bahías se suman. Con JumpShip propio, cada DropShip ocupa un collar (${fleetKeys().length}/${fleetCap()} ocupados). Sin JumpShip propio, la flota admite hasta ${FLEETMAX} naves y el pasaje comercial se paga por nave. El convoy viaja al empuje de la nave más lenta.</div>
   ${(S.fleet||[]).map((k,i)=>`<div class="card rowh"><div><b>${DROPS[k].n}</b> <span class="sub">auxiliar · ${DROPS[k].bays} mechs</span></div><button class="btn sm" data-act="sellxds" data-i="${i}">Vender ${fmt(Math.round(DROPS[k].c*.5))} C</button></div>`).join('')}
   ${Object.entries(DROPS).map(([k,d])=>`<div class="card rowh"><div><b>${d.n}</b> <span class="sub">+${d.bays} bahías · ${fmt(d.c)} C</span></div><button class="btn sm pri" data-act="buyxds" data-k="${k}" ${d.c>S.cb||fleetKeys().length>=fleetCap()?'disabled':''}>${fmt(d.c)} C</button></div>`).join('')}
@@ -205,7 +208,7 @@ Object.assign(ACT,{
   yard(){shipyardModal();},
   buyxds(d){const n=DROPS[d.k];if(!n)return;if(fleetKeys().length>=fleetCap())return toast('No hay collar ni hueco para otro DropShip.');if(n.c>S.cb)return toast('Fondos insuficientes.');S.cb-=n.c;S.fleet=S.fleet||[];S.fleet.push(d.k);jlog(`Compras un DropShip ${n.n} auxiliar por ${fmt(n.c)} C. Capacidad de la flota: ${fleetBays()} mechs.`);save();shipyardModal();topBar();},
   sellxds(d){const k=(S.fleet||[])[+d.i];if(!k)return;const v=Math.round(DROPS[k].c*.5);S.fleet.splice(+d.i,1);S.cb+=v;jlog(`Vendes un DropShip ${DROPS[k].n} auxiliar por ${fmt(v)} C.`);save();shipyardModal();topBar();},
-  buyds(d){const cur=DROPS[S.ds],n=DROPS[d.k],net=n.c-Math.round(cur.c*.5);if(net>S.cb)return toast('Fondos insuficientes.');S.cb-=net;S.ds=d.k;jlog(`Cambias tu DropShip por una ${n.n}.`);save();closeModal();hubView();},
+  buyds(d){const cur=DROPS[S.ds],n=DROPS[d.k],keep=dsUpKeeps(),net=dsUpPrice(d.k);if(!n||d.k===S.ds)return;if(net>S.cb)return toast('Fondos insuficientes.');S.cb-=net;if(keep){S.fleet=S.fleet||[];S.fleet.push(S.ds);}S.ds=d.k;jlog(keep?`Compras un DropShip ${n.n} como nave principal por ${fmt(net)} C. El ${cur.n} pasa a la flota auxiliar.`:`Cambias tu DropShip ${cur.n} por un ${n.n} (no hay hueco en la flota para conservarlo).`);save();closeModal();hubView();},
   buyjs(d){const n=JUMPS[d.k];if(fleetKeys().length>n.col)return toast('Ese JumpShip solo tiene '+n.col+' collar'+(n.col>1?'es':'')+' y tu flota tiene '+fleetKeys().length+' DropShips. Vende alguna nave auxiliar.');const net=n.c-(S.js?Math.round(JUMPS[S.js].c*.5):0);if(net>S.cb)return toast('Fondos insuficientes.');S.cb-=net;S.js=d.k;jlog(`Adquieres un JumpShip ${n.n}.`);save();closeModal();hubView();}
 });
 
