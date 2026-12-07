@@ -388,6 +388,15 @@ func _t_models() -> void:
 	ok(ModelLib.file_for("mechs", "AS7D") != "" and ModelLib.file_for("turrets", "TPPC") != "" and ModelLib.file_for("vehicles", "SRMC") != "" and ModelLib.file_for("aero", "CSR") != "", "hay modelo para mech, torreta, vehículo y caza")
 	ok(GameData.mechs.keys().all(func(k): return ModelLib.file_for("mechs", k) != ""), "todos los mechs tienen modelo asignado")
 	ok(ModelLib.make("mechs", "AS7D", 2.2) == null or ModelLib.find_path(ModelLib.file_for("mechs", "AS7D")) != "", "sin archivo .glb se usa el modelo procedural")
+	for sk in ["LEO", "UNI", "OVL"]:
+		var sr := ShipBuilder.build(sk) as UnitRig
+		ok(sr.has_anim("Despegue") and sr.has_anim("Aterrizaje") and sr.has_anim("Abrir_Rampa") and sr.has_anim("Cerrar_Rampa"), "%s: animaciones de despegue, aterrizaje y rampa" % sk)
+		ok(sr.takeoff() > 3.5 and sr.land() > 3.5 and sr.open_ramp() > 3.5 and sr.close_ramp() > 3.5, "%s: despegue, aterrizaje y rampa devuelven su duración" % sk)
+		ok(sr.flames.size() == 4 and sr.muzzle_nodes.size() == 6 and sr.height > 0.5, "%s: 4 llamas, 6 bocas y altura" % sk)
+		sr.free()
+	var sp := ShipBuilder._procedural("LEO") as UnitRig
+	ok(not sp.has_anim("Despegue") and sp.takeoff() == 0.0, "el DropShip procedural ignora las animaciones sin error")
+	sp.free()
 	for spec in [["mechs", "WSP1A", 1.5], ["aero", "CSR", 2.0], ["vehicles", "SCRP", 1.0]]:
 		if ModelLib.find_path(ModelLib.file_for(spec[0], spec[1])) == "":
 			print("    (sin ", ModelLib.file_for(spec[0], spec[1]), " instalado: se omite la prueba real)"); continue

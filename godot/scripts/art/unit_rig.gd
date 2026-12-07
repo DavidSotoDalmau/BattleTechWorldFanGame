@@ -26,6 +26,7 @@ var _turret_target := 0.0
 var _smoke: Node3D
 var damage := 0.0
 var engines_on := false
+var anim_player: AnimationPlayer   ## modelos externos con animaciones (DropShips): Aterrizaje, Despegue, Abrir_Rampa, Cerrar_Rampa
 
 func twist_to(angle: float) -> void:
 	_turret_target = angle
@@ -99,3 +100,24 @@ func _process(delta: float) -> void:
 		if f.visible:
 			var fl := 0.85 + 0.2 * sin(_t * 41.0 + i * 1.3)
 			f.scale = Vector3(fl, fl * (1.0 + 0.3 * sin(_t * 29.0 + i)), fl)
+
+## ---------------------------------------------------------------- animaciones de modelos externos (no-op en los procedurales)
+func bind_anims() -> void:
+	var l := find_children("*", "AnimationPlayer", true, false)
+	anim_player = l[0] as AnimationPlayer if l.size() > 0 else null
+
+func has_anim(nm: String) -> bool:
+	return anim_player != null and anim_player.has_animation(nm)
+
+## Reproduce la animación y devuelve su duración en segundos (0.0 si no existe). backwards: de atrás hacia delante.
+func play_anim(nm: String, speed := 1.0, backwards := false) -> float:
+	if not has_anim(nm): return 0.0
+	var len_s := anim_player.get_animation(nm).length
+	if backwards: anim_player.play(nm, -1, -absf(speed), true)
+	else: anim_player.play(nm, -1, absf(speed))
+	return len_s / maxf(absf(speed), 0.01)
+
+func takeoff(speed := 1.0) -> float: return play_anim("Despegue", speed)
+func land(speed := 1.0) -> float: return play_anim("Aterrizaje", speed)
+func open_ramp(speed := 1.0) -> float: return play_anim("Abrir_Rampa", speed)
+func close_ramp(speed := 1.0) -> float: return play_anim("Cerrar_Rampa", speed)

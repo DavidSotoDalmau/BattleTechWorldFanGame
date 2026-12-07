@@ -82,8 +82,10 @@ static func make(category: String, key: String, fit_target: float) -> Node3D:
 	var raw := _raw(path)
 	if raw == null: return null
 	var yaws: Dictionary = map().get("yaw", {})
-	var fit := "height" if category == "mechs" else ("max" if category == "turrets" else "length")
-	return normalize(raw, float(yaws.get(category, 0.0)), fit, fit_target)
+	var yk: Dictionary = map().get("yaw_key", {})
+	var yaw := float(yk.get(category + ":" + key, yaws.get(category, 0.0)))
+	var fit := "height" if category == "mechs" else ("max" if category in ["turrets", "ships"] else "length")
+	return normalize(raw, yaw, fit, fit_target)
 
 const _FX := {"LA": -0.42, "LT": -0.22, "CT": 0.0, "RT": 0.22, "RA": 0.42, "H": 0.0, "L": -0.35, "R": 0.35}
 const _FY := {"LA": 0.55, "RA": 0.55, "LT": 0.62, "RT": 0.62, "CT": 0.62, "H": 0.9}
@@ -99,3 +101,22 @@ static func add_muzzles(model: Node3D, wps: Array, out: Array) -> void:
 		m.position = Vector3(float(_FX.get(loc, 0.0)) * sz.x + float((i % 3) - 1) * 0.06 * sz.x, float(_FY.get(loc, 0.55)) * sz.y, -sz.z * 0.5)
 		m.set_meta("kind", MechBuilder.weapon_kind(key)); m.set_meta("loc", loc); m.set_meta("key", key)
 		model.add_child(m); out.append(m)
+
+## DropShips con modelo: 4 llamas bajo el casco y 6 bocas de torreta repartidas alrededor (como los procedurales).
+static func add_ship_extras(model: Node3D, flames: Array, muzzles: Array) -> void:
+	if model == null or not model.has_meta("size"): return
+	var sz: Vector3 = model.get_meta("size")
+	var r := maxf(sz.x, sz.z) * 0.5
+	for i in 4:
+		var a := TAU * i / 4.0 + PI * 0.25
+		var fl := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r * 0.08; cm.bottom_radius = 0.0; cm.height = sz.y * 0.4
+		fl.mesh = cm; fl.material_override = ArtMats.glow(Color(0.5, 0.7, 1.0, 0.8), null, 2.0)
+		fl.position = Vector3(cos(a) * r * 0.3, -cm.height * 0.5 + sz.y * 0.05, sin(a) * r * 0.3); fl.visible = false
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; model.add_child(fl); flames.append(fl)
+	for i in 6:
+		var a2 := TAU * (i + 0.5) / 6.0
+		var dir := Vector3(cos(a2), 0, sin(a2))
+		var m := Marker3D.new(); m.name = "muz_%d" % i
+		m.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), Vector3(dir.x * r * 0.95, sz.y * (0.32 + float(i % 2) * 0.25), dir.z * r * 0.95))
+		m.set_meta("kind", "ppc" if i % 3 == 0 else "laser"); m.set_meta("loc", "T")
+		model.add_child(m); muzzles.append(m)

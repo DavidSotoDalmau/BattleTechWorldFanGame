@@ -1,5 +1,5 @@
 {
- "_nota": "Asignación de modelos glTF a unidades. Las claves son las de data/*.json. Los .glb viven en godot/models/ (fuera de git). yaw: giro (grados) para que el frente mire a -Z.",
+ "_nota": "Asignación de modelos glTF a unidades. Las claves son las de data/*.json. Los .glb viven en godot/models/ (fuera de git). yaw: giro (grados) para que el frente mire a -Z. ships: DropShips con animaciones Aterrizaje, Despegue, Abrir_Rampa y Cerrar_Rampa (rampa hacia -Z, como los procedurales); yaw_key sustituye al yaw de la categoría para una unidad concreta.",
  "dirs": [
   "res://models/",
   "user://models/"
@@ -91,5 +91,15 @@
   "Meshy_AI_NFauna_fighter_20260417_texture.glb": "caza orgánico/alienígena de baja malla: no encaja con los cazas del juego",
   "Meshy_AI_Create_a_hex_shaped_base_of_1_25_inches_20250322_texture.glb": "miniatura sobre peana hexagonal, malla dispersa",
   "Meshy_AI_Nightfall_Colossus_20260605_texture(1).glb": "duplicado exacto de Nightfall_Colossus"
+ },
+ "ships": {
+  "LEO": "leopard.glb",
+  "UNI": "union.glb",
+  "OVL": "overlord.glb"
+ },
+ "yaw_key": {
+  "ships:LEO": 0,
+  "ships:UNI": 180,
+  "ships:OVL": 180
  }
 }

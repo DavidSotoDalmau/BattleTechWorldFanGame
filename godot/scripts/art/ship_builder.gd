@@ -2,6 +2,18 @@ class_name ShipBuilder
 extends RefCounted
 ## DropShips (data/dropships.json): casco esferoidal por revolución, patas de aterrizaje, toberas, torretas y rampas.
 static func build(key: String, palette := "steel", seed_value := 0) -> Node3D:
+	var d0: Dictionary = GameData.dropships.get(key, {})
+	var t0 := float(d0.get("t", 3000))
+	var R0 := clampf(0.7 + sqrt(t0) * 0.018, 0.8, 2.6)
+	var H0 := R0 * (1.35 if t0 < 2500 else 1.6 if t0 < 6000 else 1.9)
+	var ext := ModelLib.make("ships", key, maxf(H0 * 1.28, R0 * 2.3))   ## el mayor lado mide como el procedural
+	if ext != null:
+		var er := UnitRig.new(); er.name = key; er.kind = "ship"; er.tons = t0
+		er.add_child(ext); ModelLib.add_ship_extras(ext, er.flames, er.muzzle_nodes); er.muzzles = er.muzzle_nodes.duplicate()
+		er.height = float(ext.get_meta("height", 1.0)); er.bind_anims(); return er
+	return _procedural(key, palette, seed_value)
+
+static func _procedural(key: String, palette := "steel", seed_value := 0) -> Node3D:
 	var d: Dictionary = GameData.dropships.get(key, {})
 	var tons := float(d.get("t", 3000))
 	var rig := UnitRig.new(); rig.name = key; rig.kind = "ship"; rig.tons = tons
