@@ -609,6 +609,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("window.__p=B.units.find(u=>u.side==='p'&&!u.ai&&!u.kind&&!u.done);if(__p){ACT.pick({id:String(__p.id)});const t=[...B.ui.reach.values()].find(s=>s.hx>0);if(t)tapHex({q:t.q,r:t.r});}endMove();");
   ok(E("B.phase==='fire'&&B.units.filter(u=>u.side==='p'&&isAlive(u)).every(u=>!u.mv)"),'terminar la fase cierra los movimientos a medias');
   E("closeModal();B=null;");
+  console.log('modelos 3D');
+  ok(E("typeof MODEL_MAP==='object'&&Object.keys(MODELS_LIGHT).length>=10"),'mapa y modelos ligeros incrustados');
+  ok(E("Object.keys(MODEL_MAP.mechs).every(k=>MECHS[k])&&Object.keys(MODEL_MAP.vehicles).concat(Object.keys(MODEL_MAP.turrets)).every(k=>VEHS[k])"),'el mapa solo usa unidades que existen');
+  ok(E("Object.values(MODEL_MAP.mechs).every(f=>MODELS_LIGHT[f])"),'cada mech del mapa tiene versión ligera');
+  ok(E("(()=>{const k=Object.keys(MODEL_MAP.mechs)[0];const m=mdKey({d:MECHS[k]});return m&&m.c==='mechs'})()"),'mdKey resuelve un mech');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

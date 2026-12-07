@@ -80,6 +80,7 @@ Los módulos se enganchan al núcleo con `HOOK` (`src/js/core/01-utils.js`) en l
 
 - La batalla usa **three.js** (incluido en el propio HTML, `src/vendor/three.min.js`, licencia MIT) con terreno en relieve por altura, bosques, rocas, lava, agua y edificios con ventanas, sombras y cámara orbital (arrastrar = girar, rueda o pellizco = zoom, dos dedos o botón derecho = desplazar).
 - Todos los chasis tienen un modelo procedural propio (`src/js/ui/37-mechs3d.js`, tabla `ARCH`): patas humanas o de ave, torso, cabeza y armas según su equipo real; los miembros destruidos desaparecen, los caídos se tumban y los destruidos quedan carbonizados. También hay vehículos e infantería.
+- **Modelos glTF** (`src/js/ui/58-modelos3d.js`, `models/`): mechs, vehículos terrestres y torretas usan modelos con textura en lugar de cajas. `models/map.json` asigna unidad → archivo. Hay dos niveles: **full** (`models/full/*.glb`, se cargan al abrir el juego con `iniciar.bat`/`iniciar.sh` o cualquier servidor) y **light** (`models/light/*.glb`, ~5,7 MB, incrustados en el HTML al compilar con `tools/build.js`; funciona también en el artefacto publicado). Si un modelo falta o falla se usan las cajas de siempre. Se puede desactivar desde el menú de batalla («Modelos 3D»). Las unidades sin modelo (infantería, aerotech, naves) siguen con cajas.
 - El botón **3D/2D** de la esquina alterna con la vista clásica; sin WebGL se usa 2D automáticamente. La preferencia se recuerda.
 
 ## Apoyo aéreo en combate terrestre

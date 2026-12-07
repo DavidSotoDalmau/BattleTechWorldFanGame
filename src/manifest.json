@@ -61,6 +61,7 @@
     "js/ui/55-mercado-partes.js",
     "js/ui/56-mi-unidad.js",
     "js/ui/57-guardado-mision.js",
+    "js/ui/58-modelos3d.js",
     "js/ui/99-i18n-engine.js"
   ]
 }

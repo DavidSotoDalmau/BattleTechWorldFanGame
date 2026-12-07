@@ -38,7 +38,7 @@ Object.assign(ACT,{
   bresume(){closeModal();if(!bRestore()){delete S.bsave;save();toast('No se pudo reanudar la misión guardada.');show();}},
   bdrop(){delete S.bsave;save();closeModal();show();}
 });
-{const _bm=ACT.bmenu;ACT.bmenu=function(){modal(`<h3>${TX('Menú de batalla','Battle menu','Gefechtsmenü')}</h3>${LANGH()}<div class="btns"><button class="btn pri" data-act="bsave">${TX('Guardar misión','Save mission','Mission speichern')}</button><button class="btn" data-act="bsaveexit">${TX('Guardar y salir','Save and exit','Speichern und beenden')}</button></div><div class="btns"><button class="btn dan" data-act="abandon">${TX('Retirar a todos','Withdraw everyone','Alle zurückziehen')}</button><button class="btn" data-act="close">${TX('Seguir','Continue','Weiter')}</button></div>`);};}
+{const _bm=ACT.bmenu;ACT.bmenu=function(){modal(`<h3>${TX('Menú de batalla','Battle menu','Gefechtsmenü')}</h3>${LANGH()}<div class="btns"><button class="btn pri" data-act="bsave">${TX('Guardar misión','Save mission','Mission speichern')}</button><button class="btn" data-act="bsaveexit">${TX('Guardar y salir','Save and exit','Speichern und beenden')}</button></div>${typeof mdBtn==='function'?mdBtn():''}<div class="btns"><button class="btn dan" data-act="abandon">${TX('Retirar a todos','Withdraw everyone','Alle zurückziehen')}</button><button class="btn" data-act="close">${TX('Seguir','Continue','Weiter')}</button></div>`);};}
 function bSaveCard(){
   if(!S||!S.bsave||B)return '';
   let m='',t=0;try{const o=JSON.parse(S.bsave);m=(o.mission&&o.mission.n)||'';t=o.turn;}catch(e){}
