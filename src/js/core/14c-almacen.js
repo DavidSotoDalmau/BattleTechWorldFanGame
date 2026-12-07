@@ -103,7 +103,7 @@ function salvageEnemy(u,pct,lines){
 function vehCond(u){const d=u.d;let c=0,m=0;for(const k of Object.keys(d.ar)){c+=Math.max(0,u.ar[k]||0);m+=d.ar[k];}for(const k of Object.keys(d.is)){c+=Math.max(0,u.is[k]||0)*2;m+=d.is[k]*2;}return m?clamp(c/m,0,1):0;}
 function salvageVeh(u,pct,lines){
   const d=u.d,f=clamp(pct/100,.2,1),cond=vehCond(u),nm=esc(uname(u));
-  if(cond>=.5&&S.sup.length<supCap()&&Math.random()*100<pct){S.sup.push({id:newId(),key:u.key,kind:'veh',sys:S.loc,st:{ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo},m:0});lines.push(`Vehículo capturado: ${nm}.`);return null;}
+  if(!d.fix&&cond>=.5&&S.sup.length<supCap()&&Math.random()*100<pct){S.sup.push({id:newId(),key:u.key,kind:'veh',sys:S.loc,st:{ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo},m:0});lines.push(`Vehículo capturado: ${nm}.`);return null;}
   const out={arm:Math.floor(stSum(u.ar)*f*.5),isp:Math.floor(stSum(u.is)*f*.3),loc:0,ieq:0,wep:{},cmp:{}};
   d.wp.forEach(([k],i)=>{if(!(u.wout||[]).includes(i)&&Math.random()<f*.5)out.wep[k]=(out.wep[k]||0)+1;});
   return out;

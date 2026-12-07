@@ -230,3 +230,4 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 - **Cazas**: la capacidad del hangar suma las bahías de todos los DropShips (principal + auxiliares) y del JumpShip propio (Scout 1, Merchant 2, Invader 2, Star Lord 4).
 - **JumpShips**: puedes comprar varios (el primero es el principal); collares y bahías de cazas se suman, y cada uno se puede vender por el 50 %.
 - **Lanzas**: las lanzas de las campañas planetarias son los grupos de nivel «lanza» de la Organización (comandante y modo Auto/Manual se editan ahí). Las partidas antiguas migran sus lanzas a la Organización.
+- **Fuerzas estáticas**: torretas, depósitos e instalaciones nunca se capturan ni se despliegan; las que hubiera en partidas antiguas se descartan del apoyo.

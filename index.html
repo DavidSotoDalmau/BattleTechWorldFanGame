@@ -10769,7 +10769,7 @@ function salvageEnemy(u,pct,lines){
 function vehCond(u){const d=u.d;let c=0,m=0;for(const k of Object.keys(d.ar)){c+=Math.max(0,u.ar[k]||0);m+=d.ar[k];}for(const k of Object.keys(d.is)){c+=Math.max(0,u.is[k]||0)*2;m+=d.is[k]*2;}return m?clamp(c/m,0,1):0;}
 function salvageVeh(u,pct,lines){
   const d=u.d,f=clamp(pct/100,.2,1),cond=vehCond(u),nm=esc(uname(u));
-  if(cond>=.5&&S.sup.length<supCap()&&Math.random()*100<pct){S.sup.push({id:newId(),key:u.key,kind:'veh',sys:S.loc,st:{ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo},m:0});lines.push(`Vehículo capturado: ${nm}.`);return null;}
+  if(!d.fix&&cond>=.5&&S.sup.length<supCap()&&Math.random()*100<pct){S.sup.push({id:newId(),key:u.key,kind:'veh',sys:S.loc,st:{ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo},m:0});lines.push(`Vehículo capturado: ${nm}.`);return null;}
   const out={arm:Math.floor(stSum(u.ar)*f*.5),isp:Math.floor(stSum(u.is)*f*.3),loc:0,ieq:0,wep:{},cmp:{}};
   d.wp.forEach(([k],i)=>{if(!(u.wout||[]).includes(i)&&Math.random()<f*.5)out.wep[k]=(out.wep[k]||0)+1;});
   return out;
@@ -17008,8 +17008,12 @@ function oColl(n,t){const L=[];oWalk([n],x=>x.u.forEach(r=>{if(!t||r.t===t)L.pus
 function oAssigned(){const s=new Set();oWalk(S.org.roots,n=>n.u.forEach(r=>s.add(oKey(r.t,r.id))));return s;}
 function oUnref(t,id){oWalk(S.org.roots,n=>{n.u=n.u.filter(r=>!(r.t===t&&r.id===id));});}
 /* sincroniza: las unidades que ya no existen pasan a ser vacantes; los pilotos de caza ganan experiencia por misión */
+/* las fuerzas estáticas (torretas, depósitos, instalaciones…) nunca forman parte de tu fuerza ni se despliegan */
+const supFixed=s=>s.kind!=='inf'&&!!(VEHS[s.key]&&VEHS[s.key].fix);
+function supPurge(){if(!S||!S.sup)return;const bad=S.sup.filter(supFixed);if(!bad.length)return;const ids=new Set(bad.map(s=>s.id));S.sup=S.sup.filter(s=>!ids.has(s.id));
+  if(window.DEPS)ids.forEach(i=>DEPS.delete(i));if(S.org)oWalk(S.org.roots,n=>{n.u=n.u.filter(r=>!(r.t==='s'&&ids.has(r.id)));});jlog(`Se descartan ${bad.length} emplazamiento(s) fijo(s) de tu apoyo: las fuerzas estáticas no se despliegan.`);}
 function oSync(){
-  oInit();
+  supPurge();oInit();
   oWalk(S.org.roots,n=>{n.vac=n.vac||[];n.u=n.u.filter(r=>{if(oObj(r.t,r.id))return true;n.vac.push({t:r.t,key:r.key,cls:r.cls});return false;});});
   const seen=new Set();oWalk(S.org.roots,n=>{n.u=n.u.filter(r=>{const k=oKey(r.t,r.id);if(seen.has(k))return false;seen.add(k);return true;});});
   for(const a of S.aero||[]){const p=a.pil;if(!p)continue;const dm=(a.m||0)-(p.mx||0);if(dm>0){p.xp=(p.xp||0)+dm*6;}p.mx=a.m||0;}
@@ -17105,7 +17109,7 @@ function oDeploySets(n){
   const air=oColl(n,'a').map(r=>oObj('a',r.id)).filter(a=>a&&aeroFlyable(a)).sort((a,b)=>aeroCond(b)-aeroCond(a)).map(a=>a.id);
   return {mechs:ids.slice(0,6),sup,air,extra:Math.max(0,ready.length-6)};
 }
-{const _d=ACT.deploy;ACT.deploy=function(d,el){const r=_d.apply(this,arguments);
+{const _d=ACT.deploy;ACT.deploy=function(d,el){try{supPurge();}catch(e){}const r=_d.apply(this,arguments);
   try{if(S&&S.org&&S.org.sel){const n=oNodeById(S.org.sel);if(n&&document.querySelector('[data-act="dep"],[data-act="depsup"]')){const x=oDeploySets(n);if(x.mechs.length){window.DEP=new Set(x.mechs);window.DEPS=new Set(x.sup);window.DEPA=new Set(x.air.slice(0,AIRMAX));deployModal();}}}}catch(e){}
   return r;};}
 /* ---- vista ---- */

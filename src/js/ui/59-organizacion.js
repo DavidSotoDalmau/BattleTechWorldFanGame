@@ -39,8 +39,12 @@ function oColl(n,t){const L=[];oWalk([n],x=>x.u.forEach(r=>{if(!t||r.t===t)L.pus
 function oAssigned(){const s=new Set();oWalk(S.org.roots,n=>n.u.forEach(r=>s.add(oKey(r.t,r.id))));return s;}
 function oUnref(t,id){oWalk(S.org.roots,n=>{n.u=n.u.filter(r=>!(r.t===t&&r.id===id));});}
 /* sincroniza: las unidades que ya no existen pasan a ser vacantes; los pilotos de caza ganan experiencia por misión */
+/* las fuerzas estáticas (torretas, depósitos, instalaciones…) nunca forman parte de tu fuerza ni se despliegan */
+const supFixed=s=>s.kind!=='inf'&&!!(VEHS[s.key]&&VEHS[s.key].fix);
+function supPurge(){if(!S||!S.sup)return;const bad=S.sup.filter(supFixed);if(!bad.length)return;const ids=new Set(bad.map(s=>s.id));S.sup=S.sup.filter(s=>!ids.has(s.id));
+  if(window.DEPS)ids.forEach(i=>DEPS.delete(i));if(S.org)oWalk(S.org.roots,n=>{n.u=n.u.filter(r=>!(r.t==='s'&&ids.has(r.id)));});jlog(`Se descartan ${bad.length} emplazamiento(s) fijo(s) de tu apoyo: las fuerzas estáticas no se despliegan.`);}
 function oSync(){
-  oInit();
+  supPurge();oInit();
   oWalk(S.org.roots,n=>{n.vac=n.vac||[];n.u=n.u.filter(r=>{if(oObj(r.t,r.id))return true;n.vac.push({t:r.t,key:r.key,cls:r.cls});return false;});});
   const seen=new Set();oWalk(S.org.roots,n=>{n.u=n.u.filter(r=>{const k=oKey(r.t,r.id);if(seen.has(k))return false;seen.add(k);return true;});});
   for(const a of S.aero||[]){const p=a.pil;if(!p)continue;const dm=(a.m||0)-(p.mx||0);if(dm>0){p.xp=(p.xp||0)+dm*6;}p.mx=a.m||0;}
@@ -136,7 +140,7 @@ function oDeploySets(n){
   const air=oColl(n,'a').map(r=>oObj('a',r.id)).filter(a=>a&&aeroFlyable(a)).sort((a,b)=>aeroCond(b)-aeroCond(a)).map(a=>a.id);
   return {mechs:ids.slice(0,6),sup,air,extra:Math.max(0,ready.length-6)};
 }
-{const _d=ACT.deploy;ACT.deploy=function(d,el){const r=_d.apply(this,arguments);
+{const _d=ACT.deploy;ACT.deploy=function(d,el){try{supPurge();}catch(e){}const r=_d.apply(this,arguments);
   try{if(S&&S.org&&S.org.sel){const n=oNodeById(S.org.sel);if(n&&document.querySelector('[data-act="dep"],[data-act="depsup"]')){const x=oDeploySets(n);if(x.mechs.length){window.DEP=new Set(x.mechs);window.DEPS=new Set(x.sup);window.DEPA=new Set(x.air.slice(0,AIRMAX));deployModal();}}}}catch(e){}
   return r;};}
 /* ---- vista ---- */
