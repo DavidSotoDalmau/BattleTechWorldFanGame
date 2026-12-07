@@ -207,3 +207,8 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 ### Libreas y cazas con modelo
 - **Libreas** (`src/js/ui/58-modelos3d.js`): un shader repinta las texturas de los modelos con un patrón (manchas, rayas, digital, franjas, chevron, moteado) y dos colores, conservando el detalle. Tu librea se edita en el Taller («Librea de la compañía», con vista previa). Los enemigos usan la de su facción (tabla `LIVF`; el resto se genera a partir del color de la facción) y `B.efac` guarda la facción del combate.
 - **Cazas**: las misiones de AeroTech siguen siendo 2D, pero los cazas se dibujan como sprites generados del modelo 3D (con la librea correspondiente); si no hay WebGL o modelo se usa el dibujo clásico.
+
+### DropShip hostil a escala (misiones «Ataque a nave de descenso» / «Impedir la carga»)
+- La nave es un **Leopard** (dificultad 0–1, 65 m), **Union** (2, 81 m) u **Overlord** (3, 99 × 131 m), con su modelo 3D en metros reales (1 hex = 30 m).
+- Ocupa **7 hexágonos** (`B.dsf`): no se puede entrar ni saltar sobre ellos, y el alcance (y el cuerpo a cuerpo) se mide desde su borde (`hdistE`, campo `fp` de la unidad).
+- El mapa de estas misiones es mayor (31×35), el recinto defensivo tiene radio 6 y la cuenta atrás sube a 18 turnos.

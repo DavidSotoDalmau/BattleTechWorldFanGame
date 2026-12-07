@@ -8,6 +8,7 @@ function mdBtn(){return `<div class="btns"><button class="btn" data-act="mdtoggl
 ACT.mdtoggle=function(){try{localStorage.setItem('bt_models3d',mdOff()?'on':'off');}catch(e){}MD3.ver++;if(typeof R3!=='undefined')for(const e of R3.U.values())e.key='';closeModal();if(typeof draw==='function')draw();};
 function mdKey(u){
   if(!u||!u.d||typeof MODEL_MAP==='undefined')return null;
+  if(u.kind==='veh'&&u.dsc){const f=(MODEL_MAP.ships||{})[u.dsc];return f?{f,c:'ships'}:null;}
   if(u.kind==='veh'){const k=Object.keys(VEHS).find(x=>VEHS[x]===u.d);if(!k)return null;const c=u.d.mv==='tu'?'turrets':'vehicles';const f=(MODEL_MAP[c]||{})[k];return f?{f,c}:null;}
   if(u.kind==='inf')return null;
   const k=Object.keys(MECHS).find(x=>MECHS[x]===u.d);const f=k&&((MODEL_MAP.mechs||{})[k]||(u.d.custom&&u.d.skin)||null);return f?{f,c:'mechs'}:null;
@@ -48,7 +49,15 @@ function glbParse(buf){
   const root=new THREE.Group();for(const i of J.scenes[J.scene||0].nodes)root.add(node(i));return root;
 }
 /* normaliza: suelo en y=0, centrado, mira a +X, altura 1 (mechs) o mayor lado horizontal 1 (resto) */
-function mdNorm(root,cat){
+function mdNormShip(root,key){
+  /* los modelos de nave están en metros reales: 1 unidad del mapa = 17,32 m (un hex = 30 m). El morro del Leopard (aerodino) se orienta a +X */
+  const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=key==='LEO'?-Math.PI/2:0;inner.add(root);w.add(inner);w.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(w),c=b.getCenter(new THREE.Vector3());w.position.set(-c.x,-b.min.y,-c.z);
+  const fit=new THREE.Group();fit.add(w);fit.scale.setScalar(1/17.32);fit.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  const out=new THREE.Group();out.add(fit);out.userData.dim=(b.max.y-b.min.y)/17.32;return out;
+}
+function mdNorm(root,cat,shipKey){
+  if(cat==='ships')return mdNormShip(root,shipKey);
   const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=MDYAW[cat];inner.add(root);w.add(inner);w.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(w),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   const dim=cat==='mechs'?sz.y:Math.max(sz.x,sz.z),s=1/Math.max(dim,1e-6);
@@ -64,22 +73,22 @@ async function mdFetch(f){
   }
   return mdBytes(f);
 }
-function mdLoad(f,cat){
+function mdLoad(f,cat,shipKey){
   const k=f+'|'+cat;if(MD3.tpl.has(k)||MD3.pend.has(k)||MD3.fails.has(k))return;
-  MD3.pend.set(k,mdFetch(f).then(b=>{if(!b)throw 0;try{MD3.tpl.set(k,mdNorm(glbParse(b),cat));}catch(e){const l=mdBytes(f);if(!l)throw e;MD3.tpl.set(k,mdNorm(glbParse(l),cat));}}).catch(()=>{MD3.fails.add(k);}).then(()=>{MD3.pend.delete(k);MD3.redraw();}));
+  MD3.pend.set(k,mdFetch(f).then(b=>{if(!b)throw 0;try{MD3.tpl.set(k,mdNorm(glbParse(b),cat,shipKey));}catch(e){const l=mdBytes(f);if(!l)throw e;MD3.tpl.set(k,mdNorm(glbParse(l),cat,shipKey));}}).catch(()=>{MD3.fails.add(k);}).then(()=>{MD3.pend.delete(k);MD3.redraw();}));
 }
 /* instancia para una unidad, o null si aún no está cargado / no hay modelo */
 function mdInst(u,ud){
   if(mdOff())return null;const m=mdKey(u);if(!m)return null;
-  const k=m.f+'|'+m.c,t=MD3.tpl.get(k);if(!t){mdLoad(m.f,m.c);return null;}
+  const k=m.f+'|'+m.c,t=MD3.tpl.get(k);if(!t){mdLoad(m.f,m.c,u.dsc);return null;}
   const s=ud.s||1,target=m.c==='mechs'?ud.h:m.c==='turrets'?1.2*s:1.5*s;
-  const c=t.clone(true);mdLiveryApply(c,livOf(u));c.scale.setScalar(target);
-  const g=new THREE.Group();g.add(c);g.userData={s,h:m.c==='mechs'?ud.h:Math.max(ud.h*.5,target*.5),torso:null,model:1};return g;
+  const c=t.clone(true);mdLiveryApply(c,livOf(u));if(m.c!=='ships')c.scale.setScalar(target);
+  const g=new THREE.Group();g.add(c);g.userData={s,h:m.c==='mechs'?ud.h:m.c==='ships'?(t.userData.dim||4):Math.max(ud.h*.5,target*.5),torso:null,model:1};return g;
 }
 {const _u3=unit3;unit3=function(u,base,wreck){const g=_u3(u,base,wreck);if(wreck||u.kind==='inf')return g;return mdInst(u,g.userData)||g;};}
 /* precarga los modelos de la batalla */
 {const _as=atStart;atStart=function(){const r=_as.apply(this,arguments);try{if(MODEL_MAP.aero)for(const f of new Set(Object.values(MODEL_MAP.aero)))mdLoad(f,'aero');}catch(e){}return r;};}
-{const _bb=buildBattle;buildBattle=function(){const r=_bb.apply(this,arguments);try{if(B&&!mdOff())for(const u of B.units){const m=mdKey(u);if(m)mdLoad(m.f,m.c);}}catch(e){}return r;};}
+{const _bb=buildBattle;buildBattle=function(){const r=_bb.apply(this,arguments);try{if(B&&!mdOff())for(const u of B.units){const m=mdKey(u);if(m)mdLoad(m.f,m.c,u.dsc);}}catch(e){}return r;};}
 
 /* ================= libreas: patrón + colores sobre las texturas ================= */
 const LIVP=()=>[['',TX('Original','Original','Original')],['blot',TX('Manchas (bosque)','Blotches (woodland)','Flecken (Wald)')],['tiger',TX('Rayas (desierto)','Stripes (desert)','Streifen (Wüste)')],['dig',TX('Digital','Digital','Digital')],['band',TX('Franjas','Bands','Bänder')],['chev',TX('Chevron','Chevron','Chevron')],['spot',TX('Moteado','Spotted','Gesprenkelt')]];

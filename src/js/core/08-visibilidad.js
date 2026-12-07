@@ -11,8 +11,10 @@ function moveMods(a,t){
   return parts;
 }
 function sideOf(att,tgt){return arcOf(relAng(tgt,torso(tgt),att));}
+/* distancia efectiva: las unidades grandes (DropShip en tierra) miden desde el borde de su huella */
+function hdistE(a,t){const d=hdist(a,t),f=(a.fp||0)+(t.fp||0);return f?Math.max(1,d-f):d;}
 function toHitW(a,t,wi,los){
-  const [k,loc]=a.d.wp[wi],w=WPN[k],R=hdist(a,t);
+  const [k,loc]=a.d.wp[wi],w=WPN[k],R=hdistE(a,t);
   if(!weaponOK(a,wi))return {ok:false,why:'Destruida'};
   if(w.am&&ammoIdx(a,k)<0)return {ok:false,why:'Sin munición'};
   if(R>w.r[2])return {ok:false,why:'Fuera de alcance'};
@@ -38,7 +40,7 @@ function toHitW(a,t,wi,los){
 }
 function toHitPhys(a,t,type){
   if(a.kind||t.kind==='inf'||t.kind==='bld'||(t.kind&&type==='push'))return {ok:false,why:'No aplicable'};
-  if(hdist(a,t)!==1)return {ok:false,why:'No adyacente'};
+  if(hdistE(a,t)!==1)return {ok:false,why:'No adyacente'};
   if(a.prone)return {ok:false,why:'Atacante caído'};
   if((type==='punch'||type==='push')&&(a.gone.LA||a.gone.RA)&&(type==='push'||(a.gone.LA&&a.gone.RA)))return {ok:false,why:'Sin brazos'};
   if(type==='kick'&&(a.gone.LL||a.gone.RL))return {ok:false,why:'Pierna destruida'};

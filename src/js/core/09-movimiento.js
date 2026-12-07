@@ -12,7 +12,7 @@ function reach(u,mp){
       for(const nf of [(s.f+1)%6,(s.f+5)%6]){const k2=s.q+','+s.r+','+nf;if(s.c+1<=mp&&(best.get(k2)===undefined||best.get(k2)>s.c+1)){best.set(k2,s.c+1);push({q:s.q,r:s.r,f:nf,c:s.c+1,hx:s.hx,prev:s});}}
       for(const dr of [s.f,(s.f+3)%6]){
         const nq=s.q+DIRS[dr][0],nr=s.r+DIRS[dr][1];
-        if(!inMap(B.map,nq,nr))continue;const o=unitAt(nq,nr);if(o&&o!==u)continue;
+        if(!inMap(B.map,nq,nr))continue;if(B.dsf&&B.dsf.has(hk(nq,nr)))continue;const o=unitAt(nq,nr);if(o&&o!==u)continue;
         const cost=moveCost(u,B.map.t[hk(nq,nr)]||'c');if(cost>=99)continue;const nc=s.c+cost;if(nc>mp)continue;
         const k3=nq+','+nr+','+s.f;if(best.get(k3)===undefined||best.get(k3)>nc){best.set(k3,nc);push({q:nq,r:nr,f:s.f,c:nc,hx:s.hx+1,prev:s});}
       }
@@ -22,7 +22,7 @@ function reach(u,mp){
 }
 function jumpReach(u){
   const mp=jumpMP(u),res=new Map();
-  for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){const {q,r}=fromOff(x,y),d=hdist(u,{q,r});if(d>mp||d===0)continue;const o=unitAt(q,r);if(o)continue;res.set(hk(q,r),{q,r,f:u.f,c:d,hx:d});}
+  for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){const {q,r}=fromOff(x,y),d=hdist(u,{q,r});if(d>mp||d===0)continue;if(B.dsf&&B.dsf.has(hk(q,r)))continue;const o=unitAt(q,r);if(o)continue;res.set(hk(q,r),{q,r,f:u.f,c:d,hx:d});}
   return res;
 }
 function reachFor(u,mode){return mode==='jump'?jumpReach(u):reach(u,mode==='walk'?walkMP(u):runMP(u));}

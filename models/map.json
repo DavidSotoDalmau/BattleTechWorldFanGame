@@ -8,10 +8,10 @@
   "DSHA": "Meshy_AI_Sentinel_Walker_20260823_texture.glb",
   "ULLP": "Meshy_AI_Sentinel_Walker_20260823_texture.glb",
   "WSP1A": "Meshy_AI_3_story_light_mech_designed_for_20250825_animate.glb",
-  "COM2D": "Meshy_AI_3_story_light_mech_designed_for_20250825_animate.glb",
+  "COM2D": "commando-com-2d.glb",
   "JR7D": "Meshy_AI_3_story_light_mech_designed_for_20250825_animate.glb",
   "PNT9R": "Meshy_AI_3_story_light_mech_designed_for_20250825_animate.glb",
-  "VLKQA": "Meshy_AI_3_story_light_mech_designed_for_20250825_animate.glb",
+  "VLKQA": "valkyrie-vlk-qa.glb",
   "BJ1": "Meshy_AI_3_story_light_mech_designed_for_20250825_animate.glb",
   "PUMP": "Meshy_AI_3_story_light_mech_designed_for_20250825_animate.glb",
   "PXH1": "Meshy_AI_Mecha_Sentinel_20260123_texture.glb",
@@ -111,6 +111,14 @@
    "n": "Thunderclap Colossus"
   },
   {
+   "f": "commando-com-2d.glb",
+   "n": "Commando COM-2D"
+  },
+  {
+   "f": "valkyrie-vlk-qa.glb",
+   "n": "Valkyrie VLK-QA"
+  },
+  {
    "f": "Custom100.glb",
    "n": "Custom 100"
   }
@@ -123,5 +131,10 @@
   "TRB": "Meshy_AI_SC_Attacker_20260120_texture.glb",
   "STU": "Meshy_AI_SC_Attacker_20260120_texture.glb",
   "CHP": "Meshy_AI_SC_Attacker_20260120_texture.glb"
+ },
+ "ships": {
+  "LEO": "leopard.glb",
+  "UNI": "union.glb",
+  "OVL": "overlord.glb"
  }
 }
