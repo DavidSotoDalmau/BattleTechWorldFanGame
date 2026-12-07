@@ -9602,7 +9602,17 @@ function mkInf(id,side,key,crew){
 }
 /* sprites del mapa */
 function bpath(cx,x,y,s){cx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i;cx[i?'lineTo':'moveTo'](x+s*Math.cos(a),y+s*Math.sin(a));}cx.closePath();}
+function drawWall(cx,X,Y,t,bd,SZ){   // tramo de muro: bloque bajo de piedra con almenas
+  const h={bl:1,bm:2,bh:3,bx:3}[t],pal={bl:['#a79f91','#7d766a','#5a554c'],bm:['#a89c86','#7e7360','#5b5242'],bh:['#9aa0a8','#6f757e','#4e535b'],bx:['#8d9096','#64676d','#45484d']}[t],lift=2+h*2.6;
+  for(let k=0;k<=lift;k+=2){bpath(cx,X,Y-k,SZ*.92);cx.fillStyle=k<lift/2?pal[2]:pal[1];cx.fill();}
+  bpath(cx,X,Y-lift,SZ*.92);cx.fillStyle=pal[0];cx.fill();cx.strokeStyle='rgba(0,0,0,.45)';cx.lineWidth=1.2;cx.stroke();
+  cx.strokeStyle='rgba(0,0,0,.28)';cx.lineWidth=1;cx.beginPath();for(let r=0;r<3;r++){const y=Y-lift+2+r*(lift/3+1.5);cx.moveTo(X-SZ*.7,y);cx.lineTo(X+SZ*.7,y);}cx.stroke();
+  cx.fillStyle=pal[1];for(let i=-2;i<=2;i+=2){cx.fillRect(X+i*SZ*.28-3,Y-lift-5,6,6);}
+  if(bd){const f=bd.cf/bd.max;if(f<.6){cx.strokeStyle='rgba(20,20,20,.75)';cx.lineWidth=1.4;cx.beginPath();cx.moveTo(X-10,Y-lift-3);cx.lineTo(X-3,Y-lift+4);cx.lineTo(X-8,Y-lift+9);cx.stroke();}
+    cx.font='700 10px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.strokeStyle='rgba(0,0,0,.7)';cx.lineWidth=3;cx.strokeText(String(bd.cf),X,Y+SZ*.45);cx.fillStyle='#fff';cx.fillText(String(bd.cf),X,Y+SZ*.45);}
+}
 function drawBld(cx,X,Y,t,bd,SZ){
+  if(bd&&bd.wall)return drawWall(cx,X,Y,t,bd,SZ);
   const h=BLD[t].h,pal={bl:['#a9b2bd','#808a96','#5e6873'],bm:['#b3a794','#8d8272','#696053'],bh:['#98a4b8','#717d92','#515c70'],bx:['#9a9da1','#6d7075','#4b4e53']}[t],lift=4+h*5;
   for(let k=0;k<=lift;k+=2){bpath(cx,X,Y-k,SZ*.9);cx.fillStyle=k<lift/2?pal[2]:pal[1];cx.fill();}
   bpath(cx,X,Y-lift,SZ*.9);cx.fillStyle=pal[0];cx.fill();cx.strokeStyle='rgba(0,0,0,.4)';cx.lineWidth=1.2;cx.stroke();
@@ -14455,7 +14465,13 @@ function buildMap3(){
   inst(BOXG,new THREE.MeshStandardMaterial(flat()),rub);
   /* edificios */
   const wm={};
-  for(const o of hexes){if(!BLD[o.t])continue;const lv=BLD[o.t].h,hh=lv*.95+.3,r=BLD[o.t].cf>=100,k=lv;
+  for(const o of hexes){if(!BLD[o.t])continue;
+    if(m.bd&&m.bd[hk(o.q,o.r)]&&m.bd[hk(o.q,o.r)].wall){   // muro de la base: bloque bajo de piedra con almenas
+      const wl={bl:.55,bm:.8,bh:1.05,bx:1.3}[o.t],wc={bl:'#8f8878',bm:'#8c8068',bh:'#7f858d',bx:'#6b6e74'}[o.t];
+      const w=new THREE.Mesh(BOXG,m3(wc));w.scale.set(1.45,wl,1.35);w.position.set(o.px,o.h+wl/2,o.pz);w.castShadow=w.receiveShadow=true;R3.map.add(w);
+      for(let i=-1;i<=1;i++){const mr=new THREE.Mesh(BOXG,m3(wc));mr.scale.set(.32,.2,1.3);mr.position.set(o.px+i*.46,o.h+wl+.1,o.pz);mr.castShadow=true;R3.map.add(mr);}
+      continue;}
+    const lv=BLD[o.t].h,hh=lv*.95+.3,r=BLD[o.t].cf>=100,k=lv;
     const tex=wm[k]||(wm[k]=winTex(lv)),fm=new THREE.MeshStandardMaterial({map:tex||null,color:tex?'#fff':'#6a717b',roughness:.8,metalness:.1,flatShading:true});
     if(tex)tex.userData.own=0;
     const b=new THREE.Mesh(BOXG,fm);b.scale.set(1.3,hh,1.2);b.position.set(o.px,o.h+hh/2,o.pz);b.castShadow=b.receiveShadow=true;R3.map.add(b);
@@ -15880,7 +15896,7 @@ function baseWalls(ctr,R,df,nowall){
   const gates=[Math.floor(ring.length*.5),0,Math.floor(ring.length*.25)];const gset=new Set();
   gates.slice(0,df>=2?2:3).forEach(g=>{for(let d=-1;d<=0;d++)gset.add((g+d+ring.length)%ring.length);});
   let cur='bm';
-  ring.forEach((h,i)=>{if(gset.has(i))return;if(i%4===0)cur=pick(wt);const k=hk(h.q,h.r);M.t[k]=cur;M.bd[k]={cf:BLD[cur].cf,max:BLD[cur].cf};});
+  ring.forEach((h,i)=>{if(gset.has(i))return;if(i%4===0)cur=pick(wt);const k=hk(h.q,h.r);M.t[k]=cur;M.bd[k]={cf:BLD[cur].cf,max:BLD[cur].cf,wall:1};});
   B.mission.walls=ring.length-gset.size;
 }
 function baseSetup(){

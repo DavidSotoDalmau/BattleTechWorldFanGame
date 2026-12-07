@@ -43,7 +43,7 @@ function baseWalls(ctr,R,df,nowall){
   const gates=[Math.floor(ring.length*.5),0,Math.floor(ring.length*.25)];const gset=new Set();
   gates.slice(0,df>=2?2:3).forEach(g=>{for(let d=-1;d<=0;d++)gset.add((g+d+ring.length)%ring.length);});
   let cur='bm';
-  ring.forEach((h,i)=>{if(gset.has(i))return;if(i%4===0)cur=pick(wt);const k=hk(h.q,h.r);M.t[k]=cur;M.bd[k]={cf:BLD[cur].cf,max:BLD[cur].cf};});
+  ring.forEach((h,i)=>{if(gset.has(i))return;if(i%4===0)cur=pick(wt);const k=hk(h.q,h.r);M.t[k]=cur;M.bd[k]={cf:BLD[cur].cf,max:BLD[cur].cf,wall:1};});
   B.mission.walls=ring.length-gset.size;
 }
 function baseSetup(){

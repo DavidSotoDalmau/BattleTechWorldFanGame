@@ -231,3 +231,4 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 - **JumpShips**: puedes comprar varios (el primero es el principal); collares y bahías de cazas se suman, y cada uno se puede vender por el 50 %.
 - **Lanzas**: las lanzas de las campañas planetarias son los grupos de nivel «lanza» de la Organización (comandante y modo Auto/Manual se editan ahí). Las partidas antiguas migran sus lanzas a la Organización.
 - **Fuerzas estáticas**: torretas, depósitos e instalaciones nunca se capturan ni se despliegan; las que hubiera en partidas antiguas se descartan del apoyo.
+- **Muros de las bases**: los tramos del recinto (`bd.wall`) se dibujan como muros de piedra con almenas (2D y 3D), no como edificios.

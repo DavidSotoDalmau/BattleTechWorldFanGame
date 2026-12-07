@@ -145,7 +145,17 @@ function mkInf(id,side,key,crew){
 }
 /* sprites del mapa */
 function bpath(cx,x,y,s){cx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i;cx[i?'lineTo':'moveTo'](x+s*Math.cos(a),y+s*Math.sin(a));}cx.closePath();}
+function drawWall(cx,X,Y,t,bd,SZ){   // tramo de muro: bloque bajo de piedra con almenas
+  const h={bl:1,bm:2,bh:3,bx:3}[t],pal={bl:['#a79f91','#7d766a','#5a554c'],bm:['#a89c86','#7e7360','#5b5242'],bh:['#9aa0a8','#6f757e','#4e535b'],bx:['#8d9096','#64676d','#45484d']}[t],lift=2+h*2.6;
+  for(let k=0;k<=lift;k+=2){bpath(cx,X,Y-k,SZ*.92);cx.fillStyle=k<lift/2?pal[2]:pal[1];cx.fill();}
+  bpath(cx,X,Y-lift,SZ*.92);cx.fillStyle=pal[0];cx.fill();cx.strokeStyle='rgba(0,0,0,.45)';cx.lineWidth=1.2;cx.stroke();
+  cx.strokeStyle='rgba(0,0,0,.28)';cx.lineWidth=1;cx.beginPath();for(let r=0;r<3;r++){const y=Y-lift+2+r*(lift/3+1.5);cx.moveTo(X-SZ*.7,y);cx.lineTo(X+SZ*.7,y);}cx.stroke();
+  cx.fillStyle=pal[1];for(let i=-2;i<=2;i+=2){cx.fillRect(X+i*SZ*.28-3,Y-lift-5,6,6);}
+  if(bd){const f=bd.cf/bd.max;if(f<.6){cx.strokeStyle='rgba(20,20,20,.75)';cx.lineWidth=1.4;cx.beginPath();cx.moveTo(X-10,Y-lift-3);cx.lineTo(X-3,Y-lift+4);cx.lineTo(X-8,Y-lift+9);cx.stroke();}
+    cx.font='700 10px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.strokeStyle='rgba(0,0,0,.7)';cx.lineWidth=3;cx.strokeText(String(bd.cf),X,Y+SZ*.45);cx.fillStyle='#fff';cx.fillText(String(bd.cf),X,Y+SZ*.45);}
+}
 function drawBld(cx,X,Y,t,bd,SZ){
+  if(bd&&bd.wall)return drawWall(cx,X,Y,t,bd,SZ);
   const h=BLD[t].h,pal={bl:['#a9b2bd','#808a96','#5e6873'],bm:['#b3a794','#8d8272','#696053'],bh:['#98a4b8','#717d92','#515c70'],bx:['#9a9da1','#6d7075','#4b4e53']}[t],lift=4+h*5;
   for(let k=0;k<=lift;k+=2){bpath(cx,X,Y-k,SZ*.9);cx.fillStyle=k<lift/2?pal[2]:pal[1];cx.fill();}
   bpath(cx,X,Y-lift,SZ*.9);cx.fillStyle=pal[0];cx.fill();cx.strokeStyle='rgba(0,0,0,.4)';cx.lineWidth=1.2;cx.stroke();

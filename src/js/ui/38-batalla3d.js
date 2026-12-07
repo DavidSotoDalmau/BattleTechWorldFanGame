@@ -106,7 +106,13 @@ function buildMap3(){
   inst(BOXG,new THREE.MeshStandardMaterial(flat()),rub);
   /* edificios */
   const wm={};
-  for(const o of hexes){if(!BLD[o.t])continue;const lv=BLD[o.t].h,hh=lv*.95+.3,r=BLD[o.t].cf>=100,k=lv;
+  for(const o of hexes){if(!BLD[o.t])continue;
+    if(m.bd&&m.bd[hk(o.q,o.r)]&&m.bd[hk(o.q,o.r)].wall){   // muro de la base: bloque bajo de piedra con almenas
+      const wl={bl:.55,bm:.8,bh:1.05,bx:1.3}[o.t],wc={bl:'#8f8878',bm:'#8c8068',bh:'#7f858d',bx:'#6b6e74'}[o.t];
+      const w=new THREE.Mesh(BOXG,m3(wc));w.scale.set(1.45,wl,1.35);w.position.set(o.px,o.h+wl/2,o.pz);w.castShadow=w.receiveShadow=true;R3.map.add(w);
+      for(let i=-1;i<=1;i++){const mr=new THREE.Mesh(BOXG,m3(wc));mr.scale.set(.32,.2,1.3);mr.position.set(o.px+i*.46,o.h+wl+.1,o.pz);mr.castShadow=true;R3.map.add(mr);}
+      continue;}
+    const lv=BLD[o.t].h,hh=lv*.95+.3,r=BLD[o.t].cf>=100,k=lv;
     const tex=wm[k]||(wm[k]=winTex(lv)),fm=new THREE.MeshStandardMaterial({map:tex||null,color:tex?'#fff':'#6a717b',roughness:.8,metalness:.1,flatShading:true});
     if(tex)tex.userData.own=0;
     const b=new THREE.Mesh(BOXG,fm);b.scale.set(1.3,hh,1.2);b.position.set(o.px,o.h+hh/2,o.pz);b.castShadow=b.receiveShadow=true;R3.map.add(b);
