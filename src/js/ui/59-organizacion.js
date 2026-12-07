@@ -205,3 +205,11 @@ Object.assign(ACT,{
   orpil(d){oSync();const n=oNodeById(d.id);if(!n)return;const r=oAssign(n,!!d.o);save();hubView();toast(`${r.m+r.a} ${TX('asignación(es) de piloto','pilot assignment(s)','Pilotenzuweisung(en)')}${r.left?` · ${r.left} ${TX('unidades siguen sin piloto (contrata más)','units still without a pilot (hire more)','Einheiten weiterhin ohne Pilot')}`:''}.`);},
   orrep(d){oSync();const n=oNodeById(d.id);if(!n)return;const r=oReplace(n,!!d.buy);save();hubView();toast(`${r.res} ${TX('repuestas de la reserva','replaced from reserve','aus der Reserve ersetzt')}${r.buy?` · ${r.buy} ${TX('compradas','bought','gekauft')} (${fmt(r.cost)} C)`:''}${r.miss?` · ${r.miss} ${TX('sin equivalente disponible','without an equivalent','ohne Gegenstück')}`:''}.`);}
 });
+/* selector de grupo dentro del propio despliegue */
+{const _dm=deployModal;deployModal=function(){const r=_dm.apply(this,arguments);
+  try{oSync();const L=oFlat();if(!L.length)return r;const m=document.querySelector('#mroot .modal');if(!m)return r;
+    const cur=S.org.sel,opts=`<option value="">— ${TX('Elegir a mano','Pick manually','Manuell wählen')} —</option>`+L.map(({n})=>{const s=oStats(n);return `<option value="${n.id}" ${n.id===cur?'selected':''}>${'· '.repeat(3-n.lv)}${esc(n.name)} (${oLvN()[n.lv]} · ${s.m} mechs)</option>`;}).join('');
+    const box=document.createElement('label');box.className='l';box.innerHTML=`${TX('Desplegar mi lanza / grupo','Deploy my lance / group','Meine Lanze / Gruppe einsetzen')} <select data-act="ordepsel" data-chg="1">${opts}</select>`;
+    const h=m.querySelector('.sub')||m.querySelector('h3');if(h)h.insertAdjacentElement('afterend',box);}catch(e){}
+  return r;};}
+ACT.ordepsel=function(d,el){oInit();S.org.sel=el.value?+el.value:null;if(S.org.sel){const x=oDeploySets(oNodeById(S.org.sel));if(x.mechs.length){window.DEP=new Set(x.mechs);window.DEPS=new Set(x.sup);}}save();deployModal();};

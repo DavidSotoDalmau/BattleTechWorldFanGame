@@ -647,6 +647,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const l=oFlat().find(x=>x.n.u.some(r=>r.t==='m'));const m=oObj('m',l.n.u.find(r=>r.t==='m').id);ACT.ormove({t:'m',id:String(m.id)},{value:''});const free=!oAssigned().has('m:'+m.id);const n2=oFlat().find(x=>x.n!==l.n&&x.n.lv===0).n;ACT.ormove({t:'m',id:String(m.id)},{value:String(n2.id)});return free&&n2.u.some(r=>r.id===m.id)&&!l.n.u.some(r=>r.id===m.id)})()"),'org: mover unidad entre grupos y a reserva');
   ok(E("(()=>{const n=oFlat().find(x=>x.n.lv===1).n;ACT.orsel({id:String(n.id)});const x=oDeploySets(n);const ok1=S.org.sel===n.id&&x.mechs.length<=6;ACT.orsel({id:String(n.id)});return ok1&&S.org.sel===null})()"),'org: grupo como fuerza de despliegue (máx. 6)');
   E("TAB='un';hubView()");ok(/Auto-organi[sz]/i.test(text('view')),'org: se muestra en Mi unidad');
+  ok(E("(()=>{ACT.orpil({id:'0'});const n=oFlat().find(x=>x.n.u.some(r=>r.t==='m'&&oObj('m',r.id)&&oObj('m',r.id).pilot)).n;ACT.ordepsel({},{value:String(n.id)});const ids=oDeploySets(n).mechs;return S.org.sel===n.id&&ids.length>0&&ids.every(i=>DEP.has(i))&&DEP.size===ids.length})()"),'org: elegir lanza en el despliegue');
   ok(E("(()=>{const n=oFlat().find(x=>x.n.lv===2);if(!n)return true;const c=oFlat().length;ACT.ordel({id:String(n.n.id)});return oFlat().length<c&&JSON.stringify(S.org).length>10})()"),'org: disolver un grupo');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
