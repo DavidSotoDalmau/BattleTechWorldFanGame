@@ -232,3 +232,4 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 - **Lanzas**: las lanzas de las campañas planetarias son los grupos de nivel «lanza» de la Organización (comandante y modo Auto/Manual se editan ahí). Las partidas antiguas migran sus lanzas a la Organización.
 - **Fuerzas estáticas**: torretas, depósitos e instalaciones nunca se capturan ni se despliegan; las que hubiera en partidas antiguas se descartan del apoyo.
 - **Muros de las bases**: los tramos del recinto (`bd.wall`) se dibujan como muros de piedra con almenas (2D y 3D), no como edificios.
+- **Campaña planetaria**: barra «Enviar varias lanzas» (seleccionar lanzas sueltas o por compañía/batallón/regimiento, y mandarlas al nodo elegido o darles Mantener/Defender/Retirada de una vez).

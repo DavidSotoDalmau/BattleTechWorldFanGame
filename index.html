@@ -16269,9 +16269,15 @@ function plRender(){
     const opts=['hold','defend'].concat(auto?['seek']:[]).concat(['retreat']);
     return `<div class="card"><div class="rowh"><b>${esc(l.n)}</b> <span class="sub">${lcMechs(l).length} mechs · ${Math.round(lcHP(l)*100)} % · ${esc(P.nodes[l.at].n)}</span><select data-act="plmode" data-chg="1" data-id="${l.id}"><option value="auto"${auto?' selected':''}>Auto</option><option value="manual"${!auto?' selected':''}>${TX('Manual','Manual','Manuell')}</option></select></div>
     <div class="rowh"><select data-act="plord" data-chg="1" data-id="${l.id}">${opts.map(k=>`<option value="${k}"${o.t===k?' selected':''}>${LT(LORD[k])}</option>`).join('')}${o.t==='go'?`<option value="go" selected>${LT(LORD.go)}: ${esc(P.nodes[o.node].n)}</option>`:''}</select><button class="btn sm" data-act="plgo" data-id="${l.id}">${TX('Ir a','Go to','Gehe zu')} ${esc(sel.n)}</button></div></div>`;}).join('');
+  P.chk=(P.chk||[]).filter(id=>L.some(l=>l.id===id));
+  const chk=new Set(P.chk),groups=(typeof oFlat==='function'?oFlat().filter(x=>x.n.lv>=1):[]).map(({n})=>{const ids=[];oWalk([n],x=>{if(x.lv===0&&L.some(l=>l.id===x.id))ids.push(x.id);});return {n,ids};}).filter(g=>g.ids.length);
+  const bar=`<div class="card" style="position:sticky;top:0;z-index:2"><div class="rowh"><b>${TX('Enviar varias lanzas','Send several lances','Mehrere Lanzen senden')}</b><span class="sub">${P.chk.length}/${L.length} ${TX('seleccionadas','selected','gewählt')}</span></div>
+    <div style="max-height:84px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">${L.map(l=>`<button class="btn sm ${chk.has(l.id)?'pri':''}" data-act="plchk" data-id="${l.id}">${esc(l.n)}${l.at!=null&&P.nodes[l.at]?` · ${esc(P.nodes[l.at].n)}`:''}</button>`).join('')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px"><button class="btn sm" data-act="plchkall">${TX('Todas','All','Alle')}</button><button class="btn sm" data-act="plchkall" data-n="1">${TX('Ninguna','None','Keine')}</button>${groups.map(g=>`<button class="btn sm" data-act="plchkg" data-id="${g.n.id}">+ ${esc(g.n.name)} (${g.ids.length})</button>`).join('')}</div>
+    <div class="btns" style="margin:0"><button class="btn pri" data-act="plgosel" ${P.chk.length?'':'disabled'}>${TX('Enviar a','Send to','Senden nach')} ${esc(sel.n)}</button>${['hold','defend','retreat'].map(k=>`<button class="btn sm" data-act="plordsel" data-k="${k}" ${P.chk.length?'':'disabled'}>${LT(LORD[k])}</button>`).join('')}</div></div>`;
   modal(`<h2>${TX('Campaña planetaria','Planetary campaign','Planetenkampagne')} <span class="sub">${TX('turno','turn','Runde')} ${P.turn}/${P.max} · ${TX('regiones tomadas','regions taken','eroberte Regionen')} ${P.capt}</span></h2>
   <svg viewBox="0 0 100 64" style="width:100%;max-width:640px;background:#10151c;border-radius:8px;border:1px solid #2a3340">${edges}${nodes}</svg>${info}
-  <div style="max-height:260px;overflow:auto">${lrows}</div><div class="lg" style="max-height:110px;overflow:auto">${P.log.slice(0,8).map(l=>`<div>${esc(l)}</div>`).join('')}</div>
+  ${bar}<div style="max-height:260px;overflow:auto">${lrows}</div><div class="lg" style="max-height:110px;overflow:auto">${P.log.slice(0,8).map(l=>`<div>${esc(l)}</div>`).join('')}</div>
   <div class="btns last"><button class="btn" data-act="plexit">${TX('Salir (se guarda)','Leave (saved)','Verlassen (gespeichert)')}</button><button class="btn pri" data-act="plend">${TX('Terminar turno','End turn','Runde beenden')}</button></div>`,true);
 }
 Object.assign(ACT,{
@@ -16279,6 +16285,11 @@ Object.assign(ACT,{
   plmode(d,el){const l=lcLive().find(x=>x.id==d.id);if(l){l.mode=el.value;if(l.mode==='manual'&&l.order.t==='seek')l.order={t:'hold'};}save();plRender();},
   plord(d,el){const l=lcLive().find(x=>x.id==d.id);if(l&&el.value!=='go')l.order={t:el.value};save();plRender();},
   plgo(d){const l=lcLive().find(x=>x.id==d.id);if(l){l.order={t:'go',node:S.plan.sel};}save();plRender();},
+  plchk(d){const P=S.plan;P.chk=P.chk||[];const id=+d.id,i=P.chk.indexOf(id);i<0?P.chk.push(id):P.chk.splice(i,1);plRender();},
+  plchkall(d){const P=S.plan;P.chk=d.n?[]:lcLive().map(l=>l.id);plRender();},
+  plchkg(d){const P=S.plan,n=oNodeById(d.id);if(!n)return;const ids=[];oWalk([n],x=>{if(x.lv===0)ids.push(x.id);});const live=new Set(lcLive().map(l=>l.id));const g=ids.filter(i=>live.has(i));P.chk=P.chk||[];const all=g.every(i=>P.chk.includes(i));P.chk=all?P.chk.filter(i=>!g.includes(i)):[...new Set([...P.chk,...g])];plRender();},
+  plgosel(d){const P=S.plan;for(const l of lcLive())if((P.chk||[]).includes(l.id))l.order={t:'go',node:P.sel};save();plRender();},
+  plordsel(d){const P=S.plan;for(const l of lcLive())if((P.chk||[]).includes(l.id))l.order={t:d.k};save();plRender();},
   plend(){plTurn();},
   plexit(){closeModal();save();hubView();},
   plauto(){const c=S.plan.clashes[0];plResolve(c);},
