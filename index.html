@@ -17093,10 +17093,11 @@ function oDeploySets(n){
   ready.sort((a,b)=>((b===pm)-(a===pm))*1e6+(MECHS[b.key].t*stHp(b.st,b.key)-MECHS[a.key].t*stHp(a.st,a.key)));
   const ids=ready.map(m=>m.id);if(pm&&!ids.includes(pm.id))ids.unshift(pm.id);
   const sup=oColl(n,'s').map(r=>oObj('s',r.id)).filter(s=>s&&supCond(s)>.1).slice(0,4).map(s=>s.id);
-  return {mechs:ids.slice(0,6),sup,extra:Math.max(0,ready.length-6)};
+  const air=oColl(n,'a').map(r=>oObj('a',r.id)).filter(a=>a&&aeroFlyable(a)).sort((a,b)=>aeroCond(b)-aeroCond(a)).map(a=>a.id);
+  return {mechs:ids.slice(0,6),sup,air,extra:Math.max(0,ready.length-6)};
 }
 {const _d=ACT.deploy;ACT.deploy=function(d,el){const r=_d.apply(this,arguments);
-  try{if(S&&S.org&&S.org.sel){const n=oNodeById(S.org.sel);if(n&&document.querySelector('[data-act="dep"],[data-act="depsup"]')){const x=oDeploySets(n);if(x.mechs.length){window.DEP=new Set(x.mechs);window.DEPS=new Set(x.sup);deployModal();}}}}catch(e){}
+  try{if(S&&S.org&&S.org.sel){const n=oNodeById(S.org.sel);if(n&&document.querySelector('[data-act="dep"],[data-act="depsup"]')){const x=oDeploySets(n);if(x.mechs.length){window.DEP=new Set(x.mechs);window.DEPS=new Set(x.sup);window.DEPA=new Set(x.air.slice(0,AIRMAX));deployModal();}}}}catch(e){}
   return r;};}
 /* ---- vista ---- */
 function oStats(n){
@@ -17172,7 +17173,18 @@ Object.assign(ACT,{
     const box=document.createElement('label');box.className='l';box.innerHTML=`${TX('Desplegar mi lanza / grupo','Deploy my lance / group','Meine Lanze / Gruppe einsetzen')} <select data-act="ordepsel" data-chg="1">${opts}</select>`;
     const h=m.querySelector('.sub')||m.querySelector('h3');if(h)h.insertAdjacentElement('afterend',box);}catch(e){}
   return r;};}
-ACT.ordepsel=function(d,el){oInit();S.org.sel=el.value?+el.value:null;if(S.org.sel){const x=oDeploySets(oNodeById(S.org.sel));if(x.mechs.length){window.DEP=new Set(x.mechs);window.DEPS=new Set(x.sup);}}save();deployModal();};
+ACT.ordepsel=function(d,el){oInit();S.org.sel=el.value?+el.value:null;
+  if(document.querySelector('#mroot [data-act="aergo"]')&&typeof AQ!=='undefined'&&AQ){if(S.org.sel){const x=oDeploySets(oNodeById(S.org.sel));if(x.air.length)AQ.ids=x.air.slice(0,4);}save();return aeroSquadModal();}
+  if(S.org.sel){const x=oDeploySets(oNodeById(S.org.sel));if(x.mechs.length){window.DEP=new Set(x.mechs);window.DEPS=new Set(x.sup);}window.DEPA=new Set(x.air.slice(0,AIRMAX));}save();deployModal();};
+/* misiones aéreas: el escuadrón sale del grupo elegido */
+{const _asm=aeroSquadModal;aeroSquadModal=function(){const r=_asm.apply(this,arguments);
+  try{oSync();const L=oFlat();const m=document.querySelector('#mroot .modal');if(!L.length||!m)return r;
+    const opts=`<option value="">— ${TX('Elegir a mano','Pick manually','Manuell wählen')} —</option>`+L.filter(({n})=>oStats(n).a>0).map(({n})=>`<option value="${n.id}" ${n.id===S.org.sel?'selected':''}>${'· '.repeat(3-n.lv)}${esc(n.name)} (${oLvN()[n.lv]} · ${oStats(n).a} ${TX('cazas','fighters','Jäger')})</option>`).join('');
+    const box=document.createElement('label');box.className='l';box.innerHTML=`${TX('Escuadrón de mi grupo','Squadron from my group','Staffel meiner Gruppe')} <select data-act="ordepsel" data-chg="1">${opts}</select>`;
+    const h=m.querySelector('.sub')||m.querySelector('h3');if(h)h.insertAdjacentElement('afterend',box);}catch(e){}
+  return r;};}
+{const _ac=ACT.aeracc;ACT.aeracc=function(d){const r=_ac.apply(this,arguments);
+  try{if(S.org&&S.org.sel&&AQ){const n=oNodeById(S.org.sel);if(n){const x=oDeploySets(n);if(x.air.length){AQ.ids=x.air.slice(0,4);aeroSquadModal();}}}}catch(e){}return r;};}
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';
 const I18N=(function(){
