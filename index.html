@@ -10811,6 +10811,8 @@ function mkUnit(id,side,mech,pilot,key,st){
   const d=MECHS[key],s=JSON.parse(JSON.stringify(st));
   return {id,side,mech,key,d,pilot,ar:s.ar,is:s.is,gone:s.gone,crit:s.crit,ammo:s.ammo,fresh:freshState(key),heat:0,turnHeat:0,q:0,r:0,f:0,tw:0,moved:'stand',hexes:0,mpLeft:0,prone:false,shut:false,unc:false,dead:false,retired:false,done:false,dmgPhase:0,k:0};
 }
+/* color de los enemigos: su facción si se conoce (c.ef o clan); si no, la del dueño del planeta que atacas; si no, bandas */
+function efacOf(c,cln){if(c.ef)return c.ef;if(cln&&c.cl)return c.cl;try{const o=ownerAt(c.sys,dkey());if(o&&FAC[o]&&o!=='PIR'&&o!=='IND'&&(typeof balHolds!=='function'||balHolds(o)))return o;}catch(e){}return cln?c.cl:'IS';}
 function startBattle(ids,quick){
   const c=S.contracts.find(x=>x.id===S.active)||null;
   const mt=MTYPES.find(t=>t.id===c.types[c.done]);
@@ -10826,7 +10828,7 @@ function startBattle(ids,quick){
   const eRows=['amb','def','cdef','dem'].includes(mt.id)||mt.gar?[3,4,5]:[0,1];
   place(units.filter(u=>u.side==='p'),[map.H-1,map.H-2],0);
   place(units.filter(u=>u.side==='e'),eRows,3);
-  B={efac:c.ef||(cln?c.cl:'IS'),eseed:c.id,map,units,turn:0,phase:'move',first:'p',init:{p:0,e:0},decl:[],pdecl:[],log:[],ev:[],quick:!!quick,pendingAI:false,mission:{...mt,contract:c.id},ui:{sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'},v:{x:0,y:0,s:1},uid};
+  B={efac:efacOf(c,cln),eseed:c.id,map,units,turn:0,phase:'move',first:'p',init:{p:0,e:0},decl:[],pdecl:[],log:[],ev:[],quick:!!quick,pendingAI:false,mission:{...mt,contract:c.id},ui:{sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'},v:{x:0,y:0,s:1},uid};
   blog(`Misión: ${mt.n} para ${c.emp}. ${mt.d}`);
   if(map.biome&&BIOMES[map.biome]&&!mt.urban)blog(`<b>Escenario: ${BIOMES[map.biome].n}.</b> ${BIOMES[map.biome].d}`);
   {const fm=formOf(c.ef||(cln?c.cl:'IS'));blog(`Formación enemiga: ${fm.n} (${units.filter(x=>x.side==='e').length} de ${fm.size} unidades).`);}
