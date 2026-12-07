@@ -21,10 +21,15 @@ function rpgDerive(c,npc){
   c.g=clamp(7-gl,npc?3:2,6);c.p=clamp(8-pl,npc?4:3,6);c.xp=0;c.w=0;c.k=0;c.m=0;c.edge=edgeMax(c);return c;
 }
 const edgeMax=w=>Math.ceil(w.at.EDG/3);
+
+/* nombres sin repetir: evita los que ya hay en la compañía (guerreros, reclutas, pilotos de caza) y los generados hace poco */
+const NAMEREC=[];
+function usedNames(){const u=new Set(NAMEREC);try{if(S){for(const l of [S.warriors,S.recruits,S.apool])(l||[]).forEach(w=>w&&w.name&&u.add(w.name));(S.aero||[]).forEach(a=>a.pil&&u.add(a.pil.name));}}catch(e){}return u;}
+function uniqueName(){const u=usedNames();let n;for(let i=0;i<60;i++){n=pick(FIRST)+' '+pick(LAST);if(!u.has(n))break;}NAMEREC.push(n);if(NAMEREC.length>40)NAMEREC.shift();return n;}
 function rpgGen(npc=true){
   const c=rpgBlank();
   for(const [st] of STAGES){const path=pick(PATHS[st]);rpgPath(c,path,STAGES.find(x=>x[0]===st)[1]);const roll=r2();rpgEvent(c,roll,pick(SKEYS));}
-  c.name=pick(FIRST)+' '+pick(LAST);c.id=newId();return rpgDerive(c,npc);
+  c.name=uniqueName();c.id=newId();return rpgDerive(c,npc);
 }
 function skillLevel(w,k){if(k==='gun')return clamp(7-w.g,0,7);if(k==='pil')return clamp(8-w.p,0,7);return (w.sk&&w.sk[k])||0;}
 const attrBonus=(w,a)=>Math.floor((((w.at&&w.at[a])||5)-5)/2);
@@ -56,8 +61,8 @@ const navFactor=()=>1-.05*Math.min(6,roleLvl('nav','spc'));
 const techDisc=()=>1-.03*roleLvl('tec','tec');
 const medLvl=()=>roleLvl('med','med');
 function recruitCost(w){return Math.round((8000*(12-w.g-w.p)+10000+1500*Object.values(w.sk||{}).reduce((a,b)=>a+b,0))*(w.disc?.6:1));}
-const FIRST=['Aleksandr','Jaime','Mara','Kenji','Ilse','Tomás','Nadia','Hiro','Elena','Marcus','Sofía','Dmitri','Lucía','Owen','Rina','Víktor'];
-const LAST=['Kerensky','Vega','Okada','Brandt','Salazar','Hale','Morrow','Tanaka','Castillo','Reyes','Volkov','Sterling','Ibarra','Hawke','Duval','Méndez'];
+const FIRST=['Aleksandr','Jaime','Mara','Kenji','Ilse','Tomás','Nadia','Hiro','Elena','Marcus','Sofía','Dmitri','Lucía','Owen','Rina','Víktor','Anya','Bruno','Carla','Declan','Eira','Felix','Greta','Hector','Ingrid','Jonas','Kaito','Lena','Mateo','Nora','Oskar','Petra','Quinn','Rafael','Selene','Tobias','Ulrika','Vera','Wen','Xiomara','Yuri','Zara','Akira','Beatriz','Calum','Dariya','Emil','Fiona','Gustavo','Hana','Ivo','Jun','Katya','Liam','Mei','Nikolai','Olga','Pavel','Rosa','Sven','Tess','Uriel','Valeria','Wulf','Ximena','Yara','Zoltan','Amara','Boris','Camila','Dante','Esme','Fergus','Gael','Helga','Isidro','Jia','Kofi','Leila','Mirko','Nuria','Orla','Pilar','Quentin','Rurik','Saskia','Tarik','Una','Vasco','Wanda','Yusuf','Zinaida','Alba','Brian','Chiara','Dov','Edda','Fabio','Gwen','Hugo','Irina','Joaquín','Kira','Lars','Marta','Neil','Odette','Pedro','Ruth','Stefan','Tamsin','Ugo','Violeta','Wojtek','Yelena','Zeno','Adela','Bashir','Cora','Dev','Eitan','Farah','Goran','Haru','Ilya','Jade'];
+const LAST=['Kerensky','Vega','Okada','Brandt','Salazar','Hale','Morrow','Tanaka','Castillo','Reyes','Volkov','Sterling','Ibarra','Hawke','Duval','Méndez','Abernathy','Bianchi','Calloway','Dragomir','Eriksen','Fontaine','Garrido','Holloway','Ishikawa','Jovanović','Kowalski','Lindqvist','MacAllister','Navarro','Ortega','Petrov','Quintero','Rasmussen','Sandoval','Thorne','Ueda','Vasquez','Whitlock','Xavier','Yamamoto','Zielinski','Aldana','Barros','Cortés','Delacroix','Ellison','Farrow','Gallagher','Hartmann','Iglesias','Jansen','Kobayashi','Lombardi','Marchetti','Nakamura','Ostrander','Pellegrini','Quiroga','Ramírez','Sokolov','Teague','Underhill','Valdés','Wexler','Yoshida','Zamora','Ashford','Bergström','Chandra','Dunmore','Espinoza','Fairbanks','Grimaldi','Hollis','Iwasaki','Jankowski','Kessler','Larkin','Moreau','Novak','Oyelaran','Pryce','Rinaldi','Strand','Takahashi','Uchida','Varga','Wolfe','Yilmaz','Zhao','Almeida','Blackwood','Cardenas','Donovan','Estrada','Fitzgerald','Gutiérrez','Hargrove','Imai','Janssen','Kuznetsov','Leclerc','Montoya','Nakagawa','Ochoa','Peralta','Rossi','Santoro','Trevino','Urbina','Vidal','Wang','Yoon','Zubiri'];
 const EMP=['Casa Davion','Casa Steiner','Casa Kurita','Casa Liao','Casa Marik','Liga Mercantil de Hanse','Colonos de Tikonov'];
 const MTYPES=[{id:'raid',n:'Incursión',obj:'destroy',d:'Destruye o expulsa a todas las fuerzas enemigas.'},{id:'amb',n:'Emboscada',obj:'destroy',d:'El enemigo despliega cerca. Destruye o expulsa a todos.'},{id:'def',n:'Defensa de posición',obj:'survive',turns:8,d:'Resiste 8 turnos o elimina al enemigo.'},
  {id:'urb',n:'Combate urbano',obj:'destroy',urban:true,d:'Ciudad: los edificios bloquean la visión y pueden derrumbarse. El enemigo usa mechs, vehículos e infantería. Destruye o expulsa a todos.'},

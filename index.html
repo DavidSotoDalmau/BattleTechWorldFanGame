@@ -10491,10 +10491,15 @@ function rpgDerive(c,npc){
   c.g=clamp(7-gl,npc?3:2,6);c.p=clamp(8-pl,npc?4:3,6);c.xp=0;c.w=0;c.k=0;c.m=0;c.edge=edgeMax(c);return c;
 }
 const edgeMax=w=>Math.ceil(w.at.EDG/3);
+
+/* nombres sin repetir: evita los que ya hay en la compañía (guerreros, reclutas, pilotos de caza) y los generados hace poco */
+const NAMEREC=[];
+function usedNames(){const u=new Set(NAMEREC);try{if(S){for(const l of [S.warriors,S.recruits,S.apool])(l||[]).forEach(w=>w&&w.name&&u.add(w.name));(S.aero||[]).forEach(a=>a.pil&&u.add(a.pil.name));}}catch(e){}return u;}
+function uniqueName(){const u=usedNames();let n;for(let i=0;i<60;i++){n=pick(FIRST)+' '+pick(LAST);if(!u.has(n))break;}NAMEREC.push(n);if(NAMEREC.length>40)NAMEREC.shift();return n;}
 function rpgGen(npc=true){
   const c=rpgBlank();
   for(const [st] of STAGES){const path=pick(PATHS[st]);rpgPath(c,path,STAGES.find(x=>x[0]===st)[1]);const roll=r2();rpgEvent(c,roll,pick(SKEYS));}
-  c.name=pick(FIRST)+' '+pick(LAST);c.id=newId();return rpgDerive(c,npc);
+  c.name=uniqueName();c.id=newId();return rpgDerive(c,npc);
 }
 function skillLevel(w,k){if(k==='gun')return clamp(7-w.g,0,7);if(k==='pil')return clamp(8-w.p,0,7);return (w.sk&&w.sk[k])||0;}
 const attrBonus=(w,a)=>Math.floor((((w.at&&w.at[a])||5)-5)/2);
@@ -10526,8 +10531,8 @@ const navFactor=()=>1-.05*Math.min(6,roleLvl('nav','spc'));
 const techDisc=()=>1-.03*roleLvl('tec','tec');
 const medLvl=()=>roleLvl('med','med');
 function recruitCost(w){return Math.round((8000*(12-w.g-w.p)+10000+1500*Object.values(w.sk||{}).reduce((a,b)=>a+b,0))*(w.disc?.6:1));}
-const FIRST=['Aleksandr','Jaime','Mara','Kenji','Ilse','Tomás','Nadia','Hiro','Elena','Marcus','Sofía','Dmitri','Lucía','Owen','Rina','Víktor'];
-const LAST=['Kerensky','Vega','Okada','Brandt','Salazar','Hale','Morrow','Tanaka','Castillo','Reyes','Volkov','Sterling','Ibarra','Hawke','Duval','Méndez'];
+const FIRST=['Aleksandr','Jaime','Mara','Kenji','Ilse','Tomás','Nadia','Hiro','Elena','Marcus','Sofía','Dmitri','Lucía','Owen','Rina','Víktor','Anya','Bruno','Carla','Declan','Eira','Felix','Greta','Hector','Ingrid','Jonas','Kaito','Lena','Mateo','Nora','Oskar','Petra','Quinn','Rafael','Selene','Tobias','Ulrika','Vera','Wen','Xiomara','Yuri','Zara','Akira','Beatriz','Calum','Dariya','Emil','Fiona','Gustavo','Hana','Ivo','Jun','Katya','Liam','Mei','Nikolai','Olga','Pavel','Rosa','Sven','Tess','Uriel','Valeria','Wulf','Ximena','Yara','Zoltan','Amara','Boris','Camila','Dante','Esme','Fergus','Gael','Helga','Isidro','Jia','Kofi','Leila','Mirko','Nuria','Orla','Pilar','Quentin','Rurik','Saskia','Tarik','Una','Vasco','Wanda','Yusuf','Zinaida','Alba','Brian','Chiara','Dov','Edda','Fabio','Gwen','Hugo','Irina','Joaquín','Kira','Lars','Marta','Neil','Odette','Pedro','Ruth','Stefan','Tamsin','Ugo','Violeta','Wojtek','Yelena','Zeno','Adela','Bashir','Cora','Dev','Eitan','Farah','Goran','Haru','Ilya','Jade'];
+const LAST=['Kerensky','Vega','Okada','Brandt','Salazar','Hale','Morrow','Tanaka','Castillo','Reyes','Volkov','Sterling','Ibarra','Hawke','Duval','Méndez','Abernathy','Bianchi','Calloway','Dragomir','Eriksen','Fontaine','Garrido','Holloway','Ishikawa','Jovanović','Kowalski','Lindqvist','MacAllister','Navarro','Ortega','Petrov','Quintero','Rasmussen','Sandoval','Thorne','Ueda','Vasquez','Whitlock','Xavier','Yamamoto','Zielinski','Aldana','Barros','Cortés','Delacroix','Ellison','Farrow','Gallagher','Hartmann','Iglesias','Jansen','Kobayashi','Lombardi','Marchetti','Nakamura','Ostrander','Pellegrini','Quiroga','Ramírez','Sokolov','Teague','Underhill','Valdés','Wexler','Yoshida','Zamora','Ashford','Bergström','Chandra','Dunmore','Espinoza','Fairbanks','Grimaldi','Hollis','Iwasaki','Jankowski','Kessler','Larkin','Moreau','Novak','Oyelaran','Pryce','Rinaldi','Strand','Takahashi','Uchida','Varga','Wolfe','Yilmaz','Zhao','Almeida','Blackwood','Cardenas','Donovan','Estrada','Fitzgerald','Gutiérrez','Hargrove','Imai','Janssen','Kuznetsov','Leclerc','Montoya','Nakagawa','Ochoa','Peralta','Rossi','Santoro','Trevino','Urbina','Vidal','Wang','Yoon','Zubiri'];
 const EMP=['Casa Davion','Casa Steiner','Casa Kurita','Casa Liao','Casa Marik','Liga Mercantil de Hanse','Colonos de Tikonov'];
 const MTYPES=[{id:'raid',n:'Incursión',obj:'destroy',d:'Destruye o expulsa a todas las fuerzas enemigas.'},{id:'amb',n:'Emboscada',obj:'destroy',d:'El enemigo despliega cerca. Destruye o expulsa a todos.'},{id:'def',n:'Defensa de posición',obj:'survive',turns:8,d:'Resiste 8 turnos o elimina al enemigo.'},
  {id:'urb',n:'Combate urbano',obj:'destroy',urban:true,d:'Ciudad: los edificios bloquean la visión y pueden derrumbarse. El enemigo usa mechs, vehículos e infantería. Destruye o expulsa a todos.'},
@@ -13114,7 +13119,7 @@ const AK={
 const AARC={N:'proa',L:'ala de babor',R:'ala de estribor',A:'popa',X:'todo el contorno'};
 const aeroCap=()=>fleetFtr();
 const aeroYear=()=>Math.floor(dkey()/100);
-const aeroPilotNew=()=>({id:newId(),name:pick(FIRST)+' '+pick(LAST),g:4+rnd(2),p:4+rnd(2),w:0,k:0,m:0});
+const aeroPilotNew=()=>({id:newId(),name:uniqueName(),g:4+rnd(2),p:4+rnd(2),w:0,k:0,m:0});
 const aeroFlyable=a=>!!a.pil&&a.pil.w<2&&aeroCond(a)>.25;
 function aeroCond(a){
   const d=AFT[a.key];if(!a.st)return 1;let c=0,m=0;
@@ -13139,7 +13144,7 @@ function aeroOwn(){
   const own=S.aero.map(a=>{const d=AFT[a.key],cond=aeroCond(a),rc=aeroRepairCost(a),p=a.pil;
     return `<div class="card"><div class="rowh"><div class="who">${p?GFX.avatar(p.name,{sz:46,w:p.w||0,alt:p.name}):GFX.empty(46)}<div><b>${d.n}</b> <span class="sub">${d.v}</span><div class="sub">Estado ${Math.round(cond*100)} % · ${a.m||0} misión(es)</div>
     <div class="sub">${p?`Piloto: ${esc(p.name)} · artillería ${p.g} · pilotaje ${p.p}${p.w?`<span> · ${p.w} herida(s)</span>`:''}${p.k?`<span> · ${p.k} derribo(s)</span>`:''}`:'<span class="warn">Sin piloto</span>'}</div></div></div></div>
-    <div class="btns">${p?'':`<button class="btn sm pri" data-act="aerh" data-id="${a.id}" ${S.apool.length||S.cb>=30000?'':'disabled'}>${S.apool.length?'Asignar piloto de la reserva':'Contratar piloto 30.000 C'}</button>`}
+    <div class="btns">${pcW()&&!(p&&p.pc)?`<button class="btn sm" data-act="aerpc" data-id="${a.id}">Pilotar tú</button>`:''}${p&&p.pc?`<button class="btn sm" data-act="aerpcx" data-id="${a.id}">Bajar del caza</button>`:''}${p?'':`<button class="btn sm pri" data-act="aerh" data-id="${a.id}" ${S.apool.length||S.cb>=30000?'':'disabled'}>${S.apool.length?'Asignar piloto de la reserva':'Contratar piloto 30.000 C'}</button>`}
     <button class="btn sm" data-act="aerr" data-id="${a.id}" ${rc>0&&S.cb>=rc?'':'disabled'}>Reparar ${rc?fmt(rc)+' C':'(intacto)'}</button><button class="btn sm dan" data-act="aers" data-id="${a.id}">Vender ${fmt(AFT[a.key].c*.5*Math.max(.4,cond))} C</button></div></div>`;}).join('')||'<div class="sub">Aún no tienes cazas.</div>';
   return `<p class="sub">Bahías de cazas del ${DROPS[S.ds||'LEO'].n}: <b>${n}/${cap}</b>. Mantenimiento: ${fmt(aeroMonthly())} C/mes. Pilotos de reserva: ${S.apool.length}.</p>${own}`;
 }
@@ -13382,7 +13387,8 @@ function atEnd(res){
     bombsUsed+=(x.b0||0)-x.bombs;
     kills+=x.kills;
     if(x.si<=0){
-      if(x.pdead){lines.push(`<b class="bad">${esc(a.pil.name)} muere y se pierde el ${AFT[a.key].n}.</b>`);}
+      if(a.pil.pc){const pc=pcW();if(pc)pc.k=(pc.k||0)+x.kills;lines.push(`<b class="bad">Se pierde el ${AFT[a.key].n}</b>; te eyectas, gravemente herido, y sobrevives. Vuelves a estar sin caza asignado.`);}
+      else if(x.pdead){lines.push(`<b class="bad">${esc(a.pil.name)} muere y se pierde el ${AFT[a.key].n}.</b>`);}
       else{const roll=r2();if(roll>=6){const p=a.pil;p.w=Math.min(2,x.w+1);p.k+=x.kills;S.apool=S.apool||[];S.apool.push(p);lines.push(`<b class="bad">Se pierde el ${AFT[a.key].n}</b>; ${esc(p.name)} se eyecta y sobrevive${p.w?' ('+p.w+' herida(s))':''}. Queda en la reserva de pilotos.`);}
         else lines.push(`<b class="bad">${esc(a.pil.name)} muere y se pierde el ${AFT[a.key].n}.</b>`);}
       S.aero=S.aero.filter(z=>z!==a);
@@ -13520,6 +13526,11 @@ Object.assign(ACT,{
     S.cb-=m.c;const pil=S.apool.length?S.apool.shift():aeroPilotNew();S.aero.push({id:newId(),key:d.k,pil,st:null,m:0});jlog(`Compras un ${m.n} por ${fmt(m.c)} C.`);save();hubView();},
   aerr(d){const a=S.aero.find(x=>x.id==d.id);if(!a)return;const c=aeroRepairCost(a);if(!c||S.cb<c)return;S.cb-=c;a.st=null;jlog(`Reparas un ${AFT[a.key].n} (${fmt(c)} C).`);save();hubView();},
   aers(d){const a=S.aero.find(x=>x.id==d.id);if(!a)return;S.cb+=Math.round(AFT[a.key].c*.5*Math.max(.4,aeroCond(a)));if(a.pil){S.apool=S.apool||[];S.apool.push(a.pil);}S.aero=S.aero.filter(x=>x!==a);save();hubView();},
+  aerpc(d){const a=S.aero.find(x=>x.id==d.id),pc=pcW();if(!a||!pc)return;S.apool=S.apool||[];
+    S.aero.forEach(z=>{if(z.pil&&z.pil.pc)z.pil=null;});   // solo puedes pilotar un caza a la vez
+    if(a.pil&&!a.pil.pc)S.apool.push(a.pil);
+    a.pil={id:pc.id,name:pc.name,g:pc.g,p:pc.p,w:0,k:0,m:0,pc:1};jlog(`Te pones a los mandos del ${AFT[a.key].n}.`);save();hubView();},
+  aerpcx(d){const a=S.aero.find(x=>x.id==d.id);if(!a||!a.pil||!a.pil.pc)return;a.pil=null;save();hubView();},
   aerh(d){const a=S.aero.find(x=>x.id==d.id);if(!a||a.pil)return;S.apool=S.apool||[];
     if(S.apool.length)a.pil=S.apool.shift();else{if(S.cb<30000)return;S.cb-=30000;a.pil=aeroPilotNew();}save();hubView();},
   atsel(d){AT.ui.sel=+d.id;AT.ui.tgt=null;AT.ui.asg=new Set();atUI();atDraw();},
@@ -13547,6 +13558,8 @@ Object.assign(ACT,{
   HOOK.on('view:contracts',h=>h.replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+aeroCard()));
 })();
 
+/* el protagonista al mando de un caza usa siempre sus habilidades actuales de la ficha */
+{const _as=atStart;atStart=function(){try{const pc=pcW();if(pc)(S.aero||[]).forEach(a=>{if(a.pil&&a.pil.pc){a.pil.g=pc.g;a.pil.p=pc.p;a.pil.name=pc.name;}});}catch(e){}return _as.apply(this,arguments);};}
 /* ====== INCURSIONES EN LA CIUDAD (ground game) ====== */
 /* Con cierta probabilidad, la ciudad donde estás sufre una incursión pirata o una ofensiva de otra Casa. Cruzas un mapa urbano aleatorio a pie (con patrullas enemigas) hasta el hangar, tu DropShip o el centro de control; según cuál alcances, combates con tus mechs, tu lanza o tus tropas CityTech. */
 const RW=26,RH=17;

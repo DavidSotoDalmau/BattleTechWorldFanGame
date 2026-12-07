@@ -16,6 +16,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   console.log('AeroTech');
   E("S.cb=90000000;S.ds='OVL';ACT.aerb({k:'LTN'});ACT.aerb({k:'CSR'})");
   ok(E("S.aero.length")===2,'compra de cazas');
+  ok(E("(()=>{const a=S.aero[0];ACT.aerpc({id:a.id});const ok1=a.pil.pc===1&&a.pil.name===pcW().name;ACT.aerpc({id:S.aero[1].id});return ok1&&!S.aero[0].pil&&S.aero[1].pil.pc===1&&S.aero.filter(z=>z.pil&&z.pil.pc).length===1})()"),'el protagonista pilota un solo caza a la vez');
+  E("S.aero.forEach(a=>{a.pil=null});S.apool=[]");
+  ok(E("(()=>{const u=new Set();for(let i=0;i<300;i++){const n=uniqueName();u.add(n);}return u.size>=295})()"),'nombres de piloto con variedad (300 generados, casi todos distintos)');
+  E("S.aero.forEach(a=>{a.pil=aeroPilotNew()})");
   for(const k of ['cap','esc','int','gnd']){
     E(`S.ajobs={sys:S.loc,day:S.day,list:[{id:newId(),k:'${k}',df:1,rew:60000,days:1,cl:'T'}]};atStart(S.ajobs.list[0].id,S.aero.map(a=>a.id))`);
     ok(E("!!AT"),'misión '+k+' arranca');

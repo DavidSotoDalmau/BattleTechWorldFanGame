@@ -18,7 +18,7 @@ const AK={
 const AARC={N:'proa',L:'ala de babor',R:'ala de estribor',A:'popa',X:'todo el contorno'};
 const aeroCap=()=>fleetFtr();
 const aeroYear=()=>Math.floor(dkey()/100);
-const aeroPilotNew=()=>({id:newId(),name:pick(FIRST)+' '+pick(LAST),g:4+rnd(2),p:4+rnd(2),w:0,k:0,m:0});
+const aeroPilotNew=()=>({id:newId(),name:uniqueName(),g:4+rnd(2),p:4+rnd(2),w:0,k:0,m:0});
 const aeroFlyable=a=>!!a.pil&&a.pil.w<2&&aeroCond(a)>.25;
 function aeroCond(a){
   const d=AFT[a.key];if(!a.st)return 1;let c=0,m=0;
@@ -43,7 +43,7 @@ function aeroOwn(){
   const own=S.aero.map(a=>{const d=AFT[a.key],cond=aeroCond(a),rc=aeroRepairCost(a),p=a.pil;
     return `<div class="card"><div class="rowh"><div class="who">${p?GFX.avatar(p.name,{sz:46,w:p.w||0,alt:p.name}):GFX.empty(46)}<div><b>${d.n}</b> <span class="sub">${d.v}</span><div class="sub">Estado ${Math.round(cond*100)} % · ${a.m||0} misión(es)</div>
     <div class="sub">${p?`Piloto: ${esc(p.name)} · artillería ${p.g} · pilotaje ${p.p}${p.w?`<span> · ${p.w} herida(s)</span>`:''}${p.k?`<span> · ${p.k} derribo(s)</span>`:''}`:'<span class="warn">Sin piloto</span>'}</div></div></div></div>
-    <div class="btns">${p?'':`<button class="btn sm pri" data-act="aerh" data-id="${a.id}" ${S.apool.length||S.cb>=30000?'':'disabled'}>${S.apool.length?'Asignar piloto de la reserva':'Contratar piloto 30.000 C'}</button>`}
+    <div class="btns">${pcW()&&!(p&&p.pc)?`<button class="btn sm" data-act="aerpc" data-id="${a.id}">Pilotar tú</button>`:''}${p&&p.pc?`<button class="btn sm" data-act="aerpcx" data-id="${a.id}">Bajar del caza</button>`:''}${p?'':`<button class="btn sm pri" data-act="aerh" data-id="${a.id}" ${S.apool.length||S.cb>=30000?'':'disabled'}>${S.apool.length?'Asignar piloto de la reserva':'Contratar piloto 30.000 C'}</button>`}
     <button class="btn sm" data-act="aerr" data-id="${a.id}" ${rc>0&&S.cb>=rc?'':'disabled'}>Reparar ${rc?fmt(rc)+' C':'(intacto)'}</button><button class="btn sm dan" data-act="aers" data-id="${a.id}">Vender ${fmt(AFT[a.key].c*.5*Math.max(.4,cond))} C</button></div></div>`;}).join('')||'<div class="sub">Aún no tienes cazas.</div>';
   return `<p class="sub">Bahías de cazas del ${DROPS[S.ds||'LEO'].n}: <b>${n}/${cap}</b>. Mantenimiento: ${fmt(aeroMonthly())} C/mes. Pilotos de reserva: ${S.apool.length}.</p>${own}`;
 }
@@ -286,7 +286,8 @@ function atEnd(res){
     bombsUsed+=(x.b0||0)-x.bombs;
     kills+=x.kills;
     if(x.si<=0){
-      if(x.pdead){lines.push(`<b class="bad">${esc(a.pil.name)} muere y se pierde el ${AFT[a.key].n}.</b>`);}
+      if(a.pil.pc){const pc=pcW();if(pc)pc.k=(pc.k||0)+x.kills;lines.push(`<b class="bad">Se pierde el ${AFT[a.key].n}</b>; te eyectas, gravemente herido, y sobrevives. Vuelves a estar sin caza asignado.`);}
+      else if(x.pdead){lines.push(`<b class="bad">${esc(a.pil.name)} muere y se pierde el ${AFT[a.key].n}.</b>`);}
       else{const roll=r2();if(roll>=6){const p=a.pil;p.w=Math.min(2,x.w+1);p.k+=x.kills;S.apool=S.apool||[];S.apool.push(p);lines.push(`<b class="bad">Se pierde el ${AFT[a.key].n}</b>; ${esc(p.name)} se eyecta y sobrevive${p.w?' ('+p.w+' herida(s))':''}. Queda en la reserva de pilotos.`);}
         else lines.push(`<b class="bad">${esc(a.pil.name)} muere y se pierde el ${AFT[a.key].n}.</b>`);}
       S.aero=S.aero.filter(z=>z!==a);
@@ -424,6 +425,11 @@ Object.assign(ACT,{
     S.cb-=m.c;const pil=S.apool.length?S.apool.shift():aeroPilotNew();S.aero.push({id:newId(),key:d.k,pil,st:null,m:0});jlog(`Compras un ${m.n} por ${fmt(m.c)} C.`);save();hubView();},
   aerr(d){const a=S.aero.find(x=>x.id==d.id);if(!a)return;const c=aeroRepairCost(a);if(!c||S.cb<c)return;S.cb-=c;a.st=null;jlog(`Reparas un ${AFT[a.key].n} (${fmt(c)} C).`);save();hubView();},
   aers(d){const a=S.aero.find(x=>x.id==d.id);if(!a)return;S.cb+=Math.round(AFT[a.key].c*.5*Math.max(.4,aeroCond(a)));if(a.pil){S.apool=S.apool||[];S.apool.push(a.pil);}S.aero=S.aero.filter(x=>x!==a);save();hubView();},
+  aerpc(d){const a=S.aero.find(x=>x.id==d.id),pc=pcW();if(!a||!pc)return;S.apool=S.apool||[];
+    S.aero.forEach(z=>{if(z.pil&&z.pil.pc)z.pil=null;});   // solo puedes pilotar un caza a la vez
+    if(a.pil&&!a.pil.pc)S.apool.push(a.pil);
+    a.pil={id:pc.id,name:pc.name,g:pc.g,p:pc.p,w:0,k:0,m:0,pc:1};jlog(`Te pones a los mandos del ${AFT[a.key].n}.`);save();hubView();},
+  aerpcx(d){const a=S.aero.find(x=>x.id==d.id);if(!a||!a.pil||!a.pil.pc)return;a.pil=null;save();hubView();},
   aerh(d){const a=S.aero.find(x=>x.id==d.id);if(!a||a.pil)return;S.apool=S.apool||[];
     if(S.apool.length)a.pil=S.apool.shift();else{if(S.cb<30000)return;S.cb-=30000;a.pil=aeroPilotNew();}save();hubView();},
   atsel(d){AT.ui.sel=+d.id;AT.ui.tgt=null;AT.ui.asg=new Set();atUI();atDraw();},
@@ -451,3 +457,5 @@ Object.assign(ACT,{
   HOOK.on('view:contracts',h=>h.replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+aeroCard()));
 })();
 
+/* el protagonista al mando de un caza usa siempre sus habilidades actuales de la ficha */
+{const _as=atStart;atStart=function(){try{const pc=pcW();if(pc)(S.aero||[]).forEach(a=>{if(a.pil&&a.pil.pc){a.pil.g=pc.g;a.pil.p=pc.p;a.pil.name=pc.name;}});}catch(e){}return _as.apply(this,arguments);};}

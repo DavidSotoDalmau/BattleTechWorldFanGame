@@ -198,3 +198,8 @@ Al comprar una DropShip superior, la anterior pasa a la flota auxiliar si hay hu
 
 ## Guardado en misión
 El combate en curso se guarda con la partida (al empezar, cada turno y con "Guardar misión" / "Guardar y salir" en el menú de batalla). Al volver aparece una tarjeta para **Reanudar** o **Descartar**; se borra al terminar la misión.
+
+
+### Nombres de piloto y protagonista en cazas
+- Los nombres (guerreros, reclutas y pilotos de caza) salen de listas de ~125 nombres × ~115 apellidos (`FIRST`/`LAST` en `src/js/core/14-mechwarrior-rpg.js`) y `uniqueName()` evita repetir los que ya hay en la compañía.
+- En el hangar (Mercado) cada caza tiene **Pilotar tú**: el protagonista ocupa la cabina de un caza (solo uno a la vez, gratis; usa sus habilidades de la ficha). Si el caza cae, el protagonista siempre se eyecta y sobrevive. Los demás cazas siguen necesitando un piloto contratado (30.000 C).
