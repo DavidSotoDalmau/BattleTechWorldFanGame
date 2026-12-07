@@ -8,6 +8,12 @@ static func build(key: String, palette := "steel", seed_value := 0) -> Node3D:
 	var data: Dictionary = GameData.vehicles.get(key, {})
 	if key in INSTALLATIONS: return BuildingBuilder.build_installation(key, palette, seed_value)
 	if key == "DSH": return ShipBuilder.build("UNI", palette, seed_value)
+	var is_tu := String(data.get("mv", "tr")) == "tu"
+	var scm := clampf((0.5 + float(data.get("t", 40)) / 100.0) if is_tu else (0.55 + float(data.get("t", 40)) / 160.0), 0.5, 0.85 if is_tu else 1.1)
+	var ext := ModelLib.make("turrets" if is_tu else "vehicles", key, scm * (1.2 if is_tu else 1.25))
+	if ext != null:
+		var mr := UnitRig.new(); mr.name = key; mr.kind = "vehicle"; mr.tons = float(data.get("t", 40))
+		mr.add_child(ext); ModelLib.add_muzzles(ext, data.get("wp", []), mr.muzzle_nodes); mr.height = float(ext.get_meta("height", 1.0)); return mr
 	var rig := UnitRig.new(); rig.name = key; rig.kind = "vehicle"
 	var S := ArtMats.hull_set(palette)
 	var tons := float(data.get("t", 40)); rig.tons = tons

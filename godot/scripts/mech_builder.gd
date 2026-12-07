@@ -21,6 +21,8 @@ static func weapon_kind(key: String) -> String:
 	return "laser"
 
 static func load_model(key: String, data: Dictionary) -> Node3D:
+	var mapped := ModelLib.make("mechs", key, height_for(float(data.get("t", 50))))
+	if mapped != null: return mapped
 	for dir in MODEL_DIRS:
 		for nm in [key, String(data.get("n", "")).replace(" ", "_"), String(data.get("n", "")).replace(" ", "")]:
 			if nm == "": continue
@@ -36,7 +38,7 @@ static func build(key: String, palette := "steel", seed_value := 0) -> Node3D:
 	var ext := load_model(key, data)
 	if ext != null:
 		var wrap := MechRig.new(); wrap.name = key; wrap.add_child(ext); wrap.external = true
-		wrap.tons = float(data.get("t", 50)); wrap.bind(); return wrap
+		wrap.tons = float(data.get("t", 50)); ModelLib.add_muzzles(ext, data.get("wp", []), wrap.muzzle_nodes); wrap.bind(); return wrap
 	var b := _Build.new()
 	return b.run(key, data, palette, seed_value)
 

@@ -18,6 +18,10 @@ static func keys() -> Array:
 static func build(key: String, palette := "steel", seed_value := 0) -> Node3D:
 	var d := data_for(key)
 	var tons := float(d.get("t", 60))
+	var ext := ModelLib.make("aero", key, 2.0 * (0.7 + tons / 140.0))
+	if ext != null:
+		var er := UnitRig.new(); er.name = key; er.kind = "aero"; er.tons = tons
+		er.add_child(ext); ModelLib.add_muzzles(ext, d.get("wp", []), er.muzzle_nodes); er.height = float(ext.get_meta("height", 0.5)); return er
 	var rig := UnitRig.new(); rig.name = key; rig.kind = "aero"; rig.tons = tons
 	var S := ArtMats.hull_set(palette)
 	var rng := RandomNumberGenerator.new(); rng.seed = hash(key) + seed_value

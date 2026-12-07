@@ -31,6 +31,7 @@ func _ready() -> void:
 	var gd: Node = get_node_or_null("/root/GameData")
 	if gd != null and GameData.mechs.is_empty(): gd._ready()
 	print("== art ==")
+	ModelLib.enabled = false   ## las pruebas de generación procedural no deben depender de los .glb instalados
 	_t_tex(); _t_geo(); _t_mats()
 	_t_mechs()
 	_t_rig()
@@ -39,6 +40,8 @@ func _ready() -> void:
 	_t_env()
 	await _t_vfx()
 	_t_misc()
+	ModelLib.enabled = true
+	_t_models()
 	print("\n%d pruebas, %d fallos" % [total, fails])
 	get_tree().quit(fails)
 
@@ -371,3 +374,36 @@ func _t_misc() -> void:
 	g.queue_free()
 	ok(FileAccess.file_exists("res://shaders/terrain.gdshader") and FileAccess.file_exists("res://shaders/water.gdshader") and FileAccess.file_exists("res://shaders/sky.gdshader"), "shaders presentes")
 	ok(load("res://shaders/water.gdshader") is Shader and load("res://shaders/sky.gdshader") is Shader and load("res://shaders/terrain.gdshader") is Shader, "shaders cargan")
+
+func _t_models() -> void:
+	print("-- Modelos glTF asignados")
+	var mp := ModelLib.map()
+	var n := 0; var bad := 0
+	for cat in ["mechs", "vehicles", "turrets", "aero"]:
+		for k in (mp[cat] as Dictionary):
+			n += 1
+			var known: bool = (cat == "mechs" and GameData.mechs.has(k)) or (cat in ["vehicles", "turrets"] and GameData.vehicles.has(k)) or (cat == "aero" and AeroBuilder.keys().has(k))
+			if not known or not String(mp[cat][k]).ends_with(".glb"): bad += 1
+	ok(n >= 40 and bad == 0, "model_map.json: %d asignaciones, todas con clave válida" % n)
+	ok(ModelLib.file_for("mechs", "AS7D") != "" and ModelLib.file_for("turrets", "TPPC") != "" and ModelLib.file_for("vehicles", "SRMC") != "" and ModelLib.file_for("aero", "CSR") != "", "hay modelo para mech, torreta, vehículo y caza")
+	ok(GameData.mechs.keys().all(func(k): return ModelLib.file_for("mechs", k) != ""), "todos los mechs tienen modelo asignado")
+	ok(ModelLib.make("mechs", "AS7D", 2.2) == null or ModelLib.find_path(ModelLib.file_for("mechs", "AS7D")) != "", "sin archivo .glb se usa el modelo procedural")
+	for spec in [["mechs", "WSP1A", 1.5], ["aero", "CSR", 2.0], ["vehicles", "SCRP", 1.0]]:
+		if ModelLib.find_path(ModelLib.file_for(spec[0], spec[1])) == "":
+			print("    (sin ", ModelLib.file_for(spec[0], spec[1]), " instalado: se omite la prueba real)"); continue
+		var rig: Node3D = (MechBuilder.build(spec[1]) if spec[0] == "mechs" else (AeroBuilder.build(spec[1]) if spec[0] == "aero" else VehicleBuilder.build(spec[1])))
+		var mz: Array = rig.get("muzzle_nodes")
+		var wpn: Array = (GameData.mechs.get(spec[1], {}) if spec[0] == "mechs" else GameData.vehicles.get(spec[1], {})).get("wp", AeroBuilder.data_for(spec[1]).get("wp", []))
+		ok(rig.find_children("*", "MeshInstance3D", true, false).size() > 0 and mz.size() == wpn.size() and float(rig.get("height")) > 0.1, "%s con modelo real: malla, una boca por arma y altura" % spec[1])
+		rig.free()
+	var raw := Node3D.new(); var mi := MeshInstance3D.new(); mi.mesh = BoxMesh.new(); (mi.mesh as BoxMesh).size = Vector3(2, 4, 1); raw.add_child(mi); mi.position = Vector3(5, 7, -3)
+	var w := ModelLib.normalize(raw, 180.0, "height", 2.0)
+	add_child(w); var bb := ModelLib._aabb(w, Transform3D.IDENTITY); 
+	ok(absf(bb.size.y - 2.0) < 0.01 and absf(bb.position.y) < 0.01 and absf(bb.position.x + bb.size.x * 0.5) < 0.01 and absf(bb.position.z + bb.size.z * 0.5) < 0.01, "normalizar: altura de juego, pies en el suelo y centrado")
+	ok(float(w.get_meta("height", 0)) > 1.99, "se guarda la altura del modelo")
+	w.queue_free()
+	var rb := Node3D.new(); var mj := MeshInstance3D.new(); mj.mesh = BoxMesh.new(); (mj.mesh as BoxMesh).size = Vector3(3, 1, 1); rb.add_child(mj)
+	var wl := ModelLib.normalize(rb, -90.0, "length", 2.0); add_child(wl)
+	var lb := ModelLib._aabb(wl, Transform3D.IDENTITY)
+	ok(absf(lb.size.z - 2.0) < 0.01 and absf(lb.size.x - 0.667) < 0.01, "el yaw de -90° pone el eje largo (X) a lo largo de Z")
+	wl.queue_free()

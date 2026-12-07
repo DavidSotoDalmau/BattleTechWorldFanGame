@@ -1,3 +1,6 @@
 .godot/
 build/
 *.tmp
+
+# modelos glTF pesados (ver tools/install_models.py)
+/models/
