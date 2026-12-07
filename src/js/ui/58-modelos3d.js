@@ -66,7 +66,7 @@ async function mdFetch(f){
 }
 function mdLoad(f,cat){
   const k=f+'|'+cat;if(MD3.tpl.has(k)||MD3.pend.has(k)||MD3.fails.has(k))return;
-  MD3.pend.set(k,mdFetch(f).then(b=>{if(!b)throw 0;MD3.tpl.set(k,mdNorm(glbParse(b),cat));}).catch(()=>{MD3.fails.add(k);}).then(()=>{MD3.pend.delete(k);MD3.redraw();}));
+  MD3.pend.set(k,mdFetch(f).then(b=>{if(!b)throw 0;try{MD3.tpl.set(k,mdNorm(glbParse(b),cat));}catch(e){const l=mdBytes(f);if(!l)throw e;MD3.tpl.set(k,mdNorm(glbParse(l),cat));}}).catch(()=>{MD3.fails.add(k);}).then(()=>{MD3.pend.delete(k);MD3.redraw();}));
 }
 /* instancia para una unidad, o null si aún no está cargado / no hay modelo */
 function mdInst(u,ud){

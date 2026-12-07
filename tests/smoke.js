@@ -624,6 +624,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{ACT.livset({f:'pat'},{value:'tiger'});ACT.livset({f:'c1'},{value:'#112233'});return S.livery.pat==='tiger'&&S.livery.c1==='#112233'&&livOf({side:'p'}).pat==='tiger'})()"),'librea del jugador editable');
   ok(E("livFaction('DC').pat==='tiger'&&livFaction('XYZ').pat===livFaction('XYZ').pat&&livFaction('CGB').c1&&livOf({side:'e'})===null"),'librea de facción (y sin facción = original)');
   ok(E("Object.keys(MODEL_MAP.aero).every(k=>AFT[k])&&Object.values(MODEL_MAP.aero).every(f=>MODELS_LIGHT[f])"),'cazas con modelo ligero');
+  {const fs=require('fs'),pa=require('path'),bad=[];for(const d of ['full','light'])for(const f of fs.readdirSync(pa.join(__dirname,'..','models',d)).filter(x=>x.endsWith('.glb'))){const b=fs.readFileSync(pa.join(__dirname,'..','models',d,f)),jl=b.readUInt32LE(12),j=b.slice(20,20+jl).toString();try{JSON.parse(j);}catch(e){bad.push(d+'/'+f);}}ok(!bad.length,'los .glb tienen JSON válido (sin NaN) '+bad.join(','));}
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
