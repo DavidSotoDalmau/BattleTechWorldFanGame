@@ -112,15 +112,15 @@ const DROPS={
 };
 /* JumpShips: masa, collares y precio (Scout, Merchant, Star Lord: BattleTechWiki; Invader: estimado). */
 const JUMPS={
- SCO:{n:'Scout',t:90000,col:1,c:300000000},
- MER:{n:'Merchant',t:120000,col:2,c:400000000},
- INV:{n:'Invader',t:152000,col:3,c:600000000},
- SLD:{n:'Star Lord',t:274000,col:6,c:750000000}
+ SCO:{n:'Scout',t:90000,col:1,ftr:1,c:300000000},
+ MER:{n:'Merchant',t:120000,col:2,ftr:2,c:400000000},
+ INV:{n:'Invader',t:152000,col:3,ftr:2,c:600000000},
+ SLD:{n:'Star Lord',t:274000,col:6,ftr:4,c:750000000}
 };
 /* Flota: el DropShip principal (S.ds) y los auxiliares (S.fleet). Las bahías, la carga de apoyo, los cazas y el almacén suman; el convoy viaja al empuje del más lento. */
 const fleetKeys=()=>[(S&&S.ds)||'LEO',...((S&&S.fleet)||[])];
 const fleetBays=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].bays,0);
-const fleetFtr=()=>fleetKeys().reduce((a,k)=>a+(DROPS[k].ftr||0),0);
+const fleetFtr=()=>fleetKeys().reduce((a,k)=>a+(DROPS[k].ftr||0),0)+((S&&S.js&&JUMPS[S.js])?JUMPS[S.js].ftr||0:0);   // cazas: todos los DropShips + el JumpShip
 const fleetT=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].t,0);
 const fleetG=()=>Math.min(...fleetKeys().map(k=>DROPS[k].g));
 const FLEETMAX=4;

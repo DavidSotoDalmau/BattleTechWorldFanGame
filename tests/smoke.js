@@ -650,6 +650,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{ACT.orpil({id:'0'});const n=oFlat().find(x=>x.n.u.some(r=>r.t==='m'&&oObj('m',r.id)&&oObj('m',r.id).pilot)).n;ACT.ordepsel({},{value:String(n.id)});const ids=oDeploySets(n).mechs;return S.org.sel===n.id&&ids.length>0&&ids.every(i=>DEP.has(i))&&DEP.size===ids.length})()"),'org: elegir lanza en el despliegue');
   ok(E("(()=>{const n=oFlat().find(x=>x.n.u.some(r=>r.t==='a'&&oObj('a',r.id)&&aeroFlyable(oObj('a',r.id))));if(!n)return false;ACT.ordepsel({},{value:String(n.n.id)});const air=oDeploySets(n.n).air;return air.length>0&&air.slice(0,AIRMAX).every(i=>DEPA.has(i))})()"),'org: los cazas del grupo se marcan en el despliegue');
   ok(E("(()=>{const n=oFlat().find(x=>x.n.lv===2);if(!n)return true;const c=oFlat().length;ACT.ordel({id:String(n.n.id)});return oFlat().length<c&&JSON.stringify(S.org).length>10})()"),'org: disolver un grupo');
+  ok(E("(()=>{const o=[S.ds,S.fleet,S.js];S.ds='LEO';S.fleet=['UNI','OVL'];S.js=null;const a=aeroCap();S.js='SLD';const b=aeroCap();S.ds=o[0];S.fleet=o[1];S.js=o[2];return a===2+2+6&&b===a+4})()"),'cazas: la capacidad suma todos los DropShips y el JumpShip');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

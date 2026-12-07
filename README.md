@@ -226,3 +226,5 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 - **Auto-asignar pilotos** (rellena los mechs vacíos con los mejores libres) y **Optimizar** (los mejores pilotos a los mechs más pesados; el comandante conserva el suyo).
 - **Bajas**: al perder una unidad queda una vacante con su clase (mech del mismo peso, vehículo del mismo tipo y peso, infantería del mismo tipo, caza del mismo peso). **Reponer** usa material equivalente de la reserva; **Reponer comprando** compra el equivalente más barato (mercado de mechs, apoyo, hangar) si no queda reserva.
 - **Usar para desplegar**: al abrir el despliegue de un contrato se preseleccionan hasta 6 mechs (comandante incluido) y 4 de apoyo de ese grupo.
+
+- **Cazas**: la capacidad del hangar suma las bahías de todos los DropShips (principal + auxiliares) y del JumpShip propio (Scout 1, Merchant 2, Invader 2, Star Lord 4).

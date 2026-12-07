@@ -149,7 +149,7 @@ function mapInfo(){
 function shipCard(){
   const ds=DROPS[S.ds],js=S.js?JUMPS[S.js]:null;
   return `<div class="card"><h3>Tus naves</h3><div class="sub"><b>${ds.n}</b> (DropShip): ${ds.t} t · ${ds.bays} bahías de mechs · ${ds.cargo} t de carga · empuje ${ds.g}/${ds.gm} g · tripulación ${ds.crew}</div>
-  ${(S.fleet||[]).map(k=>`<div class="sub"><b>${DROPS[k].n}</b> (DropShip auxiliar): ${DROPS[k].bays} bahías · ${DROPS[k].cargo} t de carga</div>`).join('')}<div class="sub">Capacidad total de la flota: <b>${fleetBays()} mechs</b> en ${fleetKeys().length} DropShip${fleetKeys().length>1?'s':''}.</div>
+  ${(S.fleet||[]).map(k=>`<div class="sub"><b>${DROPS[k].n}</b> (DropShip auxiliar): ${DROPS[k].bays} bahías · ${DROPS[k].cargo} t de carga</div>`).join('')}<div class="sub">Capacidad total de la flota: <b>${fleetBays()} mechs</b> en ${fleetKeys().length} DropShip${fleetKeys().length>1?'s':''}. ${TX('Cazas','Fighters','Jäger')}: <b>${fleetFtr()}</b>${js?` (${js.n}: ${js.ftr})`:''}.</div>
   <div class="sub">${js?`JumpShip propio: <b>${js.n}</b> (${js.col} collar${js.col>1?'es':''}).`:'Sin JumpShip propio: contratas pasaje comercial en cada trayecto.'}</div>
   <div class="sub">Mantenimiento mensual de las naves: ${fmt(shipMonthly())} C</div><div class="btns"><button class="btn sm" data-act="yard">Astillero</button></div></div>`;
 }
@@ -163,7 +163,7 @@ function shipyardModal(){
   <h3>Flota auxiliar</h3><div class="sub">Compra DropShips adicionales para llevar más mechs: sus bahías se suman. Con JumpShip propio, cada DropShip ocupa un collar (${fleetKeys().length}/${fleetCap()} ocupados). Sin JumpShip propio, la flota admite hasta ${FLEETMAX} naves y el pasaje comercial se paga por nave. El convoy viaja al empuje de la nave más lenta.</div>
   ${(S.fleet||[]).map((k,i)=>`<div class="card rowh"><div><b>${DROPS[k].n}</b> <span class="sub">auxiliar · ${DROPS[k].bays} mechs</span></div><button class="btn sm" data-act="sellxds" data-i="${i}">Vender ${fmt(Math.round(DROPS[k].c*.5))} C</button></div>`).join('')}
   ${Object.entries(DROPS).map(([k,d])=>`<div class="card rowh"><div><b>${d.n}</b> <span class="sub">+${d.bays} bahías · ${fmt(d.c)} C</span></div><button class="btn sm pri" data-act="buyxds" data-k="${k}" ${d.c>S.cb||fleetKeys().length>=fleetCap()?'disabled':''}>${fmt(d.c)} C</button></div>`).join('')}
-  <h3>JumpShips</h3>${Object.entries(JUMPS).map(([k,j])=>{const net=j.c-(S.js?Math.round(JUMPS[S.js].c*.5):0);return `<div class="card rowh"><div><b>${j.n}</b><div class="sub">${fmt(j.t)} t · ${j.col} collar${j.col>1?'es':''} · valor ${fmt(j.c)} C</div></div>${k===S.js?'<span class="chip">Actual</span>':`<button class="btn sm pri" data-act="buyjs" data-k="${k}" ${net>S.cb?'disabled':''}>${fmt(net)} C</button>`}</div>`;}).join('')}
+  <h3>JumpShips</h3>${Object.entries(JUMPS).map(([k,j])=>{const net=j.c-(S.js?Math.round(JUMPS[S.js].c*.5):0);return `<div class="card rowh"><div><b>${j.n}</b><div class="sub">${fmt(j.t)} t · ${j.col} collar${j.col>1?'es':''} · ${j.ftr} ${TX('cazas','fighters','Jäger')} · valor ${fmt(j.c)} C</div></div>${k===S.js?'<span class="chip">Actual</span>':`<button class="btn sm pri" data-act="buyjs" data-k="${k}" ${net>S.cb?'disabled':''}>${fmt(net)} C</button>`}</div>`;}).join('')}
   <div class="btns last"><button class="btn" data-act="close">Cerrar</button></div>`);
 }
 function travelModal(){
