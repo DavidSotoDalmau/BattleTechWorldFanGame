@@ -242,3 +242,5 @@ Gestión masiva de colonias: lista colapsable, **Base estándar** (trazado autom
 Pilotos: en **Personal**, los pilotos y los reclutas se agrupan por combinación Artillería/Pilotaje (grupos plegables, de élite a novato) y hay **reclutamiento masivo** (perfil + cantidad, o «cubrir los mechs sin piloto» con asignación automática, y «contratar todos»). Código: `src/js/ui/61-reclutas.js`.
 
 Flota: en el **Astillero** hay selector de cantidad (×1…×10) para comprar DropShips auxiliares, JumpShips y WarShips en bloque (se detiene al faltar fondos o collares). Los WarShips cuentan como naves de salto (collares, bahías de cazas, viaje sin pasaje comercial): el primero es el buque insignia de las misiones navales y los demás quedan en reserva. Código: `src/js/ui/62-flota.js`.
+
+Bahía de mechs: en **Mi unidad** se agrupa por categoría de peso y modelo, con grupos plegables (por defecto plegados si hay más de 12 mechs), colapso de toda la bahía y «Reparar» por grupo. Código: `src/js/ui/63-bahia.js`.
