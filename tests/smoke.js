@@ -674,6 +674,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const id=__cs[1];colGet(id);S.pol.realm.planets=[id];const c=colGet(id);c.atk=null;c.imm=0;c.fail=0;c.atk={i:0,due:S.day-1,df:1,ef:'DC',cln:false};colTick();return !c.atk&&!!c.last})()"),'colonias: el ataque ignorado se resuelve solo');
   E("TAB='un';hubView()");ok(/Colon(ias|ies)|Kolonien/.test(text('view')),'colonias: tarjeta en Mi unidad');
   ok(E("(()=>{colModal(__cs[1]);const a=document.getElementById('mroot').textContent;ACT.coltab({k:'bas'});const b=document.getElementById('mroot').textContent;ACT.coltab({k:'pro'});ACT.coled({i:'0'});const c=document.getElementById('mroot').querySelectorAll('polygon').length;closeModal();return a.length>50&&b.length>50&&c>=255})()"),'colonias: interfaz de gestión y editor hex');
+  ok(E("(()=>{S.pol.realm.planets=__cs.slice();S.loc=__cs[0];S.polFrom=null;const o0=polOrigin();ACT.polfrom({},{value:__cs[1]});const o1=polOrigin();const h=document.getElementById('mroot').innerHTML;S.cb=9e8;ACT.polgo();const r=S.loc===__cs[1]&&o0===__cs[0]&&o1===__cs[1]&&/polgo|polfrom/.test(h);closeModal();S.polFrom=null;return r||(S.loc===__cs[1]&&o1===__cs[1])})()"),'conquista: se elige el mundo de operaciones');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
