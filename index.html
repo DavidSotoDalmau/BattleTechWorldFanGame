@@ -17319,6 +17319,24 @@ function colMapOf(id,i){
   for(const k in b.bld){const e=b.bld[k],d=COLB[e.t];if(d.bd&&BLD[d.bd]){M.t[k]=d.bd;M.bd[k]={cf:BLD[d.bd].cf,max:BLD[d.bd].cf,civ:e.t,...(d.wall?{wall:1}:{})};}}
   return M;
 }
+/* ---- al perder un mundo, sus guarniciones quedan libres o destruidas ---- */
+function colAbandon(id){
+  const c=S.col&&S.col[id];if(!c)return '';
+  const ids=new Set(Object.values(c.garr).flat()),ms=[];
+  lcGet().filter(l=>ids.has(l.id)).forEach(l=>lcMechs(l).forEach(m=>ms.push(m)));
+  S.mechs.filter(m=>m.gar===id&&!ms.includes(m)).forEach(m=>ms.push(m));
+  let free=0,lost=0,dead=0;
+  for(const m of ms){
+    if(m.gar!==id&&m.sys!==id)continue;
+    const pc=typeof pcMech==='function'?pcMech():null;
+    if(m!==pc&&Math.random()<.4){lost++;const w=S.warriors.find(x=>x.id===m.pilot);
+      if(w&&!w.pc){if(Math.random()<.3){S.warriors=S.warriors.filter(x=>x!==w);dead++;}else w.w=Math.min(5,(w.w||0)+1);}
+      S.mechs=S.mechs.filter(x=>x!==m);}
+    else{delete m.gar;m.sys=S.loc;free++;}
+  }
+  try{oSync();}catch(e){}
+  return ms.length?TX(` La guarnición ${free?'logra replegarse ('+free+' mech(s) vuelven a estar disponibles)':''}${free&&lost?' y':''}${lost?' pierde '+lost+' mech(s)'+(dead?' y '+dead+' piloto(s) muertos':''):''}.`,` The garrison ${free?'falls back ('+free+' mech(s) available again)':''}${free&&lost?' and':''}${lost?' loses '+lost+' mech(s)'+(dead?' and '+dead+' pilot(s) killed':''):''}.`,` Die Garnison: ${free} gerettet, ${lost} verloren.`):'';
+}
 /* ---- ataques ---- */
 function colAttack(id){
   const c=colGet(id);if(c.atk||c.imm>S.day||!c.bases.length)return;
@@ -17338,7 +17356,7 @@ function colResolve(id,win,auto){
   let txt;
   if(win){const n=dmg(auto?.12:0);c.fail=0;c.loy=Math.min(100,c.loy+6);c.imm=S.day+60;txt=`Defiendes ${SYS[id].n}${auto?' (resuelto por la guarnición)':''}${n?': se pierden '+n+' estructuras':''}.`;S.rep=Math.min(100,S.rep+2);}
   else{const n=dmg(.35);c.fail++;c.loy=Math.max(0,c.loy-20);c.imm=S.day+30;txt=`${SYS[id].n} cae ante el ataque: se pierden ${n} estructuras y la lealtad se desploma.`;
-    if(c.fail>=2){const R=S.pol.realm;R.planets=R.planets.filter(k=>k!==id);if(S.conq)delete S.conq[id];delete S.col[id];txt+=` Sin defensa suficiente, el planeta se pierde definitivamente.`;}}
+    if(c.fail>=2){txt+=` Sin defensa suficiente, el planeta se pierde definitivamente.`+colAbandon(id);const R=S.pol.realm;R.planets=R.planets.filter(k=>k!==id);if(S.conq)delete S.conq[id];delete S.col[id];}}
   c.atk=null;c.last={day:S.day,win,txt};if(S.col[id])S.col[id].last=c.last;jlog(txt);
 }
 function colAutoResolve(id){
