@@ -1,6 +1,6 @@
 /* ================= batalla: montaje ================= */
 function enemyList(target,clan,cl){
-  let keys=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&!!MECHS[k].clan===!!clan);if(clan&&cl&&CLANPREF[cl])keys=CLANPREF[cl].filter(k=>MECHS[k]);const list=[];let tot=0,g=0;
+  let keys=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&mechAvail(k)&&!!MECHS[k].clan===!!clan);if(clan&&cl&&CLANPREF[cl])keys=CLANPREF[cl].filter(k=>MECHS[k]);const list=[];let tot=0,g=0;
   while(g++<200&&list.length<8){const k=pick(keys),r=rating(k);if(tot>=target*.9&&list.length>=(clan?1:2))break;if(tot+r<=target*1.2||list.length<(clan?1:2)){list.push(k);tot+=r;}}
   return list;
 }

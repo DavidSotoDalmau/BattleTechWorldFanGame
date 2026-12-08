@@ -96,7 +96,7 @@ function startCampaign(pk,name,custom,era,cmdr){
   S.mrb={rel:S.rep,exp:expLevel(),rev:0,ok:0,bad:0};S.tlk=dkey();
   genMarket();genContracts();jlog(`Nace la compañía ${S.name} (año ${E}), con base en ${SYS[S.loc].n}.`);save();B=null;TAB='co';show();
 }
-function genMarket(){S.mday=S.day;const keys=Object.keys(MECHS).filter(k=>!MECHS[k].clan&&!MECHS[k].custom),ckeys=Object.keys(MECHS).filter(k=>MECHS[k].clan&&!MECHS[k].custom&&MECHS[k].c<=12000000);S.market=[];for(let i=0;i<6;i++){const k=(dkey()>=305101&&Math.random()<.14)?pick(ckeys):pick(keys),used=Math.random()<.5;const m=mkMech(k,used);S.market.push({m,price:Math.round(MECHS[k].c*(used?.65:1.15)*(MECHS[k].clan?1.5:1))});}
+function genMarket(){S.mday=S.day;const keys=Object.keys(MECHS).filter(k=>!MECHS[k].clan&&!MECHS[k].custom&&mechAvail(k)),ckeys=Object.keys(MECHS).filter(k=>MECHS[k].clan&&!MECHS[k].custom&&mechAvail(k)&&MECHS[k].c<=12000000);S.market=[];for(let i=0;i<6;i++){const k=(dkey()>=305101&&Math.random()<.14)?pick(ckeys):pick(keys),used=Math.random()<.5;const m=mkMech(k,used);S.market.push({m,price:Math.round(MECHS[k].c*(used?.65:1.15)*(MECHS[k].clan?1.5:1))});}
   S.recruits=[mkWarrior(),mkWarrior(),mkWarrior()];}
 function compRating(){return S.mechs.map(m=>rating(m.key)).sort((a,b)=>b-a).slice(0,4).reduce((a,b)=>a+b,0)||200;}
 function genContracts(){

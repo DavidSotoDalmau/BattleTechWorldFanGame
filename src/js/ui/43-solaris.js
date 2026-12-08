@@ -8,7 +8,7 @@ function solG(){if(!S.sol)S.sol={pts:0,fame:0,w:0,l:0,streakL:0,champ:false,sp:f
 const solCl=()=>{const p=solG().pts;let c=0;SOLP.forEach((x,i)=>{if(p>=x)c=i;});return S.sol.champ?4:Math.min(c,3);};
 const stSol=()=>S.sol||{pts:0};
 function solOpp(cl,tgt,boss){
-  const keys=Object.keys(MECHS).filter(k=>!MECHS[k].clan&&!MECHS[k].custom);
+  const keys=Object.keys(MECHS).filter(k=>!MECHS[k].clan&&!MECHS[k].custom&&mechAvail(k));
   const f=[.8,.95,1.1,1.25,1.4][cl]*(boss?1.12:1)*(.9+Math.random()*.2),want=Math.max(60,tgt)*f;
   const best=keys.sort((a,b)=>Math.abs(rating(a)-want)-Math.abs(rating(b)-want)).slice(0,4),key=pick(best);
   const g=clamp([5,4,4,3,2][cl]+(boss?-1:0)+rnd(2)-(Math.random()<.3?1:0),2,6),p=clamp([6,5,4,4,3][cl]+(boss?-1:0)+rnd(2)-(Math.random()<.3?1:0),2,6);
@@ -18,7 +18,7 @@ function solPurse(opp,cl,ty){const base=rating(opp.key)*(500+cl*250)*(1+solG().f
 function solMechOpts(){
   const own=S.mechs.filter(m=>m.sys===S.loc&&m.pilot&&!m.loan&&!(S.pcId&&0)),cl=solCl();
   const band=[40,55,70,85,100][cl];
-  const rent=Object.keys(MECHS).filter(k=>!MECHS[k].clan&&!MECHS[k].custom&&MECHS[k].t<=band&&MECHS[k].t>=band-30).sort((a,b)=>MECHS[a].c-MECHS[b].c).filter((k,i,a)=>i%Math.max(1,Math.floor(a.length/5))===0).slice(0,5);
+  const rent=Object.keys(MECHS).filter(k=>!MECHS[k].clan&&!MECHS[k].custom&&mechAvail(k)&&MECHS[k].t<=band&&MECHS[k].t>=band-30).sort((a,b)=>MECHS[a].c-MECHS[b].c).filter((k,i,a)=>i%Math.max(1,Math.floor(a.length/5))===0).slice(0,5);
   return {own,rent};
 }
 const solRentFee=k=>Math.max(2000,Math.round(MECHS[k].c*.008/500)*500);

@@ -3,6 +3,7 @@
     "js/core/00-prelude.js",
     "js/core/01-utils.js",
     "js/core/02-reglas-datos.js",
+    "js/core/02b-mechs-extra.js",
     "js/core/03-estructura.js",
     "js/core/04-hex.js",
     "js/core/05-citytech-datos.js",
@@ -68,6 +69,7 @@
     "js/ui/62-flota.js",
     "js/ui/63-bahia.js",
     "js/ui/64-bombardeo.js",
+    "js/ui/65-catalogo.js",
     "js/ui/99-i18n-engine.js"
   ]
 }

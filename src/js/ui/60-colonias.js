@@ -105,7 +105,7 @@ function colAutoResolve(id){
 /* ---- producción ---- */
 function colItems(){
   const L=[];
-  Object.keys(MECHS).filter(k=>!MECHS[k].clan&&!MECHS[k].custom).sort((a,b)=>MECHS[a].c-MECHS[b].c).forEach(k=>L.push({t:'m',k,n:MECHS[k].n,c:MECHS[k].c}));
+  Object.keys(MECHS).filter(k=>!MECHS[k].clan&&!MECHS[k].custom&&mechAvail(k)).sort((a,b)=>MECHS[a].c-MECHS[b].c).forEach(k=>L.push({t:'m',k,n:MECHS[k].n,c:MECHS[k].c}));
   Object.entries(VEHS).filter(([k,d])=>!d.fix&&d.c>0).forEach(([k,d])=>L.push({t:'s',k,n:d.n,c:d.c,kind:'veh'}));
   Object.entries(INFS).filter(([k,d])=>!d.clan&&d.c>0).forEach(([k,d])=>L.push({t:'s',k,n:d.n,c:d.c,kind:'inf'}));
   const yr=typeof aeroYear==='function'?aeroYear():9999;Object.entries(AFT).filter(([k,d])=>d.y<=yr).forEach(([k,d])=>L.push({t:'a',k,n:d.n,c:d.c}));

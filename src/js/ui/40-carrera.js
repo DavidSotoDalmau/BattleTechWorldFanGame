@@ -72,7 +72,7 @@ const CRTMP=['WSP1A','STG3R','COM2D','HBK4G','PXH1','WVR6R','LCT1V','SHD2H'],CRN
   return r;};}
 /* mech de reserva: el peso máximo que puedes elegir sube con el rango */
 const SPARECAP=[25,35,50,65,80],spareCap=k=>SPARECAP[Math.min(4,crRank(k))];
-function spareList(k){const cap=spareCap(k);return Object.keys(MECHS).filter(x=>!MECHS[x].clan&&!MECHS[x].custom&&MECHS[x].t>=20&&MECHS[x].t<=cap).sort((a,b)=>MECHS[b].t-MECHS[a].t||MECHS[a].n.localeCompare(MECHS[b].n));}
+function spareList(k){const cap=spareCap(k);return Object.keys(MECHS).filter(x=>!MECHS[x].clan&&!MECHS[x].custom&&mechAvail(x)&&MECHS[x].t>=20&&MECHS[x].t<=cap).sort((a,b)=>MECHS[b].t-MECHS[a].t||MECHS[a].n.localeCompare(MECHS[b].n));}
 function spareModal(){
   const k=cr();if(!k||!k.spare||pcMech()||!S.pcId)return;const cap=spareCap(k);
   modal(`<h3>${LT(L3('Elige tu mech de reserva','Choose your reserve mech','Wähle deinen Reserve-Mech'))}</h3><p class="sub">${esc(k.emp)}: ${LT(L3('como '+CRANK[crRank(k)][0]+' puedes elegir un mech de hasta '+cap+' t. Con más rango podrás elegir más pesado.','as '+CRANK[crRank(k)][0]+' you may pick a mech up to '+cap+' t. With higher rank you can pick heavier ones.','als '+CRANK[crRank(k)][0]+' darfst du einen Mech bis '+cap+' t wählen. Mit höherem Rang kannst du schwerere wählen.'))}</p>

@@ -160,7 +160,7 @@ let BUILD=null;
 function wsum(k){const c={};MECHS[k].wp.forEach(([w])=>c[w]=(c[w]||0)+1);return Object.entries(c).map(([w,n])=>(n>1?n+'× ':'')+WPN[w].n).join(', ');}
 function buildView(){
   const b=BUILD,spent=b.picks.reduce((a,k)=>a+MECHS[k].c,0),left=b.cb-spent;
-  const keys=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&(BUILD.era==='3050'||!MECHS[k].clan)).sort((x,y)=>(!!MECHS[x].clan-!!MECHS[y].clan)||MECHS[x].t-MECHS[y].t||MECHS[x].c-MECHS[y].c);
+  const keys=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&bcOk(k)&&(BUILD.era==='3050'||!MECHS[k].clan)).sort((x,y)=>(!!MECHS[x].clan-!!MECHS[y].clan)||MECHS[x].t-MECHS[y].t||MECHS[x].c-MECHS[y].c);
   const v=$('#view'),st=v.scrollTop;$('#top').style.display='none';$('#nav').style.display='none';v.className='';
   v.innerHTML=`<div class="stickyt"><div class="rowh"><div><h3>Tu lanza</h3><div class="sub">${b.picks.length}/6 mechs · quedan <b class="${left<300000?'warn':'ok'}">${fmt(left)}</b> C</div></div><button class="btn pri" data-act="bgo" ${b.picks.length?'':'disabled'}>Empezar</button></div>
   ${b.picks.length?`<div class="pk" style="margin-top:8px">${b.picks.map((k,i)=>`<button class="btn sm" data-act="bdrop" data-i="${i}">${MECHS[k].n} ${MECHS[k].v} ✕</button>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Elige de 1 a 6 mechs. El dinero que sobre será tu fondo inicial para reparaciones y nómina.</div>'}

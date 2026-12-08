@@ -43,7 +43,7 @@ function regCustoms(){if(!S)return;(S.customs||[]).forEach(c=>{MECHS['C'+c.id]={
 function dRender(){const v=$('#view'),st=v.scrollTop;TAB='ta';hubView();v.scrollTop=st;}
 function viewWorkshop(){
   if(DV==='edit'&&DES)return designEditor();
-  const cats=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&(dkey()>=305101||!MECHS[k].clan)).sort((a,b)=>MECHS[a].n.localeCompare(MECHS[b].n)||MECHS[a].v.localeCompare(MECHS[b].v));
+  const cats=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&mechAvail(k)&&(dkey()>=305101||!MECHS[k].clan)).sort((a,b)=>MECHS[a].n.localeCompare(MECHS[b].n)||MECHS[a].v.localeCompare(MECHS[b].v));
   const list=(S.customs||[]).map(c=>{const key='C'+c.id,used=S.mechs.filter(m=>m.key===key).length;
     const wsm={};c.wp.forEach(([w])=>wsm[w]=(wsm[w]||0)+1);const ws=Object.entries(wsm).map(([w,n])=>(n>1?n+'× ':'')+WPN[w].n).join(', ')||'sin armas';
     return `<div class="card"><div class="rowh"><div><h3>${esc(c.n)} <small>${esc(c.v)}</small></h3><div class="sub">${c.t} t · mov ${c.w}/${Math.ceil(c.w*1.5)}${c.j?'/'+c.j:''} · ${c.clan?'Clan':'Esfera Interior'} · ${used} fabricado(s)</div></div><b>${fmt(c.c)} C</b></div>${(()=>{const q=buildQuote('C'+c.id);return q.saved>0?`<div class="sub ok"><span>Con piezas del almacén:</span> <b>${fmt(q.cost)} C</b> (−${fmt(q.saved)} C)</div>`:'';})()}

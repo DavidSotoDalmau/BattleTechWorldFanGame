@@ -69,14 +69,14 @@ function bioForce(target,bio,cln,cl,ef){
 const FORM={CS:{n:'Nivel II',size:6},WOB:{n:'Nivel II',size:6},PIR:{n:'Banda',size:4},_clan:{n:'Estrella',size:5},_def:{n:'Lanza',size:4}};
 const formOf=ef=>FORM[ef]||(ef&&isClan(ef)?FORM._clan:FORM._def);
 function mechForce(target,clan,cl,ef){
-  const f=formOf(ef),keys=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&!!MECHS[k].clan===!!clan),pool=clan&&cl&&CLANPREF[cl]?CLANPREF[cl].filter(k=>MECHS[k]):keys;
+  const f=formOf(ef),keys=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&mechAvail(k)&&!!MECHS[k].clan===!!clan),pool=clan&&cl&&CLANPREF[cl]?CLANPREF[cl].filter(k=>MECHS[k]):keys;
   const avg=pool.reduce((a,k)=>a+rating(k),0)/pool.length,nf=clamp(Math.round(target/(avg*f.size*.8)),1,2),pts=f.size*nf,share=target/pts,out=[];
   for(let i=0;i<pts;i++){let c=pool.filter(k=>rating(k)<=share*1.3);if(!c.length)c=[pool.slice().sort((a,b)=>rating(a)-rating(b))[0]];out.push(pick(c));}
   return out;
 }
 function clanForce(target,cl,ef){
   /* los Clanes ajustan la fuerza a la del rival (zellbrigen): hasta una Estrella completa de mechs y Elementales */
-  const f=formOf(ef),out=[],pool=cl&&CLANPREF[cl]?CLANPREF[cl].filter(k=>MECHS[k]):Object.keys(MECHS).filter(k=>MECHS[k].clan),er=kRating(INFS.ELEM,'inf');
+  const f=formOf(ef),out=[],pool=cl&&CLANPREF[cl]?CLANPREF[cl].filter(k=>MECHS[k]):Object.keys(MECHS).filter(k=>MECHS[k].clan&&mechAvail(k)),er=kRating(INFS.ELEM,'inf');
   const avg=pool.reduce((a,k)=>a+rating(k),0)/pool.length,m=clamp(Math.round(target*.7/avg),1,f.size-1),e=clamp(Math.round((target-m*avg*.9)/er)+1,1,f.size-m);
   const share=Math.max(target/(m+e*.35),1);
   for(let i=0;i<m;i++){let c=pool.filter(k=>rating(k)<=share*1.3);if(!c.length)c=[pool.slice().sort((a,b)=>rating(a)-rating(b))[0]];out.push({k:pick(c),kind:'mech'});}

@@ -248,3 +248,9 @@ Bahía de mechs: en **Mi unidad** se agrupa por categoría de peso y modelo, con
 «Reparar todo» (Mi unidad y mapa) cubre mechs del sistema, fuerzas de tierra (vehículos e infantería) y cazas; un solo botón con el coste total.
 
 Bombardeo orbital: con un WarShip (3050+) aparece «Apoyo orbital» en el despliegue. Durante la misión, una salva por turno sobre un hexágono y sus seis contiguos (daño según la clase de nave, necesita un observador a ≤14 hexágonos, puede desviarse y causar fuego amigo). El buque insignia da 2 salvas y cada WarShip de reserva 1 (máx. 4); cada salva cuesta ~0,1 % del valor de la nave. Código: `src/js/ui/64-bombardeo.js`.
+
+## Catálogo de mechs (BattleMech completos hasta Dark Age)
+- `tools/gen-mechs.py` genera `src/js/core/02b-mechs-extra.js` (~685 chasis, uno por chasis, sin variantes legendarias ni superpesados >100 t) a partir de los datos MTF de MegaMek (mm-data, CC BY-NC-SA 4.0).
+- Cada chasis lleva `y` (año de introducción): `mechAvail(k)` filtra tienda, mercado, producción de colonias, enemigos, botín y Solaris. El juego llega hasta ~3150.
+- `src/js/ui/65-catalogo.js`: Mercado → «Catálogo de fábrica» (filtros por clase, tecnología y búsqueda; pedidos +35 %) y filtro por clase en el selector inicial.
+- Los modelos 3D de los chasis nuevos usan el modelo genérico por tonelaje hasta que se aporten los propios.

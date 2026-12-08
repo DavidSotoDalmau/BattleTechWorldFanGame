@@ -9,6 +9,8 @@ const SYS={},SYSK=[];
 SDATA.s.forEach(r=>{const [k,n,x,y,sp,a0,p1,p2,st,ev]=r;SYS[k]={k,n,x,y,sp,a0:a0<0?null:FCODE[a0],pop:[p1,p2],st,ev,i:SYSK.length};SYSK.push(k);});
 const monthIdx=ym=>Math.floor(ym/100)*12+(ym%100);
 const dkey=()=>S?((+S.era||3025)+Math.floor(S.day/360))*100+1+Math.floor((S.day%360)/30):302501;
+/* año desde el que existe un mech (MECHS[k].y; los del juego original no lo llevan y siempre están disponibles) */
+const mechAvail=k=>{const m=MECHS[k];return !!m&&(!m.y||m.y<=Math.floor(dkey()/100));};
 const EI=()=>dkey()>=304000?1:0;
 function ownerAt(id,key){const q=SYS[id];let o=q.a0;for(let i=0;i<q.ev.length;i+=2){if(q.ev[i]>key)break;const f=q.ev[i+1];o=f<0?null:FCODE[f];}return o;}
 const OWN=id=>ownerAt(id,dkey());
