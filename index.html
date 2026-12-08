@@ -10405,20 +10405,28 @@ const JUMPS={
  SCO:{n:'Scout',t:90000,col:1,ftr:1,c:300000000},
  MER:{n:'Merchant',t:120000,col:2,ftr:2,c:400000000},
  INV:{n:'Invader',t:152000,col:3,ftr:2,c:600000000},
- SLD:{n:'Star Lord',t:274000,col:6,ftr:4,c:750000000}
+ SLD:{n:'Star Lord',t:274000,col:6,ftr:4,c:750000000},
+ /* WarShips: también son naves de salto (collares y cazas estimados); se compran en el Astillero */
+ W_FOX:{n:'Fox (WarShip)',t:100000,col:1,ftr:2,c:250000000,war:1,wk:'FOX'},
+ W_LOL:{n:'Lola III (WarShip)',t:200000,col:2,ftr:4,c:500000000,war:1,wk:'LOL'},
+ W_AVA:{n:'Avalon (WarShip)',t:450000,col:3,ftr:6,c:900000000,war:1,wk:'AVA'},
+ W_WHW:{n:'Whirlwind (WarShip)',t:230000,col:2,ftr:4,c:600000000,war:1,wk:'WHW'},
+ W_AEG:{n:'Aegis (WarShip)',t:500000,col:3,ftr:6,c:1100000000,war:1,wk:'AEG'}
 };
 /* Flota: el DropShip principal (S.ds) y los auxiliares (S.fleet). Las bahías, la carga de apoyo, los cazas y el almacén suman; el convoy viaja al empuje del más lento. */
 const fleetKeys=()=>[(S&&S.ds)||'LEO',...((S&&S.fleet)||[])];
 const fleetBays=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].bays,0);
 /* JumpShips propios: el principal (S.js) y los adicionales (S.jfleet); los collares y las bahías de cazas se suman */
-const jumpKeys=()=>S&&S.js&&JUMPS[S.js]?[S.js,...((S.jfleet||[]).filter(k=>JUMPS[k]))]:[];
+const jumpBase=()=>S&&S.js&&JUMPS[S.js]?[S.js,...((S.jfleet||[]).filter(k=>JUMPS[k]))]:[];
+const warKeys=()=>S?[...(S.ws&&S.ws.k?[S.ws.k]:[]),...(S.wfleet||[])].map(k=>'W_'+k).filter(k=>JUMPS[k]):[];
+const jumpKeys=()=>[...jumpBase(),...warKeys()];   // los WarShips también cuentan como naves de salto
 const jumpCol=()=>jumpKeys().reduce((a,k)=>a+JUMPS[k].col,0);
 const fleetFtr=()=>fleetKeys().reduce((a,k)=>a+(DROPS[k].ftr||0),0)+jumpKeys().reduce((a,k)=>a+(JUMPS[k].ftr||0),0);   // cazas: todos los DropShips + todos los JumpShips
 const fleetT=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].t,0);
 const fleetG=()=>Math.min(...fleetKeys().map(k=>DROPS[k].g));
 const FLEETMAX=4;
-const fleetCap=()=>S&&S.js?jumpCol():FLEETMAX;
-function shipMonthly(){let c=0;fleetKeys().forEach(k=>{const d=DROPS[k];c+=d.crew*1000+d.c*.0003;});jumpKeys().forEach(k=>{c+=JUMPS[k].c*.0002;});return Math.round(c);}
+const fleetCap=()=>S&&jumpKeys().length?jumpCol():FLEETMAX;
+function shipMonthly(){let c=0;fleetKeys().forEach(k=>{const d=DROPS[k];c+=d.crew*1000+d.c*.0003;});jumpKeys().forEach(k=>{if(!JUMPS[k].war)c+=JUMPS[k].c*.0002;});(S.wfleet||[]).forEach(k=>{const d=JUMPS['W_'+k];if(d)c+=d.c*.0003+300*1200;});return Math.round(c);}
 /* Ruta real de salto en salto: saltos de hasta 30 ly entre sistemas del catálogo; el tránsito al punto de salto va a 1 g / raíz(empuje). */
 let ADJ=null;
 function getAdj(){
@@ -10442,12 +10450,12 @@ function routeIdx(a,b){
 }
 const _pc=new Map();
 function planTrip(a,b,via){
-  via=via||[];const ck=a+'|'+b+'|'+via.join(',')+'|'+EI()+'|'+fleetKeys().join()+'|'+(S.js?1:0);if(_pc.has(ck))return _pc.get(ck);
+  via=via||[];const ck=a+'|'+b+'|'+via.join(',')+'|'+EI()+'|'+fleetKeys().join()+'|'+(jumpKeys().length?1:0);if(_pc.has(ck))return _pc.get(ck);
   const ds=DROPS[S.ds];let P=null;
   if(a!==b||via.length){let hops=[a];const pts=[a,...via,b];for(let q=1;q<pts.length&&hops;q++){if(pts[q-1]===pts[q])continue;const pa=routeIdx(pts[q-1],pts[q]);if(!pa){hops=null;break;}pa.slice(1).forEach(i=>hops.push(SYSK[i]));}
     if(hops&&hops.length>1){let D=0;for(let i=1;i<hops.length;i++)D+=hyp(hops[i-1],hops[i]);
       const jumps=hops.length-1,gF=fleetG(),out=trOf(a)/Math.sqrt(gF),inn=trOf(b)/Math.sqrt(gF),stops=hops.slice(1,-1).map(chargeDays),sum=stops.reduce((x,y)=>x+y,0);
-      const days=Math.ceil(out+inn+sum+(S.js?0:2)),fee=S.js?0:Math.round(jumps*(25000+1500*D/jumps))*fleetKeys().length,fuel=Math.round((out+inn)*fleetT()*3);
+      const days=Math.ceil(out+inn+sum+(jumpKeys().length?0:2)),fee=jumpKeys().length?0:Math.round(jumps*(25000+1500*D/jumps))*fleetKeys().length,fuel=Math.round((out+inn)*fleetT()*3);
       P={D,straight:hyp(a,b),jumps,hops,stops,out,inn,days,fee,fuel,cost:fee+fuel,via};}}
   if(_pc.size>500)_pc.clear();_pc.set(ck,P);return P;
 }
@@ -10476,7 +10484,7 @@ function travelStart(dest,ids,via){
   const from=S.loc,P=planTrip(from,dest,via),ds=DROPS[S.ds];
   TRV={from,dest,ids:[...ids],P,ev:[],X:{cost:0,days:0},days:0,st:0,enc:null};
   TRV.ev.push({k:'sec',t:`Viaje: ${SYS[from].n} → ${SYS[dest].n}`});
-  TRV.ev.push({k:'txt',t:`${Math.round(P.D)} años luz de ruta (${Math.round(P.straight)} en línea recta) en ${P.jumps} salto${P.jumps>1?'s':''}. ${S.js?'Viajas con tu propio JumpShip.':'Contratas pasaje en un JumpShip comercial.'}`});
+  TRV.ev.push({k:'txt',t:`${Math.round(P.D)} años luz de ruta (${Math.round(P.straight)} en línea recta) en ${P.jumps} salto${P.jumps>1?'s':''}. ${jumpKeys().length?'Viajas con tu propio JumpShip.':'Contratas pasaje en un JumpShip comercial.'}`});
   return travelStep();
 }
 function travelStep(){
@@ -11270,7 +11278,7 @@ function bridgeView(){
   <div class="bro bl"><small>Sistema</small><b>${esc(SYS[S.loc].n)}</b><span>${esc(fn)}</span></div>
   <div class="bro br"><small>Fecha</small><b>${esc(dateStr())}</b></div>
   <div class="bmull"></div></div>
-  <div class="bplate"><div><b>${esc(ds.n)}</b> <span class="sub">DropShip · ${ds.t} t · ${fleetBays()} bahías${fleetKeys().length>1?' ('+fleetKeys().length+' naves)':''}${S.js?' · JumpShip: '+esc(jumpKeys().map(k=>JUMPS[k].n).join(', ')):''}</span></div></div>
+  <div class="bplate"><div><b>${esc(ds.n)}</b> <span class="sub">DropShip · ${ds.t} t · ${fleetBays()} bahías${fleetKeys().length>1?' ('+fleetKeys().length+' naves)':''}${jumpKeys().length?' · JumpShip: '+esc(jumpKeys().map(k=>JUMPS[k].n).join(', ')):''}</span></div></div>
   <div class="bcon">
     <button class="bk" data-act="tab" data-k="mp"><i class="led g"></i>${ic(NAVI.mp)}<b>Navegar</b><span>Trazar ruta de salto</span></button>
     <button class="bk" data-act="tab" data-k="ct"><i class="led ${act?'a':'g'}"></i>${ic(NAVI.ct)}<b>Contratos</b><span>${act?`${S.contracts.length} ofertas · contrato activo`:`${S.contracts.length} ofertas · sin contrato activo`}</span></button>
@@ -12062,7 +12070,7 @@ function mapInfo(){
   return h+'</div>';
 }
 function shipCard(){
-  const ds=DROPS[S.ds],js=S.js?JUMPS[S.js]:null;
+  const ds=DROPS[S.ds],js=jumpKeys().length?JUMPS[jumpKeys()[0]]:null;
   return `<div class="card"><h3>Tus naves</h3><div class="sub"><b>${ds.n}</b> (DropShip): ${ds.t} t · ${ds.bays} bahías de mechs · ${ds.cargo} t de carga · empuje ${ds.g}/${ds.gm} g · tripulación ${ds.crew}</div>
   ${(S.fleet||[]).map(k=>`<div class="sub"><b>${DROPS[k].n}</b> (DropShip auxiliar): ${DROPS[k].bays} bahías · ${DROPS[k].cargo} t de carga</div>`).join('')}<div class="sub">Capacidad total de la flota: <b>${fleetBays()} mechs</b> en ${fleetKeys().length} DropShip${fleetKeys().length>1?'s':''}. ${TX('Cazas','Fighters','Jäger')}: <b>${fleetFtr()}</b>${js?` (${TX('JumpShips','JumpShips','JumpShips')}: ${jumpKeys().reduce((a,k)=>a+JUMPS[k].ftr,0)})`:''}.</div>
   <div class="sub">${js?`${jumpKeys().length>1?'JumpShips propios':'JumpShip propio'}: <b>${jumpKeys().map(k=>JUMPS[k].n).join(', ')}</b> (${jumpCol()} collar${jumpCol()>1?'es':''} en total).`:'Sin JumpShip propio: contratas pasaje comercial en cada trayecto.'}</div>
@@ -13206,12 +13214,12 @@ function aeroOwn(){
     <div class="sub">${p?`Piloto: ${esc(p.name)} · artillería ${p.g} · pilotaje ${p.p}${p.w?`<span> · ${p.w} herida(s)</span>`:''}${p.k?`<span> · ${p.k} derribo(s)</span>`:''}`:'<span class="warn">Sin piloto</span>'}</div></div></div></div>
     <div class="btns">${pcW()&&!(p&&p.pc)?`<button class="btn sm" data-act="aerpc" data-id="${a.id}">Pilotar tú</button>`:''}${p&&p.pc?`<button class="btn sm" data-act="aerpcx" data-id="${a.id}">Bajar del caza</button>`:''}${p?'':`<button class="btn sm pri" data-act="aerh" data-id="${a.id}" ${S.apool.length||S.cb>=30000?'':'disabled'}>${S.apool.length?'Asignar piloto de la reserva':'Contratar piloto 30.000 C'}</button>`}
     <button class="btn sm" data-act="aerr" data-id="${a.id}" ${rc>0&&S.cb>=rc?'':'disabled'}>Reparar ${rc?fmt(rc)+' C':'(intacto)'}</button><button class="btn sm dan" data-act="aers" data-id="${a.id}">Vender ${fmt(AFT[a.key].c*.5*Math.max(.4,cond))} C</button></div></div>`;}).join('')||'<div class="sub">Aún no tienes cazas.</div>';
-  return `<p class="sub">Bahías de cazas de toda la flota (${fleetKeys().length} DropShip${fleetKeys().length>1?'s':''}${S.js?' + '+jumpKeys().length+' JumpShip'+(jumpKeys().length>1?'s':''):''}): <b>${n}/${cap}</b>. Mantenimiento: ${fmt(aeroMonthly())} C/mes. Pilotos de reserva: ${S.apool.length}.</p>${own}`;
+  return `<p class="sub">Bahías de cazas de toda la flota (${fleetKeys().length} DropShip${fleetKeys().length>1?'s':''}${jumpKeys().length?' + '+jumpKeys().length+' JumpShip'+(jumpKeys().length>1?'s':''):''}): <b>${n}/${cap}</b>. Mantenimiento: ${fmt(aeroMonthly())} C/mes. Pilotos de reserva: ${S.apool.length}.</p>${own}`;
 }
 function aeroMarket(){
   S.aero=S.aero||[];S.apool=S.apool||[];const cap=aeroCap(),n=S.aero.length,yr=aeroYear();
   const shop=Object.entries(AFT).filter(([k,d])=>d.y<=yr).map(([k,d])=>`<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${aeroSum(d)}</div></div><button class="btn sm pri" data-act="aerb" data-k="${k}" ${S.cb>=d.c&&n<cap?'':'disabled'}>Comprar ${fmt(d.c)} C</button></div></div>`).join('');
-  return `<h2 style="margin-top:22px">Hangar aeroespacial · AeroTech</h2><p class="sub">Cazas para misiones aéreas y aeroespaciales (en Contratos). Bahías de cazas de toda la flota (${fleetKeys().length} DropShip${fleetKeys().length>1?'s':''}${S.js?' + '+jumpKeys().length+' JumpShip'+(jumpKeys().length>1?'s':''):''}): <b>${n}/${cap}</b>. Lo que compres lo gestionas en <b>Mi unidad</b>.</p>
+  return `<h2 style="margin-top:22px">Hangar aeroespacial · AeroTech</h2><p class="sub">Cazas para misiones aéreas y aeroespaciales (en Contratos). Bahías de cazas de toda la flota (${fleetKeys().length} DropShip${fleetKeys().length>1?'s':''}${jumpKeys().length?' + '+jumpKeys().length+' JumpShip'+(jumpKeys().length>1?'s':''):''}): <b>${n}/${cap}</b>. Lo que compres lo gestionas en <b>Mi unidad</b>.</p>
   <h3>Cazas a la venta</h3>${shop}`;
 }
 /* ---- misiones aéreas ---- */
@@ -13928,7 +13936,7 @@ Object.assign(SPACE,{
 const wsYear=()=>Math.floor(dkey()/100);
 const wsAvail=()=>wsYear()>=3050;
 const wsMax=k=>({ar:{...SPACE[k].ar},si:SPACE[k].si});
-const wsMonthly=()=>S&&S.ws?WSH[S.ws.k].crew*1200+Math.round(WSH[S.ws.k].c*.0003):0;
+const wsMonthly=()=>S&&S.ws?WSH[S.ws.k].crew*1200+Math.round(WSH[S.ws.k].c*.0003):0;   // la reserva (S.wfleet) se paga en shipMonthly
 const WNAMES=['Resolución','Centinela','Tormenta','Vanguardia','Halcón','Coloso','Aurora','Relámpago','Baluarte','Ariete'];
 function wsMissing(){const w=S.ws,m=wsMax(w.k),d=w.d||m;let ar=0;for(const k of Object.keys(m.ar))ar+=m.ar[k]-d.ar[k];return {ar,si:m.si-d.si};}
 function wsRepairCost(){if(!S.ws)return 0;const x=wsMissing(),sc=WSH[S.ws.k].c/250000000;return Math.round((x.ar*9000+x.si*45000)*sc/1000)*1000;}
@@ -13943,9 +13951,9 @@ function wsMarket(){
   if(w){const d=WSH[w.k],rc=wsRepairCost();
     own=`<div class="card"><div class="rowh"><div><b>${esc(d.n)} «${esc(w.name)}»</b> <span class="sub">${d.v}</span><div class="sub">Estado ${Math.round(wsCond()*100)} % · ${w.m||0} misión(es) · ${w.k0||0} nave(s) enemiga(s) destruida(s)</div></div></div>
     <div class="btns"><button class="btn sm" data-act="wsr" ${rc>0&&S.cb>=rc?'':'disabled'}>Reparar ${rc?fmt(rc)+' C':'(intacta)'}</button><button class="btn sm dan" data-act="wss">Vender ${fmt(d.c*.5*Math.max(.4,wsCond()))} C</button></div></div>`;}
-  const shop=Object.entries(WSH).filter(([k,d])=>d.buy).map(([k,d])=>`<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${wsSum(k)}</div></div><button class="btn sm pri" data-act="wsb" data-k="${k}" ${!w&&S.cb>=d.c?'':'disabled'}>${fmt(d.c)} C</button></div></div>`).join('');
+  const shop=Object.entries(WSH).filter(([k,d])=>d.buy).map(([k,d])=>`<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${wsSum(k)}</div></div><button class="btn sm pri" data-act="wsb" data-k="${k}" ${S.cb>=d.c?'':'disabled'}>${fmt(d.c)} C</button></div></div>`).join('');
   const salv=sv?(()=>{const d=WSH[sv.k],p=Math.round(d.c*.35/1000)*1000;return `<h3>Casco capturado</h3><div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">Casco recuperado de un combate, dañado y listo para rehabilitar. Oferta válida 30 días.</div><div class="sub">${wsSum(sv.k)}</div></div><button class="btn sm pri" data-act="wsbs" ${!w&&S.cb>=p?'':'disabled'}>${fmt(p)} C</button></div></div>`;})():'';
-  return `<h2 style="margin-top:22px">Astillero · WarShips</h2><p class="sub">Naves de guerra con motor de salto propio, disponibles desde 3050. Solo puedes tener una. Mantenimiento: ${fmt(wsMonthly())} C/mes. Se usan en las misiones navales (Contratos) y escoltan tu nave en las emboscadas piratas.</p>
+  return `<h2 style="margin-top:22px">Astillero · WarShips</h2><p class="sub">Naves de guerra con motor de salto propio, disponibles desde 3050. El primero es tu buque insignia (el que combate en las misiones); los demás quedan en reserva y cuentan como naves de salto. Mantenimiento: ${fmt(wsMonthly())} C/mes. Se usan en las misiones navales (Contratos) y escoltan tu nave en las emboscadas piratas.</p>
   <h3>Tu WarShip</h3>${own||'<div class="card sub">No tienes ningún WarShip.</div>'}${salv}<h3>A la venta</h3>${shop}`;
 }
 /* ---- misiones navales ---- */
@@ -17594,6 +17602,46 @@ Object.assign(ACT,{
     const k=rqMass(need,u.g,u.p);try{oSync();oAssign({id:0},false);}catch(e){}rqDone(k,need);},
   rqhire(d){const L=S.recruits.filter(w=>rqKey(w)===d.k);let k=0;for(const w of L){const c=recruitCost(w);if(c>S.cb)break;S.cb-=c;rqHire(w);k++;}if(k){try{autoRoles(false);}catch(e){}jlog(TX('Contratas a '+k+' recluta(s).','You hire '+k+' recruit(s).','Du heuerst '+k+' Rekruten an.'));}rqDone(k,L.length);},
   rqhireall(){const L=(S.recruits||[]).slice();let k=0;for(const w of L){const c=recruitCost(w);if(c>S.cb)break;S.cb-=c;rqHire(w);k++;}if(k){try{autoRoles(false);}catch(e){}jlog(TX('Contratas a '+k+' recluta(s).','You hire '+k+' recruit(s).','Du heuerst '+k+' Rekruten an.'));}rqDone(k,L.length);}
+});
+/* ================= Flota: compra en bloque de DropShips, JumpShips y WarShips =================
+   Los WarShips cuentan como naves de salto (collares y bahías de cazas). El primero es el buque insignia (S.ws);
+   los siguientes quedan en reserva (S.wfleet) y se mantienen con el resto de la flota. */
+const flQ=()=>[1,2,3,5,10].includes(S.fq)?S.fq:1;
+const flWs=()=>typeof wsAvail==='function'&&wsAvail();
+const flWK=()=>Object.entries(WSH).filter(([k,d])=>d.buy);
+function flWOwn(){return [...(S.ws?[{k:S.ws.k,flag:1}]:[]),...(S.wfleet||[]).map((k,i)=>({k,i}))];}
+function shipyardModal(){
+  const q=flQ(),cur=DROPS[S.ds],cap=fleetCap(),free=Math.max(0,cap-fleetKeys().length);
+  const qsel=`<label class="l">${TX('Cantidad por compra','Amount per purchase','Menge pro Kauf')} <select data-act="flq" data-chg="1">${[1,2,3,5,10].map(v=>`<option value="${v}"${v===q?' selected':''}>×${v}</option>`).join('')}</select></label>`;
+  const row=(n,sub,btn)=>`<div class="card rowh"><div><b>${n}</b> <span class="sub">${sub}</span></div>${btn}</div>`;
+  modal(`<h3>${TX('Astillero','Shipyard','Werft')}</h3><div class="sub">${TX('Precios estimados (no oficiales). Cada botón compra la cantidad elegida (se detiene si faltan fondos o collares).','Estimated prices (unofficial). Each button buys the chosen amount (stops when funds or collars run out).','Geschätzte Preise. Jeder Knopf kauft die gewählte Menge.')}</div>${qsel}
+  <h3 style="margin-top:12px">DropShips</h3><div class="sub">${TX('Principal','Main','Haupt')}: <b>${cur.n}</b> · ${fleetKeys().length}/${cap} ${TX('collares','collars','Kragen')} · ${fleetBays()} ${TX('bahías','bays','Buchten')}</div>
+  ${Object.entries(DROPS).map(([k,d])=>row(d.n,`${d.t} t · ${d.bays} mechs · ${d.cargo} t · ${d.g}/${d.gm} g · ${TX('valor','value','Wert')} ${fmt(d.c)} C`,`<div style="display:flex;gap:6px">${k===S.ds?'<span class="chip">'+TX('Actual','Current','Aktuell')+'</span>':`<button class="btn sm" data-act="buyds" data-k="${k}">${TX('Principal','Main','Haupt')} ${fmt(dsUpPrice(k))} C</button>`}<button class="btn sm pri" data-act="buyxds" data-k="${k}" ${!free||d.c>S.cb?'disabled':''}>${TX('Auxiliar','Auxiliary','Hilfs')} ×${Math.min(q,Math.max(1,free))} · ${fmt(d.c*Math.min(q,Math.max(1,free)))} C</button></div>`)).join('')}
+  ${(S.fleet||[]).map((k,i)=>row(DROPS[k].n,TX('auxiliar','auxiliary','Hilfs')+' · '+DROPS[k].bays+' mechs',`<button class="btn sm" data-act="sellxds" data-i="${i}">${TX('Vender','Sell','Verkaufen')} ${fmt(Math.round(DROPS[k].c*.5))} C</button>`)).join('')}
+  <h3>JumpShips</h3><div class="sub">${jumpKeys().length} ${TX('naves de salto','jump-capable ships','Sprungschiffe')} · ${jumpCol()} ${TX('collares','collars','Kragen')} · ${TX('los WarShips cuentan como naves de salto','WarShips count as jump ships','Kriegsschiffe zählen als Sprungschiffe')}</div>
+  ${jumpBase().map((k,i)=>row(JUMPS[k].n,`${i?TX('adicional','additional','zusätzlich'):TX('principal','main','Haupt')} · ${JUMPS[k].col} ${TX('collares','collars','Kragen')} · ${JUMPS[k].ftr} ${TX('cazas','fighters','Jäger')}`,`<button class="btn sm" data-act="selljs" data-i="${i}">${TX('Vender','Sell','Verkaufen')} ${fmt(Math.round(JUMPS[k].c*.5))} C</button>`)).join('')}
+  ${Object.entries(JUMPS).filter(([k,j])=>!j.war).map(([k,j])=>row(j.n,`${fmt(j.t)} t · ${j.col} ${TX('collares','collars','Kragen')} · ${j.ftr} ${TX('cazas','fighters','Jäger')} · ${TX('valor','value','Wert')} ${fmt(j.c)} C`,`<button class="btn sm pri" data-act="buyjs" data-k="${k}" ${j.c>S.cb?'disabled':''}>${TX('Comprar','Buy','Kaufen')} ×${q} · ${fmt(j.c*q)} C</button>`)).join('')}
+  <h3>WarShips</h3>${flWs()?`<div class="sub">${TX('Naves de guerra con motor de salto propio. La primera es tu buque insignia (combate en las misiones navales); las demás quedan en reserva. Todas aportan collares y cazas.','Warships with their own jump drive. The first is your flagship (fights in naval missions); the rest stay in reserve. All add collars and fighters.','Kriegsschiffe mit eigenem Sprungantrieb. Das erste ist dein Flaggschiff; die übrigen bleiben in Reserve.')}</div>
+  ${flWOwn().map(o=>{const d=WSH[o.k],j=JUMPS['W_'+o.k]||{col:0,ftr:0};return row(d.n+(o.flag?' «'+esc(S.ws.name)+'»':''),`${o.flag?TX('buque insignia','flagship','Flaggschiff'):TX('reserva','reserve','Reserve')} · ${j.col} ${TX('collares','collars','Kragen')} · ${j.ftr} ${TX('cazas','fighters','Jäger')}`,o.flag?'':`<button class="btn sm" data-act="wsxsell" data-i="${o.i}">${TX('Vender','Sell','Verkaufen')} ${fmt(Math.round(d.c*.5))} C</button>`);}).join('')}
+  ${flWK().map(([k,d])=>{const j=JUMPS['W_'+k];return row(d.n+' <small>'+d.v+'</small>',`${fmt(d.t)} t · ${j.col} ${TX('collares','collars','Kragen')} · ${j.ftr} ${TX('cazas','fighters','Jäger')} · ${TX('valor','value','Wert')} ${fmt(d.c)} C`,`<button class="btn sm pri" data-act="wsb" data-k="${k}" ${d.c>S.cb?'disabled':''}>${TX('Comprar','Buy','Kaufen')} ×${q} · ${fmt(d.c*q)} C</button>`);}).join('')}`:`<div class="sub">${TX('Disponibles desde 3050.','Available from 3050.','Ab 3050 verfügbar.')}</div>`}
+  <div class="btns last"><button class="btn" data-act="close">${TX('Cerrar','Close','Schließen')}</button></div>`);
+}
+const flDone=(k,n,what)=>{save();topBar();toast(k?TX('Compras: '+k+' '+what+'.','Bought: '+k+' '+what+'.','Gekauft: '+k+' '+what+'.'):TX('No se puede comprar (fondos o collares).','Cannot buy (funds or collars).','Kauf nicht möglich.'));shipyardModal();};
+Object.assign(ACT,{
+  flq(d,el){S.fq=+el.value;shipyardModal();},
+  buyxds(d){const n=DROPS[d.k];if(!n)return;let k=0;for(let i=0;i<flQ();i++){if(fleetKeys().length>=fleetCap()||n.c>S.cb)break;S.cb-=n.c;S.fleet=S.fleet||[];S.fleet.push(d.k);k++;}
+    if(k)jlog(`Compras ${k} DropShip(s) ${n.n} auxiliar(es). Capacidad de la flota: ${fleetBays()} mechs.`);flDone(k,flQ(),'DropShip(s)');},
+  buyjs(d){const n=JUMPS[d.k];if(!n||n.war)return;let k=0;
+    for(let i=0;i<flQ();i++){if(n.c>S.cb)break;if(!jumpKeys().length&&fleetKeys().length>n.col&&!k){toast('Ese JumpShip solo tiene '+n.col+' collar'+(n.col>1?'es':'')+' y tu flota tiene '+fleetKeys().length+' DropShips. Compra uno mayor o vende alguna nave auxiliar.');return;}
+      S.cb-=n.c;if(S.js)(S.jfleet=S.jfleet||[]).push(d.k);else S.js=d.k;k++;}
+    if(k)jlog(`Adquieres ${k} JumpShip(s) ${n.n}. Collares: ${jumpCol()}.`);flDone(k,flQ(),'JumpShip(s)');},
+  selljs(d){const L=jumpBase(),i=+d.i,k=L[i];if(!k)return;if(jumpCol()-JUMPS[k].col<fleetKeys().length&&jumpKeys().length>1)return toast('Sin ese JumpShip no hay collares para todos tus DropShips ('+fleetKeys().length+'). Vende antes alguna nave auxiliar.');
+    const v=Math.round(JUMPS[k].c*.5);L.splice(i,1);S.js=L[0]||null;S.jfleet=L.slice(1);S.cb+=v;jlog(`Vendes un JumpShip ${JUMPS[k].n} por ${fmt(v)} C.`);save();shipyardModal();topBar();},
+  wsb(d){const m=WSH[d.k];if(!m||!m.buy||!wsAvail())return toast(TX('No disponible todavía.','Not available yet.','Noch nicht verfügbar.'));let k=0;
+    for(let i=0;i<flQ();i++){if(m.c>S.cb)break;S.cb-=m.c;if(!S.ws)S.ws={k:d.k,name:wsAlias(1)[0],d:null,m:0,k0:0};else(S.wfleet=S.wfleet||[]).push(d.k);k++;}
+    if(k)jlog(`Compras ${k} WarShip(s) clase ${m.n}. Naves de salto: ${jumpKeys().length} · collares: ${jumpCol()}.`);
+    if(document.getElementById('mroot')&&/Astillero|Shipyard|Werft/.test((document.getElementById('mroot').querySelector('h3')||{}).textContent||''))flDone(k,flQ(),'WarShip(s)');else{save();topBar();hubView();toast(k?'WarShip(s): '+k:'Fondos insuficientes.');}},
+  wsxsell(d){const L=S.wfleet||[],k=L[+d.i];if(!k)return;if(jumpCol()-JUMPS['W_'+k].col<fleetKeys().length)return toast('Sin ese WarShip no hay collares para todos tus DropShips. Vende antes alguna nave auxiliar.');const v=Math.round(WSH[k].c*.5);L.splice(+d.i,1);S.cb+=v;jlog(`Vendes un WarShip ${WSH[k].n} de reserva por ${fmt(v)} C.`);save();shipyardModal();topBar();}
 });
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';

@@ -115,20 +115,28 @@ const JUMPS={
  SCO:{n:'Scout',t:90000,col:1,ftr:1,c:300000000},
  MER:{n:'Merchant',t:120000,col:2,ftr:2,c:400000000},
  INV:{n:'Invader',t:152000,col:3,ftr:2,c:600000000},
- SLD:{n:'Star Lord',t:274000,col:6,ftr:4,c:750000000}
+ SLD:{n:'Star Lord',t:274000,col:6,ftr:4,c:750000000},
+ /* WarShips: también son naves de salto (collares y cazas estimados); se compran en el Astillero */
+ W_FOX:{n:'Fox (WarShip)',t:100000,col:1,ftr:2,c:250000000,war:1,wk:'FOX'},
+ W_LOL:{n:'Lola III (WarShip)',t:200000,col:2,ftr:4,c:500000000,war:1,wk:'LOL'},
+ W_AVA:{n:'Avalon (WarShip)',t:450000,col:3,ftr:6,c:900000000,war:1,wk:'AVA'},
+ W_WHW:{n:'Whirlwind (WarShip)',t:230000,col:2,ftr:4,c:600000000,war:1,wk:'WHW'},
+ W_AEG:{n:'Aegis (WarShip)',t:500000,col:3,ftr:6,c:1100000000,war:1,wk:'AEG'}
 };
 /* Flota: el DropShip principal (S.ds) y los auxiliares (S.fleet). Las bahías, la carga de apoyo, los cazas y el almacén suman; el convoy viaja al empuje del más lento. */
 const fleetKeys=()=>[(S&&S.ds)||'LEO',...((S&&S.fleet)||[])];
 const fleetBays=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].bays,0);
 /* JumpShips propios: el principal (S.js) y los adicionales (S.jfleet); los collares y las bahías de cazas se suman */
-const jumpKeys=()=>S&&S.js&&JUMPS[S.js]?[S.js,...((S.jfleet||[]).filter(k=>JUMPS[k]))]:[];
+const jumpBase=()=>S&&S.js&&JUMPS[S.js]?[S.js,...((S.jfleet||[]).filter(k=>JUMPS[k]))]:[];
+const warKeys=()=>S?[...(S.ws&&S.ws.k?[S.ws.k]:[]),...(S.wfleet||[])].map(k=>'W_'+k).filter(k=>JUMPS[k]):[];
+const jumpKeys=()=>[...jumpBase(),...warKeys()];   // los WarShips también cuentan como naves de salto
 const jumpCol=()=>jumpKeys().reduce((a,k)=>a+JUMPS[k].col,0);
 const fleetFtr=()=>fleetKeys().reduce((a,k)=>a+(DROPS[k].ftr||0),0)+jumpKeys().reduce((a,k)=>a+(JUMPS[k].ftr||0),0);   // cazas: todos los DropShips + todos los JumpShips
 const fleetT=()=>fleetKeys().reduce((a,k)=>a+DROPS[k].t,0);
 const fleetG=()=>Math.min(...fleetKeys().map(k=>DROPS[k].g));
 const FLEETMAX=4;
-const fleetCap=()=>S&&S.js?jumpCol():FLEETMAX;
-function shipMonthly(){let c=0;fleetKeys().forEach(k=>{const d=DROPS[k];c+=d.crew*1000+d.c*.0003;});jumpKeys().forEach(k=>{c+=JUMPS[k].c*.0002;});return Math.round(c);}
+const fleetCap=()=>S&&jumpKeys().length?jumpCol():FLEETMAX;
+function shipMonthly(){let c=0;fleetKeys().forEach(k=>{const d=DROPS[k];c+=d.crew*1000+d.c*.0003;});jumpKeys().forEach(k=>{if(!JUMPS[k].war)c+=JUMPS[k].c*.0002;});(S.wfleet||[]).forEach(k=>{const d=JUMPS['W_'+k];if(d)c+=d.c*.0003+300*1200;});return Math.round(c);}
 /* Ruta real de salto en salto: saltos de hasta 30 ly entre sistemas del catálogo; el tránsito al punto de salto va a 1 g / raíz(empuje). */
 let ADJ=null;
 function getAdj(){
@@ -152,12 +160,12 @@ function routeIdx(a,b){
 }
 const _pc=new Map();
 function planTrip(a,b,via){
-  via=via||[];const ck=a+'|'+b+'|'+via.join(',')+'|'+EI()+'|'+fleetKeys().join()+'|'+(S.js?1:0);if(_pc.has(ck))return _pc.get(ck);
+  via=via||[];const ck=a+'|'+b+'|'+via.join(',')+'|'+EI()+'|'+fleetKeys().join()+'|'+(jumpKeys().length?1:0);if(_pc.has(ck))return _pc.get(ck);
   const ds=DROPS[S.ds];let P=null;
   if(a!==b||via.length){let hops=[a];const pts=[a,...via,b];for(let q=1;q<pts.length&&hops;q++){if(pts[q-1]===pts[q])continue;const pa=routeIdx(pts[q-1],pts[q]);if(!pa){hops=null;break;}pa.slice(1).forEach(i=>hops.push(SYSK[i]));}
     if(hops&&hops.length>1){let D=0;for(let i=1;i<hops.length;i++)D+=hyp(hops[i-1],hops[i]);
       const jumps=hops.length-1,gF=fleetG(),out=trOf(a)/Math.sqrt(gF),inn=trOf(b)/Math.sqrt(gF),stops=hops.slice(1,-1).map(chargeDays),sum=stops.reduce((x,y)=>x+y,0);
-      const days=Math.ceil(out+inn+sum+(S.js?0:2)),fee=S.js?0:Math.round(jumps*(25000+1500*D/jumps))*fleetKeys().length,fuel=Math.round((out+inn)*fleetT()*3);
+      const days=Math.ceil(out+inn+sum+(jumpKeys().length?0:2)),fee=jumpKeys().length?0:Math.round(jumps*(25000+1500*D/jumps))*fleetKeys().length,fuel=Math.round((out+inn)*fleetT()*3);
       P={D,straight:hyp(a,b),jumps,hops,stops,out,inn,days,fee,fuel,cost:fee+fuel,via};}}
   if(_pc.size>500)_pc.clear();_pc.set(ck,P);return P;
 }
@@ -186,7 +194,7 @@ function travelStart(dest,ids,via){
   const from=S.loc,P=planTrip(from,dest,via),ds=DROPS[S.ds];
   TRV={from,dest,ids:[...ids],P,ev:[],X:{cost:0,days:0},days:0,st:0,enc:null};
   TRV.ev.push({k:'sec',t:`Viaje: ${SYS[from].n} → ${SYS[dest].n}`});
-  TRV.ev.push({k:'txt',t:`${Math.round(P.D)} años luz de ruta (${Math.round(P.straight)} en línea recta) en ${P.jumps} salto${P.jumps>1?'s':''}. ${S.js?'Viajas con tu propio JumpShip.':'Contratas pasaje en un JumpShip comercial.'}`});
+  TRV.ev.push({k:'txt',t:`${Math.round(P.D)} años luz de ruta (${Math.round(P.straight)} en línea recta) en ${P.jumps} salto${P.jumps>1?'s':''}. ${jumpKeys().length?'Viajas con tu propio JumpShip.':'Contratas pasaje en un JumpShip comercial.'}`});
   return travelStep();
 }
 function travelStep(){

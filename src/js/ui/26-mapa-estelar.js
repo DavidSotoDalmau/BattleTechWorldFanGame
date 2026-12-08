@@ -148,7 +148,7 @@ function mapInfo(){
   return h+'</div>';
 }
 function shipCard(){
-  const ds=DROPS[S.ds],js=S.js?JUMPS[S.js]:null;
+  const ds=DROPS[S.ds],js=jumpKeys().length?JUMPS[jumpKeys()[0]]:null;
   return `<div class="card"><h3>Tus naves</h3><div class="sub"><b>${ds.n}</b> (DropShip): ${ds.t} t · ${ds.bays} bahías de mechs · ${ds.cargo} t de carga · empuje ${ds.g}/${ds.gm} g · tripulación ${ds.crew}</div>
   ${(S.fleet||[]).map(k=>`<div class="sub"><b>${DROPS[k].n}</b> (DropShip auxiliar): ${DROPS[k].bays} bahías · ${DROPS[k].cargo} t de carga</div>`).join('')}<div class="sub">Capacidad total de la flota: <b>${fleetBays()} mechs</b> en ${fleetKeys().length} DropShip${fleetKeys().length>1?'s':''}. ${TX('Cazas','Fighters','Jäger')}: <b>${fleetFtr()}</b>${js?` (${TX('JumpShips','JumpShips','JumpShips')}: ${jumpKeys().reduce((a,k)=>a+JUMPS[k].ftr,0)})`:''}.</div>
   <div class="sub">${js?`${jumpKeys().length>1?'JumpShips propios':'JumpShip propio'}: <b>${jumpKeys().map(k=>JUMPS[k].n).join(', ')}</b> (${jumpCol()} collar${jumpCol()>1?'es':''} en total).`:'Sin JumpShip propio: contratas pasaje comercial en cada trayecto.'}</div>

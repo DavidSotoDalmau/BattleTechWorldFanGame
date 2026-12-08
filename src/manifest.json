@@ -65,6 +65,7 @@
     "js/ui/59-organizacion.js",
     "js/ui/60-colonias.js",
     "js/ui/61-reclutas.js",
+    "js/ui/62-flota.js",
     "js/ui/99-i18n-engine.js"
   ]
 }

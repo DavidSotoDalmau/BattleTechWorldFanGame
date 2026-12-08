@@ -20,7 +20,7 @@ Object.assign(SPACE,{
 const wsYear=()=>Math.floor(dkey()/100);
 const wsAvail=()=>wsYear()>=3050;
 const wsMax=k=>({ar:{...SPACE[k].ar},si:SPACE[k].si});
-const wsMonthly=()=>S&&S.ws?WSH[S.ws.k].crew*1200+Math.round(WSH[S.ws.k].c*.0003):0;
+const wsMonthly=()=>S&&S.ws?WSH[S.ws.k].crew*1200+Math.round(WSH[S.ws.k].c*.0003):0;   // la reserva (S.wfleet) se paga en shipMonthly
 const WNAMES=['Resolución','Centinela','Tormenta','Vanguardia','Halcón','Coloso','Aurora','Relámpago','Baluarte','Ariete'];
 function wsMissing(){const w=S.ws,m=wsMax(w.k),d=w.d||m;let ar=0;for(const k of Object.keys(m.ar))ar+=m.ar[k]-d.ar[k];return {ar,si:m.si-d.si};}
 function wsRepairCost(){if(!S.ws)return 0;const x=wsMissing(),sc=WSH[S.ws.k].c/250000000;return Math.round((x.ar*9000+x.si*45000)*sc/1000)*1000;}
@@ -35,9 +35,9 @@ function wsMarket(){
   if(w){const d=WSH[w.k],rc=wsRepairCost();
     own=`<div class="card"><div class="rowh"><div><b>${esc(d.n)} «${esc(w.name)}»</b> <span class="sub">${d.v}</span><div class="sub">Estado ${Math.round(wsCond()*100)} % · ${w.m||0} misión(es) · ${w.k0||0} nave(s) enemiga(s) destruida(s)</div></div></div>
     <div class="btns"><button class="btn sm" data-act="wsr" ${rc>0&&S.cb>=rc?'':'disabled'}>Reparar ${rc?fmt(rc)+' C':'(intacta)'}</button><button class="btn sm dan" data-act="wss">Vender ${fmt(d.c*.5*Math.max(.4,wsCond()))} C</button></div></div>`;}
-  const shop=Object.entries(WSH).filter(([k,d])=>d.buy).map(([k,d])=>`<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${wsSum(k)}</div></div><button class="btn sm pri" data-act="wsb" data-k="${k}" ${!w&&S.cb>=d.c?'':'disabled'}>${fmt(d.c)} C</button></div></div>`).join('');
+  const shop=Object.entries(WSH).filter(([k,d])=>d.buy).map(([k,d])=>`<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${wsSum(k)}</div></div><button class="btn sm pri" data-act="wsb" data-k="${k}" ${S.cb>=d.c?'':'disabled'}>${fmt(d.c)} C</button></div></div>`).join('');
   const salv=sv?(()=>{const d=WSH[sv.k],p=Math.round(d.c*.35/1000)*1000;return `<h3>Casco capturado</h3><div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">Casco recuperado de un combate, dañado y listo para rehabilitar. Oferta válida 30 días.</div><div class="sub">${wsSum(sv.k)}</div></div><button class="btn sm pri" data-act="wsbs" ${!w&&S.cb>=p?'':'disabled'}>${fmt(p)} C</button></div></div>`;})():'';
-  return `<h2 style="margin-top:22px">Astillero · WarShips</h2><p class="sub">Naves de guerra con motor de salto propio, disponibles desde 3050. Solo puedes tener una. Mantenimiento: ${fmt(wsMonthly())} C/mes. Se usan en las misiones navales (Contratos) y escoltan tu nave en las emboscadas piratas.</p>
+  return `<h2 style="margin-top:22px">Astillero · WarShips</h2><p class="sub">Naves de guerra con motor de salto propio, disponibles desde 3050. El primero es tu buque insignia (el que combate en las misiones); los demás quedan en reserva y cuentan como naves de salto. Mantenimiento: ${fmt(wsMonthly())} C/mes. Se usan en las misiones navales (Contratos) y escoltan tu nave en las emboscadas piratas.</p>
   <h3>Tu WarShip</h3>${own||'<div class="card sub">No tienes ningún WarShip.</div>'}${salv}<h3>A la venta</h3>${shop}`;
 }
 /* ---- misiones navales ---- */
