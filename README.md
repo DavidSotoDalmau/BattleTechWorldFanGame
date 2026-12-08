@@ -246,3 +246,5 @@ Flota: en el **Astillero** hay selector de cantidad (×1…×10) para comprar Dr
 Bahía de mechs: en **Mi unidad** se agrupa por categoría de peso y modelo, con grupos plegables (por defecto plegados si hay más de 12 mechs), colapso de toda la bahía y «Reparar» por grupo. Código: `src/js/ui/63-bahia.js`.
 
 «Reparar todo» (Mi unidad y mapa) cubre mechs del sistema, fuerzas de tierra (vehículos e infantería) y cazas; un solo botón con el coste total.
+
+Bombardeo orbital: con un WarShip (3050+) aparece «Apoyo orbital» en el despliegue. Durante la misión, una salva por turno sobre un hexágono y sus seis contiguos (daño según la clase de nave, necesita un observador a ≤14 hexágonos, puede desviarse y causar fuego amigo). El buque insignia da 2 salvas y cada WarShip de reserva 1 (máx. 4); cada salva cuesta ~0,1 % del valor de la nave. Código: `src/js/ui/64-bombardeo.js`.
