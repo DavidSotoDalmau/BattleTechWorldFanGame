@@ -254,3 +254,5 @@ Bombardeo orbital: con un WarShip (3050+) aparece «Apoyo orbital» en el despli
 - Cada chasis lleva `y` (año de introducción): `mechAvail(k)` filtra tienda, mercado, producción de colonias, enemigos, botín y Solaris. El juego llega hasta ~3150.
 - `src/js/ui/65-catalogo.js`: Mercado → «Catálogo de fábrica» (filtros por clase, tecnología y búsqueda; pedidos +35 %) y filtro por clase en el selector inicial.
 - Los modelos 3D de los chasis nuevos usan el modelo genérico por tonelaje hasta que se aporten los propios.
+- **Superpesados** (Ares, Poseidon, Omega, Orca; 125–200 t, Dark Age): tabla de estructura ampliada hasta 200 t (valores aproximados; el Taller sigue limitado a 100 t).
+- **Motores** (`en` en cada chasis): XL (EI), XL Clan, ligero, XXL, compacto, combustión, pila de combustible. XL y XXL de la Esfera Interior destruyen el mech al perder un torso lateral; XL Clan y ligero suman un impacto de motor (3 = destruido). Los torsos laterales llevan ranuras de motor (3 XL, 2 Clan/ligero, 6 XXL) que reciben críticos. El resto de tipos solo se muestran en el catálogo.

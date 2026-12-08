@@ -711,6 +711,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{S.era='3050';S.day=360*100;const k=catKeys()[0];S.cb=9e9;const n=S.mechs.length;ACT.catbuy({k});return S.mechs.length===n+1&&S.mechs[n].key===k})()"),'catálogo: comprar añade el mech');
   ok(E("(()=>{S.era='3050';S.day=360*100;S.cb=9e9;const k=catKeys().find(k=>MECHS[k].y>3100)||catKeys()[5];const m=mkMech(k,false);return !!m&&m.key===k})()"),'catálogo: mkMech con un chasis nuevo');
   ok(E("(()=>{catUI().cls=3;catUI().q='';const L=catKeys();const r=L.length>0&&L.every(k=>MECHS[k].t>75);catUI().cls=-1;return r})()"),'catálogo: filtro por clase');
+  ok(E("Object.keys(MECHS).some(k=>MECHS[k].t>100)&&IS_TAB[200]&&IS_TAB[135]"),'superpesados: existen chasis >100 t con tabla de estructura');
+  ok(E("(()=>{const k=Object.keys(MECHS).find(k=>MECHS[k].t>100);const st=freshState(k);return st.is.CT>31&&Object.values(st.ar).every(v=>v>0)})()"),'superpesados: estructura y blindaje válidos');
+  ok(E("Object.values(MECHS).some(m=>m.en==='XL')&&Object.values(MECHS).some(m=>m.en==='LT')&&Object.values(MECHS).some(m=>m.en==='XX')"),'motores: hay XL, ligero y XXL');
+  ok(E("(()=>{const k=Object.keys(MECHS).find(k=>MECHS[k].en==='XL'&&MECHS[k].t<=100);const L=layout(k);return L.LT.filter(x=>x.t==='eng').length>0&&L.RT.filter(x=>x.t==='eng').length>0})()"),'motores: el XL ocupa ranuras en los torsos laterales');
+  ok(E("(()=>{const k=Object.keys(MECHS).find(k=>!MECHS[k].en&&!MECHS[k].clan&&MECHS[k].t<=100);return layout(k).LT.every(x=>x.t!=='eng')})()"),'motores: el estándar no ocupa torsos laterales');
+  ok(E("(()=>{const k=Object.keys(MECHS).find(k=>MECHS[k].en==='XL'&&MECHS[k].t<=100);const u={d:MECHS[k],key:k,side:'p',gone:{},is:isOf(MECHS[k].t),ar:{},crit:{},pilot:{w:0}};B=B||{log:[],ev:[]};destroyLoc(u,'LT');return u.dead===true})()"),'motores: perder un torso con motor XL destruye el mech');
+  ok(E("(()=>{const k=Object.keys(MECHS).find(k=>MECHS[k].en==='CX'&&MECHS[k].t<=100);const u={d:MECHS[k],key:k,side:'p',gone:{},is:isOf(MECHS[k].t),ar:{},crit:{},pilot:{w:0}};B=B||{log:[],ev:[]};destroyLoc(u,'LT');return !u.dead&&u.engX===1})()"),'motores: el XL Clan sobrevive con un impacto de motor');
+  ok(E("(()=>{const k=Object.keys(MECHS).find(k=>!MECHS[k].en&&!MECHS[k].clan&&MECHS[k].t<=100);const u={d:MECHS[k],key:k,side:'p',gone:{},is:isOf(MECHS[k].t),ar:{},crit:{},pilot:{w:0}};B=B||{log:[],ev:[]};destroyLoc(u,'LT');return !u.dead})()"),'motores: el estándar sobrevive al perder un torso');
+  E("B=null");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

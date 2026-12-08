@@ -56,7 +56,7 @@ function viewWorkshop(){
 function designEditor(){
   const D=DES,st=dstats(D),is=isOf(D.t),mw=maxWalk(D.t),wl=weaponList(D.clan);
   const opts=(arr,cur,f)=>arr.map(v=>`<option value="${v}" ${v==cur?'selected':''}>${f?f(v):v}</option>`).join('');
-  const tons=Object.keys(IS_TAB).map(Number),ws=Array.from({length:mw},(_,i)=>i+1),js=Array.from({length:D.w+1},(_,i)=>i),hss=Array.from({length:31},(_,i)=>i+10);
+  const tons=Object.keys(IS_TAB).map(Number).filter(x=>x<=100),ws=Array.from({length:mw},(_,i)=>i+1),js=Array.from({length:D.w+1},(_,i)=>i),hss=Array.from({length:31},(_,i)=>i+10);
   const left=l=>FREE[l]-st.used[l];
   const ammoKeys=[...new Set(D.wp.map(x=>x[0]).filter(k=>WPN[k].am))];
   const ch=(f,v)=>`data-act="dset" data-f="${f}" data-chg="1"`;

@@ -88,7 +88,6 @@ for d in rows:by[d.get('chassis','?').strip()].append(d)
 out={};used=set()
 for ch,L in sorted(by.items()):
     mass=collections.Counter(num(x.get('mass')) for x in L).most_common(1)[0][0]
-    if mass>100:continue   # los superpesados (>100 t) no caben en las tablas de estructura del juego
     L=[x for x in L if num(x.get('mass'))==mass]
     clan=collections.Counter(('Clan' in x.get('techbase','') and 'IS Chassis' not in x.get('techbase','')) for x in L).most_common(1)[0][0]
     L=[x for x in L if ('Clan' in x.get('techbase','') and 'IS Chassis' not in x.get('techbase',''))==clan]
@@ -116,6 +115,9 @@ for ch,L in sorted(by.items()):
     while kk in used:kk=key[:12]+str(n_);n_+=1
     used.add(kk)
     e={'n':ch.strip("'"),'v':d.get('model','').strip(),'t':max(20,mass),'w':num(d.get('walk mp'),4),'j':num(d.get('jump mp')),'af':arm,'hs':num(hs,10),'wp':wp,'am':[[k,l,n] for (k,l),n in am.items()],'y':y}
+    eg=d.get('engine','').lower()
+    en='XX' if 'xxl' in eg else ('CX' if 'xl' in eg and 'clan' in eg else 'XL' if 'xl' in eg else 'LT' if 'light' in eg else 'CP' if 'compact' in eg else 'IC' if 'ice' in eg else 'FC' if 'fuel cell' in eg else '')
+    if en:e['en']=en
     if 'Double' in hs or 'DHS' in hs:e['dh']=1
     if clan:e['clan']=1;e['dh']=1
     if d.get('config','').startswith('Quad'):e['quad']=1

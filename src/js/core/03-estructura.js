@@ -9,6 +9,11 @@ function armorOf(t,af){
 }
 function freshState(key){const d=MECHS[key];return {ar:d.ar?{...d.ar}:armorOf(d.t,d.af),is:isOf(d.t),gone:{},crit:{},ammo:d.am.map(a=>a[2]*WPN[a[0]].am)};}
 const LC={};
+/* tipo de motor: '' estándar, XL (EI), CX (XL Clan), LT ligero, XX XXL, CP compacto, IC combustión, FC pila de combustible */
+const engOf=d=>d.en||(d.clan?'CX':'');
+const ENGSL={XL:3,CX:2,LT:2,XX:6};
+const ENGN=()=>({'':TX('Fusión estándar','Standard fusion','Standard-Fusion'),XL:TX('Fusión XL','XL fusion','XL-Fusion'),CX:TX('Fusión XL Clan','Clan XL fusion','Clan-XL-Fusion'),LT:TX('Fusión ligera','Light fusion','Leichte Fusion'),XX:'Fusión XXL',CP:TX('Fusión compacta','Compact fusion','Kompakte Fusion'),IC:TX('Combustión interna','Internal combustion','Verbrennung'),FC:TX('Pila de combustible','Fuel cell','Brennstoffzelle')});
+const engLabel=d=>ENGN()[engOf(d)]||ENGN()[''];
 function layout(key){
   if(LC[key])return LC[key];
   const d=MECHS[key],E=()=>({t:'e'}),N=n=>Array.from({length:n},E);
@@ -20,6 +25,8 @@ function layout(key){
   const place=(loc,item,n)=>{let c=0;for(let s=0;s<L[loc].length&&c<n;s++)if(L[loc][s].t==='e'){L[loc][s]=item;c++;}};
   d.wp.forEach(([k,loc],i)=>place(loc,{t:'w',i},WPN[k].sl));
   d.am.forEach(([k,loc,t],i)=>place(loc,{t:'a',i},t));
+  /* motor de fusión ligero/XL/XXL: ranuras de motor en los torsos laterales (se colocan en los huecos libres tras las armas) */
+  const es=ENGSL[engOf(d)]||0;if(es)for(const loc of['LT','RT']){let c=0;for(let s=0;s<L[loc].length&&c<es;s++)if(L[loc][s].t==='e'){L[loc][s]={t:'eng'};c++;}}
   return LC[key]=L;
 }
 
