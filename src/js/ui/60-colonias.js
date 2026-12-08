@@ -144,11 +144,49 @@ HOOK.on('battle:result',res=>{
   for(const k in b.bld){const bd=B.map.bd[k];if(bd&&bd.cf<=0)delete b.bld[k];}
   colResolve(sys,res==='win',false);
 });
+/* ---- base estándar: trazado automático sobre el terreno libre ---- */
+const COLSTD=['cuartel','viv','viv','tienda','ocio','taller','fab','tAC5','tSRM','tLRM','tMG','dep','gen','rad','mando'];
+function colStd(id,i,budget){
+  const c=colGet(id),b=c.bases[i],hd=(a,z)=>(Math.abs(a.q-z.q)+Math.abs(a.r-z.r)+Math.abs(a.q+a.r-z.q-z.r))/2,mid=fromOff(7,8),cells=[];
+  for(let x=0;x<15;x++)for(let y=0;y<17;y++){const h=fromOff(x,y),k=hk(h.q,h.r),t=b.t[k]||'c';if(COLT[t]&&COLT[t][1]&&!b.bld[k])cells.push({k,h,t,d:hd(h,mid)});}
+  cells.sort((a,z)=>a.d-z.d);let spent=0,n=0;const left=()=>(budget===undefined?S.cb:Math.min(S.cb,budget-spent));
+  const put=(cl,tp)=>{if(!cl||b.bld[cl.k])return false;const d=COLB[tp],cost=colCost(tp,cl.t);if(cost>left())return false;
+    if(d.u&&Object.values(b.bld).filter(e=>COLB[e.t].u).length>=COLMAXU)return false;S.cb-=cost;spent+=cost;b.bld[cl.k]={t:tp};n++;return true;};
+  const have=t=>Object.values(b.bld).filter(e=>e.t===t).length;
+  /* núcleo civil y de apoyo en el centro; las torretas en un anillo a distancia 3; muros alternos a distancia 5 */
+  const core=COLSTD.filter(t=>!COLB[t].u||t==='dep'||t==='gen'||t==='rad'||t==='mando'),tur=COLSTD.filter(t=>COLB[t].u&&!core.includes(t));
+  const want={};COLSTD.forEach(t=>want[t]=(want[t]||0)+1);
+  const inner=cells.filter(x=>x.d<=2);
+  core.forEach(t=>{if(have(t)>=want[t])return;const cl=inner.find(x=>!b.bld[x.k])||cells.find(x=>x.d<=4&&!b.bld[x.k]);put(cl,t);});
+  const ring3=cells.filter(x=>x.d===3&&!b.bld[x.k]);
+  tur.forEach((t,j)=>{if(have(t)>=want[t])return;put(ring3[Math.floor(j*ring3.length/Math.max(1,tur.length))]||ring3.find(x=>!b.bld[x.k]),t);});
+  if(!have('muroM'))cells.filter(x=>x.d===5&&!b.bld[x.k]).forEach((x,j)=>{if(j%2===0)put(x,'muroM');});
+  save();return {n,spent};
+}
+function colStdMsg(r,k){const t=TX('Base estándar','Standard base','Standardbasis');toast(r.n?t+': '+r.n+' '+TX('estructuras','structures','Strukturen')+' · '+fmt(r.spent)+' C':TX('No hay fondos o espacio libre.','No funds or free space.','Keine Mittel oder Platz.'));}
+/* ---- guarnición automática: reparte las lanzas libres entre las bases, las más débiles primero ---- */
+function colAutoGarr(ids){
+  const lances=lcGet(),taken=new Set();
+  colList().forEach(k=>{const c=colGet(k);Object.values(c.garr).forEach(a=>a.forEach(x=>taken.add(x)));});
+  const pcl=typeof pcMech==='function'?pcMech():null,free=lances.filter(l=>!taken.has(l.id)&&lcMechs(l).length&&!lcMechs(l).includes(typeof pcMech==='function'?pcMech():null)).sort((a,b)=>lcMechs(b).length-lcMechs(a).length);
+  const slots=[];(ids||colList()).forEach(k=>colGet(k).bases.forEach((b,i)=>slots.push({k,i})));
+  let n=0;
+  while(free.length&&slots.length){
+    slots.sort((a,z)=>(colGet(a.k).garr[a.i]||[]).length-(colGet(z.k).garr[z.i]||[]).length||colDefStrength(a.k,a.i)-colDefStrength(z.k,z.i));
+    const sl=slots[0],c=colGet(sl.k);if((c.garr[sl.i]||[]).length>=2)break;
+    const l=free.shift();c.garr[sl.i]=(c.garr[sl.i]||[]).concat([l.id]);lcMechs(l).forEach(m=>{m.sys=sl.k;m.gar=sl.k;});n++;
+  }
+  if(n)jlog(TX('Guarniciones asignadas automáticamente: '+n+' lanza(s).','Garrisons assigned automatically: '+n+' lance(s).','Garnisonen automatisch zugewiesen: '+n+' Lanze(n).'));
+  save();toast(n?TX('Guarniciones asignadas: '+n+' lanza(s).','Garrisons assigned: '+n+' lance(s).','Garnisonen: '+n):TX('No hay lanzas libres para asignar.','No free lances to assign.','Keine freien Lanzen.'));return n;
+}
 /* ---- interfaz ---- */
+const colOpen=id=>{const o=(S.colUI=S.colUI||{}).open=S.colUI.open||{};return o[id]!==undefined?o[id]:colList().length<=1;};
 function colCard(){
   const L=colList();if(!L.length)return '';
-  return `<div class="card"><div class="rowh"><h3>${TX('Colonias','Colonies','Kolonien')}</h3><span class="sub">${L.length} ${TX('mundo(s)','world(s)','Welt(en)')}</span></div>${L.map(id=>{const c=colGet(id),fx=colFx(id);
-    return `<div class="rowh" style="padding:4px 0;border-top:1px solid rgba(128,128,128,.25)"><div><b>${esc(SYS[id].n)}</b> <span class="sub">${fmt(colPop(id))} ${TX('hab.','pop.','Einw.')} · ${c.bases.length} ${TX('bases','bases','Basen')} · ${TX('lealtad','loyalty','Loyalität')} ${Math.round(c.loy)} · ${fmt(fx.net)} C/${TX('mes','mo','Mon')}</span>${c.atk?` <b class="bad">⚔ ${TX('¡ataque!','under attack!','Angriff!')}</b>`:''}</div><button class="btn sm ${c.atk?'pri':''}" data-act="colopen" data-id="${id}">${TX('Gestionar','Manage','Verwalten')}</button></div>`;}).join('')}</div>`;
+  return `<div class="card"><div class="rowh"><h3>${TX('Colonias','Colonies','Kolonien')}</h3><span class="sub">${L.length} ${TX('mundo(s)','world(s)','Welt(en)')} · ${fmt(L.reduce((a,k)=>a+colFx(k).net,0))} C/${TX('mes','mo','Mon')}</span></div>
+  <div class="btns" style="margin:2px 0 6px"><button class="btn sm" data-act="colfoldall" data-v="0">${TX('Colapsar todas','Collapse all','Alle einklappen')}</button><button class="btn sm" data-act="colfoldall" data-v="1">${TX('Expandir todas','Expand all','Alle ausklappen')}</button><button class="btn sm pri" data-act="colstdworld">${TX('Base estándar en todas','Standard base everywhere','Standardbasis überall')}</button><button class="btn sm pri" data-act="colgarworld">${TX('Guarniciones automáticas','Auto garrisons','Auto-Garnisonen')}</button><button class="btn sm" data-act="colgarclear">${TX('Retirar guarniciones','Clear garrisons','Garnisonen abziehen')}</button></div>
+  ${L.map(id=>{const c=colGet(id),fx=colFx(id),op=colOpen(id);
+    return `<div style="padding:4px 0;border-top:1px solid rgba(128,128,128,.25)"><div class="rowh"><div><button class="btn sm" data-act="colfold" data-id="${id}" style="padding:0 6px">${op?'▾':'▸'}</button> <b>${esc(SYS[id].n)}</b> <span class="sub">${fmt(fx.net)} C/${TX('mes','mo','Mon')}</span>${c.atk?` <b class="bad">⚔ ${TX('¡ataque!','under attack!','Angriff!')}</b>`:''}</div><button class="btn sm ${c.atk?'pri':''}" data-act="colopen" data-id="${id}">${TX('Gestionar','Manage','Verwalten')}</button></div>${op?`<div class="sub" style="margin-left:26px">${fmt(colPop(id))} ${TX('hab.','pop.','Einw.')} · ${c.bases.length} ${TX('bases','bases','Basen')} · ${TX('lealtad','loyalty','Loyalität')} ${Math.round(c.loy)} · ${TX('impuestos','tax','Steuern')} ${c.tax} % · ${colAll(c).length} ${TX('estructuras','structures','Strukturen')}</div>`:''}</div>`;}).join('')}</div>`;
 }
 {const _vu2=viewUnit;viewUnit=function(){const h=_vu2.apply(this,arguments),i=h.indexOf('<div id="un-org">');return i<0?h:h.slice(0,i)+colCard()+h.slice(i);};}
 function colModal(id,tab){
@@ -166,10 +204,11 @@ function colModal(id,tab){
     ${c.last?`<div class="sub ${c.last.win?'ok':'bad'}">${esc(c.last.txt)}</div>`:''}`;
   }else if(tab==='bas'){
     const lances=lcGet();
+    h+=`<div class="btns" style="margin:0 0 6px"><button class="btn pri" data-act="colstdall" data-id="${id}">${TX('Base estándar en todas las bases','Standard base in all bases','Standardbasis in allen Basen')}</button><button class="btn pri" data-act="colgarall" data-id="${id}">${TX('Guarniciones automáticas','Auto garrisons','Auto-Garnisonen')}</button></div>`;
     h+=c.bases.map((b,i)=>{const n=Object.keys(b.bld).length,du=Object.values(b.bld).filter(e=>COLB[e.t].u).length,gs=(c.garr[i]||[]).map(ln=>{const l=lances.find(x=>x.id===ln);return l?`<button class="btn sm" data-act="colgun" data-i="${i}" data-id="${ln}">${esc(l.n)} ✕</button>`:'';}).join('');
       const taken=new Set(Object.values(c.garr).flat());
       return `<div class="card"><div class="rowh"><b>${esc(b.n)}</b><span class="sub">${BIOMES[b.biome]?BIOMES[b.biome].n:''} · ${n} ${TX('estructuras','structures','Strukturen')} (${du} ${TX('defensas','defences','Verteidigungen')}) · ${TX('defensa','defence','Verteidigung')} ${Math.round(colDefStrength(id,i))}</span></div>
-      <div class="btns" style="margin:4px 0"><button class="btn pri" data-act="coled" data-i="${i}">${TX('Diseñar base','Design base','Basis entwerfen')}</button></div>
+      <div class="btns" style="margin:4px 0"><button class="btn pri" data-act="coled" data-i="${i}">${TX('Diseñar base','Design base','Basis entwerfen')}</button><button class="btn" data-act="colstd" data-i="${i}">${TX('Base estándar','Standard base','Standardbasis')}</button></div>
       <div class="sub">${TX('Guarnición','Garrison','Garnison')}: ${gs||'—'}</div><label class="l">${TX('Asignar lanza','Assign lance','Lanze zuweisen')} <select data-act="colgar" data-chg="1" data-i="${i}"><option value="">—</option>${lances.filter(l=>!taken.has(l.id)).map(l=>`<option value="${l.id}">${esc(l.n)} (${lcMechs(l).length} mechs)</option>`).join('')}</select></label></div>`;}).join('');
   }else{
     const p=c.prod,its=colItems();
@@ -210,6 +249,14 @@ function colBuild(id,i,x,y){
   S.cb-=cost;b.bld[k]={t:tool};save();colEditor(id,i);
 }
 Object.assign(ACT,{
+  colfold(d){const o=S.colUI.open=S.colUI.open||{};o[d.id]=!colOpen(d.id);hubView();},
+  colfoldall(d){S.colUI.open={};colList().forEach(k=>S.colUI.open[k]=d.v==='1');hubView();},
+  colstd(d){const id=S.colUI.id;colStdMsg(colStd(id,+d.i));colModal(id,'bas');},
+  colstdall(d){const id=d.id;let t={n:0,spent:0};colGet(id).bases.forEach((b,i)=>{const r=colStd(id,i);t.n+=r.n;t.spent+=r.spent;});colStdMsg(t);colModal(id,'bas');},
+  colstdworld(){let t={n:0,spent:0};colList().forEach(id=>colGet(id).bases.forEach((b,i)=>{const r=colStd(id,i);t.n+=r.n;t.spent+=r.spent;}));colStdMsg(t);hubView();},
+  colgarall(d){colAutoGarr([d.id]);colModal(d.id,'bas');},
+  colgarworld(){colAutoGarr();hubView();},
+  colgarclear(){colList().forEach(k=>{const c=colGet(k);Object.values(c.garr).flat().forEach(ln=>{const l=lcGet().find(x=>x.id===ln);if(l)lcMechs(l).forEach(m=>{delete m.gar;});});c.garr={};});save();hubView();},
   colopen(d){colModal(d.id,d.t||null);},
   coltab(d){colModal(S.colUI.id,d.k);},
   coltax(d,el){const c=colGet(d.id);c.tax=+el.value;save();colModal(d.id);},
