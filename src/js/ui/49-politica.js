@@ -90,8 +90,10 @@ const polMechs=()=>lcGet().reduce((a,l)=>a+lcMechs(l).length,0);
 const polRegs=()=>Math.floor(polMechs()/REGM);
 const polOrigin=()=>{const R=S.pol&&S.pol.realm;return S.polFrom&&R&&R.planets.includes(S.polFrom)?S.polFrom:S.loc;};
 function conqTargets(){
-  const o=polOrigin();return SYSK.filter(k=>inhab(k)&&OWN(k)!=='REALM'&&FAC[OWN(k)]&&POP(k)>=5e4&&POP(k)<=8e6).sort((a,b)=>hyp(o,a)-hyp(o,b)).slice(0,8)
-    .map(k=>({k,own:OWN(k),pop:POP(k),df:POP(k)<2e5?0:POP(k)<1e6?1:POP(k)<4e6?2:3}));
+  const o=polOrigin(),ok=k=>inhab(k)&&OWN(k)!=='REALM'&&FAC[OWN(k)]&&POP(k)>=5e4;
+  const L=SYSK.filter(ok).sort((a,b)=>hyp(o,a)-hyp(o,b)).slice(0,8);
+  if(ok(S.loc)&&!L.includes(S.loc))L.unshift(S.loc);   // el mundo en el que estás siempre se ofrece
+  return L.map(k=>({k,own:OWN(k),pop:POP(k),df:POP(k)<2e5?0:POP(k)<1e6?1:POP(k)<4e6?2:3}));
 }
 const conqCost=df=>150000*(1+df);
 function conqStart(id){
