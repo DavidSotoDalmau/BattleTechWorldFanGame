@@ -233,3 +233,6 @@ El combate en curso se guarda con la partida (al empezar, cada turno y con "Guar
 - **Fuerzas estáticas**: torretas, depósitos e instalaciones nunca se capturan ni se despliegan; las que hubiera en partidas antiguas se descartan del apoyo.
 - **Muros de las bases**: los tramos del recinto (`bd.wall`) se dibujan como muros de piedra con almenas (2D y 3D), no como edificios.
 - **Campaña planetaria**: barra «Enviar varias lanzas» (seleccionar lanzas sueltas o por compañía/batallón/regimiento, y mandarlas al nodo elegido o darles Mantener/Defender/Retirada de una vez).
+
+## Colonias (gestión integral de mundos conquistados)
+Cada planeta conquistado se gestiona desde **Mi unidad → Colonias**: nº de bases según población (más grande, más bases), editor hexagonal sobre el terreno real de cada base (muros, torretas, depósitos, viviendas, comercio, ocio, talleres, fábricas, puerto, cuartel), impuestos/lealtad/población, producción de mechs/vehículos/cazas en fábricas, guarniciones desde la organización y ataques periódicos que se defienden en batalla jugable sobre la base diseñada (o se autoresuelven al vencer el plazo). Dos derrotas seguidas pierden el planeta. Código: `src/js/ui/60-colonias.js`.

@@ -34,7 +34,8 @@ function polGrant(code){
   return lines;
 }
 const polFiefInc=k=>Math.round(Math.pow(Math.max(1,POP(k)),.3)*150/100)*100;
-const polTaxInc=k=>Math.round(Math.pow(Math.max(1,POP(k)),.32)*180/100)*100;
+const polTaxBase=k=>Math.round(Math.pow(Math.max(1,POP(k)),.32)*180/100)*100;
+function polTaxInc(k){return polTaxBase(k);}   // la gestión de colonias (60-colonias.js) lo sustituye por el ingreso neto real
 function polAppend(lines){if(!lines.length)return;const lg=document.querySelector('#mroot .lg');if(lg)lg.insertAdjacentHTML('beforeend',lines.map(l=>`<div>${l}</div>`).join(''));}
 function polFinish(code,res,c){
   if(!code||!REPF.includes(code))return [];

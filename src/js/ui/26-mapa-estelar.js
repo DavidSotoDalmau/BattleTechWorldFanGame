@@ -170,7 +170,7 @@ function shipyardModal(){
   <div class="btns last"><button class="btn" data-act="close">Cerrar</button></div>`);
 }
 function travelModal(){
-  const dest=TR.dest,P=planTrip(S.loc,dest,TR.via),ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc);
+  const dest=TR.dest,P=planTrip(S.loc,dest,TR.via),ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc&&!m.gar);
   const n=TR.ids.size,over=n>fleetBays(),adv=trAdv(dest,P),poor=P.cost-adv>S.cb;
   modal(`<h3>Viaje a ${esc(SYS[dest].n)}</h3><div class="sub">${P.jumps} salto(s)${(TR.via||[]).length?' con '+TR.via.length+' parada(s) intermedia(s)':''} · ~${P.days} días · ${fmt(P.cost)} C (pasaje ${fmt(P.fee)} + combustible ${fmt(P.fuel)}).${adv?` <b class="ok">El contratante paga ${fmt(adv)} C.</b>`:''}</div>
   <div class="sub ${over?'bad':''}" style="margin:6px 0">Mechs a bordo: <b>${n}/${fleetBays()}</b>. Los que no subas se quedan en el hangar de ${esc(SYS[S.loc].n)}.</div>
@@ -201,7 +201,7 @@ Object.assign(ACT,{
   msel(d,el){S.sel=el.value;refreshMap();},
   mzin(){mapZoom(1.3);},mzout(){mapZoom(.77);},mctr(){centerMap(S.loc);},
   mgoto(d){S.sel=d.s;TAB='mp';hubView();},
-  mtrip(){const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc).sort((a,b)=>rating(b.key)-rating(a.key));
+  mtrip(){const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc&&!m.gar).sort((a,b)=>rating(b.key)-rating(a.key));
     {const pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:S.sel,via:(MV&&MV.via)||[],ids:new Set(o.slice(0,fleetBays()).map(m=>m.id))};}travelModal();},
   tb(d,el){const id=+d.id;const pm=pcMech();if(pm&&pm.id===id&&!el.checked){toast('Tu mech de comandante siempre viaja contigo.');TR.ids.add(id);travelModal();return;}if(el.checked)TR.ids.add(id);else TR.ids.delete(id);travelModal();},
   tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(TR.ids.size>fleetBays()||P.cost-trAdv(dest,P)>S.cb)return;
@@ -246,9 +246,9 @@ Object.assign(ACT,{
   mwp(){MV.wpm=!MV.wpm;refreshMap();},
   mvx(d){MV.via.splice(+d.i,1);refreshMap();},
   mvclr(){MV.via=[];refreshMap();},
-  mhop(){const P=S.sel&&planTrip(S.loc,S.sel,MV.via);if(!P||P.jumps<2)return;const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc).sort((a,b)=>rating(b.key)-rating(a.key)),pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:P.hops[1],via:[],ids:new Set(o.slice(0,fleetBays()).map(m=>m.id))};travelModal();},
+  mhop(){const P=S.sel&&planTrip(S.loc,S.sel,MV.via);if(!P||P.jumps<2)return;const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc&&!m.gar).sort((a,b)=>rating(b.key)-rating(a.key)),pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:P.hops[1],via:[],ids:new Set(o.slice(0,fleetBays()).map(m=>m.id))};travelModal();},
   mtrip(){if(!S.sel||S.sel===S.loc)return;const P=planTrip(S.loc,S.sel,MV&&MV.via);if(!P)return toast('No hay ruta de salto hasta ese sistema.');
-    const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc).sort((a,b)=>rating(b.key)-rating(a.key));
+    const ds=DROPS[S.ds],here=S.mechs.filter(m=>m.sys===S.loc&&!m.gar).sort((a,b)=>rating(b.key)-rating(a.key));
     {const pm=pcMech(),o=pm&&here.includes(pm)?[pm,...here.filter(m=>m!==pm)]:here;TR={dest:S.sel,via:(MV&&MV.via)||[],ids:new Set(o.slice(0,fleetBays()).map(m=>m.id))};}travelModal();},
   tgo(){const dest=TR.dest,P=planTrip(S.loc,dest),ds=DROPS[S.ds];if(!P||TR.ids.size>fleetBays()||P.cost-trAdv(dest,P)>S.cb)return;
     const ev=doTravel(dest,[...TR.ids]);
