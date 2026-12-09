@@ -14318,10 +14318,18 @@ function roadMarks(o,m,hxm,out){
   const dash=(x,z,len,ry)=>out.push({x,y,z,sx:len,sy:.012,sz:.07,ry,c});
   const isRd=(q,r)=>m.t[hk(q,r)]==='rd';
   const hasDiag=h=>[1,2,4,5].some(i=>isRd(h.q+DIRS[i][0],h.r+DIRS[i][1]));
-  const vert=!!(nb[0]||nb[3]),diag=[nb[1],nb[2],nb[4],nb[5]].some(Boolean);
-  if(vert&&diag)return;                       // cruce: la casilla de hormigón se deja sin pintar
+  const vert=!!(nb[0]||nb[3]),sA=!!(nb[1]&&nb[4]),sB=!!(nb[2]&&nb[5]),zz=!sA&&!sB&&!!(nb[1]||nb[2]||nb[4]||nb[5]);
+  if(nb.some((v,i)=>v&&nb[(i+1)%6]))return;     // explanada de asfalto (vecinas de calle contiguas): sin marcas
+  if(vert+sA+sB+zz>1){if(!vert)return;                         // cruce = rotonda: anillo discontinuo alrededor de la isleta central
+    for(let i=0;i<10;i++){const t=i/10*Math.PI*2;dash(o.px+Math.cos(t)*.42,o.pz+Math.sin(t)*.42,.24,-(t+Math.PI/2));}
+    return;
+  }
   if(vert){for(const k of[-1,0,1])dash(o.px,o.pz+k*.577,.36,Math.PI/2);return;}
-  if(diag){
+  if(sA||sB){                                  // calle en diagonal: raya recta en su propia dirección
+    const n=sA?nb[1]:nb[2],ang=Math.atan2(n.pz-o.pz,n.px-o.px);
+    for(const k of[-1,0,1])dash(o.px+Math.cos(ang)*k*.577,o.pz+Math.sin(ang)*k*.577,.36,-ang);return;
+  }
+  if(zz){
     // una sola raya recta por el centro de la banda de la calle horizontal (min/max de z de las casillas cercanas con vecinas diagonales)
     let lo=o.pz,hi=o.pz;for(const h of hxm.values()){if(h.t!=='rd'||Math.abs(h.px-o.px)>3.1||Math.abs(h.pz-o.pz)>2.8||!hasDiag(h))continue;if(h.pz<lo)lo=h.pz;if(h.pz>hi)hi=h.pz;}
     const zc=(lo+hi)/2;if(Math.abs(zc-o.pz)<=.8)for(const k of[-1,0,1])dash(o.px+k*.5,zc,.3,0);
