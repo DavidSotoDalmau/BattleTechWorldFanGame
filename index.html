@@ -14316,14 +14316,18 @@ function buildLand3(land,colOf){
 function roadMarks(o,m,hxm,out){
   const nb=DIRS.map(d=>{const k=hk(o.q+d[0],o.r+d[1]);return m.t[k]==='rd'?hxm.get(k):null;}),y=o.h+.015,c='#e8e2c8';
   const dash=(x,z,len,ry)=>out.push({x,y,z,sx:len,sy:.012,sz:.07,ry,c});
-  let any=false;
-  if(nb[0]||nb[3]){any=true;for(const k of[-1,0,1])dash(o.px,o.pz+k*.577,.36,Math.PI/2);}
-  const dg=[nb[1],nb[2],nb[4],nb[5]].filter(Boolean);
-  if(dg.length){any=true;
-    const dz=dg.map(n=>n.pz-o.pz);
-    const zc=o.pz+dz.reduce((a,v)=>a+v,0)/dz.length/2;for(const k of[-1,0,1])dash(o.px+k*.5,zc,.3,0);
+  const isRd=(q,r)=>m.t[hk(q,r)]==='rd';
+  const hasDiag=h=>[1,2,4,5].some(i=>isRd(h.q+DIRS[i][0],h.r+DIRS[i][1]));
+  const vert=!!(nb[0]||nb[3]),diag=[nb[1],nb[2],nb[4],nb[5]].some(Boolean);
+  if(vert&&diag)return;                       // cruce: la casilla de hormigón se deja sin pintar
+  if(vert){for(const k of[-1,0,1])dash(o.px,o.pz+k*.577,.36,Math.PI/2);return;}
+  if(diag){
+    // una sola raya recta por el centro de la banda de la calle horizontal (min/max de z de las casillas cercanas con vecinas diagonales)
+    let lo=o.pz,hi=o.pz;for(const h of hxm.values()){if(h.t!=='rd'||Math.abs(h.px-o.px)>3.1||Math.abs(h.pz-o.pz)>2.8||!hasDiag(h))continue;if(h.pz<lo)lo=h.pz;if(h.pz>hi)hi=h.pz;}
+    const zc=(lo+hi)/2;if(Math.abs(zc-o.pz)<=.8)for(const k of[-1,0,1])dash(o.px+k*.5,zc,.3,0);
+    return;
   }
-  if(!any)dash(o.px,o.pz,.4,0);
+  dash(o.px,o.pz,.4,0);
 }
 function buildMap3(){
   const m=B.map,pal=Object.assign({c:'#86995f',lw:'#86995f',hw:'#3f6a3a',ro:'#8a8478',wa:'#3b7fa6'},(BIOMES[m.biome]||{}).pal||{});
