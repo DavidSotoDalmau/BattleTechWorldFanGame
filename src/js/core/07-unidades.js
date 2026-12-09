@@ -40,12 +40,12 @@ function pilotHit(u,n,why){
 }
 function fall(u,why){
   if(u.prone||u.dead)return;u.prone=true;blog(`${ln(u)} cae (${why}).`);
-  let dmg=Math.ceil(u.d.t/10);const side=pick(['front','left','right','rear']);
+  let dmg=Math.ceil(Math.ceil(u.d.t/10)*(u.fm||1))+(typeof arFallX==='function'?arFallX(u):0);u.fm=1;const side=pick(['front','left','right','rear']);
   while(dmg>0){const g=Math.min(5,dmg);hitAt(u,side,g,true);dmg-=g;}
   if(isAlive(u))pilotHit(u,1,'caída');
 }
 function psr(u,extra,why){
-  const need=u.pilot.p+psrMod(u)+extra,roll=r2();
+  const need=u.pilot.p+psrMod(u)+extra+(typeof arPsr==='function'?arPsr(u):0),roll=r2();
   chk(u,'Tirada de pilotaje ('+why+')',need,LD.slice(),roll,'mantiene el equilibrio','cae');
   blogl(`${ln(u)}: tirada de pilotaje ${roll} (necesita ${need}).`);
   if(roll>=need)return true;fall(u,why);return false;

@@ -1,5 +1,5 @@
 /* ================= visibilidad y puntería ================= */
-function losInfo(a,b){let c=0,m=0,bl=false;const low=!!(a.kind||b.kind),top=Math.max(lvlAt(B.map,a.q,a.r),lvlAt(B.map,b.q,b.r));for(const h of hexLine(a,b)){const t=B.map.t[hk(h.q,h.r)];if((LV[t]||0)>top)bl=true;if(t==='lw'){c++;m+=1;}else if(t==='hw'){c++;m+=2;}else if(BLD[t]){if(BLD[t].h>=(low?1:2))bl=true;else m+=1;}}return {block:c>=3||bl,mod:m};}
+function losInfo(a,b){let c=0,m=0,bl=false;const low=!!(a.kind||b.kind),top=Math.max(lvlAt(B.map,a.q,a.r),lvlAt(B.map,b.q,b.r));for(const h of hexLine(a,b)){const t=B.map.t[hk(h.q,h.r)];if(lvlAt(B.map,h.q,h.r)>top)bl=true;if(t==='lw'){c++;m+=1;}else if(t==='hw'){c++;m+=2;}else if(BLD[t]){if(BLD[t].h>=(low?1:2))bl=true;else m+=1;}}return {block:c>=3||bl,mod:m};}
 const immobile=u=>u.shut||u.unc||(legsGone(u)===2)||gyroDead(u)||(u.kind==='veh'&&u.mot>=3);
 function moveMods(a,t){
   const parts=[],am={stand:0,walk:1,run:2,jump:3}[a.moved||'stand']||0;
@@ -24,6 +24,7 @@ function toHitW(a,t,wi,los){
   const [k,loc]=a.d.wp[wi],w=WPN[k],R0=hdistE(a,t),rb=radarMod(a,t),R=rb?Math.max(1,R0-rb):R0;
   if(!weaponOK(a,wi))return {ok:false,why:'Destruida'};
   if(w.am&&ammoIdx(a,k)<0)return {ok:false,why:'Sin munición'};
+  if(typeof arBan==='function'&&arBan(a,w))return {ok:false,why:'Bajo la cascada'};
   if(R>w.r[2])return {ok:false,why:'Fuera de alcance'};
   const arc=arcOf(relAng(a,torso(a),t));
   const okArc=a.kind?(a.kind==='inf'||loc==='T'||(loc==='F'&&arc==='front')||(loc==='L'&&arc==='left')||(loc==='R'&&arc==='right')||(loc==='B'&&arc==='rear')):(arc==='front'||(arc==='left'&&loc==='LA')||(arc==='right'&&loc==='RA'));
@@ -38,6 +39,7 @@ function toHitW(a,t,wi,los){
   if(w.min&&R0<=w.min)parts.push(['Alcance mínimo',w.min-R0+1]);
   if(los.mod)parts.push(['Bosque / edificios',los.mod]);
   {const la=lvlAt(B.map,a.q,a.r),lt=lvlAt(B.map,t.q,t.r);if(lt>la)parts.push(['Objetivo en altura',1]);else if(la>lt)parts.push(['Atacante en altura',-1]);}
+  if(typeof arHit==='function')arHit(a,t,parts,w);
   if(a.sens)parts.push(['Sensores dañados',1]);
   if(t.kind==='inf'){const tt=B.map.t[hk(t.q,t.r)];if(BLD[tt]||tt==='hw'||tt==='lw')parts.push(['Infantería a cubierto',1]);}
   if(w.pl)parts.push(['Láser de pulsos',-2]);

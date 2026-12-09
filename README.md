@@ -308,3 +308,16 @@ Cada casilla de carretera dibuja su loseta (asfalto, aceras y raya discontinua) 
 
 ## Arenas de Solaris (mapas reales)
 `tools/extract-arenas.py ruta.pdf` lee el PDF *XTRO Royal Fantasy* (Catalyst) y genera `tools/arenas.json` y `src/js/ui/78-arenas-datos.js` con 8 arenas: Alcance Boreal, La Jungla, El Coliseo, Jardines de Hartford, Rey de la Montaña, El Pozo de Barro, La Piscina y El Desguace. Cada hexágono impreso aporta su altura (`lv`, `sub` = foso), terreno (bosque, agua, rugoso, escombros, ácido) y edificios (CF). `solArenaMap` los convierte al mapa del juego (con `M.lv` para alturas, usadas por `lvlAt` y el 3D) y `solArenaStarts` busca dos salidas conectadas en bordes opuestos. Cada oferta de combate de arena lleva su arena. Faltan las arenas de varias hojas (La Fábrica y los mapas de las páginas 66-73), que son imágenes sin datos por hexágono.
+
+### Reglas propias de cada arena (XTRO Royal Fantasy)
+`src/js/ui/79-arenas-reglas.js` implementa, por arena y según la época de la campaña (antes/después de la Yihad):
+- **Ishiyama** (mapa de túneles generado, el PDF sólo trae imágenes): logos Kurita con obstrucción (1D6: 1/6), minas, fosos de 2 niveles (+3) y, tras 3071, más trampas y desprendimientos; sin saltos; caída en túnel con +1 de daño por cada 10 t.
+- **Jungla**: cascada (pilotaje, caída a mitad de daño, −/+ al disparar, sin balística ni misiles bajo ella), minas/fosos ocultos y, tras 3082, ruinas con cobertura.
+- **Coliseo de Steiner**: muros (FC 100) y pilonas (FC 50) que suben cada turno, caída/tirada de quien está encima, modo caos.
+- **Hartford Gardens**: minas (7/10 pts), torretas láser/SRM (8/16 de blindaje, destruibles) y arenas movedizas.
+- **King of the Mountain**: +1 PM por cambio de nivel, vibrobombas y, tras 3097, deslizamientos desde el nivel 5.
+- **Scrapyard**: escombros que bloquean, pozos de ácido (calor, 4D6 a las piernas) y piscina de ácido.
+- **Mud Pit**: +1 PM, +1 a pilotaje, atasco en el barro (−2 para disparar al atascado) y resbalón hacia el centro.
+- **The Pool**: 5 PM por casilla y tirada de pilotaje por casilla.
+- **Salidas**: esquinas, alcobas o borde según la arena.
+No implementado: «Paul el Minotauro», crowd participation, límites y reducción del campo de la Jungla, The Factory y la iluminación del Coliseo.

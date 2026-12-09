@@ -16,6 +16,7 @@ function endMove(){
   if(B.first==='p')aiMoveSide('e');
   B.phase='fire';B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;
   blogl(`<i>— Fase de fuego —</i>`);
+  if(typeof arFire==='function')arFire();
 }
 function afterFire(){
   const r=checkEnd();if(r)return endBattle(r);
@@ -26,6 +27,7 @@ function afterFire(){
 function afterPhys(){
   const r=checkEnd();if(r)return endBattle(r);
   heatPhase();
+  if(typeof arEndPhase==='function')arEndPhase();
   const r2_=checkEnd();if(r2_)return endBattle(r2_);
   if(B.mission.obj==='survive'&&B.turn>=B.mission.turns)return endBattle('win');
   if(B.mission.obj==='dem'&&B.turn>=B.mission.turns)return endBattle('timeout');

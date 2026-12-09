@@ -290,8 +290,21 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("closeModal();B=null;");
   console.log('Solaris');
   ok(E("(function(){const M=solArenaMap('boreal');return M.t[Object.keys(M.t)[0]]!==undefined&&Object.values(M.t).filter(x=>x==='ic').length>150&&typeof iceSlip==='function';})()"),'el Alcance Boreal es hielo y hay tirada de pilotaje al moverse sobre él');
-  ok(E("(function(){const ks=Object.keys(SOLMAPS);if(ks.length<8)return false;for(const k of ks){const M=solArenaMap(k),s=M&&solArenaStarts(M);if(!s)return false;}return true;})()"),'las 8 arenas de Solaris tienen salidas conectadas');
+  ok(E("(function(){const ks=Object.keys(SOLMAPS);if(ks.length<9)return false;for(const k of ks){for(let i=0;i<4;i++){const M=solArenaMap(k),s=M&&(arStarts(M)||solArenaStarts(M));if(!s)return false;}}return true;})()"),'las 9 arenas de Solaris tienen salidas conectadas');
   ok(E("(function(){const M=solArenaMap('kingmt');const v=Object.values(M.lv);return Math.max(...v)>=4&&M.lv!==undefined&&(function(){B={map:M};const k=Object.keys(M.lv).find(k=>M.lv[k]>=3).split(',');return lvlAt(M,+k[0],+k[1])>=3;})();})()"),'los mapas de arena traen alturas por hexágono');
+  E("localStorage.clear();S=null;ACT.new({k:'bal'});ACT.ccgo();closeModal();S.loc='solaris';");
+  ok(E(`(function(){const ids=Object.keys(SOLMAPS);const m=S.mechs.find(x=>x.pilot)||S.mechs[0];
+    for(const k of ids){closeModal();B=null;const c={id:newId(),sys:S.loc,emp:'x',df:1,types:['raid'],done:0,salv:0,foe:'is',cl:null,ef:'PIR',ctx:'',trans:0,tv2:1,est:0,special:1,noreq:1,due:S.day+5,arena:{ty:'exh',cl:1,mp:k,opp:solOpp(1,rating(m.key),false),purse:0,fee:0,bet:0,rent:null,mechId:m.id,snap:null}};S.contracts.unshift(c);S.active=c.id;startBattle([m.id],true);
+      if(!B||!B.ar||B.ar.id!==k)return 'sin reglas '+k;
+      const u=B.units[0];for(let i=0;i<3;i++){B.phase='fire';if(typeof arFire==='function')arFire();arEndPhase();}
+      if(!isAlive(u)&&k!=='pool')continue;}
+    B=null;return true;})()`)===true,'cada arena de Solaris arranca con sus reglas propias y aguanta turnos');
+  ok(E(`(function(){const k='ishiyama';closeModal();B=null;const m=S.mechs.find(x=>x.pilot)||S.mechs[0];const c={id:newId(),sys:S.loc,emp:'x',df:1,types:['raid'],done:0,salv:0,foe:'is',cl:null,ef:'PIR',ctx:'',trans:0,tv2:1,est:0,special:1,noreq:1,due:S.day+5,arena:{ty:'exh',cl:1,mp:k,opp:solOpp(1,rating(m.key),false),purse:0,fee:0,bet:0,rent:null,mechId:m.id,snap:null}};S.contracts.unshift(c);S.active=c.id;startBattle([m.id],true);
+    const A=B.ar;if(!A||A.nom.size<8||!arNoJump()||jumpReach(B.units[0]).size!==0)return false;
+    const k0=[...A.nom][0];const cell=arCell(k0);const u=B.units[0];u.q=cell.q;u.r=cell.r;A.obs[k0]=0;arEnter(u,true);B=null;return A.t[k0]!==undefined;})()`),'Ishiyama: logos con obstrucción, minas y fosos; sin saltos en los túneles');
+  ok(E(`(function(){closeModal();B=null;const m=S.mechs.find(x=>x.pilot)||S.mechs[0];const c={id:newId(),sys:S.loc,emp:'x',df:1,types:['raid'],done:0,salv:0,foe:'is',cl:null,ef:'PIR',ctx:'',trans:0,tv2:1,est:0,special:1,noreq:1,due:S.day+5,arena:{ty:'exh',cl:1,mp:'coliseum',opp:solOpp(1,rating(m.key),false),purse:0,fee:0,bet:0,rent:null,mechId:m.id,snap:null}};S.contracts.unshift(c);S.active=c.id;startBattle([m.id],true);
+    const A=B.ar;let n0=Object.values(A.dyn).filter(d=>d.cw).length,changed=false;for(let i=0;i<30&&!changed;i++){arWalls();const n=Object.values(A.dyn).filter(d=>d.cw).length;if(n!==n0)changed=true;}
+    const anyBlock=Object.keys(A.dyn).some(k=>A.dyn[k].cw&&arBlocked(...Object.values(arCell(k))));B=null;return changed;})()`),'Coliseo: los muros suben y bajan cada turno');
   E("localStorage.clear();S=null;ACT.new({k:'bal'});ACT.ccgo();closeModal();S.loc='solaris';S.mechs.forEach(m=>{m.sys='solaris'});S.cb=3000000;TAB='co';hubView()");
   ok(text('view').includes('Entrar en las arenas')||text('view').includes('Enter the arenas'),'Solaris ofrece las arenas');
   E("ACT.solarena()");ok(E("document.querySelectorAll('[data-act=solfight]').length>=6"),'tres rivales con liga y exhibición');

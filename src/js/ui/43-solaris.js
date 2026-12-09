@@ -72,7 +72,7 @@ function solStart(i,ty){
 }
 /* mapas de arena reales: terreno y alturas por hexágono (col y fila de 1) */
 function solArenaMap(id){
-  const a=SOLMAPS[id];if(!a)return null;const M={W:a.W,H:a.H,t:{},bd:{},lv:{},biome:a.bio,arena:id};
+  const a=SOLMAPS[id];if(!a)return null;if(a.gen&&typeof arGenMap==='function')return arGenMap(id);const M={W:a.W,H:a.H,t:{},bd:{},lv:{},biome:a.bio,arena:id};
   for(let x=0;x<a.W;x++)for(let y=0;y<a.H;y++){const {q,r}=fromOff(x,y),k=hk(q,r),c=a.cells[(x+1)+','+(y+1)];let t=a.base;
     if(c){if(c.t)t=c.t==='acid'?'la':c.t;
       if(c.cf){t=c.cf>=100?'bx':c.cf>=60?'bh':c.cf>=35?'bm':'bl';M.bd[k]={cf:c.cf,max:c.cf};}
@@ -97,7 +97,7 @@ function startArena(c,quick,ids){
   const pil=S.warriors.find(w=>w.id===mech.pilot)||pcW();
   if(!a.opp)a.opp=solOpp(a.cl||1,rating(mech.key),a.ty==='story'&&a.boss);
   if(a.ty==='exh')a.snap=JSON.stringify(mech.st);
-  let map=a.mp&&SOLMAPS[a.mp]?solArenaMap(a.mp):null,st=map&&solArenaStarts(map);if(!st){map=genMap(13,13,'tem');st=[[6,map.H-1],[6,0]];}
+  let map=a.mp&&SOLMAPS[a.mp]?solArenaMap(a.mp):null,st=map&&((typeof arStarts==='function'&&arStarts(map))||solArenaStarts(map));if(!st){map=genMap(13,13,'tem');st=[[6,map.H-1],[6,0]];}
   const units=[];
   units.push(mkUnit(1,'p',mech,pil,mech.key,mech.st));
   units.push(mkUnit(2,'e',null,{name:a.opp.name,g:a.opp.g,p:a.opp.p,w:0},a.opp.key,freshState(a.opp.key)));
@@ -106,6 +106,7 @@ function startArena(c,quick,ids){
   [pp,ee].forEach(h=>{map.t[hk(h.q,h.r)]='c';});
   B={map,units,turn:0,phase:'move',first:'p',init:{p:0,e:0},decl:[],pdecl:[],log:[],ev:[],quick:!!quick,pendingAI:false,mission:{...ARENA_MT,contract:c.id,arena:true},ui:{sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'},v:{x:0,y:0,s:1},uid:2,prep:[],prepInit:0};
   B.clanFoe=false;B.zell=false;B.dezgra=false;B.clanCode=null;
+  if(typeof arInit==='function')arInit();
   blog(`${LT(L3('Arena de Solaris','Solaris arena','Solaris-Arena'))}${map.arena?' · '+esc(LT(L3(...SOLMAPS[map.arena].n))):''}: ${esc(pil.name)} (${esc(MECHS[mech.key].n)}) ${LT(L3('contra','versus','gegen'))} ${esc(a.opp.name)} (${esc(MECHS[a.opp.key].n)}).`);
   newTurn();buildBattle();if(!quick)flushReport();
 }
