@@ -256,3 +256,10 @@ Bombardeo orbital: con un WarShip (3050+) aparece «Apoyo orbital» en el despli
 - Los modelos 3D de los chasis nuevos usan el modelo genérico por tonelaje hasta que se aporten los propios.
 - **Superpesados** (Ares, Poseidon, Omega, Orca; 125–200 t, Dark Age): tabla de estructura ampliada hasta 200 t (valores aproximados; el Taller sigue limitado a 100 t).
 - **Motores** (`en` en cada chasis): XL (EI), XL Clan, ligero, XXL, compacto, combustión, pila de combustible. XL y XXL de la Esfera Interior destruyen el mech al perder un torso lateral; XL Clan y ligero suman un impacto de motor (3 = destruido). Los torsos laterales llevan ranuras de motor (3 XL, 2 Clan/ligero, 6 XXL) que reciben críticos. El resto de tipos solo se muestran en el catálogo.
+
+## Depósitos perdidos de la Liga Estelar (`src/js/ui/66-deposito.js`)
+- **Rumores:** al «escuchar rumores» (ciudad, café, mercado…) hay ~22 % de que sea un rumor del depósito. Se crea una cadena de 2–4 sistemas habitados (`S.cache`); cada pista nombra el siguiente. La pista actual aparece en **Contratos**.
+- **Seguir el hilo:** en el sistema de la pista, «Hacer preguntas aquí» (1 día, 5.000 C, tirada de Calle y contactos de tu mejor guerrero). Cuatro fallos seguidos enfrían la pista. Al final de la cadena el depósito es real (65 %) o el rumor era falso (se acaba sin hallar nada).
+- **Batalla (mapa de cañón 17×33):** paredes de montaña infranqueables, 8–14 torretas automáticas (hasta 3 pesadas: PPC, AC/20 o cañón pesado) en lo alto de las paredes y una puerta blindada al fondo. Sin enemigos móviles al empezar.
+- **Puerta:** tirada de Técnico del piloto de un mech pegado a ella (si falla, alarma) o a fuerza bruta: su blindaje se calibra para aguantar ~10 turnos de fuego de la lanza desplegada. Al forzarla (o fallar la cerradura) salta la alarma y llegan defensas automáticas (dron, autómata, autómata pesado) cada 2 turnos, con tope. Con la puerta abierta, un mech junto a ella gana la misión.
+- **Botín:** C-bills y al menos dos categorías entre BattleMechs intactos, cazas, fuerzas de tierra y un DropShip (si no hay sitio, se venden al 60 %). Derrota o retirada: el depósito sigue ahí.

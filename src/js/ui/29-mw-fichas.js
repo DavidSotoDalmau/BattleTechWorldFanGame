@@ -66,7 +66,8 @@ function applyFx(fx,a){
   if(fx.heal){const t=S.warriors.filter(w=>w.w>0).sort((x,y)=>y.w-x.w)[0];if(t){t.w--;L.push(`${t.name} se recupera de una herida.`);}}
   if(fx.skill){const k=pick(SKEYS);a.sk[k]=Math.min(7,(a.sk[k]||0)+1);L.push(`${a.name} mejora: ${SKL[k][0]}.`);}
   if(fx.recruit){const r=mkWarrior();r.disc=1;S.recruits.push(r);L.push(`${r.name} se ofrece a unirse (oferta en Personal).`);}
-  if(fx.rumor&&S.contracts.length){const c=pick(S.contracts);c.est=Math.round(c.est*1.3/1000)*1000;c.rumor=1;L.push(`La oferta de ${c.emp} en ${SYS[c.sys].n} paga ahora un 30 % más.`);}
+  if(fx.rumor&&typeof cacheRumor==='function'&&Math.random()<.22&&cacheRumor(L)){}
+  else if(fx.rumor&&S.contracts.length){const c=pick(S.contracts);c.est=Math.round(c.est*1.3/1000)*1000;c.rumor=1;L.push(`La oferta de ${c.emp} en ${SYS[c.sys].n} paga ahora un 30 % más.`);}
   if(fx.patch){{const lp=lootParts();whAdd(lp);partsLines(lp).forEach(t=>L.push(t));}const ms=S.mechs.filter(m=>m.sys===S.loc&&repairQuote(m).work>0);if(ms.length){const m=pick(ms),f=freshState(m.key);for(const l of LOCS){const mx=f.ar[l],cur=m.st.ar[l];if(!m.st.gone[l])m.st.ar[l]=cur+Math.ceil((mx-cur)*.4);const mr=f.ar[l+'r'];if(mr!==undefined&&!m.st.gone[l])m.st.ar[l+'r']=m.st.ar[l+'r']+Math.ceil((mr-m.st.ar[l+'r'])*.4);}L.push(`Reparas parte del blindaje de ${mechName(m)}.`);}}
   if(fx.item){const pool=[...Object.keys(FW).filter(x=>FW[x].c>0).map(x=>['w',x]),...Object.keys(FA).filter(x=>FA[x].c>0).map(x=>['a',x])],[t,it]=pick(pool);S.inv=S.inv||{};S.inv[it]=(S.inv[it]||0)+1;L.push(`Consigues: ${(t==='w'?FW:FA)[it].n} (a la Armería).`);}
   if(fx.job){const ks=typeof fx.job!=='string'?['inf','sab','def','bnt','crg','hos']:[fx.job],jb=jobMake(pick(ks),Math.min(3,1+rnd(3)),1.2,'Contacto anónimo');jobsEnsure();S.jobs.list.push(jb);L.push(`Te ofrecen un trabajo: ${JK[jb.k].n} (míralo en Trabajos locales).`);}

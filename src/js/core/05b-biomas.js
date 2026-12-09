@@ -60,7 +60,7 @@ function bioForce(target,bio,cln,cl,ef){
   if(cln)return clanForce(target,cl,ef);
   if(!cf)return mechForce(target,false,cl,ef).map(k=>({k,kind:'mech'}));
   const out=mechForce(target*cf.mech,false,cl,ef).map(k=>({k,kind:'mech'}));let rest=target*(1-cf.mech),g=0;
-  const vk=Object.keys(VEHS).filter(k=>cf.mv.includes(VEHS[k].mv)),ik=Object.keys(INFS).filter(k=>!INFS[k].clan);
+  const vk=Object.keys(VEHS).filter(k=>cf.mv.includes(VEHS[k].mv)&&!VEHS[k].fix),ik=Object.keys(INFS).filter(k=>!INFS[k].clan);
   while(rest>25&&g++<40&&out.length<12){const inf=Math.random()<cf.inf,k=pick(inf?ik:vk),r=kRating(inf?INFS[k]:VEHS[k],inf?'inf':'veh');if(r>rest*1.4&&out.length>=3)continue;out.push({k,kind:inf?'inf':'veh'});rest-=r;}
   return out;
 }

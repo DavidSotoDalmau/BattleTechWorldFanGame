@@ -116,7 +116,7 @@ function fixSprite(cx,u,base,tang){
   if(u.obj&&!u.dead){cx.font='bold 20px sans-serif';cx.textAlign='center';cx.strokeStyle='#000';cx.lineWidth=3;cx.strokeText('★',0,-s*.52);cx.fillStyle='#ff4a3a';cx.fillText('★',0,-s*.52);cx.textAlign='left';}
   if(u.off&&u.d.fix==='tur'){cx.font='bold 12px sans-serif';cx.textAlign='center';cx.fillStyle='#ffd24d';cx.fillText('⏻',0,s*.6);cx.textAlign='left';}
 }
-{const _vs=vehSprite;vehSprite=function(cx,u,base,tang){if(u.d.fix)return fixSprite(cx,u,base,tang);return _vs(cx,u,base,tang);};}
+{const _vs=vehSprite;vehSprite=function(cx,u,base,tang){if(u.d.fix&&u.d.fix!=='auto')return fixSprite(cx,u,base,tang);return _vs(cx,u,base,tang);};}
 /* --- modelos 3D --- */
 function fix3(u,base,wreck){
   const k=u.d.fix==='crg'?'dep':u.d.fix,g=new THREE.Group(),c0=k==='tur'?base:'#8a93a3',M=m3(wreck?'#26231f':c0),Md=m3(wreck?'#1c1a17':shadeC(c0,-.4)),Ml=m3(wreck?'#33302b':shadeC(c0,.2)),Mk=m3('#15181e'),Y=m3('#ffd24d'),Rd=m3('#d94a3a'),Sd=m3('#8a7a55');
@@ -133,4 +133,4 @@ function fix3(u,base,wreck){
   if(u.obj&&!wreck){g.add(cy(.03,1.6,Rd,0,H+.8,0));g.add(sph(.14,Rd,0,H+1.6,0));}
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData={s:1,h:H+1,torso:tor};return g;
 }
-{const _v3=veh3;veh3=function(u,base,wreck){return u.d.fix?fix3(u,base,wreck):_v3(u,base,wreck);};}
+{const _v3=veh3;veh3=function(u,base,wreck){return u.d.fix&&u.d.fix!=='auto'?fix3(u,base,wreck):_v3(u,base,wreck);};}

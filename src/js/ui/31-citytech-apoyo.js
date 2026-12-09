@@ -25,7 +25,7 @@ function supMarket(){
   S.sup=S.sup||[];const cap=supCap(),n=S.sup.length;
   const shop=(M,kind)=>Object.entries(M).map(([k,d])=>`<div class="card"><div class="rowh"><div><h3>${d.n} <small>${d.v}</small></h3><div class="sub">${supSummary(d,kind)}</div></div><button class="btn sm pri" data-act="supb" data-k="${k}" data-kd="${kind}" ${S.cb>=d.c&&n<cap?'':'disabled'}>Comprar ${fmt(d.c)} C</button></div></div>`).join('');
   return `<h2 style="margin-top:22px">Apoyo CityTech</h2><p class="sub">Vehículos e infantería para desplegar junto a tus mechs (llevan su dotación, que mejora con la experiencia). Cabida del ${DROPS[S.ds||'LEO'].n}: <b>${n}/${cap}</b>. Lo que compres lo gestionas en <b>Mi unidad</b>.</p>
-  <h3>Vehículos</h3>${shop(VEHS,'veh')}<h3>Infantería</h3>${shop(Object.fromEntries(Object.entries(INFS).filter(([k,v])=>!v.clan)),'inf')}`;
+  <h3>Vehículos</h3>${shop(Object.fromEntries(Object.entries(VEHS).filter(([k,d])=>!d.fix)),'veh')}<h3>Infantería</h3>${shop(Object.fromEntries(Object.entries(INFS).filter(([k,v])=>!v.clan)),'inf')}`;
 }
 function supInit(){
   S.sup=S.sup||[];const l=S.sup.slice().sort((a,b)=>supCond(b)*kRating(supDef(b),b.kind)-supCond(a)*kRating(supDef(a),a.kind));
