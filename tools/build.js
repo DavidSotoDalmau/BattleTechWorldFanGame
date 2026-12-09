@@ -15,15 +15,23 @@ const models=()=>{
   if(fs.existsSync(ld))for(const f of fs.readdirSync(ld).filter(x=>x.endsWith('.glb')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';
   return js+'};';
 };
+/* Por defecto los modelos ligeros van en un fichero aparte (models-light.js, junto al HTML) para que index.html quede pequeño;
+   con --embed se incrustan en el HTML (un solo archivo). */
+const EMBED=process.argv.includes('--embed'),OUTARG=process.argv.slice(2).find(a=>!a.startsWith('--'));
+const outPath=OUTARG||path.join(__dirname,'..','index.html');
+const modelsTag=()=>{const js=models();if(!js)return '';
+  if(EMBED)return '<script>\n'+js+'</script>\n';
+  const f=path.join(path.dirname(outPath),'models-light.js');fs.writeFileSync(f,js);console.log('OK',f,(js.length/1024).toFixed(0)+' KB');
+  return '<script src="models-light.js"></script>\n';};
 const html=rd('index.template.html')
   .replace('{{CSS}}',()=>rd('css/main.css'))
   .replace('{{I18N}}',()=>jsonTag('i18n','data/i18n.json'))
   .replace('{{SYSDATA}}',()=>jsonTag('sysdata','data/sysdata.json'))
   .replace('{{THREE}}',()=>rd('vendor/three.min.js'))
-  .replace('{{MODELS}}',()=>models())
+  .replace('{{MODELS}}',()=>modelsTag())
   .replace('{{JS_CORE}}',()=>join(man.core))
   .replace('{{JS_UI}}',()=>join(man.ui));
-const out=process.argv[2]||path.join(__dirname,'..','index.html');
+const out=outPath;
 fs.writeFileSync(out,html);
 console.log('OK',out,(html.length/1024).toFixed(0)+' KB');
 if(html.length>15*1024*1024)console.warn('AVISO: el HTML supera 15 MB (límite de un artefacto: 16 MiB)');

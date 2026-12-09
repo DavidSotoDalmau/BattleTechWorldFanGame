@@ -8,5 +8,8 @@ module.exports=function boot(file){
     w.addEventListener('error',e=>errs.push(e.message));
   }});
   const w=dom.window;
+  // los modelos ligeros van en models-light.js (jsdom no carga scripts externos): se inyectan aquí como un <script> en línea
+  {const mf=path.join(path.dirname(file||path.join(__dirname,'..','index.html')),'models-light.js');
+   if(fs.existsSync(mf)&&/src="models-light.js"/.test(html)){const sc=w.document.createElement('script');sc.textContent=fs.readFileSync(mf,'utf8');w.document.head.appendChild(sc);}}
   return {w,errs,E:c=>w.eval(c),text:id=>w.document.getElementById(id).textContent.replace(/\s+/g,' ')};
 };
