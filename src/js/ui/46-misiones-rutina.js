@@ -83,7 +83,7 @@ function drawWps(){for(const w of B.mission.wps){const [px,py]=toPx(w.q,w.r),X=p
 /* puntos de control también en la vista 3D */
 if(typeof ovl3==='function'){const _o3=ovl3;ovl3=function(){_o3();
   if(!B||!B.mission||!B.mission.wps||!R3||!R3.ovl)return;
-  for(const w of B.mission.wps){const [x,z]=toPx(w.q,w.r),h=gH(B.map.t[hk(w.q,w.r)]||'c'),col=w.done?'#5cd68a':'#ffd24d';
+  for(const w of B.mission.wps){const [x,z]=toPx(w.q,w.r),h=gHx(B.map,w.q,w.r),col=w.done?'#5cd68a':'#ffd24d';
     const rg=new THREE.Mesh(ringG,ovm(col,{opacity:.95}));rg.scale.set(1.25,1,1.25);rg.position.set(x,h+.08,z);R3.ovl.add(rg);
     const ds=new THREE.Mesh(discG,ovm(col,{opacity:.18}));ds.scale.set(1.25,1,1.25);ds.position.set(x,h+.07,z);R3.ovl.add(ds);
     const pole=new THREE.Mesh(CYLG,ovm(col,{opacity:.9}));pole.scale.set(.05,2.2,.05);pole.position.set(x,h+1.15,z);R3.ovl.add(pole);

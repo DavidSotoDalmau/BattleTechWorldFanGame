@@ -305,3 +305,6 @@ Cada casilla de carretera dibuja su loseta (asfalto, aceras y raya discontinua) 
 
 ### Modelos de personas y atrezo (combate a pie)
 `models/light/people_*.glb` (soldados y soldadas con pistola, fusil y subfusil) y `prop_*.glb` (contenedores, cajas, farolas, poste) se incrustan en `models-light.js`. `fc3Model` los normaliza por altura o anchura y los clona; `fc3Soldier` elige uno por bando y unidad, y `fc3Prop` los mezcla con el mobiliario de primitivas. Sin modelos se usan las primitivas.
+
+## Arenas de Solaris (mapas reales)
+`tools/extract-arenas.py ruta.pdf` lee el PDF *XTRO Royal Fantasy* (Catalyst) y genera `tools/arenas.json` y `src/js/ui/78-arenas-datos.js` con 8 arenas: Alcance Boreal, La Jungla, El Coliseo, Jardines de Hartford, Rey de la Montaña, El Pozo de Barro, La Piscina y El Desguace. Cada hexágono impreso aporta su altura (`lv`, `sub` = foso), terreno (bosque, agua, rugoso, escombros, ácido) y edificios (CF). `solArenaMap` los convierte al mapa del juego (con `M.lv` para alturas, usadas por `lvlAt` y el 3D) y `solArenaStarts` busca dos salidas conectadas en bordes opuestos. Cada oferta de combate de arena lleva su arena. Faltan las arenas de varias hojas (La Fábrica y los mapas de las páginas 66-73), que son imágenes sin datos por hexágono.

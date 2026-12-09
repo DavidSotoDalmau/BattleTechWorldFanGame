@@ -1,7 +1,7 @@
 /* ================= escenarios: biomas, relieve y peligros ================= */
 /* Terrenos nuevos: hl colina (nivel 1) · mt montaña (nivel 2) · la lava · ic hielo · sw pantano · dp terreno blando (dunas, ventisca, ceniza) */
 const LV={hl:1,mt:2};
-const lvlAt=(M,q,r)=>LV[M.t[hk(q,r)]]||0;
+const lvlAt=(M,q,r)=>{const k=hk(q,r);if(M.lv&&M.lv[k]!=null)return M.lv[k];return LV[M.t[k]]||0;};   // M.lv: alturas por casilla (mapas de arena, 0 = suelo, negativo = foso)
 const BIOMES={
   tem:{n:'Llanuras templadas',d:'Campo abierto, bosques y alguna colina.',pal:null,heat:0},
   des:{n:'Desierto árido',d:'Dunas que frenan a los vehículos de ruedas y calor ambiental: los mechs disipan peor.',pal:{c:'#b99a5e',lw:'#8a8a4a',hw:'#6a7a3e',ro:'#8c6a4a',wa:'#3a8ea8'},heat:-1},

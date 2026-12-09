@@ -98,6 +98,7 @@ function draw(){
     const tex=GFX.terrain(cx,t,X,Y,x,y,SZ,B.map.biome);
     if(!tex){hexPath(X,Y);cx.fillStyle=col[t];cx.fill();cx.strokeStyle=C('--hex');cx.lineWidth=1;cx.stroke();}
     cx.fillStyle=C('--hex');cx.globalAlpha=.9;
+    {const lvv=B.map.lv&&B.map.lv[hk(q,r)];if(lvv&&!LV[t]){cx.fillStyle='rgba(255,255,255,.8)';cx.font='bold 9px sans-serif';cx.textAlign='center';cx.fillText((lvv>0?'▲':'▼')+Math.abs(lvv),X,Y+SZ*.72);}}
     if(tex&&(t==='c'||t==='lw'||t==='hw'||t==='ro'||t==='wa'||LV[t]||t==='la'||t==='ic'||t==='sw'||t==='dp')){if(LV[t]){cx.fillStyle='rgba(255,255,255,.8)';cx.font='bold 9px sans-serif';cx.textAlign='center';cx.fillText('▲'+LV[t],X,Y+SZ*.72);}}
     else if(t==='lw'||t==='hw'){const n=t==='lw'?2:4;for(let i=0;i<n;i++){cx.beginPath();cx.arc(X+(i%2?9:-9)*(n>2?1:.5),Y+(i<2?-6:8),t==='hw'?8:6,0,7);cx.fillStyle=t==='hw'?C('--ok'):C('--hex');cx.globalAlpha=.55;cx.fill();}}
     else if(t==='ro'){cx.fillStyle=C('--ink2');cx.globalAlpha=.5;for(const [dx,dy] of [[-10,6],[6,8],[0,-8]]){cx.beginPath();cx.moveTo(X+dx,Y+dy-6);cx.lineTo(X+dx-6,Y+dy+4);cx.lineTo(X+dx+6,Y+dy+4);cx.fill();}}
