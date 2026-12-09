@@ -302,3 +302,6 @@ Cada casilla de carretera dibuja su loseta (asfalto, aceras y raya discontinua) 
 ## Mapa de la ciudad hexagonal en 3D
 - `45-ciudad-hex.js`: el distrito es una rejilla de hexágonos (calles radiales + anillo, río con puentes, parques, plaza y edificios junto a una calle; la puerta es la calle vecina). Respaldo SVG hexagonal sin WebGL.
 - `77-ciudad3d.js`: renderer propio (losas de asfalto reutilizan `rd3Canvas`, casas instanciadas, árboles, farolas, edificios singulares con rótulo, personaje que camina). La franja del día cambia luz, ventanas y farolas. Toque = ir a ese edificio o calle.
+
+### Modelos de personas y atrezo (combate a pie)
+`models/light/people_*.glb` (soldados y soldadas con pistola, fusil y subfusil) y `prop_*.glb` (contenedores, cajas, farolas, poste) se incrustan en `models-light.js`. `fc3Model` los normaliza por altura o anchura y los clona; `fc3Soldier` elige uno por bando y unidad, y `fc3Prop` los mezcla con el mobiliario de primitivas. Sin modelos se usan las primitivas.
