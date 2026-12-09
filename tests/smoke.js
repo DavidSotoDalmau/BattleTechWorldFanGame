@@ -289,6 +289,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   }
   E("closeModal();B=null;");
   console.log('Solaris');
+  ok(E("(function(){const M=solArenaMap('boreal');return M.t[Object.keys(M.t)[0]]!==undefined&&Object.values(M.t).filter(x=>x==='ic').length>150&&typeof iceSlip==='function';})()"),'el Alcance Boreal es hielo y hay tirada de pilotaje al moverse sobre él');
   ok(E("(function(){const ks=Object.keys(SOLMAPS);if(ks.length<8)return false;for(const k of ks){const M=solArenaMap(k),s=M&&solArenaStarts(M);if(!s)return false;}return true;})()"),'las 8 arenas de Solaris tienen salidas conectadas');
   ok(E("(function(){const M=solArenaMap('kingmt');const v=Object.values(M.lv);return Math.max(...v)>=4&&M.lv!==undefined&&(function(){B={map:M};const k=Object.keys(M.lv).find(k=>M.lv[k]>=3).split(',');return lvlAt(M,+k[0],+k[1])>=3;})();})()"),'los mapas de arena traen alturas por hexágono');
   E("localStorage.clear();S=null;ACT.new({k:'bal'});ACT.ccgo();closeModal();S.loc='solaris';S.mechs.forEach(m=>{m.sys='solaris'});S.cb=3000000;TAB='co';hubView()");
