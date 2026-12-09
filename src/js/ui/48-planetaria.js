@@ -123,14 +123,20 @@ function plPath(from,to){
 function plForceEls(target,df,c){
   const cl=c.foe==='clan';return mechForce(target,cl,c.cl,c.ef||(cl?c.cl:'IS')).map(k=>{const sk=[[5,6],[4,5],[4,5],[3,4]][clamp(df,0,3)];return bfFromKey(k,null,clamp(sk[0]+rnd(2),2,6));});
 }
+/* guarnición enemiga del planeta, en "lanzas equivalentes a las tuyas": fija por contrato, con una estimación imprecisa que se afina al avanzar */
+const PGAR=[6,8,10,13];
+function plGarSet(c){if(c.gar)return c;c.gar=Math.round(PGAR[clamp(c.df|0,0,3)]*(.9+Math.random()*.2)*10)/10;c.gerr=Math.round((Math.random()*.45-.2)*100)/100;return c;}
+function plGarEst(c){plGarSet(c);const m=c.gar*(1+c.gerr);return {lo:Math.max(1,Math.round(m*.8)),hi:Math.max(2,Math.round(m*1.2))};}
+const plGarTxt=c=>{const e=plGarEst(c);return TX('Guarnición estimada: '+e.lo+'–'+e.hi+' lanzas equivalentes (el enemigo se queda sin refuerzos al agotarla).','Estimated garrison: '+e.lo+'–'+e.hi+' lance-equivalents (the enemy cannot counterattack once it is spent).','Geschätzte Garnison: '+e.lo+'–'+e.hi+' Lanzen-Äquivalente (ist sie aufgebraucht, gibt es keine Gegenangriffe).');};
 function plStart(c){
   const L=lcLive();const ref=L.reduce((a,l)=>a+lcRating(l),0)/L.length*Math.sqrt(L.length/2),f=DIFF[c.df].f;
+  plGarSet(c);const sc=clamp(c.gar*.8/6.7,.6,1.4);
   const nodes=plGen(+String(c.id).replace(/\D/g,'')||7),forces=[];let fid=1;
-  const add=(at,mult,gar)=>forces.push({id:fid++,at,gar,els:plForceEls(ref*mult*f,c.df,c)});
+  const add=(at,mult,gar)=>forces.push({id:fid++,at,gar,els:plForceEls(ref*mult*sc*f,c.df,c)});
   nodes.forEach(n=>{if(n.own!=='e'||n.t==='port')return;if(n.t==='cap'){add(n.id,1.5,true);return;}if(Math.random()<.6)add(n.id,.5+Math.random()*.35,true);});
   const far=nodes.filter(n=>n.own==='e'&&n.t!=='cap').sort((a,b)=>b.x-a.x).slice(0,2+Math.floor(L.length/6));far.forEach(n=>add(n.id,.8,false));
-  const port=0,cap=1;
-  S.plan={cid:c.id,turn:1,max:18,nodes,forces,fid,cap,port,sel:cap,spawns:0,capt:0,log:[TX('La DropShip aterriza en '+nodes[0].n+'. Objetivo: tomar '+nodes[1].n+'.','The DropShip lands at '+nodes[0].n+'. Objective: take '+nodes[1].n+'.','Das Landungsschiff landet in '+nodes[0].n+'. Ziel: '+nodes[1].n+' einnehmen.')],clashes:[]};
+  const port=0,cap=1,used=forces.reduce((a,x)=>a+x.els.reduce((b,e)=>b+rating(e.k),0),0);
+  S.plan={cid:c.id,turn:1,max:36,refR:ref*f,pool:Math.max(.4*ref*f,c.gar*ref*f-used),gar:c.gar,gerr:c.gerr,nodes,forces,fid,cap,port,sel:cap,spawns:0,capt:0,log:[TX('La DropShip aterriza en '+nodes[0].n+'. Objetivo: conquistar todas las regiones.','The DropShip lands at '+nodes[0].n+'. Objective: conquer every region.','Das Landungsschiff landet in '+nodes[0].n+'. Ziel: alle Regionen erobern.')],clashes:[]};
   L.forEach(l=>{l.at=port;l.prev=port;l.order={t:'hold'};});
   save();
 }
@@ -153,6 +159,7 @@ function plMoveLance(l){
 }
 function plEnemyMove(){
   const P=S.plan;
+  if(!P.capFell&&P.nodes[P.cap].own==='p'){P.capFell=1;P.pool*=.5;plLog(TX('Cae la capital: el mando enemigo pierde la mitad de sus reservas.','The capital falls: enemy command loses half its reserves.','Die Hauptstadt fällt: das feindliche Kommando verliert die Hälfte seiner Reserven.'));}
   for(const f of P.forces){if(f.gar||!bfAlive(f.els).length)continue;
     const T=lcLive().map(l=>({n:l.at,p:plPath(f.at,l.at)})).filter(x=>x.p.length>1).sort((a,b)=>a.p.length-b.p.length);
     let tg=T.length?T[0]:null;if(!tg){const pn=P.nodes.filter(n=>n.own==='p'&&n.id!==f.at).map(n=>({n:n.id,p:plPath(f.at,n.id)})).filter(x=>x.p.length>1).sort((a,b)=>a.p.length-b.p.length)[0];tg=pn||null;}
@@ -160,11 +167,26 @@ function plEnemyMove(){
     f.at=tg.p[1];f.moved=true;const n=P.nodes[f.at];
     if(!plLanceAt(f.at).length&&n.own==='p'){n.own='e';plLog(TX('El enemigo recupera '+n.n+'.','The enemy retakes '+n.n+'.','Der Feind erobert '+n.n+' zurück.'));}
   }
-  if(P.turn%5===0&&P.spawns<3&&P.nodes[P.cap].own==='e'){P.spawns++;const L=lcLive(),ref=L.reduce((a,l)=>a+lcRating(l),0)/Math.max(1,L.length)*Math.sqrt(L.length/2),c=S.contracts.find(x=>x.id===P.cid)||{df:1,foe:'is',ef:'IS'};
-    P.forces.push({id:++P.fid,at:P.cap,gar:false,els:plForceEls(ref*.6*DIFF[c.df].f,c.df,c)});plLog(TX('Llegan refuerzos enemigos a la capital.','Enemy reinforcements reach the capital.','Feindliche Verstärkung erreicht die Hauptstadt.'));}
+  const unit=P.refR*.6;
+  if(P.pool>.02*P.refR){
+    const c=S.contracts.find(x=>x.id===P.cid)||{df:1,foe:'is',ef:'IS'},en=P.nodes.filter(n=>n.own==='e'&&(n.t==='cap'||n.t==='city'||n.t==='fact'));
+    const capE=P.nodes[P.cap].own==='e',when=capE?3:4;let at=null,land=false;
+    if(P.turn%when===0){if(capE)at=P.cap;else if(en.length)at=pick(en).id;else{const pn=P.nodes.filter(n=>n.own==='p'&&!plLanceAt(n.id).length);if(pn.length){at=pick(pn).id;land=true;}}}
+    if(at!==null){let take=Math.min(P.pool,unit);if(P.pool-take<.25*unit)take=P.pool;P.pool-=take;
+      P.forces.push({id:++P.fid,at,gar:false,els:plForceEls(take,c.df,c)});
+      if(land&&P.nodes[at].own==='p'){P.nodes[at].own='e';}
+      plLog(land?TX('Desembarco enemigo en '+P.nodes[at].n+'.','Enemy landing at '+P.nodes[at].n+'.','Feindliche Landung bei '+P.nodes[at].n+'.'):TX('Llegan refuerzos enemigos a '+P.nodes[at].n+'.','Enemy reinforcements reach '+P.nodes[at].n+'.','Feindliche Verstärkung erreicht '+P.nodes[at].n+'.'));
+      if(P.pool<=.02*P.refR){P.pool=0;plLog(TX('Las reservas enemigas se han agotado: ya no pueden contraatacar.','Enemy reserves are spent: no more counterattacks.','Die feindlichen Reserven sind aufgebraucht: keine Gegenangriffe mehr.'));}}
+  }
+}
+/* reparaciones: en el puerto se recupera el 30 % del blindaje por turno, en una fábrica propia el 15 % (y la mitad en estructura) */
+function plRepair(){
+  const P=S.plan;
+  for(const l of lcLive()){const n=P.nodes[l.at];if(!n||plForcesAt(n.id).length)continue;const rate=n.t==='port'?.3:n.t==='fact'&&n.own==='p'?.15:0;if(!rate)continue;
+    for(const m of lcMechs(l)){if(!m.st)continue;const fs=freshState(m.key);for(const k in m.st.ar)m.st.ar[k]=Math.min(fs.ar[k],m.st.ar[k]+Math.ceil(fs.ar[k]*rate));for(const k in m.st.is)m.st.is[k]=Math.min(fs.is[k],m.st.is[k]+Math.ceil(fs.is[k]*rate/2));}}
 }
 function plTurn(){
-  const P=S.plan;P.forces.forEach(f=>f.moved=false);lcLive().forEach(l=>l.moved=false);
+  const P=S.plan;plRepair();P.forces.forEach(f=>f.moved=false);lcLive().forEach(l=>l.moved=false);
   lcLive().forEach(plMoveLance);plEnemyMove();
   const cl=[];
   for(const n of P.nodes){const ls=plLanceAt(n.id),fs=plForcesAt(n.id);
@@ -207,7 +229,7 @@ function plShowReport(lines){
 }
 function plEndTurn(){
   const P=S.plan;
-  if(P.nodes[P.cap].own==='p'&&!plForcesAt(P.cap).length)return plWin();
+  if(P.nodes.every(n=>n.own==='p')&&!P.forces.some(f=>bfAlive(f.els).length))return plWin();
   if(!lcLive().length)return plFail(TX('Todas tus lanzas han sido destruidas.','All your lances were destroyed.','Alle deine Lanzen wurden zerstört.'));
   P.turn++;
   if(P.turn>P.max)return plFail(TX('Se agotó el tiempo de la campaña.','The campaign ran out of time.','Die Kampagnenzeit ist abgelaufen.'));
@@ -216,7 +238,7 @@ function plEndTurn(){
 function plClose(){S.plan=null;lcLive().forEach(l=>{l.at=null;l.order={t:'hold'};});}
 function plWin(){
   const P=S.plan,c=S.contracts.find(x=>x.id===P.cid);if(!c){plClose();return hubView();}
-  const lines=[`<span class="ok">${TX('Campaña planetaria ganada: '+esc(P.nodes[P.cap].n)+' ha caído.','Planetary campaign won: '+esc(P.nodes[P.cap].n)+' has fallen.','Planetenkampagne gewonnen: '+esc(P.nodes[P.cap].n)+' ist gefallen.')}</span>`];
+  const lines=[`<span class="ok">${TX('Campaña planetaria ganada: las '+P.nodes.length+' regiones están en tu poder.','Planetary campaign won: all '+P.nodes.length+' regions are yours.','Planetenkampagne gewonnen: alle '+P.nodes.length+' Regionen gehören dir.')}</span>`];
   let pay=Math.round(c.est*(1+.1*P.capt)/1000)*1000;S.cb+=pay;const bonus=Math.round(pay*.25);S.cb+=bonus;
   lines.push(TX('Cobras '+fmt(pay)+' C y una bonificación de '+fmt(bonus)+' C.','You collect '+fmt(pay)+' C plus a '+fmt(bonus)+' C bonus.','Du erhältst '+fmt(pay)+' C plus '+fmt(bonus)+' C Bonus.'));
   S.rep=Math.min(100,S.rep+8);const rt=Math.round((c.tcost||0)*(c.trans||0)/100);if(rt>0){S.cb+=rt;lines.push(TX('Transporte de regreso abonado: '+fmt(rt)+' C.','Return transport paid: '+fmt(rt)+' C.','Rücktransport bezahlt: '+fmt(rt)+' C.'));}
@@ -265,6 +287,12 @@ HOOK.on('battle:result',res=>{
   save();show();plShowReport(lines);return true;
 });
 /* ---------- interfaz ---------- */
+function plGarInfo(){
+  const P=S.plan,n=P.nodes.filter(x=>x.own==='p').length,alive=P.forces.reduce((a,f)=>a+f.els.reduce((b,e)=>b+(e.A+e.S>0?rating(e.k):0),0),0),rem=(alive+P.pool)/P.refR;
+  const k=1+(P.gerr||0)*Math.max(0,1-P.capt/10),spread=clamp(.25-.02*P.capt,.06,.25),m=rem*k,lo=Math.max(0,Math.floor(m*(1-spread)*10)/10),hi=Math.ceil(m*(1+spread)*10)/10;
+  const out=P.pool<=0&&alive===0?TX('El enemigo está aniquilado.','The enemy is wiped out.','Der Feind ist vernichtet.'):P.pool<=0?TX('Reservas agotadas: el enemigo ya no puede contraatacar.','Reserves spent: the enemy cannot counterattack.','Reserven aufgebraucht: keine Gegenangriffe mehr.'):TX('El enemigo aún tiene reservas.','The enemy still has reserves.','Der Feind hat noch Reserven.');
+  return `<div class="sub" style="margin:4px 0"><b>${TX('Regiones','Regions','Regionen')}</b> ${n}/${P.nodes.length} · <b>${TX('Guarnición enemiga (est.)','Enemy garrison (est.)','Feindliche Garnison (gesch.)')}</b> ${lo.toFixed(1)}–${hi.toFixed(1)} ${TX('lanzas equiv.','lance-eq.','Lanzen-Äq.')} · ${out}</div>`;
+}
 function plRender(){
   const P=S.plan,vis=plVisible(),sel=P.nodes[P.sel],L=lcLive();
   const col={p:'#4a90c2',e:'#c25a4a',n:'#7d8794'};
@@ -287,7 +315,7 @@ function plRender(){
     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px"><button class="btn sm" data-act="plchkall">${TX('Todas','All','Alle')}</button><button class="btn sm" data-act="plchkall" data-n="1">${TX('Ninguna','None','Keine')}</button>${groups.map(g=>`<button class="btn sm" data-act="plchkg" data-id="${g.n.id}">+ ${esc(g.n.name)} (${g.ids.length})</button>`).join('')}</div>
     <div class="btns" style="margin:0"><button class="btn pri" data-act="plgosel" ${P.chk.length?'':'disabled'}>${TX('Enviar a','Send to','Senden nach')} ${esc(sel.n)}</button>${['hold','defend','retreat'].map(k=>`<button class="btn sm" data-act="plordsel" data-k="${k}" ${P.chk.length?'':'disabled'}>${LT(LORD[k])}</button>`).join('')}</div></div>`;
   modal(`<h2>${TX('Campaña planetaria','Planetary campaign','Planetenkampagne')} <span class="sub">${TX('turno','turn','Runde')} ${P.turn}/${P.max} · ${TX('regiones tomadas','regions taken','eroberte Regionen')} ${P.capt}</span></h2>
-  <svg viewBox="0 0 100 64" style="width:100%;max-width:640px;background:#10151c;border-radius:8px;border:1px solid #2a3340">${edges}${nodes}</svg>${info}
+  <svg viewBox="0 0 100 64" style="width:100%;max-width:640px;background:#10151c;border-radius:8px;border:1px solid #2a3340">${edges}${nodes}</svg>${plGarInfo()}${info}
   ${bar}<div style="max-height:260px;overflow:auto">${lrows}</div><div class="lg" style="max-height:110px;overflow:auto">${P.log.slice(0,8).map(l=>`<div>${esc(l)}</div>`).join('')}</div>
   <div class="btns last"><button class="btn" data-act="plexit">${TX('Salir (se guarda)','Leave (saved)','Verlassen (gespeichert)')}</button><button class="btn pri" data-act="plend">${TX('Terminar turno','End turn','Runde beenden')}</button></div>`,true);
 }
@@ -308,14 +336,14 @@ Object.assign(ACT,{
   plnext(){closeModal();plClashNext();}
 });
 /* ---------- contratos y despliegue ---------- */
-MTYPES.push({id:'pl',n:'Campaña planetaria',obj:'plan',pl:1,d:'Campaña por turnos sobre un mapa de regiones con tus lanzas (BattleForce): toma la capital enemiga antes de que se agote el tiempo.',req:()=>false});
+MTYPES.push({id:'pl',n:'Campaña planetaria',obj:'plan',pl:1,d:'Campaña por turnos sobre un mapa de regiones con tus lanzas (BattleForce): conquista todas las regiones antes de que se agote el tiempo; la guarnición enemiga es limitada y, sin reservas, no puede contraatacar.',req:()=>false});
 {const _gc=genContracts;genContracts=function(){
   _gc.apply(this,arguments);
   if(!S||(S.career&&!S.career.indep)||!lcReady()||S.contracts.some(x=>x.pl))return;
   const base=S.contracts.find(x=>x.id!==S.active&&!x.special&&!x.story&&!x.order&&MTYPES.find(t=>t.id===x.types[0]&&!t.urban));
   if(!base||Math.random()>.7)return;
   const c=JSON.parse(JSON.stringify(base));c.id=newId();c.types=['pl'];c.done=0;c.pl=1;c.est=Math.round(base.est*3.2/1000)*1000;
-  c.ctx=(c.ctx?c.ctx+' · ':'')+TX('Campaña planetaria: exige dos o más lanzas.','Planetary campaign: requires two or more lances.','Planetenkampagne: erfordert zwei oder mehr Lanzen.');
+  plGarSet(c);c.ctx=(c.ctx?c.ctx+' · ':'')+TX('Campaña planetaria: conquista todas las regiones con dos o más lanzas.','Planetary campaign: conquer every region with two or more lances.','Planetenkampagne: erobere alle Regionen mit zwei oder mehr Lanzen.')+' '+plGarTxt(c);
   S.contracts.push(c);};}
 {const _dp=ACT.deploy;ACT.deploy=function(d,el){
   const c=S.contracts.find(x=>x.id===S.active);

@@ -275,3 +275,7 @@ Bombardeo orbital: con un WarShip (3050+) aparece «Apoyo orbital» en el despli
 ## Campaña planetaria sobre un planeta
 
 La campaña planetaria se muestra sobre un globo 3D (`src/js/ui/67-globo.js`): terreno y paleta según el bioma del mundo, regiones de colores por dueño (azul tuyas, rojo enemigas), nubes y atmósfera. Es solo una vista: tocar una región selecciona su nodo y las reglas no cambian. Sin WebGL, o con el botón «Mapa plano», se usa el mapa de nodos de siempre.
+
+### Conquista total y guarnición
+
+Para ganar una campaña planetaria hay que tomar **todas** las regiones (36 turnos). Cada planeta tiene una guarnición enemiga finita (en «lanzas equivalentes» a las tuyas, según dificultad/población): una parte está desplegada en el mapa y el resto son reservas que llegan como refuerzos (cada 3 turnos desde la capital, 4 desde otra ciudad/fábrica, o en desembarcos si ya no tiene nodos). Cuando se agotan las reservas el enemigo ya no puede contraatacar, y al caer la capital pierde la mitad de lo que le queda. El contrato y la lista de conquista muestran una estimación (±20 %) que se afina al avanzar. Tus lanzas se reparan en el puerto (30 % del blindaje por turno) y en fábricas propias (15 %).
