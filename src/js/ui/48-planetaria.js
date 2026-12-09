@@ -43,7 +43,8 @@ HOOK.on('view:company',h=>{
   if(!S||(S.career&&!S.career.indep)||S.mechs.length<2)return h;
   const L=lcGet(),ok=lcReady();
   return `<div class="card"><div class="rowh"><h3>${TX('Lanzas','Lances','Lanzen')}</h3><button class="btn" data-act="lances">${TX('Ver en Organización','Open in Organisation','In Organisation öffnen')}</button></div>
-  <div class="sub">${L.filter(l=>lcMechs(l).length).map(l=>esc(l.n)+' ('+lcMechs(l).length+')').join(' · ')||'—'}${S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length?' · '+TX('sin lanza','unassigned','ohne Lanze')+': '+S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length:''}</div>
+  <div class="sub">${(()=>{const ls=L.filter(l=>lcMechs(l).length);if(!ls.length)return '—';const by={};ls.forEach(l=>{const n=lcMechs(l).length;by[n]=(by[n]||0)+1;});const tot=ls.reduce((a,l)=>a+lcMechs(l).length,0);
+    return '<b>'+ls.length+'</b> '+TX('lanzas','lances','Lanzen')+' · <b>'+tot+'</b> mechs'+(ls.length>1?' ('+Object.keys(by).sort((a,b)=>b-a).map(n=>by[n]+' × '+n).join(' · ')+')':'');})()}${S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length?' · '+TX('sin lanza','unassigned','ohne Lanze')+': '+S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length:''}</div>
   <div class="sub ${ok?'ok':'warn'}">${ok?TX('Campañas planetarias disponibles en el tablón de contratos.','Planetary campaigns are available on the contract board.','Planetenkampagnen sind im Auftragsbrett verfügbar.'):TX('Para las campañas planetarias necesitas dos lanzas de al menos dos mechs.','Planetary campaigns need two lances of at least two mechs.','Für Planetenkampagnen brauchst du zwei Lanzen mit je mindestens zwei Mechs.')}</div></div>`+h;
 });
 /* ---------- BattleForce ---------- */

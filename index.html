@@ -11156,7 +11156,7 @@ function bridgeView(){
   <div class="bro bl"><small>Sistema</small><b>${esc(SYS[S.loc].n)}</b><span>${esc(fn)}</span></div>
   <div class="bro br"><small>Fecha</small><b>${esc(dateStr())}</b></div>
   <div class="bmull"></div></div>
-  <div class="bplate"><div><b>${esc(ds.n)}</b> <span class="sub">DropShip · ${ds.t} t · ${fleetBays()} bahías${fleetKeys().length>1?' ('+fleetKeys().length+' naves)':''}${jumpKeys().length?' · JumpShip: '+esc(jumpKeys().map(k=>JUMPS[k].n).join(', ')):''}</span></div></div>
+  <div class="bplate"><div><b>${esc(ds.n)}</b> <span class="sub">DropShip · ${ds.t} t · ${fleetBays()} bahías${fleetKeys().length>1?' ('+fleetKeys().length+' naves)':''}${jumpKeys().length?' · JumpShip: '+esc(Object.entries(jumpKeys().reduce((a,k)=>{const n=JUMPS[k].n;a[n]=(a[n]||0)+1;return a;},{})).map(([n,c])=>c>1?n+' ×'+c:n).join(', ')):''}</span></div></div>
   <div class="bcon">
     <button class="bk" data-act="tab" data-k="mp"><i class="led g"></i>${ic(NAVI.mp)}<b>Navegar</b><span>Trazar ruta de salto</span></button>
     <button class="bk" data-act="tab" data-k="ct"><i class="led ${act?'a':'g'}"></i>${ic(NAVI.ct)}<b>Contratos</b><span>${act?`${S.contracts.length} ofertas · contrato activo`:`${S.contracts.length} ofertas · sin contrato activo`}</span></button>
@@ -15957,7 +15957,8 @@ HOOK.on('view:company',h=>{
   if(!S||(S.career&&!S.career.indep)||S.mechs.length<2)return h;
   const L=lcGet(),ok=lcReady();
   return `<div class="card"><div class="rowh"><h3>${TX('Lanzas','Lances','Lanzen')}</h3><button class="btn" data-act="lances">${TX('Ver en Organización','Open in Organisation','In Organisation öffnen')}</button></div>
-  <div class="sub">${L.filter(l=>lcMechs(l).length).map(l=>esc(l.n)+' ('+lcMechs(l).length+')').join(' · ')||'—'}${S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length?' · '+TX('sin lanza','unassigned','ohne Lanze')+': '+S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length:''}</div>
+  <div class="sub">${(()=>{const ls=L.filter(l=>lcMechs(l).length);if(!ls.length)return '—';const by={};ls.forEach(l=>{const n=lcMechs(l).length;by[n]=(by[n]||0)+1;});const tot=ls.reduce((a,l)=>a+lcMechs(l).length,0);
+    return '<b>'+ls.length+'</b> '+TX('lanzas','lances','Lanzen')+' · <b>'+tot+'</b> mechs'+(ls.length>1?' ('+Object.keys(by).sort((a,b)=>b-a).map(n=>by[n]+' × '+n).join(' · ')+')':'');})()}${S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length?' · '+TX('sin lanza','unassigned','ohne Lanze')+': '+S.mechs.filter(m=>!L.some(l=>l.mechs.includes(m.id))).length:''}</div>
   <div class="sub ${ok?'ok':'warn'}">${ok?TX('Campañas planetarias disponibles en el tablón de contratos.','Planetary campaigns are available on the contract board.','Planetenkampagnen sind im Auftragsbrett verfügbar.'):TX('Para las campañas planetarias necesitas dos lanzas de al menos dos mechs.','Planetary campaigns need two lances of at least two mechs.','Für Planetenkampagnen brauchst du zwei Lanzen mit je mindestens zwei Mechs.')}</div></div>`+h;
 });
 /* ---------- BattleForce ---------- */
