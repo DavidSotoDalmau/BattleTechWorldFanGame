@@ -4,6 +4,7 @@ Uso: python3 tools/gen-mechs.py <ruta a mm-data>/data/mekfiles/meks  [salida.js]
 Un chasis = una variante representativa (la más antigua y estándar). Las armas se aproximan a las del juego."""
 import os,re,sys,json,collections
 SRC=sys.argv[1];OUT=sys.argv[2] if len(sys.argv)>2 else os.path.join(os.path.dirname(__file__),'..','src','js','core','02b-mechs-extra.js')
+UNARMED={'Chaffee','Exo'}   # chasis industriales con modelo 3D propio y sin variante armada
 BAD=('Videogame (Apocryphal)','RS Unique','Dossiers')
 LOC={'Head':'H','Center Torso':'CT','Left Torso':'LT','Right Torso':'RT','Left Arm':'LA','Right Arm':'RA','Left Leg':'LL','Right Leg':'RL','Front Left Leg':'LA','Front Right Leg':'RA','Rear Left Leg':'LL','Rear Right Leg':'RL','Center Leg':'RL'}
 def wkey(n,clan):
@@ -91,12 +92,15 @@ for ch,L in sorted(by.items()):
     L=[x for x in L if num(x.get('mass'))==mass]
     clan=collections.Counter(('Clan' in x.get('techbase','') and 'IS Chassis' not in x.get('techbase','')) for x in L).most_common(1)[0][0]
     L=[x for x in L if ('Clan' in x.get('techbase','') and 'IS Chassis' not in x.get('techbase',''))==clan]
-    L.sort(key=lambda x:("'" in x.get('model',''),num(x.get('era'),9999),num(x.get('rules level'),9),len(x.get('model',''))))
+    mapped=lambda x:sum(1 for n,l in x['_w'] if wkey(n,clan) and LOC.get(l.strip()))
+    L.sort(key=lambda x:(mapped(x)==0,"'" in x.get('model',''),num(x.get('era'),9999),num(x.get('rules level'),9),len(x.get('model',''))))
     d=L[0];wp=[];wk=[]
     for n,loc in d['_w']:
         k=wkey(n,clan);lc=LOC.get(loc.strip())
         if k and lc:wp.append([k,lc])
-    if not wp:continue
+    if not wp:
+        if ch not in UNARMED:continue
+        wp=[['MG','CT']]   # mech industrial sin variante armada en los datos: se le monta una ametralladora improvisada
     am=collections.OrderedDict()
     for sec,ls in d['_c'].items():
         lc=LOC.get(sec)

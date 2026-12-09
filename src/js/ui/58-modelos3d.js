@@ -20,7 +20,10 @@ function glbParse(buf){
   while(off<buf.byteLength){const len=dv.getUint32(off,true),ty=dv.getUint32(off+4,true);const d=buf.slice(off+8,off+8+len);if(ty===0x4E4F534A)J=JSON.parse(new TextDecoder().decode(d));else if(ty===0x004E4942)BIN=d;off+=8+len;}
   const CT={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array},NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
   const acc=i=>{const a=J.accessors[i],bv=J.bufferViews[a.bufferView],T=CT[a.componentType],n=NC[a.type],es=T.BYTES_PER_ELEMENT*n,st=bv.byteStride||es,o=(bv.byteOffset||0)+(a.byteOffset||0);
-    if(st===es)return new T(BIN.slice(o,o+a.count*es));const out=new T(a.count*n),src=new Uint8Array(BIN);for(let k=0;k<a.count;k++){const sl=src.slice(o+k*st,o+k*st+es);out.set(new T(sl.buffer),k*n);}return out;};
+    let out;if(st===es)out=new T(BIN.slice(o,o+a.count*es));else{out=new T(a.count*n);const src=new Uint8Array(BIN);for(let k=0;k<a.count;k++){const sl=src.slice(o+k*st,o+k*st+es);out.set(new T(sl.buffer),k*n);}}
+    /* posiciones cuantizadas (int16 normalizado, con escala y traslación en el nodo): solo en las versiones ligeras */
+    if(a.normalized&&T===Int16Array&&i===J.meshes[0].primitives[0].attributes.POSITION)return Float32Array.from(out,v=>Math.max(v/32767,-1));
+    return out;};
   const texs={},texList=[];
   const tex=i=>{if(i==null)return null;if(texs[i])return texs[i];const t=J.textures[i],im=J.images[t.source],bv=J.bufferViews[im.bufferView];
     const blob=new Blob([BIN.slice(bv.byteOffset||0,(bv.byteOffset||0)+bv.byteLength)],{type:im.mimeType||'image/jpeg'});

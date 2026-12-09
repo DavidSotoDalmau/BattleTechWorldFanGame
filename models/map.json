@@ -1,8 +1,8 @@
 {
  "_nota": "Unidad -> archivo .glb. full: models/full (servidor local); light: incrustado en el HTML (models/light).",
  "mechs": {
-  "LCT1V": "Meshy_AI_Sentinel_Walker_20260823_texture.glb",
-  "STG3R": "Meshy_AI_Sentinel_Walker_20260823_texture.glb",
+  "LCT1V": "locust.glb",
+  "STG3R": "stinger.glb",
   "SDR5V": "Meshy_AI_Sentinel_Walker_20260823_texture.glb",
   "DSHP": "Meshy_AI_Sentinel_Walker_20260823_texture.glb",
   "DSHA": "Meshy_AI_Sentinel_Walker_20260823_texture.glb",
@@ -47,7 +47,32 @@
   "AS7D": "Meshy_AI_Iron_Juggernaut_20260518_texture.glb",
   "STK3F": "Meshy_AI_Nightfall_Colossus_20260605_texture.glb",
   "MSKP": "Meshy_AI_Nightfall_Colossus_20260605_texture.glb",
-  "DWLP": "Meshy_AI_Thunderclap_Colossus_20260227_texture.glb"
+  "DWLP": "Meshy_AI_Thunderclap_Colossus_20260227_texture.glb",
+  "BABOON": "baboon.glb",
+  "BUTCHERBIRDC": "butcherbird.glb",
+  "CELERITYCLR03O": "celerity.glb",
+  "CHAFFEEBT1SERV": "chaffee.glb",
+  "COSSACKCSK1": "cossack.glb",
+  "DASHERD": "dasher.glb",
+  "EXOHMX1HAULERM": "exo.glb",
+  "FIREBALLALM7D": "fireball.glb",
+  "FLEAFLE4": "flea.glb",
+  "GUARDGS54SECUR": "guard.glb",
+  "GNGN2O": "gun.glb",
+  "HORNETHNT151": "hornet.glb",
+  "KABUTOKBO7A": "kabuto.glb",
+  "MERCURYMCY99": "mercury.glb",
+  "PATRONPTN2MILI": "patron.glb",
+  "PIRANHA": "piranha.glb",
+  "POMPIERGMFLFIR": "pompier.glb",
+  "PORCUPINEPRC1N": "porcupine.glb",
+  "PREYSEEKERPYSR": "prey-seeker.glb",
+  "REDSHIFTRDS2A": "red-shift.glb",
+  "ROADRUNNERRD1R": "roadrunner.glb",
+  "SHUGOSHALAWQM2": "shugosha.glb",
+  "SNOWFOX": "snow-fox.glb",
+  "SNOWFOXOMNIA": "snow-fox-omni.glb",
+  "STINGERIIC": "stinger-iic.glb"
  },
  "vehicles": {
   "SCRP": "Meshy_AI_Desert_Sentinel_20260131_texture.glb",
@@ -126,6 +151,114 @@
   {
    "f": "Custom100.glb",
    "n": "Custom 100"
+  },
+  {
+   "f": "baboon.glb",
+   "n": "Baboon"
+  },
+  {
+   "f": "butcherbird.glb",
+   "n": "Butcherbird"
+  },
+  {
+   "f": "celerity.glb",
+   "n": "Celerity"
+  },
+  {
+   "f": "chaffee.glb",
+   "n": "Chaffee"
+  },
+  {
+   "f": "cossack.glb",
+   "n": "Cossack"
+  },
+  {
+   "f": "dasher.glb",
+   "n": "Dasher"
+  },
+  {
+   "f": "exo.glb",
+   "n": "Exo"
+  },
+  {
+   "f": "fireball.glb",
+   "n": "Fireball"
+  },
+  {
+   "f": "flea.glb",
+   "n": "Flea"
+  },
+  {
+   "f": "guard.glb",
+   "n": "Guard"
+  },
+  {
+   "f": "gun.glb",
+   "n": "Gùn"
+  },
+  {
+   "f": "hornet.glb",
+   "n": "Hornet"
+  },
+  {
+   "f": "kabuto.glb",
+   "n": "Kabuto"
+  },
+  {
+   "f": "locust.glb",
+   "n": "Locust"
+  },
+  {
+   "f": "mercury.glb",
+   "n": "Mercury"
+  },
+  {
+   "f": "patron.glb",
+   "n": "Patron"
+  },
+  {
+   "f": "piranha.glb",
+   "n": "Piranha"
+  },
+  {
+   "f": "pompier.glb",
+   "n": "Pompier"
+  },
+  {
+   "f": "porcupine.glb",
+   "n": "Porcupine"
+  },
+  {
+   "f": "prey-seeker.glb",
+   "n": "Prey Seeker"
+  },
+  {
+   "f": "red-shift.glb",
+   "n": "Red Shift"
+  },
+  {
+   "f": "roadrunner.glb",
+   "n": "Roadrunner"
+  },
+  {
+   "f": "shugosha.glb",
+   "n": "Shugosha"
+  },
+  {
+   "f": "snow-fox.glb",
+   "n": "Snow Fox"
+  },
+  {
+   "f": "snow-fox-omni.glb",
+   "n": "Snow Fox (Omni)"
+  },
+  {
+   "f": "stinger.glb",
+   "n": "Stinger"
+  },
+  {
+   "f": "stinger-iic.glb",
+   "n": "Stinger IIC"
   }
  ],
  "aero": {

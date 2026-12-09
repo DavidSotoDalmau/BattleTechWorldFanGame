@@ -752,6 +752,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("B=null;closeModal();");
   ok(E("(()=>{S.cache=null;const l=[];let g=0;for(let i=0;i<300&&!S.cache;i++){const L=[];if(Math.random()<.22)cacheRumor(L);g++}return !!S.cache})()"),'depósito: el rumor puede iniciarse desde los rumores de la ciudad');
   ok(E("!Object.keys(VEHS).filter(k=>!VEHS[k].fix).some(k=>VEHS[k].c<=0)"),'depósito: los autómatas no se venden en el mercado');
+  console.log('modelos 3D de los chasis ligeros');
+  ok(E("['BABOON','BUTCHERBIRDC','CELERITYCLR03O','CHAFFEEBT1SERV','COSSACKCSK1','DASHERD','EXOHMX1HAULERM','FIREBALLALM7D','FLEAFLE4','GUARDGS54SECUR','GNGN2O','HORNETHNT151','KABUTOKBO7A','LCT1V','MERCURYMCY99','PATRONPTN2MILI','PIRANHA','POMPIERGMFLFIR','PORCUPINEPRC1N','PREYSEEKERPYSR','REDSHIFTRDS2A','ROADRUNNERRD1R','SHUGOSHALAWQM2','SNOWFOX','SNOWFOXOMNIA','STG3R','STINGERIIC'].every(k=>MECHS[k]&&MODEL_MAP.mechs[k])"),'modelos: los 27 chasis ligeros existen y tienen modelo asignado');
+  ok(E("new Set(['BABOON','LCT1V','STG3R','SNOWFOX','SNOWFOXOMNIA','PIRANHA'].map(k=>MODEL_MAP.mechs[k])).size===6"),'modelos: cada chasis tiene su modelo propio (no se comparte)');
+  ok(E("Object.values(MODEL_MAP.mechs).every(f=>typeof MODELS_LIGHT==='object'&&MODELS_LIGHT[f])"),'modelos: todos los modelos asignados llevan versión ligera incrustada');
+  ok(E("Object.keys(MECHS).filter(k=>MODEL_MAP.mechs[k]&&mdKey({kind:null,d:MECHS[k]}).c==='mechs').length>=27"),'modelos: mdKey resuelve el archivo de cada chasis');
+  ok(require('fs').statSync(require('path').join(__dirname,'..','index.html')).size<15.9*1024*1024,'modelos: index.html cabe en el límite de 16 MiB del artefacto');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

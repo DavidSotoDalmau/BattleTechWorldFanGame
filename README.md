@@ -253,7 +253,7 @@ Bombardeo orbital: con un WarShip (3050+) aparece «Apoyo orbital» en el despli
 - `tools/gen-mechs.py` genera `src/js/core/02b-mechs-extra.js` (~685 chasis, uno por chasis, sin variantes legendarias ni superpesados >100 t) a partir de los datos MTF de MegaMek (mm-data, CC BY-NC-SA 4.0).
 - Cada chasis lleva `y` (año de introducción): `mechAvail(k)` filtra tienda, mercado, producción de colonias, enemigos, botín y Solaris. El juego llega hasta ~3150.
 - `src/js/ui/65-catalogo.js`: Mercado → «Catálogo de fábrica» (filtros por clase, tecnología y búsqueda; pedidos +35 %) y filtro por clase en el selector inicial.
-- Los modelos 3D de los chasis nuevos usan el modelo genérico por tonelaje hasta que se aporten los propios.
+- Los chasis sin modelo propio usan el genérico por tonelaje (Esfera Interior) o las cajas de siempre.
 - **Superpesados** (Ares, Poseidon, Omega, Orca; 125–200 t, Dark Age): tabla de estructura ampliada hasta 200 t (valores aproximados; el Taller sigue limitado a 100 t).
 - **Motores** (`en` en cada chasis): XL (EI), XL Clan, ligero, XXL, compacto, combustión, pila de combustible. XL y XXL de la Esfera Interior destruyen el mech al perder un torso lateral; XL Clan y ligero suman un impacto de motor (3 = destruido). Los torsos laterales llevan ranuras de motor (3 XL, 2 Clan/ligero, 6 XXL) que reciben críticos. El resto de tipos solo se muestran en el catálogo.
 
@@ -263,3 +263,10 @@ Bombardeo orbital: con un WarShip (3050+) aparece «Apoyo orbital» en el despli
 - **Batalla (mapa de cañón 17×33):** paredes de montaña infranqueables, 8–14 torretas automáticas (hasta 3 pesadas: PPC, AC/20 o cañón pesado) en lo alto de las paredes y una puerta blindada al fondo. Sin enemigos móviles al empezar.
 - **Puerta:** tirada de Técnico del piloto de un mech pegado a ella (si falla, alarma) o a fuerza bruta: su blindaje se calibra para aguantar ~10 turnos de fuego de la lanza desplegada. Al forzarla (o fallar la cerradura) salta la alarma y llegan defensas automáticas (dron, autómata, autómata pesado) cada 2 turnos, con tope. Con la puerta abierta, un mech junto a ella gana la misión.
 - **Botín:** C-bills y al menos dos categorías entre BattleMechs intactos, cazas, fuerzas de tierra y un DropShip (si no hay sitio, se venden al 60 %). Derrota o retirada: el depósito sigue ahí.
+
+## Modelos 3D propios de los mechs ligeros
+- 27 modelos (Baboon, Butcherbird, Celerity, Chaffee, Cossack, Dasher, Exo, Fireball, Flea, Guard, Gùn, Hornet, Kabuto, Locust, Mercury, Patron, Piranha, Pompier, Porcupine, Prey Seeker, Red Shift, Roadrunner, Shugosha, Snow Fox, Snow Fox (Omni), Stinger, Stinger IIC) asignados en `models/map.json` a su chasis (el Locust y el Stinger sustituyen al modelo genérico que tenían).
+- `tools/opt-glb.py origen.glb full.glb light.glb [tris] [textura]` genera las dos versiones: **full** (geometría intacta, textura de color a 1536 px) y **light** (malla decimada con meshoptimizer respetando UV, ~2.400 triángulos, posiciones cuantizadas a int16, textura de 288 px, ~90 KB). Los 27 light suman 2,5 MB y `index.html` queda en ~14,8 MB (límite del artefacto: 16 MiB; hay una prueba que lo vigila).
+- `58-modelos3d.js` entiende posiciones cuantizadas (`normalized` + escala/traslación en el nodo).
+- Se añadieron al generador de chasis los industriales con modelo propio: Celerity, Patron, Pompier y Shugosha (con su variante armada más antigua) y Chaffee y Exo, que no tienen variante armada en los datos y llevan una ametralladora improvisada.
+- Los 27 modelos están además en `skins` (selector «Aspecto 3D» de los mechs custom).
