@@ -14319,14 +14319,19 @@ function roadMarks(o,m,hxm,out){
   const isRd=(q,r)=>m.t[hk(q,r)]==='rd';
   const hasDiag=h=>[1,2,4,5].some(i=>isRd(h.q+DIRS[i][0],h.r+DIRS[i][1]));
   const vert=!!(nb[0]||nb[3]),sA=!!(nb[1]&&nb[4]),sB=!!(nb[2]&&nb[5]),zz=!sA&&!sB&&!!(nb[1]||nb[2]||nb[4]||nb[5]);
-  if(nb.some((v,i)=>v&&nb[(i+1)%6]&&nb[(i+2)%6]))return;     // explanada de asfalto (vecinas de calle contiguas): sin marcas
-  if(vert+sA+sB+zz>1){if(!vert||nb.filter(Boolean).length<3)return;
-    // rotonda: anillo + un radio por cada carretera que llega, para unirla con las rayas de la casilla vecina
+  const cnt=nb.filter(Boolean).length;
+  if(!cnt)return;                              // ninguna carretera llega hasta aquí: nada
+  // carreteras que llegan = grupos de vecinas contiguas (una calle ancha o una explanada cuentan como una sola)
+  const arms=[];for(let i=0;i<6;i++)if(nb[i]&&!nb[(i+5)%6]){let j=i,len=1;while(nb[(j+1)%6]&&len<6){j++;len++;}arms.push(nb[(i+Math.floor((len-1)/2))%6]);}
+  if(arms.length>=3){                          // tres o más: rotonda, con un radio hacia cada carretera
     for(let i=0;i<10;i++){const t=i/10*Math.PI*2;dash(o.px+Math.cos(t)*.42,o.pz+Math.sin(t)*.42,.24,-(t+Math.PI/2));}
-    nb.forEach(n=>{if(!n)return;const t=Math.atan2(n.pz-o.pz,n.px-o.px);for(const d of[.68,.9])dash(o.px+Math.cos(t)*d,o.pz+Math.sin(t)*d,.16,-t);});
+    arms.forEach(n=>{const t=Math.atan2(n.pz-o.pz,n.px-o.px);for(const d of[.68,.9])dash(o.px+Math.cos(t)*d,o.pz+Math.sin(t)*d,.16,-t);});
     return;
   }
-  if(vert){for(const k of[-1,0,1])dash(o.px,o.pz+k*.577,.36,Math.PI/2);return;}
+  if(cnt>2)return;                             // calle ancha o explanada: sin marcas
+  if(cnt===1||(cnt===2&&!((nb[0]&&nb[3])||sA||sB||(nb[1]&&nb[5])||(nb[2]&&nb[4])))){   // final de calle o curva: rayas hacia cada vecina
+    nb.forEach(n=>{if(!n)return;const t=Math.atan2(n.pz-o.pz,n.px-o.px);for(const d of[.3,.75])dash(o.px+Math.cos(t)*d,o.pz+Math.sin(t)*d,.3,-t);});return;}
+  if(nb[0]&&nb[3]){for(const k of[-1,0,1])dash(o.px,o.pz+k*.577,.36,Math.PI/2);return;}
   if(sA||sB){                                  // calle en diagonal: raya recta en su propia dirección
     const n=sA?nb[1]:nb[2],ang=Math.atan2(n.pz-o.pz,n.px-o.px);
     for(const k of[-1,0,1])dash(o.px+Math.cos(ang)*k*.577,o.pz+Math.sin(ang)*k*.577,.36,-ang);return;
