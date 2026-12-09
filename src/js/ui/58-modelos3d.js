@@ -6,12 +6,32 @@ const MDYAW={mechs:Math.PI/2,vehicles:Math.PI,turrets:Math.PI,aero:Math.PI};   /
 function mdOff(){try{return localStorage.getItem('bt_models3d')==='off';}catch(e){return false;}}
 function mdBtn(){return `<div class="btns"><button class="btn" data-act="mdtoggle">${TX('Modelos 3D','3D models','3D-Modelle')}: ${mdOff()?TX('no','off','aus'):TX('sí','on','an')}</button></div>`;}
 ACT.mdtoggle=function(){try{localStorage.setItem('bt_models3d',mdOff()?'on':'off');}catch(e){}MD3.ver++;if(typeof R3!=='undefined')for(const e of R3.U.values())e.key='';closeModal();if(typeof draw==='function')draw();};
+/* modelo de reserva: lo que no tiene modelo propio recibe uno al azar (fijo por chasis) entre los de peso parecido; vehículos: del mismo tipo (aerodeslizador/oruga) */
+const MDFB=new Map();
+function mdHash(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function mdWClass(t){return t<=35?0:t<=55?1:t<=75?2:3;}
+function mdFallback(kind,key,d){
+  const ck=kind+':'+key;if(MDFB.has(ck))return MDFB.get(ck);
+  let pool=[];const M=(typeof MODEL_MAP==='object'&&MODEL_MAP)||{};
+  if(kind==='mechs'){
+    const cls=mdWClass(d.t);
+    for(const [k,f] of Object.entries(M.mechs||{})){const m=MECHS[k];if(m&&mdWClass(m.t)===cls)pool.push(f);}
+    if(!pool.length){let best=1e9;for(const [k,f] of Object.entries(M.mechs||{})){const m=MECHS[k];if(!m)continue;const dd=Math.abs(m.t-d.t);if(dd<best){best=dd;pool=[f];}else if(dd===best)pool.push(f);}}
+  }else{
+    const cand=Object.entries(M.vehicles||{}).filter(([k])=>VEHS[k]&&VEHS[k].mv===d.mv&&!VEHS[k].fix);
+    const best=Math.min(...cand.map(([k])=>Math.abs(VEHS[k].t-d.t)));
+    pool=cand.filter(([k])=>Math.abs(VEHS[k].t-d.t)<=best+15).map(([,f])=>f);
+  }
+  pool=[...new Set(pool)].sort();
+  const f=pool.length?pool[mdHash(d.n||key)%pool.length]:null;MDFB.set(ck,f);return f;
+}
 function mdKey(u){
   if(!u||!u.d||typeof MODEL_MAP==='undefined')return null;
   if(u.kind==='veh'&&u.dsc){const f=(MODEL_MAP.ships||{})[u.dsc];return f?{f,c:'ships'}:null;}
-  if(u.kind==='veh'){const k=Object.keys(VEHS).find(x=>VEHS[x]===u.d);if(!k)return null;const c=u.d.mv==='tu'?'turrets':'vehicles';const f=(MODEL_MAP[c]||{})[k];return f?{f,c}:null;}
+  if(u.kind==='veh'){const k=Object.keys(VEHS).find(x=>VEHS[x]===u.d);if(!k)return null;const c=u.d.mv==='tu'?'turrets':'vehicles';let f=(MODEL_MAP[c]||{})[k];if(!f&&c==='vehicles'&&!u.d.fix)f=mdFallback('veh',k,u.d);return f?{f,c}:null;}
   if(u.kind==='inf')return null;
-  const k=Object.keys(MECHS).find(x=>MECHS[x]===u.d);const f=k&&((MODEL_MAP.mechs||{})[k]||(u.d.custom&&u.d.skin)||null);return f?{f,c:'mechs'}:null;
+  const k=Object.keys(MECHS).find(x=>MECHS[x]===u.d);let f=k&&((MODEL_MAP.mechs||{})[k]||(u.d.custom&&u.d.skin)||null);
+  if(k&&!f&&!u.d.custom)f=mdFallback('mechs',k,u.d);return f?{f,c:'mechs'}:null;
 }
 /* ---- lector mínimo de GLB (mallas estáticas, texturas incrustadas, jerarquía de nodos) ---- */
 function glbParse(buf){

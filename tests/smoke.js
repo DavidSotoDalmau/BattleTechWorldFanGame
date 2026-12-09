@@ -758,6 +758,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("Object.values(MODEL_MAP.mechs).every(f=>typeof MODELS_LIGHT==='object'&&MODELS_LIGHT[f])"),'modelos: todos los modelos asignados llevan versión ligera incrustada');
   ok(E("Object.keys(MECHS).filter(k=>MODEL_MAP.mechs[k]&&mdKey({kind:null,d:MECHS[k]}).c==='mechs').length>=27"),'modelos: mdKey resuelve el archivo de cada chasis');
   ok(require('fs').statSync(require('path').join(__dirname,'..','index.html')).size<15.9*1024*1024,'modelos: index.html cabe en el límite de 16 MiB del artefacto');
+  console.log('modelo de reserva por peso/tipo');
+  ok(E("Object.keys(MECHS).every(k=>{const d=MECHS[k];if(d.custom)return true;const m=mdKey({kind:null,d});return m&&m.c==='mechs'&&MODELS_LIGHT[m.f];})"),'reserva: todo chasis sin modelo propio recibe uno con versión ligera');
+  ok(E("(()=>{const k=Object.keys(MECHS).find(x=>!MODEL_MAP.mechs[x]&&MECHS[x].t>=80&&!MECHS[x].custom);const a=mdKey({kind:null,d:MECHS[k]}).f;return a===mdKey({kind:null,d:MECHS[k]}).f&&MDFB.size>0;})()"),'reserva: la asignación es estable');
+  ok(E("(()=>{const k=Object.keys(MECHS).find(x=>!MODEL_MAP.mechs[x]&&MECHS[x].t<=30&&!MECHS[x].custom);const f=mdKey({kind:null,d:MECHS[k]}).f;return Object.entries(MODEL_MAP.mechs).some(([q,g])=>g===f&&MECHS[q]&&MECHS[q].t<=35);})()"),'reserva: un ligero recibe un modelo de mech ligero');
+  ok(E("Object.keys(VEHS).filter(k=>VEHS[k].mv!=='tu'&&!VEHS[k].fix).every(k=>{const m=mdKey({kind:'veh',d:VEHS[k]});return m&&m.c==='vehicles';})"),'reserva: todo tanque o aerodeslizador tiene modelo');
+  ok(E("Object.keys(VEHS).filter(k=>VEHS[k].mv==='hv'&&!VEHS[k].fix).every(k=>mdKey({kind:'veh',d:VEHS[k]}).f==='pegasus-aerodeslizador.glb')"),'reserva: los aerodeslizadores usan modelo de aerodeslizador');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
