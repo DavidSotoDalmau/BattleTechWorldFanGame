@@ -66,6 +66,19 @@ function buildLand3(land,colOf){
     const uu=Math.max(0,Math.min(1.2,u)),vv=Math.max(0,Math.min(1.2,v));return o.h+uu*(hA-o.h)+vv*(hB-o.h);};
   return {mesh,cornerH,hAt};
 }
+/* marcas viales: rayas discontinuas en línea recta. Las calles verticales atraviesan los centros; las horizontales, que en la rejilla hexagonal hacen zigzag, se trazan rectas por el eje medio del zigzag; las calles de dos casillas de ancho llevan la raya por el centro */
+function roadMarks(o,m,hxm,out){
+  const nb=DIRS.map(d=>{const k=hk(o.q+d[0],o.r+d[1]);return m.t[k]==='rd'?hxm.get(k):null;}),y=o.h+.015,c='#e8e2c8';
+  const dash=(x,z,len,ry)=>out.push({x,y,z,sx:len,sy:.012,sz:.07,ry,c});
+  let any=false;
+  if(nb[0]||nb[3]){any=true;for(const k of[-1,0,1])dash(o.px,o.pz+k*.577,.36,Math.PI/2);}
+  const dg=[nb[1],nb[2],nb[4],nb[5]].filter(Boolean);
+  if(dg.length){any=true;
+    const dz=dg.map(n=>n.pz-o.pz);
+    const zc=o.pz+dz.reduce((a,v)=>a+v,0)/dz.length/2;for(const k of[-1,0,1])dash(o.px+k*.5,zc,.3,0);
+  }
+  if(!any)dash(o.px,o.pz,.4,0);
+}
 function buildMap3(){
   const m=B.map,pal=Object.assign({c:'#86995f',lw:'#86995f',hw:'#3f6a3a',ro:'#8a8478',wa:'#3b7fa6'},(BIOMES[m.biome]||{}).pal||{});
   const base={hl:'#7a8a62',mt:'#6a6560',la:'#a8400c',ic:'#a8d4e8',sw:'#3c5a3e',dp:'#b0a070',rd:'#5b616b',ru:'#7a7468',bl:'#59606a',bm:'#59606a',bh:'#59606a',bx:'#59606a'};
@@ -85,6 +98,7 @@ function buildMap3(){
     items.forEach((o,i)=>{d.position.set(o.x,o.y,o.z);d.rotation.set(o.rx||0,o.ry||0,0);d.scale.set(o.sx,o.sy,o.sz||o.sx);d.updateMatrix();im.setMatrixAt(i,d.matrix);im.setColorAt(i,new THREE.Color(o.c));});
     im.castShadow=cast!==false;im.receiveShadow=true;R3.map.add(im);};
   const fol=[],trunk=[],rocks=[],peaks=[],caps=[],stripes=[],rub=[];
+  const hxm=new Map();for(const o of hexes)hxm.set(hk(o.q,o.r),o);
   const lite=(c,k)=>'#'+shadeC(c,k).getHexString();
   for(const o of hexes){const {x,y,px,pz,h,t}=o;
     if(t==='lw'||t==='hw'){const n=t==='hw'?6:3,cl=t==='hw'?pal.hw:'#5c8a50';
@@ -93,7 +107,7 @@ function buildMap3(){
     else if(t==='ro'){for(let i=0;i<4;i++){const s=.14+hash2(x,y,i)*.16,rx=px+(hash2(x,y,i+4)-.5)*1.1,rz=pz+(hash2(x,y,i+8)-.5)*1.1;rocks.push({x:rx,y:h+dyAt(o,rx,rz)+s*.5,z:rz,sx:s,sy:s*.8,sz:s*1.1,ry:hash2(x,y,i)*3,c:lite(pal.ro,(hash2(x,y,i+2)-.5)*.3)});}}
     else if(t==='mt'){for(let i=0;i<4;i++){const s=.1+hash2(x,y,i)*.2,rx=px+(hash2(x,y,i+4)-.5)*1.1,rz=pz+(hash2(x,y,i+8)-.5)*1.1;rocks.push({x:rx,y:h+dyAt(o,rx,rz)+s*.4,z:rz,sx:s,sy:s*.9,sz:s*1.1,ry:hash2(x,y,i)*3,c:lite(base.mt,(hash2(x,y,i+2)-.5)*.3)});}}
     else if(t==='hl'){for(let i=0;i<2;i++){const s=.07+hash2(x,y,i)*.09,rx=px+(hash2(x,y,i+4)-.5)*1.1,rz=pz+(hash2(x,y,i+8)-.5)*1.1;rocks.push({x:rx,y:h+dyAt(o,rx,rz)+s*.4,z:rz,sx:s,sy:s*.8,sz:s*1.1,ry:hash2(x,y,i)*3,c:lite(base.hl,-.12)});}}
-    else if(t==='rd'){stripes.push({x:px,y:h+.015,z:pz,sx:.95,sy:.012,sz:.07,ry:((x+y)%3)*Math.PI/3,c:'#e8e2c8'});}
+    else if(t==='rd'){roadMarks(o,m,hxm,stripes);}
     else if(t==='ru'&&!(typeof bld3Has==='function'&&bld3Has('ru'))){for(let i=0;i<7;i++){const s=.1+hash2(x,y,i)*.14;rub.push({x:px+(hash2(x,y,i+4)-.5)*1.2,y:h+s/2,z:pz+(hash2(x,y,i+8)-.5)*1.2,sx:s,sy:s*.7,sz:s*1.2,ry:hash2(x,y,i)*3,c:lite(base.ru,(hash2(x,y,i+2)-.5)*.4)});}}
   }
   const flat=(o)=>({roughness:.9,metalness:0,flatShading:true});
