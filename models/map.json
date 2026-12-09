@@ -75,8 +75,7 @@
   "STINGERIIC": "stinger-iic.glb",
   "COMMANDOIIC": "commando-iic.glb",
   "COPPERCPK19SEC": "copper.glb",
-  "CRIMSONHAWK": "crimson-hawk.glb",
-  "COMMANDOCOM1A": "commando-com-2d.glb"
+  "CRIMSONHAWK": "crimson-hawk.glb"
  },
  "vehicles": {
   "SCRP": "Meshy_AI_Desert_Sentinel_20260131_texture.glb",
