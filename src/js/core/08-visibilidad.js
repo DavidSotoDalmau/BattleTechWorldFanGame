@@ -1,5 +1,5 @@
 /* ================= visibilidad y puntería ================= */
-function losInfo(a,b){let c=0,m=0,bl=false;const low=!!(a.kind||b.kind),top=Math.max(lvlAt(B.map,a.q,a.r),lvlAt(B.map,b.q,b.r));for(const h of hexLine(a,b)){const t=B.map.t[hk(h.q,h.r)];if(lvlAt(B.map,h.q,h.r)>top)bl=true;if(t==='lw'){c++;m+=1;}else if(t==='hw'){c++;m+=2;}else if(BLD[t]){if(BLD[t].h>=(low?1:2))bl=true;else m+=1;}}return {block:c>=3||bl,mod:m};}
+function losInfo(a,b){if(typeof arLos==='function'){const x=arLos(a,b);if(x)return x;}let c=0,m=0,bl=false;const low=!!(a.kind||b.kind),top=Math.max(lvlAt(B.map,a.q,a.r),lvlAt(B.map,b.q,b.r));for(const h of hexLine(a,b)){const t=B.map.t[hk(h.q,h.r)];if(lvlAt(B.map,h.q,h.r)>top)bl=true;if(t==='lw'){c++;m+=1;}else if(t==='hw'){c++;m+=2;}else if(BLD[t]){if(BLD[t].h>=(low?1:2))bl=true;else m+=1;}}return {block:c>=3||bl,mod:m};}
 const immobile=u=>u.shut||u.unc||(legsGone(u)===2)||gyroDead(u)||(u.kind==='veh'&&u.mot>=3);
 function moveMods(a,t){
   const parts=[],am={stand:0,walk:1,run:2,jump:3}[a.moved||'stand']||0;

@@ -95,6 +95,7 @@ function draw(){
   const col={c:C('--tclear'),lw:C('--tlw'),hw:C('--thw'),ro:C('--trough'),wa:C('--twater'),hl:'#7a8a62',mt:'#6a6560',la:'#a8400c',ic:'#a8d4e8',sw:'#3c5a3e',dp:'#b0a070',rd:'#5b616b',ru:'#7a7468',bl:'#6a717b',bm:'#6a717b',bh:'#6a717b',bx:'#6a717b'};
   for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){
     const {q,r}=fromOff(x,y),[px,py]=toPx(q,r),X=px*SZ,Y=py*SZ,t=B.map.t[hk(q,r)]||'c';
+    if(t==='vd')continue;
     const tex=GFX.terrain(cx,t,X,Y,x,y,SZ,B.map.biome);
     if(!tex){hexPath(X,Y);cx.fillStyle=col[t];cx.fill();cx.strokeStyle=C('--hex');cx.lineWidth=1;cx.stroke();}
     cx.fillStyle=C('--hex');cx.globalAlpha=.9;

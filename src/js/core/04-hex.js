@@ -1,7 +1,9 @@
 /* ================= geometría hexagonal (columnas, pico plano) ================= */
 const DIRS=[[0,-1],[1,-1],[1,0],[0,1],[-1,1],[-1,0]];
 const hk=(q,r)=>q+','+r;
-const hdist=(a,b)=>{const dq=a.q-b.q,dr=a.r-b.r;return Math.max(Math.abs(dq),Math.abs(dr),Math.abs(dq+dr));};
+const hdistP=(a,b)=>{const dq=a.q-b.q,dr=a.r-b.r;return Math.max(Math.abs(dq),Math.abs(dr),Math.abs(dq+dr));};
+/* mapas de varios pisos: cada piso es una región de la rejilla (como en la hoja impresa) y se proyecta sobre el suelo; entre pisos distintos la distancia suma la diferencia de altura */
+const hdist=(a,b)=>{const M=typeof B!=='undefined'&&B&&B.map;if(M&&M.floors&&typeof zproj==='function'){const pa=zproj(M,a.q,a.r),pb=zproj(M,b.q,b.r);return hdistP(pa,pb)+(pa.z!==pb.z?Math.abs(pa.h-pb.h):0);}return hdistP(a,b);};
 const toPx=(q,r)=>[1.5*q,Math.sqrt(3)*(r+q/2)];
 const fromOff=(x,y)=>({q:x,r:y-((x-(x&1))>>1)});
 const toOff=(q,r)=>({x:q,y:r+((q-(q&1))>>1)});

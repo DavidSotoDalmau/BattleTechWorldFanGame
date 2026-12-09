@@ -17,13 +17,14 @@ function reach(u,mp){
         let cost=moveCost(u,B.map.t[hk(nq,nr)]||'c');if(typeof arCost==='function')cost=arCost(u,s,nq,nr,cost);if(cost>=99)continue;const nc=s.c+cost;if(nc>mp)continue;
         const k3=nq+','+nr+','+s.f;if(best.get(k3)===undefined||best.get(k3)>nc){best.set(k3,nc);push({q:nq,r:nr,f:s.f,c:nc,hx:s.hx+1,prev:s});}
       }
+      if(typeof arLinkNb==='function')for(const nb of arLinkNb(u,s)){const o=unitAt(nb.q,nb.r);if(o&&o!==u)continue;const nc=s.c+nb.c;if(nc>mp)continue;const k3=nb.q+','+nb.r+','+s.f;if(best.get(k3)===undefined||best.get(k3)>nc){best.set(k3,nc);push({q:nb.q,r:nb.r,f:s.f,c:nc,hx:s.hx+1,prev:s});}}
     }
   }
   return res;
 }
 function jumpReach(u){
   const mp=(typeof arNoJump==='function'&&arNoJump())?0:jumpMP(u),res=new Map();
-  for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){const {q,r}=fromOff(x,y),d=hdist(u,{q,r});if(d>mp||d===0)continue;if(B.dsf&&B.dsf.has(hk(q,r)))continue;if(typeof arBlocked==='function'&&arBlocked(q,r))continue;const o=unitAt(q,r);if(o)continue;res.set(hk(q,r),{q,r,f:u.f,c:d,hx:d});}
+  for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){const {q,r}=fromOff(x,y),d=hdist(u,{q,r});if(d>mp||d===0)continue;if(B.dsf&&B.dsf.has(hk(q,r)))continue;if(typeof arBlocked==='function'&&arBlocked(q,r))continue;if(typeof arJumpOK==='function'&&!arJumpOK(u,{q,r}))continue;const o=unitAt(q,r);if(o)continue;res.set(hk(q,r),{q,r,f:u.f,c:d,hx:d});}
   return res;
 }
 function reachFor(u,mode){return mode==='jump'?jumpReach(u):reach(u,mode==='walk'?walkMP(u):runMP(u));}

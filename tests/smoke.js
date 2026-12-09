@@ -311,6 +311,16 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
       try{for(let i=0;i<5;i++){endMove();resolveFire();B.phase='fire';arFire();arEndPhase();newTurn();}}catch(e){return k+': '+e.message;}
       if(k==='ishiyama'&&!B.units.some(u=>u.paul))return 'sin Paul';if(k==='ishiyama'&&!B.map.sub)return 'sin sub-mapas';}
     S.era=3025;B=null;return true;})()`)===true,'opciones de arena: Paul, público, límites de la Jungla, agua y Factory arrancan y aguantan turnos');
+  ok(E(`(function(){S.era=3050;const m=S.mechs.find(x=>x.pilot)||S.mechs[0];closeModal();B=null;
+    const c={id:newId(),sys:S.loc,emp:'x',df:1,types:['raid'],done:0,salv:0,foe:'is',cl:null,ef:'PIR',ctx:'',trans:0,tv2:1,est:0,special:1,noreq:1,due:S.day+5,arena:{ty:'exh',cl:1,mp:'factory',op:{},opp:solOpp(1,rating(m.key),false),purse:0,fee:0,bet:0,rent:null,mechId:m.id,snap:null}};S.contracts.unshift(c);S.active=c.id;startBattle([m.id],true);
+    const M=B.map,u=B.units[0],e=B.units[1];if(!M.floors||M.floors.length<3)return 'sin pisos';
+    let c1=fromOff(26,7);u.q=c1.q;u.r=c1.r;let w=fromOff(14,7);e.q=w.q;e.r=w.r;
+    if(zproj(M,u.q,u.r).z!==1||hdist(u,e)!==2)return 'proyección '+hdist(u,e);
+    w=fromOff(5,7);e.q=w.q;e.r=w.r;if(!losInfo(u,e).block)return 'LOS entre pisos sin foso';
+    const p=fromOff(27,7);u.q=p.q;u.r=p.r;arEnter(u,true);if(zproj(M,u.q,u.r).z!==0||!u.prone)return 'el foso no cae al piso de abajo';
+    u.prone=false;const e1=arCell(M.elev[0].stops[0]);u.q=e1.q;u.r=e1.r;u.mv=false;u.done=false;
+    const rc=reach(u,6);if(![...rc.keys()].some(k=>zproj(M,...k.split(',').map(Number)).z>0))return 'el ascensor no sube';
+    S.era=3025;B=null;return true;})()`)===true,'The Factory: pisos, distancia y vista entre pisos, fosos y ascensores');
   E("localStorage.clear();S=null;ACT.new({k:'bal'});ACT.ccgo();closeModal();S.loc='solaris';S.mechs.forEach(m=>{m.sys='solaris'});S.cb=3000000;TAB='co';hubView()");
   ok(text('view').includes('Entrar en las arenas')||text('view').includes('Enter the arenas'),'Solaris ofrece las arenas');
   E("ACT.solarena()");ok(E("document.querySelectorAll('[data-act=solfight]').length>=6"),'tres rivales con liga y exhibición');

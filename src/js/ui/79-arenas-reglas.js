@@ -58,10 +58,11 @@ function arStarts(M){
   let A=null,Z=null;
   if(id==='ishiyama'){A=near(M.exits[0][0],M.exits[0][1],2);Z=near(M.exits[1][0],M.exits[1][1],2);}
   else if(['boreal','hartford','kingmt','mudpit','pool'].includes(id)){const d=Math.random()<.5;const c=[[0,0],[M.W-1,0],[0,M.H-1],[M.W-1,M.H-1]];A=near(...(d?c[2]:c[3]),2);Z=near(...(d?c[1]:c[0]),2);}
-  else if(id==='factory'){const pr=pick(M.pairs);A=near(pr[0][0],pr[0][1],0);Z=near(pr[1][0],pr[1][1],0);M.pairName=pr[2];}
+  else if(id==='factory'){const pr=pick(arYear()>=3085?M.pairs.filter(p=>p[2]==='B'):M.pairs);A=near(pr[0][0],pr[0][1],0);Z=near(pr[1][0],pr[1][1],0);M.pairName=pr[2];}
   else if(id==='scrapyard'){A=near(M.W-2,M.H-3,1);Z=near(M.W-2,2,1);}
   else if(id==='jungle'){const x=2+Math.random()*(M.W-4)|0,x2=2+Math.random()*(M.W-4)|0;A=near(x,M.H-2,3);Z=near(x2,1,3);}
   if(!A||!Z||!A.length||!Z.length)return null;
+  if(id==='factory')return [A[0],Z[0]];
   for(const a of A.slice(0,10)){const rs=arReach(M,a[0],a[1]);for(const z of Z.slice(0,10)){if(rs.has(arHx(z[0],z[1])))return [a,z];}}
   return null;
 }
@@ -104,7 +105,7 @@ function arInit(){
   arSee();
 }
 const arNoJump=()=>!!(B&&B.ar&&B.ar.cf.nojump);
-const arBlocked=(q,r)=>{if(!B||!B.ar)return false;const k=hk(q,r),M=B.map;return !!(M.wall&&M.wall[k])||(M.arena&&isBld(M.t[k])&&!(B.ar.dyn[k]&&B.ar.dyn[k].cw));};
+const arBlocked=(q,r)=>{if(!B||!B.ar)return false;const k=hk(q,r),M=B.map;if(M.t[k]==='vd')return true;if(M.elevAt&&M.elevAt[k]&&!arElevHere(k))return true;return !!(M.wall&&M.wall[k])||(M.arena&&isBld(M.t[k])&&!(B.ar.dyn[k]&&B.ar.dyn[k].cw));};
 function arCost(u,s,nq,nr,cost){
   const A=B.ar;if(!A||cost>=99)return cost;const M=B.map,k=hk(nq,nr);
   if(arBlocked(nq,nr))return 99;
@@ -166,6 +167,9 @@ function arEnter(u,final){
   if(A.id==='kingmt'&&A.vb[k]!=null&&u.d.t>=A.vb[k]){blog(`<b class="bad">¡Vibrobomba!</b> ${arNm(u)} (${u.d.t} t) supera su umbral de ${A.vb[k]} t.`);arMine(u,10);delete A.vb[k];}
   if(A.id==='kingmt'&&A.y>=3097&&isAlive(u)&&!u.prone&&lvlAt(M,u.q,u.r)>=5&&(u.moved==='run'||u.moved==='jump'||u.mpUsed>walkMP(u)))arRock(u);
   if(A.dyn[k]&&A.dyn[k].wreck&&isAlive(u)&&!u.prone){if(!psr(u,1,'ruinas'))stop=true;}
+  if(B.map.pit&&B.map.pit[k]&&isAlive(u)){if(u.moved==='jump'&&!final){}arDrop(u,B.map.pit[k],'foso');stop=true;}
+  { const e=arElevOf(k);if(e&&!e.el.off&&isAlive(u))e.el.at=e.i; }
+  if(A.bridge&&A.bridge.has(k)&&A.y>=3086&&isAlive(u)&&!u.prone&&(u.moved==='run'||u.moved==='jump'||(u.mpUsed||0)>walkMP(u))){const need=u.pilot.p+psrMod(u)+1,roll=r2();blogl(`${arNm(u)}: el puente se agita (${roll} contra ${need}).`);if(roll<need){if(need-roll>3){const c=arCell(k),h=zproj(B.map,c.q,c.r),w=fromOff(0,0);arDrop(u,hk(h.q,h.r),'cae del puente');}else fall(u,'puente');stop=true;}}
   if(isAlive(u)&&u.prone)stop=true;
   if(A.id==='mudpit'&&u.prone&&B.map.lv[k]!=null)arSlide(u);
   return stop;
@@ -227,6 +231,7 @@ function arEndPhase(){
     }
   }
   if(A.cf.walls)arWalls();
+  if(A.id==='factory')arElevators();
   arCrowd();arShrink();
   arSee();
 }
@@ -311,31 +316,103 @@ function arPaul(){
 }
 function arWake(){const A=B.ar;if(!A)return;for(const p of B.units)if(p.paul&&p.dormant&&isAlive(p)){if(B.units.some(o=>o!==p&&isAlive(o)&&(hdist(o,p)<=3||(hdist(o,p)<=12&&!losInfo(o,p).block)))){p.dormant=false;blog(`<b class="bad">¡Paul el Minotauro sale de las sombras!</b>`);}}}
 function arMoveNeutral(){const A=B&&B.ar;if(!A)return;arWake();for(const u of B.units)if(u.side==='n'&&isAlive(u)&&!u.dormant&&!u.done)aiMoveUnit(u);}
-/* ---------- The Factory (piso inferior): muros FC 160, depósitos y rampa. Las plantas superiores no se juegan ---------- */
-SOLMAPS.factory={n:["The Factory (arena Marik)","The Factory (Marik Arena)","The Factory (Marik-Arena)"],bio:'des',base:'c',W:20,H:16,gen:1,cells:{}};
+/* ---------- mapas de varios pisos ----------
+   M.floors = [{z,name,x0,x1,y0,y1,dx,dy,h}] regiones de la rejilla (en coordenadas de casilla) que se proyectan sobre el suelo restando (dx,dy);
+   M.projOv[k] = {z,h,q,r} proyección explícita; M.pit[k] = casilla a la que se cae; M.links = [[ka,kb,coste]] (rampas, puentes);
+   M.elev = [{stops:[k0,k1,…],at:piso,call:null}] ascensores (1 PM por nivel). Las unidades de pisos distintos sólo se ven a través de un foso. */
+function zproj(M,q,r){
+  const k=q+','+r;if(M.zc&&M.zc[k])return M.zc[k];M.zc=M.zc||{};let out;
+  const ov=M.projOv&&M.projOv[k];
+  if(ov)out=ov;else{const o=toOff(q,r);out={z:0,h:0,q,r};for(const f of M.floors){if(o.x>=f.x0&&o.x<=f.x1&&o.y>=f.y0&&o.y<=f.y1){const w=fromOff(o.x-f.dx,o.y-f.dy);out={z:f.z,h:f.h,q:w.q,r:w.r};break;}}}
+  return M.zc[k]=out;
+}
+function arElevOf(k){const M=B.map;return M.elevAt&&M.elevAt[k];}
+function arElevHere(k){const e=arElevOf(k);return !!e&&e.el.stops[e.at]===k;}
+function arLinkNb(u,s){
+  const M=B.map;if(!M.floors)return [];const k=hk(s.q,s.r),out=[];
+  if(M.lk&&M.lk[k])for(const l of M.lk[k]){const c=arCell(l.k);out.push({q:c.q,r:c.r,c:l.c});}
+  const e=arElevOf(k);
+  if(e&&!e.el.off&&e.el.stops[e.el.at]===k&&u.d.t<=125){e.el.stops.forEach((sk,i)=>{if(i!==e.el.at){const c=arCell(sk);out.push({q:c.q,r:c.r,c:Math.abs(i-e.el.at)});}});}
+  return out;
+}
+/* un salto entre pisos sólo es posible por un foso */
+function arJumpOK(u,d){
+  const M=B.map;if(!M.floors)return true;const a=zproj(M,u.q,u.r),b=zproj(M,d.q,d.r);if(a.z===b.z)return true;
+  const up=a.h>b.h?u:d,lo=a.h>b.h?d:u,zu=zproj(M,up.q,up.r);
+  for(const k of Object.keys(M.pit||{})){const c=arCell(k);if(zproj(M,c.q,c.r).z!==zu.z)continue;if(hdistP(up,c)<=1){const wp=zproj(M,c.q,c.r);if(hdistP(zproj(M,lo.q,lo.r),wp)<=1)return true;}}
+  return false;
+}
+function arLos(a,b){
+  const M=B&&B.map;if(!M||!M.floors)return null;const pa=zproj(M,a.q,a.r),pb=zproj(M,b.q,b.r);if(pa.z===pb.z)return null;
+  if(pa.h===pb.h)return {block:true,mod:0};
+  const up=pa.h>pb.h?a:b,lo=pa.h>pb.h?b:a,zu=zproj(M,up.q,up.r),wl=zproj(M,lo.q,lo.r);
+  for(const k of Object.keys(M.pit||{})){const c=arCell(k),wp=zproj(M,c.q,c.r);if(wp.z!==zu.z)continue;if(hdistP(up,c)<=1&&hdistP(wl,wp)<=3)return {block:false,mod:0};}
+  return {block:true,mod:0};
+}
+/* caída por un foso o un puente que cede: a la casilla indicada (o a una libre contigua) con daño por los niveles */
+function arDrop(u,toK,why){
+  const M=B.map;let c=arCell(toK);if(unitAt(c.q,c.r)&&unitAt(c.q,c.r)!==u){const adj=arNb(c.q,c.r).filter(h=>!unitAt(h.q,h.r)&&!arBlocked(h.q,h.r));if(adj.length)c=pick(adj);}
+  const h0=zproj(M,u.q,u.r).h,h1=zproj(M,c.q,c.r).h,lv=Math.max(1,h0-h1);
+  u.q=c.q;u.r=c.r;u.prone=true;blog(`<b class="bad">${arNm(u)} cae ${lv} nivel(es) (${why}).</b>`);
+  let x=Math.ceil(u.d.t/10)*(lv+1);while(x>0&&isAlive(u)){const g=Math.min(5,x);hitAt(u,pick(['front','left','right','rear']),g,true);x-=g;}
+  if(isAlive(u))pilotHit(u,1,'caída');
+}
+/* ---------- The Factory: planta baja, plantas superiores (nivel 2 y 3), puente, ascensores, rampa y fosos ---------- */
+SOLMAPS.factory={n:["The Factory (arena Marik)","The Factory (Marik Arena)","The Factory (Marik-Arena)"],bio:'des',base:'c',W:34,H:16,gen:1,cells:{}};
 function arFactoryMap(id){
-  const W=20,H=16,M={W,H,t:{},bd:{},lv:{},biome:'des',arena:id,wall:{},fac:{tanks:[]}};
-  for(let x=0;x<W;x++)for(let y=0;y<H;y++)M.t[arHx(x,y)]='c';
-  const wall=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return;const k=arHx(x,y);M.t[k]='bx';M.bd[k]={cf:160,max:160};M.lv[k]=2;};
+  const W=34,H=16,M={W,H,t:{},bd:{},lv:{},biome:'des',arena:id,wall:{},fac:{tanks:[],bridge:[]},pit:{},links:[],lk:{},elevAt:{},elev:[],projOv:{}};
+  const K=(x,y)=>arHx(x,y),inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+  M.floors=[{z:1,name:'C',x0:21,x1:29,y0:1,y1:9,dx:12,dy:0,h:2},{z:2,name:'D',x0:21,x1:24,y0:11,y1:15,dx:20,dy:3,h:2},{z:3,name:'A',x0:25,x1:28,y0:11,y1:15,dx:24,dy:3,h:4}];
+  for(let x=0;x<W;x++)for(let y=0;y<H;y++){const k=K(x,y);M.t[k]=x<20?'c':'vd';}
+  for(const f of M.floors)for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){const k=K(x,y);M.t[k]='c';M.lv[k]=f.h;}
+  const wall=(x,y,h=0)=>{if(!inb(x,y)||M.t[K(x,y)]==='vd')return;const k=K(x,y);M.t[k]='bx';M.bd[k]={cf:160,max:160};M.lv[k]=h+2;};
   const ring=(x0,y0,x1,y1,doors)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const edge=x===x0||x===x1||y===y0||y===y1;if(edge&&!doors.some(d=>d[0]===x&&d[1]===y))wall(x,y);}};
-  ring(10,2,16,10,[[10,6],[16,6],[10,7],[16,7]]);            // gran nave (1003-1709), con puertas oeste y este
-  ring(2,8,4,13,[[4,10],[4,11]]);                              // nave pequeña del oeste
-  for(const k of [arHx(2,11),arHx(3,11)]){M.t[k]='ru';}        // escombros marcados
-  const tank=(x,y)=>{const k=arHx(x,y);M.t[k]='bl';M.bd[k]={cf:15,max:15};M.lv[k]=2;M.fac.tanks.push(k);};
-  const c=fromOff(2,3);for(const h of [c,...DIRS.map(d=>({q:c.q+d[0],r:c.r+d[1]}))]){const o=toOff(h.q,h.r);if(o.x>=0&&o.y>=0&&o.x<W&&o.y<H)M.t[hk(h.q,h.r)]='lw';}   // depósito grande: hueco, como bosque ligero
-  tank(5,3);tank(5,5);                                         // depósitos pequeños (rojo y amarillo)
-  for(let x=13;x<W;x++)for(let y=14;y<H;y++)M.lv[arHx(x,y)]=1;for(const y of [12,13])M.lv[arHx(19,y)]=1;   // muelle de nivel 1
-  M.pairs=[[[1,3],[19,15],'B'],[[19,0],[0,15],'A'],[[2,10],[17,5],'C'],[[15,3],[4,12],'D']];
+  ring(10,2,16,10,[[10,6],[10,7],[16,6],[16,7]]);   // gran nave (1003-1709): puertas oeste y este
+  ring(2,8,4,13,[[4,8],[4,10],[4,11]]);              // nave pequeña del oeste
+  for(const k of [K(2,11),K(3,11)])M.t[k]='ru';
+  const tank=(x,y)=>{const k=K(x,y);M.t[k]='bl';M.bd[k]={cf:15,max:15};M.lv[k]=2;M.fac.tanks.push(k);};
+  const c=fromOff(2,3);for(const h of [c,...DIRS.map(d=>({q:c.q+d[0],r:c.r+d[1]}))]){const o=toOff(h.q,h.r);if(o.x>=0&&o.y>=0&&o.x<20&&o.y<H)M.t[hk(h.q,h.r)]='lw';}
+  tank(5,3);tank(5,5);
+  for(let x=13;x<20;x++)for(let y=14;y<H;y++)M.lv[K(x,y)]=1;for(const y of [12,13])M.lv[K(19,y)]=1;
+  /* nivel 2 de la gran nave (panel C): rampa de la planta baja, fosos, muros interiores y zona rugosa */
+  const pit=(x,y,toX,toY)=>{M.pit[K(x,y)]=K(toX,toY);M.t[K(x,y)]='c';};
+  for(const [x,y] of [[24,7],[24,8],[27,7],[27,8],[28,8]])pit(x,y,x-12,y);
+  for(const [x,y] of [[26,12],[27,13],[27,14],[26,15]])pit(x,y,x-4,y);   // fosos del nivel 3 hacia el nivel 2 (panel D)
+  for(const y of [3,4,5])wall(27,y,2);M.t[K(28,6)]='ro';
+  /* rampa: 1204-1206 (planta baja) ↔ 2405-2407 (nivel 2) */
+  const link=(a,b,c)=>{(M.lk[a]=M.lk[a]||[]).push({k:b,c});(M.lk[b]=M.lk[b]||[]).push({k:a,c});M.links.push([a,b,c]);};
+  for(const y of [4,5,6])link(K(11,y),K(23,y),1);
+  /* puente de nivel 2: 0610-0909 (CF 110) entre D y C */
+  const br=[[30,9,5,9],[31,9,6,9],[32,9,7,8],[33,9,8,8]];
+  for(const [x,y,wx,wy] of br){const k=K(x,y),w=fromOff(wx,wy);M.t[k]='bx';M.bd[k]={cf:110,max:110};M.lv[k]=2;M.projOv[k]={z:4,h:2,q:w.q,r:w.r};M.fac.bridge.push(k);}
+  link(K(30,9),K(24,12),1);link(K(33,9),K(21,8),1);link(K(33,9),K(21,9),1);
+  /* ascensores: E1 de la nave pequeña (0509 / 2512 / 2912) y E2 de la gran nave (1708 / 2908) */
+  const elev=stops=>{const el={stops:stops.map(p=>K(p[0],p[1])),at:0,call:null};M.elev.push(el);el.stops.forEach((k,i)=>{M.elevAt[k]={el,i};M.t[k]='c';delete M.wall[k];delete M.bd[k];});M.lv[el.stops[0]]=0;};
+  elev([[4,8],[24,11],[28,11]]);elev([[16,7],[28,7]]);
+  M.lv[K(24,11)]=2;M.lv[K(28,11)]=4;M.lv[K(28,7)]=2;
+  M.pairs=[[[1,3],[19,15],'B'],[[19,0],[27,11],'A'],[[2,10],[23,6],'C'],[[15,3],[23,11],'D']];
   return M;
 }
 function arFactoryInit(){
-  const A=B.ar,M=B.map,y=A.y;A.fires=new Set();
+  const A=B.ar,M=B.map,y=A.y;A.fires=new Set();A.bridge=new Set(M.fac.bridge);
   if(y>=3085)for(const k of M.fac.tanks){M.t[k]='ru';delete M.bd[k];M.lv[k]=0;}
   else{for(const k of M.fac.tanks)A.dyn[k]={tank:1};}
-  blog(`<i>The Factory (piso inferior): muros FC 160 que se pueden derribar; ${y>=3085?'depósitos convertidos en escombros':y>=3064?'los depósitos pequeños pueden explotar (2D6 ≥ 6, 10 puntos)':'depósitos vacíos'}. Salida emparejada «${M.pairName||'?'}».</i>`);
+  const cf=y>=3086?50:110;for(const k of M.fac.bridge){M.bd[k]={cf,max:cf};A.dyn[k]={cw:1,bridge:1};}
+  if(y>=3085)M.elev.forEach(e=>{e.off=true;});
+  blog(`<i>The Factory (3 pisos): muros FC 160 que se pueden derribar; puente de nivel 2 (CF ${cf}${y>=3086?', cede si acabas corriendo o saltando sobre él':''}); ${y>=3085?'ascensores fuera de servicio (sólo se sube saltando por los fosos) y depósitos en escombros':'ascensores de 125 t que se llaman automáticamente al acercarte'}${y>=3064&&y<3085?'; los depósitos pequeños pueden explotar (2D6 ≥ 6, 10 puntos)':''}. Salida emparejada «${M.pairName||'?'}».</i>`);
+}
+/* ascensores: se llaman solos cuando alguien se acerca (llegan tras tantos turnos como niveles); sin servicio tras 3084 */
+function arElevators(){
+  const A=B.ar,M=B.map;if(!M.elev)return;
+  for(const el of M.elev){if(el.off)continue;
+    if(el.call){el.call.eta--;if(el.call.eta<=0){el.at=el.call.to;blog(`<i>El ascensor llega al piso ${el.at}.</i>`);el.call=null;}continue;}
+    const need=el.stops.findIndex((k,i)=>i!==el.at&&B.units.some(u=>isAlive(u)&&!u.kind&&hdistP(u,arCell(k))<=1&&zproj(M,u.q,u.r).z===zproj(M,arCell(k).q,arCell(k).r).z));
+    if(need>=0){el.call={to:need,eta:Math.abs(need-el.at)};blog(`<i>Llaman al ascensor: llegará en ${el.call.eta} turno(s).</i>`);}
+  }
 }
 function arBldGone(k){
-  const A=B&&B.ar;if(!A||A.id!=='factory'||!A.dyn[k]||!A.dyn[k].tank)return;
+  const A=B&&B.ar;if(A&&A.id==='factory'&&A.bridge&&A.bridge.has(k)){const gone=[...A.bridge].filter(x=>!B.map.bd[x]||B.map.bd[x].cf<=0||B.map.t[x]==='ru').length;if(gone>=2&&!A.bridgeDown){A.bridgeDown=true;blog('<b class="bad">¡El puente entero se derrumba!</b>');for(const x of A.bridge){const c=arCell(x),w=zproj(B.map,c.q,c.r);for(const u of B.units)if(isAlive(u)&&hk(u.q,u.r)===x)arDrop(u,hk(w.q,w.r),'puente derrumbado');B.map.t[x]='vd';delete B.map.bd[x];}}return;}
+  if(!A||A.id!=='factory'||!A.dyn[k]||!A.dyn[k].tank)return;
   if(A.y<3064||B.phase!=='fire')return;const r=r2();blog(`El depósito se rompe: 2D6 = ${r}.`);
   if(r<6)return;const c=arCell(k);blog('<b class="bad">¡El depósito explota!</b> 10 puntos a todos en su hexágono y los contiguos; queda en llamas.');
   for(const u of B.units)if(isAlive(u)&&hdist(u,c)<=1){let x=10;while(x>0&&isAlive(u)){const g=Math.min(5,x);hitAt(u,'front',g,true);x-=g;}}

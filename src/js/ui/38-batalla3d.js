@@ -105,7 +105,7 @@ function buildMap3(){
   const base={hl:'#7a8a62',mt:'#6a6560',la:'#a8400c',ic:'#a8d4e8',sw:'#3c5a3e',dp:'#b0a070',rd:'#5b616b',ru:'#7a7468',bl:'#59606a',bm:'#59606a',bh:'#59606a',bx:'#59606a'};
   const colOf=t=>pal[t]&&t!=='lw'?pal[t]:t==='lw'?pal.c:base[t]||pal.c;
   clearG(R3.map);
-  const hexes=[];for(let x=0;x<m.W;x++)for(let y=0;y<m.H;y++){const {q,r}=fromOff(x,y),t=m.t[hk(q,r)]||'c',[px,pz]=toPx(q,r);hexes.push({x,y,q,r,t,px,pz,h:gHx(m,q,r)});}
+  const hexes=[];for(let x=0;x<m.W;x++)for(let y=0;y<m.H;y++){const {q,r}=fromOff(x,y),t=m.t[hk(q,r)]||'c',[px,pz]=toPx(q,r);if(t==='vd')continue;hexes.push({x,y,q,r,t,px,pz,h:gHx(m,q,r)});}
   const mk=(list,mat)=>{if(!list.length)return;const im=new THREE.InstancedMesh(hexG,mat,list.length),d=new THREE.Object3D(),c=new THREE.Color();
     list.forEach((o,i)=>{d.position.set(o.px,o.h/2,o.pz);d.scale.set(1,o.h,1);d.updateMatrix();im.setMatrixAt(i,d.matrix);c.set(colOf(o.t));c.offsetHSL(0,0,(hash2(o.x,o.y,1)-.5)*.05);im.setColorAt(i,c);});
     im.userData.hex=list;im.receiveShadow=true;im.castShadow=false;R3.map.add(im);return im;};
