@@ -69,7 +69,7 @@ function glbParse(buf){
     else{if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);}
     if(n.mesh!=null)for(const c of mesh(n.mesh).children)o.add(new THREE.Mesh(c.geometry,c.material));
     for(const c of n.children||[])o.add(node(c));return o;};
-  const root=new THREE.Group();for(const i of J.scenes[J.scene||0].nodes)root.add(node(i));root.userData.texs=texList;return root;
+  const root=new THREE.Group();for(const i of J.scenes[J.scene||0].nodes)root.add(node(i));Object.defineProperty(root.userData,'texs',{value:texList,enumerable:false});return root;
 }
 /* normaliza: suelo en y=0, centrado, mira a +X, altura 1 (mechs) o mayor lado horizontal 1 (resto) */
 function mdNormShip(root,key){
@@ -77,7 +77,7 @@ function mdNormShip(root,key){
   const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=key==='LEO'?-Math.PI/2:0;inner.add(root);w.add(inner);w.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(w),c=b.getCenter(new THREE.Vector3());w.position.set(-c.x,-b.min.y,-c.z);
   const fit=new THREE.Group();fit.add(w);fit.scale.setScalar(1/8);fit.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  const out=new THREE.Group();out.add(fit);out.userData.dim=(b.max.y-b.min.y)/8;out.userData.texs=root.userData.texs;return out;
+  const out=new THREE.Group();out.add(fit);out.userData.dim=(b.max.y-b.min.y)/8;Object.defineProperty(out.userData,'texs',{value:root.userData.texs,enumerable:false});return out;
 }
 function mdNorm(root,cat,shipKey,file){
   if(cat==='ships')return mdNormShip(root,shipKey);
@@ -87,19 +87,19 @@ function mdNorm(root,cat,shipKey,file){
   const dim=cat==='mechs'?sz.y:Math.max(sz.x,sz.z),s=1/Math.max(dim,1e-6);
   const fit=new THREE.Group();fit.add(w);w.position.set(-c.x,-b.min.y,-c.z);fit.scale.setScalar(s);
   fit.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
-  const out=new THREE.Group();out.add(fit);out.userData.dim=cat==='mechs'?sz.y*s:Math.max(sz.x,sz.z)*s;out.userData.texs=root.userData.texs;return out;
+  const out=new THREE.Group();out.add(fit);out.userData.dim=cat==='mechs'?sz.y*s:Math.max(sz.x,sz.z)*s;Object.defineProperty(out.userData,'texs',{value:root.userData.texs,enumerable:false});return out;
 }
 MD3.redraw=function(){for(const e of(typeof R3!=='undefined'?R3.U.values():[]))e.key='';if(typeof AT!=='undefined'&&AT&&typeof atDraw==='function'){try{atDraw();}catch(x){}}if(typeof B!=='undefined'&&B&&typeof draw==='function'){try{draw();}catch(x){}}};
 function mdBytes(f){const l=typeof MODELS_LIGHT!=='undefined'&&MODELS_LIGHT[f];if(!l)return null;const s=atob(l),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;}
-async function mdFetch(f){
-  if(!MD3.noFull&&typeof location!=='undefined'&&/^https?:/.test(location.protocol)){
+async function mdFetch(f,cat){
+  if(cat!=='bld'&&!MD3.noFull&&typeof location!=='undefined'&&/^https?:/.test(location.protocol)){
     try{const r=await fetch('models/full/'+f);if(r.ok&&/octet|gltf|binary/.test(r.headers.get('content-type')||'application/octet-stream'))return await r.arrayBuffer();MD3.noFull=true;}catch(e){MD3.noFull=true;}
   }
   return mdBytes(f);
 }
 function mdLoad(f,cat,shipKey){
   const k=f+'|'+cat;if(MD3.tpl.has(k)||MD3.pend.has(k)||MD3.fails.has(k))return;
-  MD3.pend.set(k,mdFetch(f).then(b=>{if(!b)throw 0;try{MD3.tpl.set(k,mdNorm(glbParse(b),cat,shipKey,f));}catch(e){const l=mdBytes(f);if(!l)throw e;MD3.tpl.set(k,mdNorm(glbParse(l),cat,shipKey,f));}}).catch(()=>{MD3.fails.add(k);}).then(()=>{MD3.pend.delete(k);MD3.redraw();}));
+  MD3.pend.set(k,mdFetch(f,cat).then(b=>{if(!b)throw 0;try{MD3.tpl.set(k,mdNorm(glbParse(b),cat,shipKey,f));}catch(e){const l=mdBytes(f);if(!l)throw e;MD3.tpl.set(k,mdNorm(glbParse(l),cat,shipKey,f));}}).catch(()=>{MD3.fails.add(k);}).then(()=>{MD3.pend.delete(k);MD3.redraw();}));
 }
 /* instancia para una unidad, o null si aún no está cargado / no hay modelo */
 function mdInst(u,ud){

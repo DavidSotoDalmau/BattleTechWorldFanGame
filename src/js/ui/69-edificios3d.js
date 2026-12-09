@@ -2,12 +2,15 @@
 /* Sustituyen a los bloques con ventanas: el modelo se ajusta a la casilla y se estira en altura según el nivel del edificio (la altura que cuenta para la línea de visión no cambia) */
 const BLD3={bl:['bld-tenement-abandoned.glb'],bm:['bld-tenement-abandoned.glb','bld-brick-apartment.glb'],bh:['bld-brick-apartment.glb','bld-soviet-block.glb'],bx:['bld-soviet-block.glb'],ru:['bld-rust-ruins.glb']};
 const BLD3W={},BLD3D={};
+let BLD3T=0;
+/* varios modelos de decorado terminan de cargar casi a la vez: el mapa se reconstruye una sola vez, cuando ya no queda ninguno pendiente. El decorado usa siempre la versión ligera (se repite decenas de veces) */
+function bld3Later(){clearTimeout(BLD3T);BLD3T=setTimeout(()=>{if([...MD3.pend.keys()].some(k=>/\|bld$/.test(k))){bld3Later();return;}if(typeof R3!=='undefined'&&R3)R3.mapKey='';if(typeof B!=='undefined'&&B&&typeof draw==='function'){try{draw();}catch(e){}}},120);}
 function bld3Tpl(f){
   const k=f+'|bld',t=MD3.tpl.get(k);
   if(t)return t;
   if(MD3.fails.has(k))return null;
   mdLoad(f,'bld');const p=MD3.pend.get(k);
-  if(p&&!BLD3W[f]){BLD3W[f]=1;p.then(()=>{BLD3W[f]=0;if(typeof R3!=='undefined'&&R3)R3.mapKey='';if(typeof B!=='undefined'&&B&&typeof draw==='function'){try{draw();}catch(e){}}});}
+  if(p&&!BLD3W[f]){BLD3W[f]=1;p.then(()=>{BLD3W[f]=0;bld3Later();});}
   return null;
 }
 const bld3Has=t=>!(typeof mdOff==='function'&&mdOff())&&!!(BLD3[t]&&BLD3[t].every(f=>MD3.tpl.has(f+'|bld')));
