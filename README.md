@@ -293,3 +293,8 @@ Para ganar una campaña planetaria hay que tomar **todas** las regiones (36 turn
 
 ## Carreteras en 3D (`72-carreteras3d.js`)
 Cada casilla de carretera dibuja su loseta (asfalto, aceras y raya discontinua) según los bordes por los que llega carretera, como en un juego de losetas de hexágonos: dos bordes del mismo lado forman una recta horizontal en zigzag y los bordes sueltos salen del centro (final, curva, Y, cruce). Las explanadas y las casillas sin vecina de carretera no llevan nada.
+
+## Trabajos locales: combate a pie hexagonal en 3D
+- La lógica del combate a pie usa la rejilla hexagonal (`fd`, `fNb`, `hexLine` sobre coordenadas axiales).
+- `75-pie-escenarios.js`: un escenario por tipo de trabajo (calle, cantina, mansión, almacén, búnker, oficina, planta, recinto) con su paleta y un generador de mapa que garantiza conectividad.
+- `76-pie3d.js`: renderer Three.js propio (suelo con texturas procedurales, muros instanciados, props, soldados, trazadoras y daños). Sin WebGL cae al DOM.

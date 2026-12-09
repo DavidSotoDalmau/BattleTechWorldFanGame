@@ -78,35 +78,21 @@ function squadModal(){
 /* ---- motor táctico ---- */
 let FC=null;
 const FDIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-const fd=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
-function fcMap(C,R){
-  for(let tr=0;tr<40;tr++){
-    const g=Array.from({length:R},()=>Array(C).fill(0));
-    const nw=3+rnd(3);
-    for(let i=0;i<nw;i++){const hz=Math.random()<.5,len=2+rnd(3),x=2+rnd(C-4),y=1+rnd(R-2);
-      for(let k=0;k<len;k++){const xx=hz?x+k:x,yy=hz?y:y+k;if(xx>=2&&xx<=C-3&&yy>=0&&yy<R)g[yy][xx]=1;}}
-    const nc=5+rnd(5);
-    for(let i=0;i<nc;i++){const x=2+rnd(C-4),y=rnd(R);if(g[y][x]===0)g[y][x]=2;}
-    // conectividad
-    const seen=new Set(['0,'+(R>>1)]),q=[[0,R>>1]];
-    while(q.length){const [x,y]=q.shift();for(const [dx,dy] of FDIRS){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(nx<0||ny<0||nx>=C||ny>=R||g[ny][nx]!==0||seen.has(k))continue;seen.add(k);q.push([nx,ny]);}}
-    let fl=0;for(const r of g)for(const v of r)if(v===0)fl++;
-    if(seen.size>=fl*.97&&seen.has((C-1)+','+(R>>1)))return g;
-  }
-  return Array.from({length:R},()=>Array(C).fill(0));
-}
+/* el tablero de combate a pie es hexagonal (columnas con pico plano, coordenadas x,y en desfase de columnas como el mapa de mechs) */
+const fd=(a,b)=>hdist(fromOff(a.x,a.y),fromOff(b.x,b.y));
+function fNb(x,y){const a=fromOff(x,y),out=[];for(const d of DIRS){const o=toOff(a.q+d[0],a.r+d[1]);if(o.x>=0&&o.y>=0&&o.x<FC.C&&o.y<FC.R)out.push([o.x,o.y]);}return out;}
+function fcMap(C,R,k){return typeof fcLayout==='function'?fcLayout(k,C,R):Array.from({length:R},()=>Array(C).fill(0));}
 function fcAt(x,y){return FC.units.find(u=>u.x===x&&u.y===y&&u.st==='ok')||null;}
 function fcLine(a,b){
-  let x0=a.x,y0=a.y;const x1=b.x,y1=b.y,dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx-dy,wall=false,crate=false;
-  for(let n=0;n<40;n++){if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>-dy){e-=dy;x0+=sx;}if(e2<dx){e+=dx;y0+=sy;}
-    if(x0===x1&&y0===y1)break;const v=FC.g[y0][x0];if(v===1)wall=true;else if(v===2)crate=true;}
+  let wall=false,crate=false;
+  for(const h of hexLine(fromOff(a.x,a.y),fromOff(b.x,b.y))){const o=toOff(h.q,h.r);if(o.x<0||o.y<0||o.x>=FC.C||o.y>=FC.R)continue;const v=FC.g[o.y][o.x];if(v===1)wall=true;else if(v===2)crate=true;}
   return {wall,crate};
 }
 function fcMv(u){return Math.max(1,3-(u.slow?1:0)-(u.carry?1:0)-(u.sn?1:0));}
 function fcReach(u){
   const m=new Map([[u.x+','+u.y,0]]),q=[[u.x,u.y,0]],mv=fcMv(u);
   while(q.length){const [x,y,d]=q.shift();if(d>=mv)continue;
-    for(const [dx,dy] of FDIRS){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(nx<0||ny<0||nx>=FC.C||ny>=FC.R||FC.g[ny][nx]!==0||m.has(k)||fcAt(nx,ny))continue;m.set(k,d+1);q.push([nx,ny,d+1]);}}
+    for(const [nx,ny] of fNb(x,y)){const k=nx+','+ny;if(FC.g[ny][nx]!==0||m.has(k)||fcAt(nx,ny))continue;m.set(k,d+1);q.push([nx,ny,d+1]);}}
   m.delete(u.x+','+u.y);return m;
 }
 function fcLogAdd(e){FC.log.unshift(e);if(FC.log.length>80)FC.log.pop();}
@@ -132,11 +118,12 @@ function fcHurt(t,dmg,nl){
 }
 function fcShoot(a,t){
   const th=fcTH(a,t);if(!th.ok||a.ap<1)return false;a.ap--;
-  const n=th.fw.sh||1;
+  const n=th.fw.sh||1;(FC.fxq=FC.fxq||[]).push({k:'shot',uid:a.id,a:{x:a.x,y:a.y},b:{x:t.x,y:t.y},ok:false});
   for(let s=0;s<n&&t.st==='ok';s++){
     const need=clamp(th.need+s,2,13),roll=r2(),dice=LD.slice(),ok=roll>=need;let raw=0,dmg=0;
     if(ok){raw=th.fw.dm+rnd(3)-(th.fw.sc&&th.far?2:0);raw=Math.max(0,raw);dmg=Math.max(0,raw-t.av);}
     fcLogAdd({t:'atk',sd:a.side,n:a.n,tn:t.n,wp:th.fw.n+(n>1?` (disparo ${s+1})`:''),parts:th.parts+(s?`, ráfaga +${s}`:''),need,dice,roll,ok,raw,av:t.av,dmg});
+    FC.fxq.push({k:'txt',a:{x:t.x,y:t.y},b:{x:t.x,y:t.y},txt:ok?(dmg>0?'-'+dmg:'blindaje'):'falla',col:ok&&dmg>0?'#ff8a7a':'#d0d4da'});
     if(ok&&dmg>0)fcHurt(t,dmg,!!th.fw.nl);
   }
   a.sn=0;fcNoise(a,!!th.fw.nl);a.aim=0;return true;
@@ -185,7 +172,7 @@ function fcAI(u){
     let bt=null,bsc=fd(u,tgt)*2+(u.cv?0:0.1);
     for(const k of r.keys()){const [x,y]=k.split(',').map(Number),p={x,y};const los=!fcLine(p,tgt).wall,d=fd(p,tgt),rg=FW[u.wa[0]].rg;
       let sc=d*2-(los&&d<=rg?3:0)-(los?0.5:0);
-      for(const [dx,dy] of FDIRS){const gx=x+dx,gy=y+dy;if(gx>=0&&gy>=0&&gx<FC.C&&gy<FC.R&&FC.g[gy][gx]===2)sc-=0.4;}
+      for(const [gx,gy] of fNb(x,y))if(FC.g[gy][gx]===2)sc-=0.4;
       if(sc<bsc){bsc=sc;bt=[x,y];}}
     if(bt){fcMove(u,bt[0],bt[1]);}
     else{u.ap--;u.cv=1;}
@@ -199,7 +186,7 @@ function fcClient(c){
   let bt=null,bs=1e9;
   for(const k of r.keys()){const [x,y]=k.split(',').map(Number);let sc=Math.abs(x-ex)*2+Math.abs(y-ey)*.4;
     foes.forEach(f=>{const d=fd(f,{x,y});if(d<=2)sc+=3;else if(d<=4)sc+=1;});
-    for(const [dx,dy] of FDIRS){const gx=x+dx,gy=y+dy;if(gx>=0&&gy>=0&&gx<FC.C&&gy<FC.R&&FC.g[gy][gx]===2)sc-=.5;}
+    for(const [gx,gy] of fNb(x,y))if(FC.g[gy][gx]===2)sc-=.5;
     if(sc<bs){bs=sc;bt=[x,y];}}
   const here=Math.abs(c.x-ex)*2+Math.abs(c.y-ey)*.4;
   if(bt&&bs<here){c.x=bt[0];c.y=bt[1];c.mvd=1;}
@@ -250,10 +237,10 @@ function fcDetect(){
   });
 }
 function fcGuard(u){
-  const r=fcReach(u);if(Math.random()<.5&&r.size){const k=pick([...r.keys()].filter(q=>{const [x,y]=q.split(',').map(Number);return Math.abs(x-u.x)<=1&&Math.abs(y-u.y)<=1;}));if(k){const [x,y]=k.split(',').map(Number);u.x=x;u.y=y;}}
+  const r=fcReach(u);if(Math.random()<.5&&r.size){const k=pick([...r.keys()].filter(q=>{const [x,y]=q.split(',').map(Number);return fd(u,{x,y})<=1;}));if(k){const [x,y]=k.split(',').map(Number);u.x=x;u.y=y;}}
 }
 function fcHack(u){
-  const tm=FC.terms.find(t=>!t.done&&Math.max(Math.abs(t.x-u.x),Math.abs(t.y-u.y))<=1);
+  const tm=FC.terms.find(t=>!t.done&&fd(t,u)<=1);
   if(!tm||u.ap<1)return 'Sin objetivo a tu lado';
   u.ap--;const sab=FC.k==='sab',c=rpgCheck(u.ch,sab?'arm':'tec',sab?0:(FC.df>1?1:0)),roll=r2(),dice=LD.slice(),ok=roll>=c.need;
   fcLogAdd({t:'chk',n:u.n,lbl:sab?'Colocar la carga':'Hackear el terminal',need:c.need,dice,roll,ok,res:ok?(sab?'carga colocada':'datos copiados'):'falla y hace ruido'});
@@ -322,7 +309,7 @@ function fcFoe(x,y,ob){
 }
 function fcStart(job,ids){
   const C=11,R=9;
-  FC={job,k:job.k,df:job.df,C,R,g:fcMap(C,R),round:0,log:[],uid:0,units:[],phase:null,sel:null,mode:null,over:false,cargo:null,max:job.k==='esc'||job.k==='hos'?14:job.k==='def'?9:STL(job.k)?22:20,busy:false,stealth:STL(job.k),alarm:false,terms:[],rein:0};
+  FC={job,k:job.k,df:job.df,C,R,g:fcMap(C,R,job.k),round:0,log:[],uid:0,units:[],phase:null,sel:null,mode:null,over:false,cargo:null,max:job.k==='esc'||job.k==='hos'?14:job.k==='def'?9:STL(job.k)?22:20,busy:false,stealth:STL(job.k),alarm:false,terms:[],rein:0};
   const ws=ids.map(id=>S.warriors.find(w=>w.id===id)).filter(Boolean),ys=[R>>1,(R>>1)-2,(R>>1)+2,1,R-2];
   ws.forEach((w,i)=>{const e=eqOf(w),mhp=6+((w.at&&w.at.BOD)||5),hp=Math.max(3,mhp-w.w);
     FC.units.push({id:++FC.uid,side:'p',ch:w,wr:w,n:w.name.split(' ')[0],x:i%2?1:0,y:ys[i],ap:0,st:'ok',aim:0,cv:0,mvd:0,wi:0,carry:0,hp,hp0:hp,mhp,av:FA[e.ar].av,slow:FA[e.ar].slow||0,wa:[e.a,e.s],kit:e.kit});});
@@ -402,6 +389,7 @@ function fcFinish(res,why){
   if(dead.length){dead.forEach(w=>{const mm=S.mechs.find(m=>m.pilot===w.id);if(mm)mm.pilot=null;});S.warriors=S.warriors.filter(w=>w.w<6);if(typeof autoRoles==='function')autoRoles(false);}
   S.jobs.list=S.jobs.list.filter(j=>j.id!==job.id);
   jlog(`Trabajo local (${JK[k].n}): ${res==='win'?'cumplido, +'+fmt(pay)+' C':res==='lose'?'fracaso':res==='time'?'tiempo agotado':'abandonado'}.`);
+  if(typeof fc3Stop==='function')fc3Stop();
   const root=$('#fcroot');if(root)root.remove();
   FC=null;
   addDays(job.days);save();topBar();hubView();
@@ -416,6 +404,7 @@ function fcLogH(e){
 }
 function fcRender(){
   if(!FC)return;
+  const use3=typeof fc3Init==='function'&&fc3Init();
   let r=$('#fcroot');if(!r){r=document.createElement('div');r.id='fcroot';r.className='fc';document.body.appendChild(r);}
   const sel=FC.units.find(u=>u.id===FC.sel&&u.st==='ok'),mine=FC.phase==='p'&&!FC.busy&&sel&&sel.ap>0;
   const reach=mine?fcReach(sel):new Map(),tg=new Map();
@@ -440,10 +429,11 @@ function fcRender(){
   <div class="btns" style="margin-top:6px"><button class="btn sm" data-act="fxaim" ${mine?'':'disabled'}>Apuntar</button><button class="btn sm" data-act="fxcov" ${mine?'':'disabled'}>Cobertura</button><button class="btn sm ${FC.mode==='melee'?'on':''}" data-act="fxmel" ${mine?'':'disabled'}>Cuerpo a cuerpo</button><button class="btn sm" data-act="fxkit" ${mine&&sel.kit>0?'':'disabled'}>Botiquín (${sel.kit})</button>${FC.units.some(c=>c.bound&&fd(sel,c)<=1)?`<button class="btn sm pri" data-act="fxfree" ${mine?'':'disabled'}>Liberar</button>`:''}${FC.stealth?`<button class="btn sm ${sel.sn?'on':''}" data-act="fxsn" ${mine?'':'disabled'}>Sigilo</button>${FC.terms.some(t=>!t.done&&fd(sel,t)<=1)?`<button class="btn sm pri" data-act="fxhack" ${mine?'':'disabled'}>${FC.k==='sab'?'Colocar carga':'Hackear'}</button>`:''}`:''}<button class="btn sm" data-act="fxskip" ${mine?'':'disabled'}>Pasar</button></div>
   <div class="sub" style="margin-top:6px">${FC.mode==='melee'?'Toca un enemigo adyacente (daño no letal).':'Toca una casilla azul para moverte (hasta '+fcMv(sel)+') o un enemigo con % para disparar con '+esc(fw.n)+'.'}</div></div>`:'';
   const alive=FC.units.filter(u=>u.side==='p');
-  r.innerHTML=`<div class="fch"><div><b>${JK[FC.k].n}</b> <span class="chip">${JDIFF[FC.df]}</span><div class="sub">Ronda ${FC.round}/${FC.max}${FC.stealth?(FC.alarm?' · <b class="e">ALARMA</b>':' · <b class="p">Sin alarma</b>'):''} · ${FC.phase==='p'?'<b class="p">Tu turno</b>':'<b class="e">Turno enemigo…</b>'}</div></div><div style="display:flex;gap:6px"><button class="btn sm" data-act="fxlog">Tiradas</button><button class="btn sm dan" data-act="fxab">${FC.confAb?'¿Seguro?':'Abandonar'}</button></div></div>
-  <div class="sub" style="margin-bottom:6px">${fcObjective()}</div><div class="fcg" style="grid-template-columns:repeat(${FC.C},${S0}px)">${grid}</div>${panel}
+  r.innerHTML=`<div class="fch"><div><b>${JK[FC.k].n}</b> <span class="chip">${JDIFF[FC.df]}</span> <span class="sub">${esc(fcThemeName(FC.k))}</span><div class="sub">Ronda ${FC.round}/${FC.max}${FC.stealth?(FC.alarm?' · <b class="e">ALARMA</b>':' · <b class="p">Sin alarma</b>'):''} · ${FC.phase==='p'?'<b class="p">Tu turno</b>':'<b class="e">Turno enemigo…</b>'}</div></div><div style="display:flex;gap:6px"><button class="btn sm" data-act="fxlog">Tiradas</button><button class="btn sm dan" data-act="fxab">${FC.confAb?'¿Seguro?':'Abandonar'}</button></div></div>
+  <div class="sub" style="margin-bottom:6px">${fcObjective()}</div>${use3?'<div class="fc3stage" id="fc3stage"></div>':`<div class="fcg" style="grid-template-columns:repeat(${FC.C},${S0}px)">${grid}</div>`}${panel}
   <div class="btns" style="margin:6px 0"><button class="btn pri" data-act="fxend" ${FC.phase==='p'&&!FC.busy?'':'disabled'}>Terminar turno</button>${alive.map(u=>`<button class="btn sm ${FC.sel===u.id?'on':''}" data-act="fxsel" data-id="${u.id}" ${u.st==='ok'?'':'disabled'}>${esc(u.n)} ${u.hp}/${u.mhp}</button>`).join('')}</div>
   <div class="fllog">${FC.log.slice(0,7).map(fcLogH).join('')}</div>`;
+  if(use3){const st=$('#fc3stage');if(st){st.appendChild(FC3.cv);if(FC3.key!==FC)fc3Build();fc3Cam();fc3Sync();fc3Start();}}
 }
 function fcLogModal(){modal(`<h2>Registro de tiradas</h2>${FC.log.slice(0,60).map(fcLogH).join('')}<div class="btns last"><button class="btn pri" data-act="close">Cerrar</button></div>`);}
 /* ---- armería ---- */

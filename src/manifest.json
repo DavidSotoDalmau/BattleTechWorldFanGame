@@ -78,6 +78,8 @@
     "js/ui/71-muros3d.js",
     "js/ui/72-carreteras3d.js",
     "js/ui/73-paginacion.js",
+    "js/ui/75-pie-escenarios.js",
+    "js/ui/76-pie3d.js",
     "js/ui/99-i18n-engine.js"
   ]
 }
