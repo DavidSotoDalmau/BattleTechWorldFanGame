@@ -828,6 +828,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("closeModal();");
   ok(E("(()=>{const w=S.warriors[0];w.sk.cmp=0;const a=rpgCheck(w,'cmp',0).need;w.sk.cmp=2;return rpgCheck(w,'cmp',0).need<a;})()"),'habilidades: entrenar reduce la dificultad');
   ok(E("(()=>{const h=sheetHTML(S.warriors[0],false);return h.includes('Informática')&&h.includes('Sin entrenar');})()"),'ficha: muestra habilidades nuevas y sin entrenar');
+  console.log('embargo aduanero');
+  E("B=null;SB=null;FC=null;S.hold=null;S.cb=500000;S.day=40;holdStart(S.loc)");
+  ok(E("holdHere()&&S.cb===0&&S.hold.frozen===500000&&S.hold.fee>=60000&&S.hold.until-S.day>=14&&S.hold.until-S.day<=21"),'embargo: congela fondos y fija tasas y plazo');
+  E("window.__t=0;ACT.tgo&&ACT.tgo({});window.__b=holdBlock()");ok(E("__b===true"),'embargo: bloquea viajes y combates');
+  E("S.cb=1000;addDays(2);");ok(E("S.cb===1000&&S.hold.frozen<500000+1&&!!S.hold"),'embargo: los gastos salen de los fondos congelados');
+  E("S.hold.fee=50000;S.cb=70000;ACT.holdpay()");ok(E("!S.hold&&S.cb>=500000-100000"),'embargo: pagar las tasas libera naves y fondos');
+  E("holdStart(S.loc);S.hold.until=S.day+3;addDays(3)");ok(E("!S.hold&&S.cb>=400000"),'embargo: termina solo con el tiempo');
+  E("holdStart(S.loc);window.__f=S.hold.fee;applyFx({hold:-.25},S.warriors[0])");ok(E("S.hold.fee<__f"),'embargo: la ventanilla rebaja las tasas');
+  E("B=null;S.hold=null;S.day=60;S.cb=900000;S.active=null;window.__d=Object.keys(SYS).find(k=>k!==S.loc&&inhab(k)&&OWN(k));window.__r=Math.random;Math.random=()=>0.01;try{doTravel(__d,S.mechs.slice(0,1).map(m=>m.id));}finally{Math.random=__r;}");
+  ok(E("!!S.hold&&S.hold.sys===__d&&S.cb===0"),'embargo: puede saltar al aterrizar en un planeta nuevo');
+  E("S.hold=null;closeModal();");
+  E("holdRelease('time');closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

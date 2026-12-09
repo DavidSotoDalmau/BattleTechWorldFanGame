@@ -61,6 +61,7 @@ function applyFx(fx,a){
   const L=[];if(!fx)return L;
   if(fx.tx)L.push(fx.tx);
   if(fx.cb){S.cb+=fx.cb;L.push(`${fx.cb>0?'Ganas':'Pierdes'} ${fmt(Math.abs(fx.cb))} C.`);}
+  if(fx.hold&&S.hold){const o=S.hold.fee;S.hold.fee=Math.max(0,Math.round(o*(1+fx.hold)/1000)*1000);L.push(`Las tasas pasan de ${fmt(o)} a ${fmt(S.hold.fee)} C.`);}
   if(fx.rep){S.rep=clamp(S.rep+fx.rep,0,100);L.push(`Reputación ${fx.rep>0?'+':''}${fx.rep}.`);}
   if(fx.xp){S.warriors.forEach(w=>{w.xp+=Math.round(fx.xp/(w===a?1:2));});L.push(`${a.name} gana ${fx.xp} XP (el resto, la mitad).`);}
   if(fx.w){a.w=Math.min(5,a.w+fx.w);L.push(`${a.name} sufre ${fx.w} herida(s).`);}

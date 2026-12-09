@@ -6972,6 +6972,70 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
   "Los sensores se saturan con ecos falsos.": [
    "The sensors saturate with false echoes.",
    "Die Sensoren werden von Fehlechos überflutet."
+  ],
+  "Ventanilla de la aduana": [
+   "Customs window",
+   "Zollschalter"
+  ],
+  "Una cola de funcionarios aburridos decide cuánto cuesta liberar tus naves. Todo se puede hablar, y casi todo tiene un precio.": [
+   "A line of bored officials decides how much it costs to free your ships. Everything can be discussed, and almost everything has a price.",
+   "Eine Schlange gelangweilter Beamter entscheidet, was die Freigabe deiner Schiffe kostet. Über alles lässt sich reden, und fast alles hat seinen Preis."
+  ],
+  "Negociar las tasas con el funcionario": [
+   "Negotiate the fees with the official",
+   "Die Gebühren mit dem Beamten aushandeln"
+  ],
+  "Consigues una rebaja razonable de las tasas.": [
+   "You get a reasonable cut in the fees.",
+   "Du erreichst eine vernünftige Senkung der Gebühren."
+  ],
+  "Se ofende y añade un recargo.": [
+   "He takes offense and adds a surcharge.",
+   "Er fühlt sich beleidigt und schlägt einen Aufschlag drauf."
+  ],
+  "Deslizar un sobre discreto": [
+   "Slip over a discreet envelope",
+   "Einen diskreten Umschlag zustecken"
+  ],
+  "El sobre hace milagros con el papeleo.": [
+   "The envelope works wonders on the paperwork.",
+   "Der Umschlag wirkt Wunder beim Papierkram."
+  ],
+  "Te cobran el «gesto» y no cambia nada.": [
+   "They take the “gesture” and nothing changes.",
+   "Man nimmt die „Geste“ und nichts ändert sich."
+  ],
+  "Encontrar un defecto en el expediente": [
+   "Find a flaw in the file",
+   "Einen Fehler in der Akte finden"
+  ],
+  "Descubres un error de forma que anula parte de las tasas.": [
+   "You find a procedural error that voids part of the fees.",
+   "Du findest einen Formfehler, der einen Teil der Gebühren aufhebt."
+  ],
+  "Los papeles están en regla, para tu desgracia.": [
+   "The papers are in order, unfortunately.",
+   "Die Papiere sind leider in Ordnung."
+  ],
+  "Falsificar un sello de exención": [
+   "Forge an exemption stamp",
+   "Einen Befreiungsstempel fälschen"
+  ],
+  "El sello pasa sin que nadie lo cuestione.": [
+   "The stamp passes without anyone questioning it.",
+   "Der Stempel geht durch, ohne dass jemand ihn hinterfragt."
+  ],
+  "Descubren la falsificación y duplican el recargo.": [
+   "They spot the forgery and double the surcharge.",
+   "Man entdeckt die Fälschung und verdoppelt den Aufschlag."
+  ],
+  "Pagar y liberar": [
+   "Pay and release",
+   "Zahlen und freigeben"
+  ],
+  "¡Embargo!": [
+   "Embargo!",
+   "Beschlagnahme!"
   ]
  },
  "p": [
@@ -9384,6 +9448,31 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
    "{1}: {2}/3",
    "{1}: {2}/3",
    "{1}: {2}/3"
+  ],
+  [
+   "Naves retenidas en {1}",
+   "Ships held in {1}",
+   "Schiffe festgehalten in {1}"
+  ],
+  [
+   "Motivo: {1}. No puedes viajar ni aceptar combates con mechs hasta que se levante la retención (en {2} día(s)) o pagues las tasas.",
+   "Reason: {1}. You cannot travel or take mech combat until the hold is lifted (in {2} day(s)) or you pay the fees.",
+   "Grund: {1}. Du kannst weder reisen noch Mech-Kämpfe annehmen, bis die Sperre endet (in {2} Tag(en)) oder du die Gebühren zahlst."
+  ],
+  [
+   "Fondos congelados: {1} C · Créditos locales: {2} C · Tasas y sobornos: {3} C",
+   "Frozen funds: {1} C · Local credits: {2} C · Fees and bribes: {3} C",
+   "Eingefrorene Mittel: {1} C · Lokale Credits: {2} C · Gebühren und Bestechung: {3} C"
+  ],
+  [
+   "Las tasas pasan de {1} a {2} C.",
+   "The fees go from {1} to {2} C.",
+   "Die Gebühren ändern sich von {1} auf {2} C."
+  ],
+  [
+   "Al aterrizar, las autoridades retienen tus naves por {1}. Tus fondos ({2} C) quedan congelados y entras en la ciudad sin créditos. Para liberarlas hay que pagar {3} C en «tasas y sobornos» con créditos locales (trabajos, encargos, la ciudad), o esperar hasta {4} días.",
+   "On landing, the authorities hold your ships for {1}. Your funds ({2} C) are frozen and you enter the city with no credits. To free them you must pay {3} C in “fees and bribes” with local credits (jobs, commissions, the city), or wait up to {4} days.",
+   "Bei der Landung halten die Behörden deine Schiffe wegen {1} fest. Deine Mittel ({2} C) werden eingefroren und du betrittst die Stadt ohne Credits. Zur Freigabe musst du {3} C „Gebühren und Bestechung“ mit lokalen Credits zahlen (Jobs, Aufträge, die Stadt) oder bis zu {4} Tage warten."
   ]
  ]
 }</script>
@@ -12677,6 +12766,7 @@ function applyFx(fx,a){
   const L=[];if(!fx)return L;
   if(fx.tx)L.push(fx.tx);
   if(fx.cb){S.cb+=fx.cb;L.push(`${fx.cb>0?'Ganas':'Pierdes'} ${fmt(Math.abs(fx.cb))} C.`);}
+  if(fx.hold&&S.hold){const o=S.hold.fee;S.hold.fee=Math.max(0,Math.round(o*(1+fx.hold)/1000)*1000);L.push(`Las tasas pasan de ${fmt(o)} a ${fmt(S.hold.fee)} C.`);}
   if(fx.rep){S.rep=clamp(S.rep+fx.rep,0,100);L.push(`Reputación ${fx.rep>0?'+':''}${fx.rep}.`);}
   if(fx.xp){S.warriors.forEach(w=>{w.xp+=Math.round(fx.xp/(w===a?1:2));});L.push(`${a.name} gana ${fx.xp} XP (el resto, la mitad).`);}
   if(fx.w){a.w=Math.min(5,a.w+fx.w);L.push(`${a.name} sufre ${fx.w} herida(s).`);}
@@ -19716,6 +19806,61 @@ function ct3Pick(cx,cy){
   if(!c){const pt=new THREE.Vector3();if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.14),pt))return;const h=worldHex(pt.x,pt.z);c=m.at[hk(h.q,h.r)];}
   if(c)cityTap(c.cx,c.cy);
 }
+/* ====== EMBARGO ADUANERO: a veces, al aterrizar, retienen tus naves y congelan tus fondos ======
+   Hasta que pagues «tasas y sobornos» con créditos locales (trabajos, ciudad, encargos) o pasen 2–3 semanas. */
+const HOLD_WHY=['una inspección de seguridad del puerto','un embargo preventivo por una denuncia de un acreedor','la cuarentena administrativa del espaciopuerto','una investigación de la aduana sobre tus papeles de carga','un conflicto de licencias con el Magistrado del puerto'];
+const holdHere=()=>!!(S&&S.hold&&S.hold.sys===S.loc);
+function holdStart(dest){
+  const n=Math.min(8,S.mechs.length),fee=Math.round((60000+14000*n)*(.9+Math.random()*.3)/1000)*1000,len=14+rnd(8);
+  S.hold={sys:dest,from:S.day,until:S.day+len,fee,frozen:S.cb,why:pick(HOLD_WHY)};S.cb=0;
+  jlog(`Embargo en ${SYS[dest].n}: ${S.hold.why}. Fondos congelados: ${fmt(S.hold.frozen)} C.`);
+}
+function holdRelease(how){
+  const h=S.hold;if(!h)return;S.cb+=h.frozen;S.hold=null;
+  jlog(how==='paid'?'Pagas las tasas y las naves quedan liberadas.':'La retención termina y recuperas tus fondos.');
+  try{toast(how==='paid'?'Naves liberadas.':'Retención terminada: naves y fondos liberados.');}catch(e){}
+}
+const holdBlock=()=>{if(holdHere()){toast('Tus naves están retenidas por la aduana. Paga las tasas o espera.');return true;}return false;};
+(function(){
+  const _tf=travelFinish;
+  travelFinish=function(){
+    const dest=TRV.dest,from=TRV.from,ac=S.contracts.find(x=>x.id===S.active),ev=_tf();
+    if(dest!==from&&!S.hold&&S.day>20&&!(ac&&ac.sys===dest)&&(typeof inhab!=='function'||inhab(dest))&&Math.random()<.14){
+      holdStart(dest);
+      ev.push({k:'sec',t:'¡Embargo!'});
+      ev.push({k:'txt',t:`<b class="bad">Al aterrizar, las autoridades retienen tus naves por ${esc(S.hold.why)}.</b> Tus fondos (${fmt(S.hold.frozen)} C) quedan congelados y entras en la ciudad sin créditos. Para liberarlas hay que pagar <b>${fmt(S.hold.fee)} C</b> en «tasas y sobornos» con créditos locales (trabajos, encargos, la ciudad), o esperar hasta ${S.hold.until-S.day} días.`});
+    }
+    return ev;
+  };
+  const _ad=addDays;
+  addDays=function(n){
+    if(!S||!S.hold)return _ad(n);
+    const b=S.cb;_ad(n);
+    if(S.hold){if(S.cb<b){S.hold.frozen-=b-S.cb;S.cb=b;}if(S.day>=S.hold.until)holdRelease('time');}
+  };
+  const _sb=startBattle;startBattle=function(...a){if(holdBlock())return;return _sb(...a);};
+  if(typeof startArena==='function'){const _sa=startArena;startArena=function(...a){if(holdBlock())return;return _sa(...a);};}
+  ['tgo','go'].forEach(k=>{const f=ACT[k];if(f)ACT[k]=function(...a){if(holdBlock())return;return f.apply(this,a);};});
+  const _ps=poiScene;
+  poiScene=function(p){if(p.id==='puerto'&&holdHere()&&Math.random()<.75)return Object.assign({id:'embargo'},SCENES.find(x=>x.id==='embargo'));return _ps(p);};
+  const pp=POIS.find(p=>p.id==='puerto');if(pp)pp.sc.push('embargo');
+})();
+SCENES.push({id:'embargo',t:'Ventanilla de la aduana',tx:'Una cola de funcionarios aburridos decide cuánto cuesta liberar tus naves. Todo se puede hablar, y casi todo tiene un precio.',ok:()=>holdHere(),o:[
+ {t:'Negociar las tasas con el funcionario',sk:'neg',d:1,ok:{hold:-.25,tx:'Consigues una rebaja razonable de las tasas.'},ko:{hold:.1,tx:'Se ofende y añade un recargo.'}},
+ {t:'Deslizar un sobre discreto',sk:'cal',d:0,ok:{hold:-.15,cb:-8000,tx:'El sobre hace milagros con el papeleo.'},ko:{cb:-8000,rep:-1,tx:'Te cobran el «gesto» y no cambia nada.'}},
+ {t:'Encontrar un defecto en el expediente',sk:'adm',d:1,ok:{hold:-.3,tx:'Descubres un error de forma que anula parte de las tasas.'},ko:{tx:'Los papeles están en regla, para tu desgracia.'}},
+ {t:'Falsificar un sello de exención',sk:'frg',d:2,ok:{hold:-.4,tx:'El sello pasa sin que nadie lo cuestione.'},ko:{hold:.25,rep:-1,tx:'Descubren la falsificación y duplican el recargo.'}},
+ {t:'Marcharse',none:1}]});
+function holdCard(){
+  if(!S||!S.hold)return '';const h=S.hold,left=Math.max(0,h.until-S.day);
+  return `<div class="card" style="border-color:#a1262a"><h3>🔒 Naves retenidas en ${esc(SYS[h.sys].n)}</h3>
+  <div class="sub">Motivo: ${esc(h.why)}. No puedes viajar ni aceptar combates con mechs hasta que se levante la retención (en ${left} día(s)) o pagues las tasas.</div>
+  <div class="sub">Fondos congelados: <b>${fmt(h.frozen)} C</b> · Créditos locales: <b>${fmt(S.cb)} C</b> · Tasas y sobornos: <b>${fmt(h.fee)} C</b></div>
+  <div class="btns"><button class="btn pri" data-act="holdpay" ${S.cb<h.fee?'disabled':''}>Pagar y liberar</button><button class="btn" data-act="city">Salir a la ciudad</button><button class="btn" data-act="jobv">Trabajos locales</button></div></div>`;
+}
+HOOK.on('view:company',h=>holdCard()+h);
+HOOK.on('view:contracts',h=>h.replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+holdCard()));
+Object.assign(ACT,{holdpay(){const h=S.hold;if(!h||S.cb<h.fee)return;S.cb-=h.fee;holdRelease('paid');save();topBar();hubView();}});
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';
 const I18N=(function(){
