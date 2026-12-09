@@ -38,6 +38,7 @@ function encFinish(){
   if(pay){S.cb+=pay;L.push(`Cobras ${fmt(pay)} C.`);}
   const part=[...new Set(ENC.log)];S.warriors.forEach(w=>{const x=part.includes(w.id)?4+n*2:0;if(x)w.xp+=x;});
   if(part.length)L.push('Quienes participaron ganan experiencia.');
+  if(n<=1&&typeof nemCreate==='function'&&Math.random()<.4)nemCreate('cliente');
   S.enc.list=S.enc.list.filter(x=>x.id!==e.id);
   addDays(op.days);mrbSync();save();topBar();
   modal(`<h3>${esc(LT(op.n))}: ${n}/3</h3>${L.map(t=>`<p>${esc(t)}</p>`).join('')}<div class="btns last"><button class="btn pri" data-act="encend">Aceptar</button></div>`,true);

@@ -88,6 +88,9 @@
     "js/ui/76-pie3d.js",
     "js/ui/77-ciudad3d.js",
     "js/ui/83-embargo.js",
+    "js/ui/84-nemesis.js",
+    "js/ui/85-guarnicion.js",
+    "js/ui/86-ciudad-variedad.js",
     "js/ui/99-i18n-engine.js"
   ]
 }

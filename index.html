@@ -11136,7 +11136,7 @@ function showResult(res){
   const dead=S.warriors.filter(w=>w.w>=6);dead.forEach(w=>{jlog(`${w.name} ha muerto en combate.`);const mm=S.mechs.find(m=>m.pilot===w.id);if(mm)mm.pilot=null;});
   S.warriors=S.warriors.filter(w=>w.w<6);
   if(res==='win'){
-    const df=DIFF[c.df];pay=Math.max(B.mission.minPay||0,Math.round(eRating*1200*df.p*repMul()*(c.foe==='clan'?1.25:1)/1000)*1000);if(S.career&&!S.career.indep)pay=Math.round(pay*S.career.share/1000)*1000;S.cb+=pay;
+    const df=DIFF[c.df];pay=Math.max(B.mission.minPay||0,Math.round(eRating*1200*df.p*repMul()*(c.foe==='clan'?1.25:1)/1000)*1000);if(S.career&&!S.career.indep)pay=Math.round(pay*S.career.share/1000)*1000;if(B.mission.gdu)pay=Math.round(pay*.5);S.cb+=pay;
     lines.unshift(`<span class="ok">Victoria.</span> Cobras ${fmt(pay)} C.`);if(B.mission.note)lines.splice(1,0,B.mission.note);
     if(B.clanFoe&&B.zell){if(!B.dezgra){const hb=Math.round(pay*.1);S.cb+=hb;S.rep=Math.min(100,S.rep+2);lines.push(`<span class="ok">Honor:</span> el Clan reconoce que venciste según el zellbrigen. Premio de honor: ${fmt(hb)} C.`);}else lines.push('<span class="bad">Rompiste el zellbrigen:</span> los Clanes te declararon <i>dezgra</i> y no hay premio de honor.');}
     const tk=skillTest('tec',mt.id==='rec'?0:1);
@@ -11152,9 +11152,10 @@ function showResult(res){
     ps.filter(u=>u.dead&&!u.kind).forEach(u=>{const k0=lines.length;addP(salvageEnemy(u,sp+10,lines));if(lines.length>k0)lines[lines.length-1]=lines[lines.length-1].replace(/^Recuperado:/,'Recuperas el pecio de tu').replace(/^Chasis recuperado:/,'Chasis propio recuperado:');});
     {const txt=partsText(tot);if(txt){const sold=whAdd(tot);lines.push(`<span>Piezas recuperadas al almacén:</span> ${partsHTML(tot)}.`);if(sold)lines.push(`El almacén está lleno: vendes el excedente por ${fmt(sold)} C.`);}else whTrim();}
     const sc=es.filter(u=>u.dead).reduce((a,u)=>a+(u.kind?(u.d.c||0):MECHS[u.key].c)*.05,0)*(c.salv/100+.3);S.cb+=Math.round(sc);if(scrap)lines.push(`Chatarra vendida: ${fmt(sc)} C.`);
-    c.done++;S.rep=Math.min(100,S.rep+3);
+    if(!B.mission.gdu)c.done++;S.rep=Math.min(100,S.rep+3);
     ps.forEach(u=>{if(!u.kind)u.pilot.xp+=3*(u.k||0);});
-    if(c.done>=c.types.length){const bonus=Math.round(pay*.25);S.cb+=bonus;S.rep=Math.min(100,S.rep+5);S.active=null;S.contracts=S.contracts.filter(x=>x!==c);lines.push(`<span class="ok">Contrato completado.</span> Bonificación: ${fmt(bonus)} C.`);{const rt=Math.round((c.tcost||0)*(c.trans||0)/100);if(rt>0){S.cb+=rt;lines.push(`Gastos de transporte de regreso abonados: ${fmt(rt)} C.`);}}if(c.bond){S.cb+=c.bond;lines.push(`Fianza devuelta por la Junta: ${fmt(c.bond)} C.`);}S.mrb.ok++;jlog(`Contrato con ${c.emp} completado.`);}
+    if(B.mission.gdu)lines.push('Escaramuza durante el servicio de guarnición superada.');
+    else if(c.done>=c.types.length){const bonus=Math.round(pay*.25);S.cb+=bonus;S.rep=Math.min(100,S.rep+5);S.active=null;S.contracts=S.contracts.filter(x=>x!==c);lines.push(`<span class="ok">Contrato completado.</span> Bonificación: ${fmt(bonus)} C.`);{const rt=Math.round((c.tcost||0)*(c.trans||0)/100);if(rt>0){S.cb+=rt;lines.push(`Gastos de transporte de regreso abonados: ${fmt(rt)} C.`);}}if(c.bond){S.cb+=c.bond;lines.push(`Fianza devuelta por la Junta: ${fmt(c.bond)} C.`);}S.mrb.ok++;jlog(`Contrato con ${c.emp} completado.`);}
     else lines.push(`Misión ${c.done}/${c.types.length} completada.`);
   }else{
     S.rep=Math.max(0,S.rep-(res==='lose'?8:5));S.active=null;S.contracts=S.contracts.filter(x=>x!==c);S.mrb.bad++;
@@ -11163,7 +11164,7 @@ function showResult(res){
   if(c&&c.special&&!S.contracts.includes(c))c.gone=true;
   {const g=S.warriors.map(w=>[w,(w.xp||0)-(xp0.get(w.id)||0)]).filter(a=>a[1]>0);if(g.length)lines.push(`Experiencia: ${g.map(([w,x])=>esc(w.name)+' +'+x).join(', ')}.`);}
   if(typeof careerAfter==='function')careerAfter(res,c,lines,ps);
-  mrbSync();addDays(5);jlog(`Misión ${res==='win'?'ganada':'fallida'} para ${c.emp}.`);save();
+  mrbSync();addDays(B.mission.gdu?0:5);jlog(`Misión ${res==='win'?'ganada':'fallida'} para ${c.emp}.`);save();
   modal(`<h2>Informe de misión</h2><div class="lg">${lines.map(l=>`<div>${l}</div>`).join('')}</div><div class="btns"><button class="btn pri" data-act="home">Volver a la base</button></div>`,true);
 }
 </script>
@@ -14401,8 +14402,10 @@ const POIS=[
 ];
 const poisHere=()=>POIS.filter(p=>!p.only||p.only===S.loc);
 function poiScene(p){
-  const L=p.sc.map(i=>CSC[i]?Object.assign({id:i,ok:()=>true},CSC[i]):SCENES.find(x=>x.id===i)).filter(x=>x&&x.ok());
-  return L.length?pick(L):Object.assign({id:'x'},CSC.pq1);
+  const L=p.sc.map(i=>CSC[i]?Object.assign({id:i,ok:()=>true},typeof CSC[i]==='function'?CSC[i]():CSC[i]):SCENES.find(x=>x.id===i)).filter(x=>x&&x.ok());
+  const seen=(S&&S.seenSc)||[],fresh=L.filter(x=>!seen.includes(x.id)),r=fresh.length?pick(fresh):L.length?pick(L):Object.assign({id:'x'},CSC.pq1);
+  if(S){S.seenSc=[...seen,r.id].slice(-12);}
+  return r;
 }
 function outLive(){const o=S&&S.out;return !!(o&&o.live&&o.day===S.day&&o.slot<3);}
 function cityMap(){
@@ -15276,7 +15279,7 @@ a6w:{x:'',sw:[{if:'sucio',go:'a8'}],o:[],end:0,win:'a7'},
 a7:{x:L3("Dorsen cae y la unidad respira. Varga te cuelga la insignia con sus propias manos. «Un cadete que investiga, que lucha y que no se vende. Los hay peores para ser capitán.»","Dorsen falls and the unit breathes again. Varga pins the badge on you herself. “A cadet who investigates, who fights and who isn't for sale. There are worse people to be captain.”","Dorsen fällt und die Einheit atmet auf. Varga steckt dir das Abzeichen persönlich an. „Ein Kadett, der ermittelt, kämpft und sich nicht kaufen lässt. Es gibt schlechtere Anwärter auf den Hauptmannsrang.“"),
  fx:{pts:4,cb:80000,xp:20,rep:3},end:1},
 a8:{x:L3("Dorsen cae, pero el dinero del chantaje te pesa en el bolsillo. Varga no pregunta de dónde sale, y esa es la peor señal. Ganas puntos en la unidad, y una sombra que te acompañará.","Dorsen falls, but the blackmail money weighs in your pocket. Varga doesn't ask where it came from, which is the worst sign. You gain standing in the unit, and a shadow that will follow you.","Dorsen fällt, doch das Erpressungsgeld wiegt schwer in deiner Tasche. Varga fragt nicht, woher es stammt – das ist das schlimmste Zeichen. Du gewinnst Ansehen in der Einheit und einen Schatten, der dir folgen wird."),
- fx:{pts:2,xp:10},end:1},
+ fx:{pts:2,xp:10,nemnew:'dorsen'},end:1},
 a9:{x:L3("La operación sale mal. Varga te mira sin rencor: «Aprenderás. Pero no todos aprenden a tiempo.» La unidad anota el fracaso en tu expediente.","The operation goes wrong. Varga looks at you without resentment: “You'll learn. But not everyone learns in time.” The unit notes the failure on your record.","Der Einsatz geht schief. Varga sieht dich ohne Groll an: „Du wirst lernen. Aber nicht jeder lernt rechtzeitig.“ Die Einheit vermerkt das Scheitern in deiner Akte."),
  fx:{rep:-3},end:1}
 }},
@@ -15567,7 +15570,7 @@ v5b:{x:L3("La Liga archiva tu denuncia. Vance, en cambio, te hace llegar una fac
 v6:{x:L3("Pierdes otra vez. Y otra. Tu cuenta engorda y tu nombre se hunde. Cuando la Liga abre una investigación, todo el mundo recuerda quién perdía siempre en el momento justo.","You lose again. And again. Your account grows and your name sinks. When the League opens an inquiry, everyone remembers who always lost at just the right moment.","Du verlierst wieder. Und wieder. Dein Konto wächst und dein Name sinkt. Als die Liga eine Untersuchung einleitet, erinnert sich jeder, wer immer im richtigen Moment verlor."),
  fx:{solpts:-3},end:1},
 v7:{x:L3("Vance paga sin discutir y te mira con una mezcla de miedo y respeto. Sabes que acabas de crear un enemigo que no olvida, y que tu dinero ya no es del todo limpio.","Vance pays without arguing and looks at you with a mix of fear and respect. You know you have just made an enemy who does not forget, and your money is no longer entirely clean.","Vance zahlt ohne zu streiten und sieht dich mit einer Mischung aus Furcht und Respekt an. Du weißt, dass du dir gerade einen Feind gemacht hast, der nicht vergisst, und dein Geld ist nicht mehr ganz sauber."),
- end:1}
+ fx:{nemnew:'vance'},end:1}
 }}
 
 };
@@ -16375,6 +16378,7 @@ function encFinish(){
   if(pay){S.cb+=pay;L.push(`Cobras ${fmt(pay)} C.`);}
   const part=[...new Set(ENC.log)];S.warriors.forEach(w=>{const x=part.includes(w.id)?4+n*2:0;if(x)w.xp+=x;});
   if(part.length)L.push('Quienes participaron ganan experiencia.');
+  if(n<=1&&typeof nemCreate==='function'&&Math.random()<.4)nemCreate('cliente');
   S.enc.list=S.enc.list.filter(x=>x.id!==e.id);
   addDays(op.days);mrbSync();save();topBar();
   modal(`<h3>${esc(LT(op.n))}: ${n}/3</h3>${L.map(t=>`<p>${esc(t)}</p>`).join('')}<div class="btns last"><button class="btn pri" data-act="encend">Aceptar</button></div>`,true);
@@ -16735,7 +16739,7 @@ function lmArt(id,dim,label){
   return `<svg class="lmart" viewBox="0 0 320 140" role="img" aria-label="${esc(label||id)}" style="width:100%;height:auto;display:block;border-radius:8px;margin:6px 0 10px;border:1px solid rgba(0,0,0,.25);${dim?'filter:grayscale(.6) brightness(.65)':''}">${f()}</svg>`;
 }
 /* ====== MISIONES DE RUTINA: guarnición (puede no pasar nada) y patrulla (puntos de control con posibles contactos) + órdenes en servicio ====== */
-{const GD='Mantén la posición y vigila la zona. Puede que no pase nada… o que el enemigo ataque.',PD='Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos.';
+{const GD='Mantén la posición durante 2–4 semanas. Cada día recorres la ciudad (mañana, tarde y noche): en cada franja puede haber una alarma enemiga o, si no, otros sucesos.',PD='Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos.';
  MTYPES.push({id:'gar',n:'Guarnición',obj:'destroy',gar:1,d:GD},{id:'ugar',n:'Guarnición urbana',obj:'destroy',urban:true,gar:1,d:GD},
   {id:'pat',n:'Patrulla',obj:'pat',pat:1,turns:14,d:PD},{id:'upat',n:'Patrulla urbana',obj:'pat',urban:true,pat:1,turns:14,d:PD});}
 const rtBase=c=>Math.round(c.est/(cr()?cr().share:1)*.5/1000)*1000;
@@ -16750,6 +16754,7 @@ const GA=[L3('¡Alarma! El radar detecta una fuerza enemiga acercándose al per�
  ACT.deploy=function(d,el){
   const c=S.contracts.find(x=>x.id===S.active);if(!c||S.loc!==c.sys||S.day>c.due||!pcMech())return _dp(d,el);
   const mt=MTYPES.find(t=>t.id===c.types[c.done]);if(!mt||!mt.gar)return _dp(d,el);
+  if(typeof gduStart==='function'){gduStart(c,mt);return;}
   if(c.gk!==c.done){c.gk=c.done;c.alarm=Math.random()<.35+.1*c.df;save();}
   const ttl=LT(L3('Guarnición','Garrison','Garnison'));
   if(c.alarm)modal(`<h3>${ttl}</h3><p>${esc(LT(pick(GA)))}</p><div class="btns last"><button class="btn pri" data-act="garfight">${LT(L3('A sus puestos','To your posts','Auf eure Posten'))}</button></div>`,true);
@@ -16793,7 +16798,7 @@ function drawWps(){for(const w of B.mission.wps){const [px,py]=toPx(w.q,w.r),X=p
 {const _sb=startBattle;startBattle=function(ids,quick){
   const r=_sb(ids,quick),c=S.contracts.find(x=>x.id===S.active);
   if(!B||!c||!B.mission||!(B.mission.gar||B.mission.pat))return r;
-  B.mission.minPay=rtBase(c);
+  B.mission.minPay=rtBase(c);if(B.mission.gar&&S.gdu){B.mission.gdu=1;B.mission.minPay=Math.round(rtBase(c)*.3/1000)*1000;}
   if(B.mission.pat){B.units=B.units.filter(u=>u.side!=='e');B.mission.wps=patPlace();B.log=[];B.ev=[];
     blog(`<b>${LT(L3('Patrulla:','Patrol:','Patrouille:'))}</b> ${LT(L3('visita los '+B.mission.wps.length+' puntos de control (⚑). No sabes si encontrarás oposición.','visit the '+B.mission.wps.length+' checkpoints (⚑). You do not know whether you will meet opposition.','besuche die '+B.mission.wps.length+' Kontrollpunkte (⚑). Du weißt nicht, ob du auf Widerstand triffst.'))}`);}
   return r;};}
@@ -19815,6 +19820,12 @@ function ct3Pick(cx,cy){
 const HOLD_WHY=['una inspección de seguridad del puerto','un embargo preventivo por una denuncia de un acreedor','la cuarentena administrativa del espaciopuerto','una investigación de la aduana sobre tus papeles de carga','un conflicto de licencias con el Magistrado del puerto'];
 const weekLocked=()=>!!(S&&(S.mechs.length<4||S.hold));
 const holdHere=()=>!!(S&&S.hold&&S.hold.sys===S.loc);
+function holdChance(dest){
+  let p=.14;p*=1-clamp(S.rep||0,0,100)/200;
+  const pc=pcW();if(pc){if((pc.tr||[]).includes('contactos'))p*=.6;if(skillLevel(pc,'cal')>=3)p*=.85;if(skillLevel(pc,'adm')>=2||skillLevel(pc,'pro')>=2)p*=.85;}
+  if(S.nem&&S.nem.length)p*=1+.25*S.nem.length;
+  return p;
+}
 function holdStart(dest){
   const n=Math.min(8,S.mechs.length),fee=Math.round((60000+14000*n)*(.9+Math.random()*.3)/1000)*1000,len=14+rnd(8);
   S.hold={sys:dest,from:S.day,until:S.day+len,fee,frozen:S.cb,why:pick(HOLD_WHY)};S.cb=0;
@@ -19829,8 +19840,9 @@ const holdBlock=()=>{if(holdHere()){toast('Tus naves están retenidas por la adu
 (function(){
   const _tf=travelFinish;
   travelFinish=function(){
-    const dest=TRV.dest,from=TRV.from,ac=S.contracts.find(x=>x.id===S.active),ev=_tf();
-    if(dest!==from&&!S.hold&&S.day>20&&!(ac&&ac.sys===dest)&&(typeof inhab!=='function'||inhab(dest))&&Math.random()<.14){
+    let roll=1;const dest=TRV.dest,from=TRV.from,ac=S.contracts.find(x=>x.id===S.active),ev=_tf();
+    if(dest!==from&&!S.hold&&S.day>20&&!(ac&&ac.sys===dest)&&(typeof inhab!=='function'||inhab(dest))&&(roll=Math.random())<.14){
+      if(roll>=holdChance(dest)){ev.push({k:'txt',t:'<span class="ok">Tus contactos y tu reputación te libran de un embargo en el puerto.</span>'});return ev;}
       holdStart(dest);
       ev.push({k:'sec',t:'¡Embargo!'});
       ev.push({k:'txt',t:`<b class="bad">Al aterrizar, las autoridades retienen tus naves por ${esc(S.hold.why)}.</b> Tus fondos (${fmt(S.hold.frozen)} C) quedan congelados y entras en la ciudad sin créditos. Para liberarlas hay que pagar <b>${fmt(S.hold.fee)} C</b> en «tasas y sobornos» con créditos locales (trabajos, encargos, la ciudad), o esperar hasta ${S.hold.until-S.day} días.`});
@@ -19867,6 +19879,311 @@ function holdCard(){
 HOOK.on('view:company',h=>holdCard()+h);
 HOOK.on('view:contracts',h=>h.replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+holdCard()));
 Object.assign(ACT,{holdpay(){const h=S.hold;if(!h||S.cb<h.fee)return;S.cb-=h.fee;holdRelease('paid');save();topBar();hubView();}});
+/* ====== ARCHIENEMIGOS: rivales que nacen de tus decisiones, te retan y te fastidian durante toda la campaña ======
+   S.nem=[{id,name,call,org,lvl 1..5,mech,born,next,last}] · S.nemQ=[{id,nid,type,day,exp}] · S.nemDone=[nombres] */
+const NEM_CALLS=['Víbora','Cuervo','Hielo','Sombra','Sable','Marea','Zarpa','Fénix','Roca','Halcón','Cenizas','Garra'];
+const NEM_ORG={
+ piloto:L3('Pilotó contra ti, sobrevivió a tu victoria y desde entonces te busca para saldar cuentas.','He fought you, survived your victory and has been looking to settle the score ever since.','Er hat gegen dich gekämpft, deinen Sieg überlebt und will seitdem abrechnen.'),
+ rival:L3('Capitán de una unidad rival que te culpa de su ruina y de su mala fama.','Captain of a rival unit who blames you for his ruin and his bad name.','Hauptmann einer rivalisierenden Einheit, der dich für seinen Ruin und seinen schlechten Ruf verantwortlich macht.'),
+ cliente:L3('Un cliente al que dejaste mal y que ahora paga a otros para fastidiarte.','A client you let down, now paying others to make your life difficult.','Ein Kunde, den du enttäuscht hast und der jetzt andere bezahlt, dir das Leben schwer zu machen.'),
+ vance:L3('El promotor corrupto de Solaris. No olvida que le plantaste cara.','The corrupt Solaris promoter. He does not forget you stood up to him.','Der korrupte Promoter von Solaris. Er vergisst nicht, dass du dich ihm entgegengestellt hast.'),
+ dorsen:L3('El mayor Dorsen y los suyos. Lo que hiciste en la unidad no se perdona.','Major Dorsen and his people. What you did in the unit is not forgiven.','Major Dorsen und seine Leute. Was du in der Einheit getan hast, wird nicht verziehen.')
+};
+const NEM_PRE={vance:{name:'Vance Corbin',call:'El Promotor'},dorsen:{name:'Rurik Dorsen',call:'Mayor'}};
+const nemG=()=>{S.nem=S.nem||[];S.nemQ=S.nemQ||[];S.nemDone=S.nemDone||[];return S.nem;};
+const nemById=id=>nemG().find(n=>n.id===id);
+const nemSub=(t,n)=>String(t).replace(/\{n\}/g,n.name).replace(/\{c\}/g,n.call);
+function nemCreate(org){
+  nemG();if(S.nem.length>=3)return null;
+  const pre=NEM_PRE[org],name=pre?pre.name:uniqueName();if(S.nem.some(x=>x.name===name))return null;
+  const ks=Object.keys(MECHS).filter(k=>!MECHS[k].custom&&MECHS[k].t>=40&&MECHS[k].t<=75),n={id:newId(),name,call:pre?pre.call:pick(NEM_CALLS),org,lvl:1,mech:ks.length?pick(ks):null,born:S.day,next:S.day+10+rnd(15),last:null};
+  S.nem.push(n);S.nemNew=n.id;jlog(`Nuevo archienemigo: ${n.name} «${n.call}».`);return n;
+}
+function nemEnd(n,how){
+  S.nem=S.nem.filter(x=>x!==n);S.nemQ=S.nemQ.filter(q=>q.nid!==n.id);S.nemDone.push(n.name);jlog(`${n.name} «${n.call}» deja de ser un problema (${how}).`);
+}
+/* --- plantillas de escena: cada una recibe el némesis y devuelve una escena con el formato de SCENES --- */
+const NEM_T={
+ reto:n=>{const L=n.lvl;return {w:3,min:1,t:L3('Un reto','A challenge','Eine Herausforderung'),tx:L3('{n} «{c}» te envía un mensaje: te reta a un duelo en el simulador, delante de testigos. Quien pierda, paga.','{n} “{c}” sends you a message: a duel in the simulator, in front of witnesses. The loser pays.','{n} „{c}“ schickt dir eine Nachricht: ein Duell im Simulator vor Zeugen. Wer verliert, zahlt.'),
+  o:[{t:L3('Aceptar con tu mejor piloto','Accept with your best pilot','Mit deinem besten Piloten annehmen'),sk:'pil',d:L-1,ok:{cb:30000*L,rep:1,nem:-1,tx:L3('Le ganas limpiamente y se va con el rabo entre las piernas.','You beat him cleanly and he leaves with his tail between his legs.','Du schlägst ihn sauber und er zieht mit eingekniffenem Schwanz ab.')},ko:{cb:-20000*L,rep:-1,tx:L3('Te supera y se lo cuenta a todo el puerto.','He outdoes you and tells the whole port.','Er übertrifft dich und erzählt es dem ganzen Hafen.')}},
+     {t:L3('Aceptar con un duelo de precisión','Accept with a marksmanship duel','Mit einem Präzisionsduell annehmen'),sk:'gun',d:L-1,ok:{cb:30000*L,rep:1,nem:-1,tx:L3('Tu puntería decide el duelo.','Your aim decides the duel.','Dein Zielvermögen entscheidet das Duell.')},ko:{cb:-20000*L,rep:-1,tx:L3('Falla tu mejor tiro y pierdes el duelo.','Your best shot misses and you lose the duel.','Dein bester Schuss geht daneben und du verlierst das Duell.')}},
+     {t:L3('Rechazar el reto','Decline the challenge','Die Herausforderung ablehnen'),none:1}],ig:{rep:-1,nem:1}};},
+ difamar:n=>({w:2,min:1,t:L3('Rumores','Rumours','Gerüchte'),tx:L3('Corre por el puerto que {n} «{c}» cuenta cosas feas de ti: que no pagas, que abandonas a los tuyos.','Word in the port is that {n} “{c}” is telling ugly stories about you: that you do not pay, that you abandon your own.','Im Hafen heißt es, {n} „{c}“ erzähle hässliche Dinge über dich: dass du nicht zahlst, dass du die Deinen im Stich lässt.'),
+  o:[{t:L3('Desmentirlo con elegancia','Refute it gracefully','Es elegant widerlegen'),sk:'pro',d:0,ok:{rep:1,tx:L3('Quedas mejor que antes y él, peor.','You come out better than before and he worse.','Du stehst besser da als zuvor und er schlechter.')},ko:{rep:-2,tx:L3('Tu desmentido suena a excusa.','Your denial sounds like an excuse.','Dein Dementi klingt nach Ausrede.')}},
+     {t:L3('Contraatacar con lo que sabes de él','Hit back with what you know about him','Mit dem zurückschlagen, was du über ihn weißt'),sk:'inv',d:1,ok:{rep:1,nem:-1,tx:L3('Sacas a la luz un par de trapos sucios suyos y le cortas las alas.','You air a couple of his dirty secrets and clip his wings.','Du bringst ein paar schmutzige Geheimnisse ans Licht und stutzt ihm die Flügel.')},ko:{rep:-3,tx:L3('Se te ve en la cara que improvisas.','It shows that you are improvising.','Man sieht dir an, dass du improvisierst.')}},
+     {t:L3('Ignorarlo','Ignore it','Es ignorieren'),none:1}],ig:{rep:-2,nem:1}}),
+ sabotaje:n=>({w:2,min:1,t:L3('Alguien ronda el hangar','Someone is prowling the hangar','Jemand schleicht um den Hangar'),tx:L3('Un técnico te avisa de que alguien con el emblema de {n} «{c}» ha estado rondando tus mechs de noche.','A tech tells you someone wearing {n} “{c}”’s badge has been prowling around your mechs at night.','Ein Techniker meldet, jemand mit dem Abzeichen von {n} „{c}“ habe nachts um deine Mechs geschlichen.'),
+  o:[{t:L3('Montar guardia y atraparle','Stand guard and catch him','Wache halten und ihn schnappen'),sk:'prc',d:1,ok:{nem:-1,xp:6,tx:L3('Pillas al saboteador con las manos en la masa.','You catch the saboteur red-handed.','Du erwischst den Saboteur auf frischer Tat.')},ko:{dmg:1,tx:L3('Te quedas dormido y por la mañana hay daños en un mech.','You doze off and by morning a mech is damaged.','Du schläfst ein und am Morgen ist ein Mech beschädigt.')}},
+     {t:L3('Revisar los mechs a fondo','Inspect the mechs thoroughly','Die Mechs gründlich prüfen'),sk:'tec',d:0,ok:{xp:4,tx:L3('Encuentras y desmontas una carga a tiempo.','You find and disarm a charge in time.','Du findest und entschärfst rechtzeitig eine Ladung.')},ko:{dmg:1,tx:L3('Se te escapa algo: un mech sufre daños.','You miss something: a mech takes damage.','Dir entgeht etwas: Ein Mech wird beschädigt.')}},
+     {t:L3('Dejarlo estar','Let it be','Es gut sein lassen'),none:1}],ig:{dmg:1,nem:1}}),
+ embargo:n=>({w:2,min:2,need:()=>!S.hold&&inhab(S.loc),t:L3('Un aviso del puerto','A tip from the port','Ein Hinweis aus dem Hafen'),tx:L3('Un contacto del puerto te avisa: {n} «{c}» ha movido hilos para que la aduana te retenga las naves.','A port contact warns you: {n} “{c}” has pulled strings so customs will hold your ships.','Ein Hafenkontakt warnt dich: {n} „{c}“ hat Fäden gezogen, damit der Zoll deine Schiffe festhält.'),
+  o:[{t:L3('Adelantarte con los papeles en regla','Get ahead with your papers in order','Mit ordentlichen Papieren zuvorkommen'),sk:'adm',d:1,ok:{nem:-1,tx:L3('Tus papeles son impecables y la jugada le sale mal.','Your papers are flawless and his play backfires.','Deine Papiere sind makellos und sein Zug geht nach hinten los.')},ko:{embargo:1,tx:L3('Te falta un sello y la aduana aprovecha.','A stamp is missing and customs takes advantage.','Ein Stempel fehlt und der Zoll nutzt es aus.')}},
+     {t:L3('Sobornar de antemano','Bribe ahead of time','Vorab bestechen'),sk:'cal',d:0,ok:{cb:-10000,tx:L3('Un sobre a tiempo cambia de bando a un funcionario.','A timely envelope turns an official.','Ein rechtzeitiger Umschlag lässt einen Beamten die Seiten wechseln.')},ko:{embargo:1,cb:-10000,tx:L3('Cogen el sobre y te retienen igualmente.','They take the envelope and hold you anyway.','Sie nehmen den Umschlag und halten dich trotzdem fest.')}},
+     {t:L3('No hacer nada','Do nothing','Nichts tun'),none:1}],ig:{embargo:1,nem:1}}),
+ extorsion:n=>({w:2,min:2,t:L3('Una oferta que no puedes rechazar','An offer you cannot refuse','Ein Angebot, das du nicht ablehnen kannst'),tx:L3('Un intermediario de {n} «{c}» exige 60.000 C «por tu seguridad». Si no, tu nombre dejará de ser limpio.','An intermediary for {n} “{c}” demands 60,000 C “for your security”. Otherwise your name will stop being clean.','Ein Mittelsmann von {n} „{c}“ verlangt 60.000 C „für deine Sicherheit“. Sonst ist dein Name bald nicht mehr sauber.'),
+  o:[{t:L3('Regatear la cantidad','Haggle over the amount','Um den Betrag feilschen'),sk:'neg',d:1,ok:{cb:-20000,tx:L3('Pagas una parte y el intermediario se da por satisfecho.','You pay a part and the middleman is satisfied.','Du zahlst einen Teil und der Mittelsmann gibt sich zufrieden.')},ko:{cb:-60000,tx:L3('Pagas la cantidad completa.','You pay the full amount.','Du zahlst den vollen Betrag.')}},
+     {t:L3('Buscar con qué presionarle a él','Find something to press him with','Etwas finden, womit du ihn unter Druck setzt'),sk:'inv',d:2,ok:{nem:-1,rep:1,tx:L3('Sacas pruebas de la extorsión y las haces llegar al lugar adecuado.','You gather proof of the extortion and send it to the right place.','Du sammelst Beweise der Erpressung und leitest sie an die richtige Stelle weiter.')},ko:{cb:-60000,rep:-1,tx:L3('No encuentras nada y pagas con recargo.','You find nothing and pay with interest.','Du findest nichts und zahlst mit Aufschlag.')}},
+     {t:L3('Negarte a pagar','Refuse to pay','Die Zahlung verweigern'),none:1}],ig:{rep:-2,nem:1}}),
+ trampa:n=>({w:2,min:2,t:L3('Un trabajo demasiado bueno','A job too good to be true','Ein zu gutes Angebot'),tx:L3('Alguien te ofrece un trabajo muy bien pagado, sin preguntas. Huele a {n} «{c}».','Someone offers you a very well-paid job, no questions asked. It smells like {n} “{c}”.','Jemand bietet dir einen sehr gut bezahlten Job ohne Fragen an. Es riecht nach {n} „{c}“.'),
+  o:[{t:L3('Sospechar y observar','Stay suspicious and watch','Misstrauisch bleiben und beobachten'),sk:'prc',d:1,ok:{nem:-1,xp:6,tx:L3('Ves la trampa y la usas en su contra.','You see the trap and turn it on him.','Du erkennst die Falle und wendest sie gegen ihn.')},ko:{w:1,cb:-30000,tx:L3('Caes en la emboscada: sales herido y más pobre.','You walk into the ambush: hurt and poorer.','Du läufst in den Hinterhalt: verletzt und ärmer.')}},
+     {t:L3('Pedir referencias y comprobarlas','Ask for references and check them','Referenzen verlangen und prüfen'),sk:'inv',d:0,ok:{xp:4,tx:L3('Las referencias no cuadran y te marchas a tiempo.','The references do not add up and you leave in time.','Die Referenzen passen nicht und du gehst rechtzeitig.')},ko:{cb:-15000,tx:L3('Pierdes tiempo y dinero tirando del hilo.','You lose time and money pulling the thread.','Du verlierst Zeit und Geld beim Nachforschen.')}},
+     {t:L3('Rechazar sin más','Just refuse','Einfach ablehnen'),none:1}],ig:{}}),
+ robo:n=>({w:2,min:3,need:()=>S.contracts.some(c=>!c.special&&c.id!==S.active),t:L3('Un contrato menos','One contract fewer','Ein Vertrag weniger'),tx:L3('Una oferta que tenías vista ha desaparecido: alguien de {n} «{c}» se la ha llevado por debajo de la mesa.','An offer you had your eye on has vanished: someone from {n} “{c}” took it under the table.','Ein Angebot, auf das du ein Auge geworfen hattest, ist verschwunden: Jemand von {n} „{c}“ hat es unter der Hand weggeschnappt.'),
+  o:[{t:L3('Seguir el rastro','Follow the trail','Der Spur folgen'),sk:'tkr',d:1,ok:{nem:-1,tx:L3('Das con el intermediario y le haces devolver el favor.','You find the middleman and make him return the favour.','Du findest den Mittelsmann und lässt ihn die Gefälligkeit zurückgeben.')},ko:{steal:1,tx:L3('Pierdes el rastro y el contrato.','You lose the trail and the contract.','Du verlierst die Spur und den Vertrag.')}},
+     {t:L3('Presionar al intermediario','Lean on the middleman','Den Mittelsmann unter Druck setzen'),sk:'itg',d:1,ok:{nem:-1,rep:1,tx:L3('Canta y te devuelve la oferta.','He talks and hands the offer back.','Er packt aus und gibt dir das Angebot zurück.')},ko:{steal:1,rep:-1,tx:L3('Se asusta, cierra la boca y el contrato se pierde.','He gets scared, clams up and the contract is lost.','Er bekommt Angst, schweigt und der Vertrag ist verloren.')}},
+     {t:L3('Dejarlo pasar','Let it go','Es auf sich beruhen lassen'),none:1}],ig:{steal:1,nem:1}}),
+ duelo:n=>({w:3,min:3,t:L3('Cara a cara','Face to face','Von Angesicht zu Angesicht'),tx:L3('{n} «{c}» te cita en campo abierto con sus mechs. «Se acabaron los recados: arreglemos esto como es debido.»','{n} “{c}” calls you out into open ground with his mechs. “No more errands: let us settle this properly.”','{n} „{c}“ fordert dich mit seinen Mechs auf offenem Gelände heraus. „Schluss mit den Botengängen: Klären wir das ordentlich.“'),
+  o:[{t:L3('Aceptar el combate y estudiar el terreno','Accept and study the terrain','Annehmen und das Gelände studieren'),sk:'tac',d:0,ok:{nemfight:1,tx:L3('Llegas con ventaja de posición.','You arrive with the positional advantage.','Du kommst mit Stellungsvorteil an.')},ko:{nemfight:2,tx:L3('Te tiende una emboscada y llegas en desventaja.','He ambushes you and you arrive at a disadvantage.','Er legt dir einen Hinterhalt und du kommst im Nachteil an.')}},
+     {t:L3('Rehusar el desafío','Decline the call-out','Die Herausforderung ablehnen'),none:1}],ig:{rep:-2,nem:1}}),
+ final:n=>({w:0,min:5,t:L3('Ajuste de cuentas','Settling the score','Abrechnung'),tx:L3('{n} «{c}» lo ha apostado todo. Ha reunido a los suyos y te espera en el lugar de siempre. Esta vez no hay vuelta atrás.','{n} “{c}” has bet everything. He has gathered his people and waits at the usual place. This time there is no going back.','{n} „{c}“ hat alles auf eine Karte gesetzt. Er hat die Seinen versammelt und wartet am üblichen Ort. Diesmal gibt es kein Zurück.'),
+  o:[{t:L3('Plantarle cara','Face him','Ihm entgegentreten'),sk:'tac',d:0,ok:{nemfight:1,tx:L3('Llegas preparado.','You arrive prepared.','Du kommst vorbereitet an.')},ko:{nemfight:2,tx:L3('Te sorprende en mal momento.','He catches you at a bad moment.','Er erwischt dich zu einem schlechten Zeitpunkt.')}}],ig:{nemfight:2,rep:-1}})
+};
+function nemPick(n){
+  const opts=Object.keys(NEM_T).map(k=>({k,t:NEM_T[k](n)})).filter(x=>n.lvl>=5?x.k==='final':(x.k!=='final'&&n.lvl>=x.t.min&&(!x.t.need||x.t.need())&&x.k!==n.last));
+  const tot=opts.reduce((a,x)=>a+x.t.w,0);let r=Math.random()*tot;for(const x of opts){r-=x.t.w;if(r<=0)return x.k;}return opts.length?opts[0].k:'reto';
+}
+function nemTick(){
+  if(!S||!S.nem||!S.nem.length)return;nemG();
+  for(const n of S.nem){if(S.day>=n.next&&!S.nemQ.some(q=>q.nid===n.id)&&S.nemQ.length<2){
+    const type=nemPick(n);S.nemQ.push({id:newId(),nid:n.id,type,day:S.day,exp:S.day+10});n.last=type;n.next=S.day+Math.max(10,32-5*n.lvl)+rnd(10);}}
+  for(const q of S.nemQ.slice()){if(S.day>q.exp){const n=nemById(q.nid);S.nemQ=S.nemQ.filter(x=>x!==q);if(n)nemIgnore(n,q);}}
+}
+function nemIgnore(n,q){
+  const t=NEM_T[q.type]?NEM_T[q.type](n):null,fx=t&&t.ig||{},a=S.warriors.find(w=>w.pc)||S.warriors[0];window.__nemCur=n.id;
+  const L=Object.keys(fx).length?applyFx(fx,a):[];window.__nemCur=null;
+  if(!fx.nem&&!fx.nemfight){}
+  jlog(`${n.name} «${n.call}»: el asunto se queda sin respuesta. ${L.join(' ')}`);
+}
+function nemScene(q){
+  const n=nemById(q.nid);if(!n)return null;const t=NEM_T[q.type](n),sub=x=>nemSub(LT(x),n),conv=fx=>{const r={};for(const k in fx)r[k]=k==='tx'?sub(fx[k]):fx[k];r.nemr=1;return r;};
+  return {id:'nem_'+q.type,nem:q.id,t:sub(t.t),tx:sub(t.tx),ok:()=>true,o:t.o.map(o=>o.none?{t:sub(o.t),none:1}:{t:sub(o.t),sk:o.sk,d:o.d,ok:conv(o.ok),ko:conv(o.ko)})};
+}
+function nemFight(n,hard){
+  const df=Math.min(3,[0,0,1,1,2,3][n.lvl]+(hard?1:0)),mt=pick(['raid','amb']),k=cr();
+  let est=Math.round(compRating()*DIFF[df].f*1200*DIFF[df].p/1000)*1000;if(k)est=Math.round(est*k.share/1000)*1000;
+  const c={id:newId(),sys:S.loc,emp:LT(L3('Venganza de ','Revenge of ','Rache von '))+n.name,df,types:[mt],done:0,salv:40,foe:'is',cl:null,ef:'PIR',ctx:n.name+' «'+n.call+'»',trans:100,tv2:1,est,special:1,nem:n.id,noreq:1,exp:monthIdx(dkey())+24,due:S.day+40};
+  S.specials=S.specials||[];S.specials.push(c);S.contracts.unshift(c);S.active=c.id;
+  return `Tienes un combate pendiente con ${n.name} en Contratos (${MTYPES.find(t=>t.id===mt).n}, ${DIFF[df].n}).`;
+}
+function nemDmg(){
+  const ms=S.mechs.filter(m=>m.sys===S.loc&&m.st&&m.st.ar);if(!ms.length)return 'El daño apenas se nota.';
+  const m=pick(ms),ls=Object.keys(m.st.ar).filter(l=>m.st.ar[l]>0&&!(m.st.gone&&m.st.gone[l]));if(!ls.length)return 'El daño apenas se nota.';
+  const l=pick(ls),d=Math.min(m.st.ar[l],6+rnd(6));m.st.ar[l]-=d;return `${mechName(m)} pierde ${d} puntos de blindaje.`;
+}
+{const _afx=applyFx;applyFx=function(fx,a){
+  const L=_afx(fx,a);if(!fx)return L;nemG();
+  const n=nemById(window.__nemCur);
+  if(fx.nemnew){const x=nemCreate(fx.nemnew);if(x)L.push(`Has ganado un enemigo: ${x.name} «${x.call}».`);}
+  if(fx.dmg)L.push(nemDmg());
+  if(fx.nemhint&&S.nem.length){const x=pick(S.nem);window.__nemCur=x.id;L.push(...applyFx({nem:-1},a));window.__nemCur=null;}
+  if(fx.nemspot&&S.nem.length){const x=pick(S.nem);window.__nemCur=x.id;L.push(...applyFx({nem:1},a));window.__nemCur=null;}
+  if(fx.steal){const c=pick(S.contracts.filter(x=>!x.special&&x.id!==S.active));if(c){S.contracts=S.contracts.filter(x=>x!==c);L.push(`Pierdes la oferta de ${c.emp}.`);}}
+  if(fx.embargo&&!S.hold&&typeof inhab==='function'&&inhab(S.loc)){holdStart(S.loc);L.push(`La aduana retiene tus naves. Tasas: ${fmt(S.hold.fee)} C.`);}
+  if(n&&fx.nem){const o=n.lvl;n.lvl=Math.min(5,n.lvl+fx.nem);
+    if(n.lvl<=0){const r=30000*o;S.cb+=r;S.rep=clamp(S.rep+2,0,100);S.warriors.forEach(w=>{w.xp+=8;});L.push(`${n.name} «${n.call}» queda neutralizado. Ganas ${fmt(r)} C, reputación y experiencia.`);nemEnd(n,'neutralizado');}
+    else if(fx.nem>0&&n.lvl>o)L.push(`${n.name} se crece: su amenaza sube a ${n.lvl}.`);else if(fx.nem<0)L.push(`${n.name} pierde fuerza: amenaza ${n.lvl}.`);}
+  if(n&&fx.nemfight){L.push(nemFight(n,fx.nemfight>1));}
+  if(fx.nemr){const q=S.nemQ.find(x=>x.id===(window.__nemQ||0));if(q)S.nemQ=S.nemQ.filter(x=>x!==q);window.__nemCur=null;window.__nemQ=0;}
+  return L;};}
+HOOK.on('battle:result',res=>{try{const c=S.contracts.find(x=>x.id===B.mission.contract);if(c&&c.nem)S.nemLast={id:c.nem,res,cid:c.id};
+  else if(c&&!c.arena&&!c.story&&S.day>30&&Math.random()<(res==='win'?.10:.16)&&nemG().length<3&&!S.nemNew)nemCreate(res==='win'?'piloto':'rival');}catch(e){}return false;});
+function nemAfter(){
+  if(!S||B)return;nemG();
+  if(S.nemLast){const l=S.nemLast,won=l.res==='win',n=nemById(l.id);S.nemLast=null;S.contracts=S.contracts.filter(x=>x.id!==l.cid||(won&&x.paid===false));S.specials=(S.specials||[]).filter(x=>x.id!==l.cid);
+    if(n){let tx;
+      if(won){n.lvl-=2;if(n.lvl<=0){S.cb+=50000*Math.max(1,n.lvl+2);S.rep=clamp(S.rep+3,0,100);S.warriors.forEach(w=>{w.xp+=12;});tx=`Derrotas a ${n.name} «${n.call}» y su amenaza desaparece. Reputación +3 y una recompensa por el golpe.`;nemEnd(n,'derrotado');}
+        else tx=`Ganas el combate. ${n.name} huye con el orgullo herido: amenaza ${n.lvl}.`;}
+      else{n.lvl=Math.min(5,n.lvl+1);S.rep=clamp(S.rep-2,0,100);tx=`Pierdes el combate y ${n.name} lo celebra: amenaza ${n.lvl}. Reputación −2.`;}
+      const SS2=S;save();topBar();setTimeout(()=>{if(S===SS2&&!B&&!$('#mroot').firstChild)modal(`<h2>${won?'Un asunto menos':'Un asunto pendiente'}</h2><p>${esc(tx)}</p><div class="btns last"><button class="btn pri" data-act="close">Aceptar</button></div>`);},120);return;}}
+  if(S.nemNew){const n=nemById(S.nemNew);S.nemNew=null;if(n){const SS=S;setTimeout(()=>{if(S===SS&&!B&&!$('#mroot').firstChild)modal(`<h2>Un nombre que recordarás</h2><p><b>${esc(n.name)} «${esc(n.call)}»</b></p><p>${esc(LT(NEM_ORG[n.org]))}</p><div class="sub">Volverá con retos y malas jugadas. Lo verás en la ficha de Compañía.</div><div class="btns last"><button class="btn pri" data-act="close">Entendido</button></div>`);},150);}}
+}
+function nemCard(){
+  if(!S||B)return '';nemG();if(!S.nem.length&&!S.nemDone.length)return '';
+  const q=S.nemQ.map(it=>{const n=nemById(it.nid);return n?`<div class="card" style="border-color:#a1262a"><b>📨 Mensaje de ${esc(n.name)} «${esc(n.call)}»</b><div class="sub">Caduca en ${Math.max(0,it.exp-S.day)} día(s). Si no respondes, se enfada.</div><div class="btns"><button class="btn pri" data-act="nemopen" data-id="${it.id}">Abrir</button></div></div>`:'';}).join('');
+  const ls=S.nem.map(n=>`<div class="card" style="margin:6px 0"><div class="rowh"><div><b>${esc(n.name)} «${esc(n.call)}»</b><div class="sub">${esc(LT(NEM_ORG[n.org]))}</div></div><div style="text-align:right"><span class="chip">Amenaza ${n.lvl}/5</span>${n.mech?`<div class="sub">${esc(MECHS[n.mech].n)} ${esc(MECHS[n.mech].v)}</div>`:''}</div></div></div>`).join('');
+  return `<div class="card"><h3>Archienemigos</h3>${q}${ls||'<div class="sub">Ninguno por ahora.</div>'}${S.nemDone.length?`<div class="sub" style="margin-top:6px">Neutralizados: ${S.nemDone.map(esc).join(', ')}</div>`:''}</div>`;
+}
+HOOK.on('view:company',h=>{const c=nemCard();return c?(h.includes('<h3 class="bayh">')?h.replace('<h3 class="bayh">',c+'<h3 class="bayh">'):h+c):h;});
+{const _ad=addDays;addDays=function(n){_ad(n);try{nemTick();}catch(e){console.error(e);}};}
+{const _h=ACT.home;ACT.home=function(d,el){_h(d,el);nemAfter();};}
+{const _hv=hubView;hubView=function(...a){const r=_hv(...a);nemAfter();return r;};}
+{const _so=ACT.scopt;ACT.scopt=function(d){const o=SC&&SC.sc.o[+d.i];if(o&&o.none&&SC.sc.nem){const q=S.nemQ.find(x=>x.id===SC.sc.nem),n=q&&nemById(q.nid);if(q){S.nemQ=S.nemQ.filter(x=>x!==q);if(n)nemIgnore(n,q);}window.__nemCur=null;}_so(d);};}
+Object.assign(ACT,{nemopen(d){const q=S.nemQ.find(x=>x.id==d.id);if(!q||B||SB||FC)return;const sc=nemScene(q);if(!sc){S.nemQ=S.nemQ.filter(x=>x!==q);return;}window.__nemCur=q.nid;window.__nemQ=q.id;startScene(sc);}});
+/* ====== SERVICIO DE GUARNICIÓN: varias semanas día a día por el mapa de la ciudad ======
+   Cada día tiene 3 franjas. Al empezar una franja hay una probabilidad de alarma (combate); si no, haces lo que quieras en la ciudad.
+   S.gdu={cid,N,d,sys,fights,quiet} */
+const GDU_ALARM=[L3('Suena la sirena del perímetro: fuerzas enemigas se acercan a la zona que guarnicionas.','The perimeter siren sounds: enemy forces are closing on the zone you garrison.','Die Perimetersirene heult: Feindliche Kräfte nähern sich der Zone, die du bewachst.'),
+ L3('Un enlace llega corriendo desde el puesto avanzado: «¡Contacto! Vienen por el camino norte».','A runner arrives from the outpost: “Contact! They are coming along the north road.”','Ein Melder kommt vom Vorposten gerannt: „Kontakt! Sie kommen auf der Nordstraße.“'),
+ L3('El radar parpadea en rojo. Alguien ha cruzado el cordón sin avisar.','The radar blinks red. Someone crossed the cordon without warning.','Das Radar blinkt rot. Jemand hat den Kordon ohne Vorwarnung überquert.')];
+const gduOn=()=>!!(S&&S.gdu);
+function gduPChance(slot){
+  const c=S.contracts.find(x=>x.id===S.gdu.cid),df=c?c.df:1;let p=.09+.035*df;if(slot===2)p*=1.4;if(S.nem&&S.nem.length)p+=.03;return Math.min(.5,p);
+}
+function gduStart(c,mt){
+  if(S.gdu&&S.gdu.cid===c.id){gduMap();return;}
+  const df=c.df,N=14+7*Math.min(2,rnd(2)+(df>=2?1:0));
+  S.gdu={cid:c.id,N,d:0,sys:S.loc,fights:0,quiet:0};S.out={day:S.day,slot:0,live:true,vis:[],rolled:-1};S.cityDay=S.day;save();
+  modal(`<h2>${LT(L3('Servicio de guarnición','Garrison duty','Garnisonsdienst'))}</h2><p>${esc(LT(L3(`Te toca mantener la posición ${N/7} semanas (${N} días). Cada día recorres la ciudad: mañana, tarde y noche. En cada franja puede sonar la alarma; si no, aprovecha para hacer cosas.`,`You must hold the position for ${N/7} weeks (${N} days). Each day you move through the city: morning, afternoon, night. The alarm may sound in any slot; if it does not, use the time.`,`Du musst die Stellung ${N/7} Wochen (${N} Tage) halten. Jeden Tag bewegst du dich durch die Stadt: Morgen, Nachmittag, Nacht. In jeder Phase kann der Alarm losgehen; wenn nicht, nutze die Zeit.`)))}</p><div class="btns last"><button class="btn pri" data-act="gdumap">${LT(L3('Empezar el servicio','Start duty','Dienst antreten'))}</button></div>`,true);
+}
+function gduCtr(){return S.contracts.find(x=>x.id===S.gdu.cid);}
+function gduMap(){
+  if(!gduOn())return;
+  const c=gduCtr();if(!c){S.gdu=null;S.out&&(S.out.live=false);closeModal();hubView();return;}
+  const g=S.gdu;
+  if(!S.out||S.out.day!==S.day||!S.out.live)S.out={day:S.day,slot:0,live:true,vis:[],rolled:-1};
+  const o=S.out;
+  if(o.slot>=3){gduDay();return;}
+  if(o.rolled!==o.slot){o.rolled=o.slot;
+    if(Math.random()<gduPChance(o.slot)){o.slot++;g.fights++;save();
+      modal(`<h3>${LT(L3('Alarma','Alarm','Alarm'))} · ${LT(L3('día','day','Tag'))} ${g.d+1}/${g.N}</h3><p>${esc(LT(pick(GDU_ALARM)))}</p><div class="btns last"><button class="btn pri" data-act="garfight">${LT(L3('A sus puestos','To your posts','Auf eure Posten'))}</button></div>`,true);return;}}
+  window.__cm();
+  const root=$('#mroot'),h=root.querySelector('h2'),b=root.querySelector('.btns.last');
+  if(h)h.textContent=`${LT(L3('Guarnición','Garrison','Garnison'))} · ${LT(L3('día','day','Tag'))} ${g.d+1}/${g.N} · ${SYS[S.loc].n}`;
+  if(b)b.innerHTML=`<button class="btn" data-act="gduguard">${LT(L3('Hacer guardia esta franja','Stand guard this slot','Diese Phase Wache halten'))}</button><button class="btn" data-act="gduday">${LT(L3('Terminar el día','End the day','Tag beenden'))}</button><button class="btn pri" data-act="cityx">${LT(L3('Volver a la nave','Back to the ship','Zurück zum Schiff'))}</button>`;
+}
+function gduDay(){
+  const g=S.gdu;if(!g)return;
+  while(S.out&&S.out.slot<3){S.out.slot++;}
+  addDays(1);g.d++;
+  if(g.d>=g.N){gduFinish();return;}
+  S.out={day:S.day,slot:0,live:true,vis:[],rolled:-1};S.cityDay=S.day;save();topBar();
+  if(!$('#mroot').firstChild||true)gduMap();
+}
+function gduFinish(){
+  const g=S.gdu,c=gduCtr();S.gdu=null;if(S.out)S.out.live=false;if(!c){closeModal();hubView();return;}
+  const mt=MTYPES.find(t=>t.id===c.types[c.done]);
+  S.warriors.forEach(w=>{w.xp=(w.xp||0)+2+g.fights;});
+  closeModal();
+  B={units:[],map:{W:1,H:1,t:{}},mission:{...mt,contract:c.id,minPay:Math.round(rtBase(c)*g.N/7*.9/1000)*1000,note:LT(L3(`Servicio de guarnición completado: ${g.N} días, ${g.fights} alarma(s).`,`Garrison duty completed: ${g.N} days, ${g.fights} alarm(s).`,`Garnisonsdienst beendet: ${g.N} Tage, ${g.fights} Alarm(e).`))},clanFoe:false,zell:false,dezgra:false,over:'win',phase:'over',turn:0,log:[],ev:[],uid:0};
+  showResult('win');
+}
+(function(){
+  window.__cm=cityMap;const _cm=cityMap;
+  cityMap=function(){if(gduOn()){return gduMap();}return _cm();};
+  const _cb=cityBack;cityBack=function(){if(gduOn()){gduMap();return;}return _cb();};
+  const _outLive=outLive;
+  const blockTravel=()=>{if(gduOn()){toast(LT(L3('Estás de servicio de guarnición. Termina el servicio (o usa el mapa de la ciudad).','You are on garrison duty. Finish it (or use the city map).','Du bist im Garnisonsdienst. Beende ihn (oder nutze die Stadtkarte).')));return true;}return false;};
+  ['tgo','wait'].forEach(k=>{const f=ACT[k];if(f)ACT[k]=function(...a){if(blockTravel())return;return f.apply(this,a);};});
+  const _city=ACT.city;ACT.city=function(...a){if(gduOn()){gduMap();return;}return _city.apply(this,a);};
+  const _h=ACT.home;ACT.home=function(d,el){_h(d,el);if(gduOn()&&!B)setTimeout(()=>{if(gduOn()&&!B&&!$('#mroot').firstChild)gduMap();},200);};
+})();
+Object.assign(ACT,{
+  gdumap(){gduMap();},
+  gduday(){if(S.out)S.out.slot=3;gduDay();},
+  gduguard(){const o=S.out,g=S.gdu;if(!o||!g||o.slot>=3)return;o.slot++;g.quiet++;S.warriors.forEach(w=>{w.xp=(w.xp||0)+1;});save();
+    modal(`<h3>${LT(L3('Guardia','Guard duty','Wachdienst'))}</h3><p>${esc(LT(pick(GQ)))}</p><div class="sub">${LT(L3('Sin novedad. Los pilotos ganan algo de experiencia.','All quiet. Pilots gain a little experience.','Ohne besondere Vorkommnisse. Die Piloten gewinnen etwas Erfahrung.'))}</div><div class="btns last"><button class="btn pri" data-act="gdumap">${LT(L3('Continuar','Continue','Weiter'))}</button></div>`,true);}
+});
+function gduCard(){
+  if(!gduOn()||B)return '';const g=S.gdu;
+  return `<div class="card" style="border-color:#2f6f8f"><h3>🛡️ ${LT(L3('Servicio de guarnición en curso','Garrison duty in progress','Garnisonsdienst läuft'))}</h3><div class="sub">${LT(L3('Día','Day','Tag'))} ${g.d+1}/${g.N} · ${g.fights} ${LT(L3('alarma(s)','alarm(s)','Alarm(e)'))}</div><div class="btns"><button class="btn pri" data-act="gdumap">${LT(L3('Ir a la ciudad','Go to the city','In die Stadt'))}</button></div></div>`;
+}
+HOOK.on('view:company',h=>gduCard()+h);
+HOOK.on('view:contracts',h=>h.replace('<h2>Contratos</h2>','<h2>Contratos</h2>'+gduCard()));
+/* ====== VARIEDAD EN LA CIUDAD: más escenas por lugar, algunas según tu situación; no se repiten las últimas ======
+   formato: [id, lugar, [título es,en], [texto es,en], condición|null, [[opción es,en], hab, dif, fxOK, [ok es,en], fxKO, [ko es,en]]...] */
+const CV=[
+['cf3','cafe',['Una estudiante de periodismo','A journalism student'],['Una estudiante te pide una entrevista sobre la vida mercenaria para su revista.','A student asks you for an interview about the mercenary life for her magazine.'],null,[
+ [['Contestar con encanto','Answer with charm'],'neg',0,{rep:1},['El artículo te deja en buen lugar.','The article makes you look good.'],{rep:-1},['Se te escapa un comentario desafortunado.','An unfortunate remark slips out.']],
+ [['Aprovechar para sonsacarle fuentes','Pump her for sources'],'cal',1,{rumor:1},['Sus contactos saben dónde hay trabajo.','Her contacts know where the work is.'],{},['No suelta prenda.','She gives nothing away.']],
+ [['Declinar con educación','Politely decline'],null]]],
+['cf4','cafe',['Una cartera olvidada','A forgotten wallet'],['Alguien ha dejado una cartera sobre la mesa de al lado.','Someone left a wallet on the next table.'],null,[
+ [['Buscar a su dueño','Track down the owner'],'inv',0,{rep:1,cb:15000},['Su dueño te lo agradece con una recompensa.','The owner thanks you with a reward.'],{},['Lo dejas en el mostrador y te olvidas.','You leave it at the counter and forget it.']],
+ [['Quedártela discretamente','Pocket it quietly'],'pre',1,{cb:40000},['Nadie te ve y tu bolsillo lo agradece.','Nobody sees you.'],{rep:-1,cb:-10000},['Te pillan con las manos en la masa.','You are caught red-handed.']],
+ [['Ignorarla','Ignore it'],null]]],
+['cf5','cafe',['Alguien pregunta por ti','Someone is asking about you'],['El camarero susurra que un desconocido lleva días preguntando por tu unidad.','The waiter whispers that a stranger has been asking about your unit for days.'],()=>S.nem&&S.nem.length,[
+ [['Seguirle la pista','Follow his trail'],'tkr',1,{nemhint:1},['Das con el mensajero y le sacas información útil.','You find the messenger and get useful information.'],{nemspot:1},['Se da cuenta y avisa a su jefe.','He notices and warns his boss.']],
+ [['Dejar que se acerque','Let him come closer'],'prc',1,{xp:4},['Te preparas bien para lo que venga.','You prepare well for what comes.'],{},['No averiguas nada.','You learn nothing.']],
+ [['Pasar del tema','Drop it'],null]]],
+['ch2','chatar',['Un niño con un cacharro','A kid with a gadget'],['Un niño te enseña un cacharro que montó con restos de mech. Funciona a medias.','A kid shows you a gadget made from mech scraps. It half works.'],null,[
+ [['Arreglarlo con él','Fix it together'],'tec',0,{xp:5,rep:1},['Aprendéis los dos algo útil.','You both learn something useful.'],{},['Se rompe del todo, pero el niño se ríe.','It breaks for good, but the kid laughs.']],
+ [['Comprarle los componentes','Buy the parts'],'apr',1,{patch:1},['Hay piezas aprovechables.','There are salvageable parts.'],{cb:-15000},['Pagas por chatarra.','You pay for junk.']],
+ [['Seguir tu camino','Walk on'],null]]],
+['ch3','chatar',['Subasta improvisada','Impromptu auction'],['Un chatarrero subasta un lote «sin abrir» a voces.','A scrapper shouts out a “sealed” lot at auction.'],null,[
+ [['Pujar fuerte','Bid hard'],'neg',1,{item:1},['Ganas y dentro hay buen equipo.','You win and there is good gear inside.'],{cb:-40000},['Pagas de más por cables viejos.','You overpay for old cables.']],
+ [['Tasar el lote antes','Appraise the lot first'],'apr',0,{cb:25000},['Lo reventas con beneficio.','You flip it for profit.'],{},['No sacas nada en claro.','You get nothing clear.']],
+ [['Mirar y marcharte','Just watch'],null]]],
+['am2','armeria',['El armero necesita un favor','The gunsmith needs a favour'],['El armero busca a alguien que pruebe un lote de armas recién reparadas.','The gunsmith needs someone to test a batch of freshly repaired weapons.'],null,[
+ [['Probarlas en el campo de tiro','Test them on the range'],'arm',0,{cb:20000,xp:3},['Todas funcionan y te paga.','All work and he pays you.'],{w:1},['Una se encasquilla y te lastima.','One jams and hurts you.']],
+ [['Revisarlas por dentro','Inspect them inside'],'tec',1,{item:1},['Te regala una pieza.','He gifts you a piece.'],{},['No ves el defecto.','You miss the defect.']],
+ [['Decir que no','Say no'],null]]],
+['cl3','clinica',['Brote en el barrio','Outbreak in the neighbourhood'],['La clínica se llena: una fiebre extraña se extiende por el distrito.','The clinic fills up: a strange fever spreads through the district.'],null,[
+ [['Ayudar a atender','Help treat patients'],'med',1,{rep:2,xp:5},['Contienes el brote y el barrio te lo agradece.','You contain the outbreak and the neighbourhood thanks you.'],{w:1},['Te contagias y pasas unos días mal.','You catch it and spend rough days.']],
+ [['Organizar un cordón','Organise a cordon'],'ldr',1,{rep:1},['La gente colabora.','People cooperate.'],{},['Nadie hace caso.','Nobody listens.']],
+ [['Mantenerte al margen','Keep out'],null]]],
+['tb3','taberna',['Concurso de historias','Storytelling contest'],['La taberna celebra un concurso: quien cuente mejor su batalla, bebe gratis.','The tavern holds a contest: best battle story drinks free.'],null,[
+ [['Contar una batalla épica','Tell an epic battle'],'act',1,{cb:20000,rep:1},['La sala te ovaciona.','The room cheers you.'],{rep:-1},['Se te enreda la historia.','Your tale tangles.']],
+ [['Dar un discurso inspirador','Give an inspiring speech'],'ldr',1,{xp:5},['Los veteranos te toman en serio.','Veterans take you seriously.'],{},['Te ignoran.','They ignore you.']],
+ [['Solo escuchar','Just listen'],null]]],
+['tb4','taberna',['Un reclutador de otra unidad','A recruiter from another unit'],['Un sargento de otra unidad intenta llevarse a un buen piloto de la barra.','A sergeant from another unit is trying to poach a good pilot at the bar.'],null,[
+ [['Ofrecerle algo mejor al piloto','Offer the pilot something better'],'neg',1,{recruit:1},['El piloto te sigue.','The pilot follows you.'],{rep:-1},['El sargento te humilla.','The sergeant humiliates you.']],
+ [['Interrogar al sargento','Grill the sergeant'],'itg',1,{rumor:1},['Se le escapa un contrato.','A contract slips out.'],{},['Se cierra en banda.','He clams up.']],
+ [['Dejarlos','Leave them'],null]]],
+['br3','bar',['Un veterano con mapas','A veteran with maps'],['Un veterano borracho jura que conoce atajos secretos del planeta.','A drunk veteran swears he knows secret shortcuts on the planet.'],null,[
+ [['Escucharle con paciencia','Listen patiently'],'tac',0,{xp:5},['Entre divagaciones hay verdad útil.','There is useful truth among the rambling.'],{},['Solo son batallitas.','Just war stories.']],
+ [['Invitarle y sonsacarle','Buy him drinks and probe'],'cal',1,{job:1},['Te habla de un trabajo.','He tells you of a job.'],{cb:-10000},['Se duerme sobre la barra.','He falls asleep on the bar.']],
+ [['Pasar','Pass'],null]]],
+['br4','bar',['Partida de dados','Dice game'],['Los dados ruedan en una mesa del fondo. Alguien te hace sitio.','Dice roll at a back table. Someone makes room.'],null,[
+ [['Jugar limpio','Play fair'],'cal',1,{cb:30000},['Tienes suerte.','You get lucky.'],{cb:-20000},['Los dados te dan la espalda.','The dice turn on you.']],
+ [['Descubrir los dados trucados','Spot the loaded dice'],'prc',1,{cb:50000,rep:1},['Los desenmascaras y te llevas el bote.','You expose them and take the pot.'],{w:1},['Se enfadan contigo.','They get angry with you.']],
+ [['Rechazar','Decline'],null]]],
+['ds3','disco',['El DJ necesita ayuda','The DJ needs help'],['El equipo de sonido falla en plena noche y el dueño está desesperado.','The sound system fails mid-night and the owner is desperate.'],null,[
+ [['Reparar la mesa de mezclas','Repair the mixing board'],'tec',1,{cb:35000,rep:1},['Vuelve la música y te pagan.','Music returns and you get paid.'],{},['Fundes algo más.','You fry something else.']],
+ [['Reconfigurar el sistema','Reconfigure the system'],'cmp',1,{cb:25000},['Arreglas el software.','You fix the software.'],{},['El problema es otro.','The problem is elsewhere.']],
+ [['Bailar y olvidarte','Dance it off'],null]]],
+['cs2','casino',['Un crupier sospechoso','A suspicious dealer'],['Algo no cuadra en una mesa: el crupier gana demasiado a menudo.','Something is off at a table: the dealer wins too often.'],null,[
+ [['Vigilarle de cerca','Watch him closely'],'prc',1,{cb:60000},['Cazas la trampa y la casa te premia.','You catch the cheat and the house rewards you.'],{rep:-1},['Te acusan de tramposo a ti.','You get accused instead.']],
+ [['Investigar la mesa','Investigate the table'],'inv',1,{rep:1,cb:30000},['Hay un mecanismo oculto.','There is a hidden mechanism.'],{},['No encuentras nada.','You find nothing.']],
+ [['Jugar sin más','Just play'],null]]],
+['ca2','callejon',['Médico clandestino','Back-alley doctor'],['Un médico sin licencia ofrece curas baratas, sin preguntas.','An unlicensed doctor offers cheap treatment, no questions.'],null,[
+ [['Pedirle que te cure','Ask him to treat you'],'neg',0,{heal:1},['Te recompone a buen precio.','He patches you up cheaply.'],{cb:-20000,w:1},['Su remedio te sienta fatal.','His remedy goes badly.']],
+ [['Echarle una mano','Lend a hand'],'med',1,{xp:5,rumor:1},['Te lo agradece con información.','He thanks you with information.'],{},['Estorbas más que ayudas.','You hinder more than help.']],
+ [['Alejarte','Walk away'],null]]],
+['ca3','callejon',['Un mensajero herido','A wounded courier'],['Un mensajero sangra contra la pared con un paquete bajo el brazo.','A courier bleeds against a wall with a package under his arm.'],null,[
+ [['Estabilizarle','Stabilise him'],'srg',1,{job:1,rep:1},['Te debe un favor y un trabajo.','He owes you a favour and a job.'],{w:1},['Se te muere entre las manos.','He dies in your hands.']],
+ [['Primeros auxilios','First aid'],'med',0,{rep:1},['Se salva.','He survives.'],{},['Poco puedes hacer.','Not much you can do.']],
+ [['No meterte','Stay out'],null]]],
+['hp2','hpg',['Cola de mensajes','Message queue'],['La estación HPG tiene un atasco y los operadores piden ayuda para ordenar mensajes.','The HPG station is jammed and operators want help sorting messages.'],null,[
+ [['Ordenar el flujo','Sort the flow'],'cmp',0,{rumor:1},['Entre los mensajes ves ofertas.','Among the messages you see offers.'],{},['Todo es burocracia.','All bureaucracy.']],
+ [['Descifrar lo cifrado','Decode the encrypted'],'crp',1,{cb:40000},['Cobras por tu discreción.','You get paid for discretion.'],{rep:-1},['Te pillan fisgando.','You are caught snooping.']],
+ [['Irte','Leave'],null]]],
+['pu2','puerto',['Capitán de carga','Cargo captain'],['Un capitán de carga pierde a su navegante y necesita una ruta ya.','A cargo captain lost his navigator and needs a route now.'],null,[
+ [['Calcular la ruta','Plot the route'],'nav',1,{cb:30000,job:'crg'},['Te paga y te ofrece más trabajo.','He pays you and offers more work.'],{},['Tu cálculo falla.','Your numbers fail.']],
+ [['Negociar tu parte','Negotiate your cut'],'neg',1,{cb:40000},['Cobras bien.','You earn well.'],{rep:-1},['Se ofende.','He is offended.']],
+ [['Declinar','Decline'],null]]],
+['pu3','puerto',['Huelga de estibadores','Dockers on strike'],['Los estibadores se plantan y el puerto se paraliza.','Dockers down tools and the port freezes.'],null,[
+ [['Mediar en el conflicto','Mediate'],'pro',1,{rep:2},['Consigues un acuerdo digno.','You broker a decent deal.'],{rep:-1},['Ambos bandos te culpan.','Both sides blame you.']],
+ [['Liderar la negociación','Lead the talks'],'ldr',1,{cb:20000,rep:1},['Te ganas el respeto del muelle.','You earn the dock’s respect.'],{},['Nadie te escucha.','Nobody listens.']],
+ [['Rodear el piquete','Skirt the picket'],null]]],
+['gy2','gym',['Un novato con ganas','An eager rookie'],['Un piloto novato te pide que le enseñes algo en el simulador.','A rookie pilot asks you to teach him something in the simulator.'],null,[
+ [['Entrenarle','Train him'],'tra',0,{xp:8},['Aprende rápido y tú también.','He learns fast and so do you.'],{},['No cuajan sus lecciones.','The lessons do not stick.']],
+ [['Retarle a un duelo','Challenge him to a duel'],'pil',0,{cb:20000,xp:3},['Le ganas y cobras la apuesta.','You win and collect the bet.'],{cb:-15000},['Te gana el novato.','The rookie beats you.']],
+ [['Rehusar','Decline'],null]]],
+['gy3','gym',['Torneo de simuladores','Simulator tournament'],['Hay un torneo rápido en el gimnasio. Premio en metálico.','A quick tournament runs at the gym. Cash prize.'],null,[
+ [['Inscribirte como piloto','Enter as a pilot'],'pil',1,{cb:40000,rep:1},['Ganas el torneo.','You win the tournament.'],{cb:-10000},['Caes en cuartos.','You fall in the quarter-finals.']],
+ [['Apostar a tu puntería','Bet on marksmanship'],'gun',1,{cb:40000},['Aciertas todo.','You hit everything.'],{cb:-10000},['Fallas las dianas.','You miss the targets.']],
+ [['Mirar','Watch'],null]]],
+['pq2','parque',['Una partida de ajedrez','A chess game'],['Un anciano te reta a una partida en un banco del parque.','An old man challenges you to a chess game on a park bench.'],null,[
+ [['Jugar a ganar','Play to win'],'stg',1,{xp:6,rumor:1},['Gana tu estrategia y él te cuenta algo.','Your strategy wins and he tells you something.'],{},['Te da jaque en diez jugadas.','He checkmates you in ten moves.']],
+ [['Jugar y charlar','Play and chat'],'cal',0,{rumor:1},['Te hace una confidencia.','He makes a confidence.'],{},['Solo habla de su nieta.','He only talks about his granddaughter.']],
+ [['Declinar','Decline'],null]]],
+['pq3','parque',['Un perro perdido','A lost dog'],['Una niña llora porque su perro se ha escapado.','A girl is crying because her dog ran away.'],null,[
+ [['Buscarlo con calma','Search calmly'],'tkr',0,{rep:1,cb:10000},['Lo encuentras y te lo agradecen.','You find him and they thank you.'],{},['Se hace de noche sin éxito.','Night falls without success.']],
+ [['Llamarlo con tacto','Call him gently'],'ani',0,{rep:1},['El perro acude.','The dog comes.'],{},['Huye más lejos.','He runs further.']],
+ [['Pasar de largo','Walk past'],null]]],
+['mk2','mercado',['Un carterista','A pickpocket'],['Notas una mano rozando tu bolsillo entre la multitud.','You feel a hand brush your pocket in the crowd.'],null,[
+ [['Pillarle la mano','Catch his hand'],'prc',1,{xp:4,rep:1},['Le devuelves el susto.','You give him a scare.'],{cb:-12000},['Te limpia el bolsillo.','He empties your pocket.']],
+ [['Reducirle','Subdue him'],'mar',1,{cb:15000,rep:1},['Los vendedores te recompensan.','Merchants reward you.'],{w:1},['Se escapa dándote un golpe.','He escapes with a punch.']],
+ [['Ignorar','Ignore'],null]]],
+['mk3','mercado',['Un puesto de rarezas','A stall of oddities'],['Un tendero vende rarezas «de otros mundos».','A trader sells “off-world” oddities.'],null,[
+ [['Tasar las rarezas','Appraise the oddities'],'apr',1,{item:1},['Entre las baratijas, algo de valor.','Among the trinkets, something valuable.'],{cb:-20000},['Todo es imitación.','All imitations.']],
+ [['Preguntar por el origen','Ask about the origin'],'cal',0,{rumor:1},['Te habla de un contrato lejano.','He tells you of a distant contract.'],{},['Evita responder.','He avoids answering.']],
+ [['Pasar de largo','Walk on'],null]]]
+];
+(function(){
+  const mk=r=>{const [id,,ti,tx,cond,ops]=r,L=a=>LT(L3(a[0],a[1],a[1]));
+    return ()=>({t:L(ti),tx:L(tx),ok:cond||(()=>true),o:ops.map(o=>o[1]===null?{t:L(o[0]),none:1}:{t:L(o[0]),sk:o[1],d:o[2],ok:{...o[3],tx:L(o[4])},ko:{...o[5],tx:L(o[6])}})});};
+  CV.forEach(r=>{CSC[r[0]]=mk(r);const p=POIS.find(x=>x.id===r[1]);if(p&&!p.sc.includes(r[0]))p.sc.push(r[0]);});
+})();
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';
 const I18N=(function(){

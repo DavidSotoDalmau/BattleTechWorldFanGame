@@ -20,7 +20,7 @@ function showResult(res){
   const dead=S.warriors.filter(w=>w.w>=6);dead.forEach(w=>{jlog(`${w.name} ha muerto en combate.`);const mm=S.mechs.find(m=>m.pilot===w.id);if(mm)mm.pilot=null;});
   S.warriors=S.warriors.filter(w=>w.w<6);
   if(res==='win'){
-    const df=DIFF[c.df];pay=Math.max(B.mission.minPay||0,Math.round(eRating*1200*df.p*repMul()*(c.foe==='clan'?1.25:1)/1000)*1000);if(S.career&&!S.career.indep)pay=Math.round(pay*S.career.share/1000)*1000;S.cb+=pay;
+    const df=DIFF[c.df];pay=Math.max(B.mission.minPay||0,Math.round(eRating*1200*df.p*repMul()*(c.foe==='clan'?1.25:1)/1000)*1000);if(S.career&&!S.career.indep)pay=Math.round(pay*S.career.share/1000)*1000;if(B.mission.gdu)pay=Math.round(pay*.5);S.cb+=pay;
     lines.unshift(`<span class="ok">Victoria.</span> Cobras ${fmt(pay)} C.`);if(B.mission.note)lines.splice(1,0,B.mission.note);
     if(B.clanFoe&&B.zell){if(!B.dezgra){const hb=Math.round(pay*.1);S.cb+=hb;S.rep=Math.min(100,S.rep+2);lines.push(`<span class="ok">Honor:</span> el Clan reconoce que venciste según el zellbrigen. Premio de honor: ${fmt(hb)} C.`);}else lines.push('<span class="bad">Rompiste el zellbrigen:</span> los Clanes te declararon <i>dezgra</i> y no hay premio de honor.');}
     const tk=skillTest('tec',mt.id==='rec'?0:1);
@@ -36,9 +36,10 @@ function showResult(res){
     ps.filter(u=>u.dead&&!u.kind).forEach(u=>{const k0=lines.length;addP(salvageEnemy(u,sp+10,lines));if(lines.length>k0)lines[lines.length-1]=lines[lines.length-1].replace(/^Recuperado:/,'Recuperas el pecio de tu').replace(/^Chasis recuperado:/,'Chasis propio recuperado:');});
     {const txt=partsText(tot);if(txt){const sold=whAdd(tot);lines.push(`<span>Piezas recuperadas al almacén:</span> ${partsHTML(tot)}.`);if(sold)lines.push(`El almacén está lleno: vendes el excedente por ${fmt(sold)} C.`);}else whTrim();}
     const sc=es.filter(u=>u.dead).reduce((a,u)=>a+(u.kind?(u.d.c||0):MECHS[u.key].c)*.05,0)*(c.salv/100+.3);S.cb+=Math.round(sc);if(scrap)lines.push(`Chatarra vendida: ${fmt(sc)} C.`);
-    c.done++;S.rep=Math.min(100,S.rep+3);
+    if(!B.mission.gdu)c.done++;S.rep=Math.min(100,S.rep+3);
     ps.forEach(u=>{if(!u.kind)u.pilot.xp+=3*(u.k||0);});
-    if(c.done>=c.types.length){const bonus=Math.round(pay*.25);S.cb+=bonus;S.rep=Math.min(100,S.rep+5);S.active=null;S.contracts=S.contracts.filter(x=>x!==c);lines.push(`<span class="ok">Contrato completado.</span> Bonificación: ${fmt(bonus)} C.`);{const rt=Math.round((c.tcost||0)*(c.trans||0)/100);if(rt>0){S.cb+=rt;lines.push(`Gastos de transporte de regreso abonados: ${fmt(rt)} C.`);}}if(c.bond){S.cb+=c.bond;lines.push(`Fianza devuelta por la Junta: ${fmt(c.bond)} C.`);}S.mrb.ok++;jlog(`Contrato con ${c.emp} completado.`);}
+    if(B.mission.gdu)lines.push('Escaramuza durante el servicio de guarnición superada.');
+    else if(c.done>=c.types.length){const bonus=Math.round(pay*.25);S.cb+=bonus;S.rep=Math.min(100,S.rep+5);S.active=null;S.contracts=S.contracts.filter(x=>x!==c);lines.push(`<span class="ok">Contrato completado.</span> Bonificación: ${fmt(bonus)} C.`);{const rt=Math.round((c.tcost||0)*(c.trans||0)/100);if(rt>0){S.cb+=rt;lines.push(`Gastos de transporte de regreso abonados: ${fmt(rt)} C.`);}}if(c.bond){S.cb+=c.bond;lines.push(`Fianza devuelta por la Junta: ${fmt(c.bond)} C.`);}S.mrb.ok++;jlog(`Contrato con ${c.emp} completado.`);}
     else lines.push(`Misión ${c.done}/${c.types.length} completada.`);
   }else{
     S.rep=Math.max(0,S.rep-(res==='lose'?8:5));S.active=null;S.contracts=S.contracts.filter(x=>x!==c);S.mrb.bad++;
@@ -47,6 +48,6 @@ function showResult(res){
   if(c&&c.special&&!S.contracts.includes(c))c.gone=true;
   {const g=S.warriors.map(w=>[w,(w.xp||0)-(xp0.get(w.id)||0)]).filter(a=>a[1]>0);if(g.length)lines.push(`Experiencia: ${g.map(([w,x])=>esc(w.name)+' +'+x).join(', ')}.`);}
   if(typeof careerAfter==='function')careerAfter(res,c,lines,ps);
-  mrbSync();addDays(5);jlog(`Misión ${res==='win'?'ganada':'fallida'} para ${c.emp}.`);save();
+  mrbSync();addDays(B.mission.gdu?0:5);jlog(`Misión ${res==='win'?'ganada':'fallida'} para ${c.emp}.`);save();
   modal(`<h2>Informe de misión</h2><div class="lg">${lines.map(l=>`<div>${l}</div>`).join('')}</div><div class="btns"><button class="btn pri" data-act="home">Volver a la base</button></div>`,true);
 }

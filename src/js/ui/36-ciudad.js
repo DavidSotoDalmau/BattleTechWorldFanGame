@@ -69,8 +69,10 @@ const POIS=[
 ];
 const poisHere=()=>POIS.filter(p=>!p.only||p.only===S.loc);
 function poiScene(p){
-  const L=p.sc.map(i=>CSC[i]?Object.assign({id:i,ok:()=>true},CSC[i]):SCENES.find(x=>x.id===i)).filter(x=>x&&x.ok());
-  return L.length?pick(L):Object.assign({id:'x'},CSC.pq1);
+  const L=p.sc.map(i=>CSC[i]?Object.assign({id:i,ok:()=>true},typeof CSC[i]==='function'?CSC[i]():CSC[i]):SCENES.find(x=>x.id===i)).filter(x=>x&&x.ok());
+  const seen=(S&&S.seenSc)||[],fresh=L.filter(x=>!seen.includes(x.id)),r=fresh.length?pick(fresh):L.length?pick(L):Object.assign({id:'x'},CSC.pq1);
+  if(S){S.seenSc=[...seen,r.id].slice(-12);}
+  return r;
 }
 function outLive(){const o=S&&S.out;return !!(o&&o.live&&o.day===S.day&&o.slot<3);}
 function cityMap(){

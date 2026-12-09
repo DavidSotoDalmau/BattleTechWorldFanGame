@@ -43,7 +43,7 @@ a6w:{x:'',sw:[{if:'sucio',go:'a8'}],o:[],end:0,win:'a7'},
 a7:{x:L3("Dorsen cae y la unidad respira. Varga te cuelga la insignia con sus propias manos. «Un cadete que investiga, que lucha y que no se vende. Los hay peores para ser capitán.»","Dorsen falls and the unit breathes again. Varga pins the badge on you herself. “A cadet who investigates, who fights and who isn't for sale. There are worse people to be captain.”","Dorsen fällt und die Einheit atmet auf. Varga steckt dir das Abzeichen persönlich an. „Ein Kadett, der ermittelt, kämpft und sich nicht kaufen lässt. Es gibt schlechtere Anwärter auf den Hauptmannsrang.“"),
  fx:{pts:4,cb:80000,xp:20,rep:3},end:1},
 a8:{x:L3("Dorsen cae, pero el dinero del chantaje te pesa en el bolsillo. Varga no pregunta de dónde sale, y esa es la peor señal. Ganas puntos en la unidad, y una sombra que te acompañará.","Dorsen falls, but the blackmail money weighs in your pocket. Varga doesn't ask where it came from, which is the worst sign. You gain standing in the unit, and a shadow that will follow you.","Dorsen fällt, doch das Erpressungsgeld wiegt schwer in deiner Tasche. Varga fragt nicht, woher es stammt – das ist das schlimmste Zeichen. Du gewinnst Ansehen in der Einheit und einen Schatten, der dir folgen wird."),
- fx:{pts:2,xp:10},end:1},
+ fx:{pts:2,xp:10,nemnew:'dorsen'},end:1},
 a9:{x:L3("La operación sale mal. Varga te mira sin rencor: «Aprenderás. Pero no todos aprenden a tiempo.» La unidad anota el fracaso en tu expediente.","The operation goes wrong. Varga looks at you without resentment: “You'll learn. But not everyone learns in time.” The unit notes the failure on your record.","Der Einsatz geht schief. Varga sieht dich ohne Groll an: „Du wirst lernen. Aber nicht jeder lernt rechtzeitig.“ Die Einheit vermerkt das Scheitern in deiner Akte."),
  fx:{rep:-3},end:1}
 }},
@@ -334,7 +334,7 @@ v5b:{x:L3("La Liga archiva tu denuncia. Vance, en cambio, te hace llegar una fac
 v6:{x:L3("Pierdes otra vez. Y otra. Tu cuenta engorda y tu nombre se hunde. Cuando la Liga abre una investigación, todo el mundo recuerda quién perdía siempre en el momento justo.","You lose again. And again. Your account grows and your name sinks. When the League opens an inquiry, everyone remembers who always lost at just the right moment.","Du verlierst wieder. Und wieder. Dein Konto wächst und dein Name sinkt. Als die Liga eine Untersuchung einleitet, erinnert sich jeder, wer immer im richtigen Moment verlor."),
  fx:{solpts:-3},end:1},
 v7:{x:L3("Vance paga sin discutir y te mira con una mezcla de miedo y respeto. Sabes que acabas de crear un enemigo que no olvida, y que tu dinero ya no es del todo limpio.","Vance pays without arguing and looks at you with a mix of fear and respect. You know you have just made an enemy who does not forget, and your money is no longer entirely clean.","Vance zahlt ohne zu streiten und sieht dich mit einer Mischung aus Furcht und Respekt an. Du weißt, dass du dir gerade einen Feind gemacht hast, der nicht vergisst, und dein Geld ist nicht mehr ganz sauber."),
- end:1}
+ fx:{nemnew:'vance'},end:1}
 }}
 
 };

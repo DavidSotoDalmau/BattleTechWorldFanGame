@@ -1,5 +1,5 @@
 /* ====== MISIONES DE RUTINA: guarnición (puede no pasar nada) y patrulla (puntos de control con posibles contactos) + órdenes en servicio ====== */
-{const GD='Mantén la posición y vigila la zona. Puede que no pase nada… o que el enemigo ataque.',PD='Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos.';
+{const GD='Mantén la posición durante 2–4 semanas. Cada día recorres la ciudad (mañana, tarde y noche): en cada franja puede haber una alarma enemiga o, si no, otros sucesos.',PD='Recorre los puntos de control marcados (⚑) con cualquiera de tus mechs. En cada uno puede surgir un contacto enemigo. Tienes 14 turnos.';
  MTYPES.push({id:'gar',n:'Guarnición',obj:'destroy',gar:1,d:GD},{id:'ugar',n:'Guarnición urbana',obj:'destroy',urban:true,gar:1,d:GD},
   {id:'pat',n:'Patrulla',obj:'pat',pat:1,turns:14,d:PD},{id:'upat',n:'Patrulla urbana',obj:'pat',urban:true,pat:1,turns:14,d:PD});}
 const rtBase=c=>Math.round(c.est/(cr()?cr().share:1)*.5/1000)*1000;
@@ -14,6 +14,7 @@ const GA=[L3('¡Alarma! El radar detecta una fuerza enemiga acercándose al per�
  ACT.deploy=function(d,el){
   const c=S.contracts.find(x=>x.id===S.active);if(!c||S.loc!==c.sys||S.day>c.due||!pcMech())return _dp(d,el);
   const mt=MTYPES.find(t=>t.id===c.types[c.done]);if(!mt||!mt.gar)return _dp(d,el);
+  if(typeof gduStart==='function'){gduStart(c,mt);return;}
   if(c.gk!==c.done){c.gk=c.done;c.alarm=Math.random()<.35+.1*c.df;save();}
   const ttl=LT(L3('Guarnición','Garrison','Garnison'));
   if(c.alarm)modal(`<h3>${ttl}</h3><p>${esc(LT(pick(GA)))}</p><div class="btns last"><button class="btn pri" data-act="garfight">${LT(L3('A sus puestos','To your posts','Auf eure Posten'))}</button></div>`,true);
@@ -57,7 +58,7 @@ function drawWps(){for(const w of B.mission.wps){const [px,py]=toPx(w.q,w.r),X=p
 {const _sb=startBattle;startBattle=function(ids,quick){
   const r=_sb(ids,quick),c=S.contracts.find(x=>x.id===S.active);
   if(!B||!c||!B.mission||!(B.mission.gar||B.mission.pat))return r;
-  B.mission.minPay=rtBase(c);
+  B.mission.minPay=rtBase(c);if(B.mission.gar&&S.gdu){B.mission.gdu=1;B.mission.minPay=Math.round(rtBase(c)*.3/1000)*1000;}
   if(B.mission.pat){B.units=B.units.filter(u=>u.side!=='e');B.mission.wps=patPlace();B.log=[];B.ev=[];
     blog(`<b>${LT(L3('Patrulla:','Patrol:','Patrouille:'))}</b> ${LT(L3('visita los '+B.mission.wps.length+' puntos de control (⚑). No sabes si encontrarás oposición.','visit the '+B.mission.wps.length+' checkpoints (⚑). You do not know whether you will meet opposition.','besuche die '+B.mission.wps.length+' Kontrollpunkte (⚑). Du weißt nicht, ob du auf Widerstand triffst.'))}`);}
   return r;};}

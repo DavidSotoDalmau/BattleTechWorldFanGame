@@ -3,6 +3,12 @@
 const HOLD_WHY=['una inspección de seguridad del puerto','un embargo preventivo por una denuncia de un acreedor','la cuarentena administrativa del espaciopuerto','una investigación de la aduana sobre tus papeles de carga','un conflicto de licencias con el Magistrado del puerto'];
 const weekLocked=()=>!!(S&&(S.mechs.length<4||S.hold));
 const holdHere=()=>!!(S&&S.hold&&S.hold.sys===S.loc);
+function holdChance(dest){
+  let p=.14;p*=1-clamp(S.rep||0,0,100)/200;
+  const pc=pcW();if(pc){if((pc.tr||[]).includes('contactos'))p*=.6;if(skillLevel(pc,'cal')>=3)p*=.85;if(skillLevel(pc,'adm')>=2||skillLevel(pc,'pro')>=2)p*=.85;}
+  if(S.nem&&S.nem.length)p*=1+.25*S.nem.length;
+  return p;
+}
 function holdStart(dest){
   const n=Math.min(8,S.mechs.length),fee=Math.round((60000+14000*n)*(.9+Math.random()*.3)/1000)*1000,len=14+rnd(8);
   S.hold={sys:dest,from:S.day,until:S.day+len,fee,frozen:S.cb,why:pick(HOLD_WHY)};S.cb=0;
@@ -17,8 +23,9 @@ const holdBlock=()=>{if(holdHere()){toast('Tus naves están retenidas por la adu
 (function(){
   const _tf=travelFinish;
   travelFinish=function(){
-    const dest=TRV.dest,from=TRV.from,ac=S.contracts.find(x=>x.id===S.active),ev=_tf();
-    if(dest!==from&&!S.hold&&S.day>20&&!(ac&&ac.sys===dest)&&(typeof inhab!=='function'||inhab(dest))&&Math.random()<.14){
+    let roll=1;const dest=TRV.dest,from=TRV.from,ac=S.contracts.find(x=>x.id===S.active),ev=_tf();
+    if(dest!==from&&!S.hold&&S.day>20&&!(ac&&ac.sys===dest)&&(typeof inhab!=='function'||inhab(dest))&&(roll=Math.random())<.14){
+      if(roll>=holdChance(dest)){ev.push({k:'txt',t:'<span class="ok">Tus contactos y tu reputación te libran de un embargo en el puerto.</span>'});return ev;}
       holdStart(dest);
       ev.push({k:'sec',t:'¡Embargo!'});
       ev.push({k:'txt',t:`<b class="bad">Al aterrizar, las autoridades retienen tus naves por ${esc(S.hold.why)}.</b> Tus fondos (${fmt(S.hold.frozen)} C) quedan congelados y entras en la ciudad sin créditos. Para liberarlas hay que pagar <b>${fmt(S.hold.fee)} C</b> en «tasas y sobornos» con créditos locales (trabajos, encargos, la ciudad), o esperar hasta ${S.hold.until-S.day} días.`});
