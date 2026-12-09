@@ -72,6 +72,8 @@
     "js/ui/65-catalogo.js",
     "js/ui/66-deposito.js",
     "js/ui/67-globo.js",
+    "js/ui/68-radar.js",
+    "js/ui/69-edificios3d.js",
     "js/ui/99-i18n-engine.js"
   ]
 }

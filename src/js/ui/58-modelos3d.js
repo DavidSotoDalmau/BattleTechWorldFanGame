@@ -18,7 +18,7 @@ function mdFallback(kind,key,d){
     for(const [k,f] of Object.entries(M.mechs||{})){const m=MECHS[k];if(m&&mdWClass(m.t)===cls)pool.push(f);}
     if(!pool.length){let best=1e9;for(const [k,f] of Object.entries(M.mechs||{})){const m=MECHS[k];if(!m)continue;const dd=Math.abs(m.t-d.t);if(dd<best){best=dd;pool=[f];}else if(dd===best)pool.push(f);}}
   }else{
-    const cand=Object.entries(M.vehicles||{}).filter(([k])=>VEHS[k]&&VEHS[k].mv===d.mv&&!VEHS[k].fix);
+    const cand=Object.entries(M.vehicles||{}).filter(([k])=>VEHS[k]&&VEHS[k].mv===d.mv&&!VEHS[k].fix&&!VEHS[k].radar);
     const best=Math.min(...cand.map(([k])=>Math.abs(VEHS[k].t-d.t)));
     pool=cand.filter(([k])=>Math.abs(VEHS[k].t-d.t)<=best+15).map(([,f])=>f);
   }
@@ -82,7 +82,7 @@ function mdNormShip(root,key){
 function mdNorm(root,cat,shipKey,file){
   if(cat==='ships')return mdNormShip(root,shipKey);
   const yf=(typeof MODEL_MAP==='object'&&MODEL_MAP.yaw_file)||{};
-  const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=file in yf?yf[file]*Math.PI/180:MDYAW[cat];inner.add(root);w.add(inner);w.updateMatrixWorld(true);
+  const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=file in yf?yf[file]*Math.PI/180:(MDYAW[cat]||0);inner.add(root);w.add(inner);w.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(w),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   const dim=cat==='mechs'?sz.y:Math.max(sz.x,sz.z),s=1/Math.max(dim,1e-6);
   const fit=new THREE.Group();fit.add(w);w.position.set(-c.x,-b.min.y,-c.z);fit.scale.setScalar(s);

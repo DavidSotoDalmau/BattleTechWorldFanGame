@@ -13,8 +13,15 @@ function moveMods(a,t){
 function sideOf(att,tgt){return arcOf(relAng(tgt,torso(tgt),att));}
 /* distancia efectiva: las unidades grandes (DropShip en tierra) miden desde el borde de su huella */
 function hdistE(a,t){const d=hdist(a,t),f=(a.fp||0)+(t.fp||0);return f?Math.max(1,d-f):d;}
+/* radar: un vehículo radar operativo detecta los mechs enemigos a su alrededor y reduce 2 casillas la distancia efectiva de los disparos aliados contra ellos */
+const RADAR_R=14;
+function radarMod(a,t){
+  if(typeof B==='undefined'||!B||t.kind||a.side===t.side)return 0;
+  for(const r of B.units)if(r.side===a.side&&r.d&&r.d.radar&&canAct(r)&&hdist(r,t)<=RADAR_R)return 2;
+  return 0;
+}
 function toHitW(a,t,wi,los){
-  const [k,loc]=a.d.wp[wi],w=WPN[k],R=hdistE(a,t);
+  const [k,loc]=a.d.wp[wi],w=WPN[k],R0=hdistE(a,t),rb=radarMod(a,t),R=rb?Math.max(1,R0-rb):R0;
   if(!weaponOK(a,wi))return {ok:false,why:'Destruida'};
   if(w.am&&ammoIdx(a,k)<0)return {ok:false,why:'Sin munición'};
   if(R>w.r[2])return {ok:false,why:'Fuera de alcance'};
@@ -26,8 +33,9 @@ function toHitW(a,t,wi,los){
   const parts=[['Artillero',a.pilot.g],...moveMods(a,t)];
   if(a.prone)parts.push(['Atacante caído',2]);
   parts.push(['Alcance',R<=w.r[0]?0:R<=w.r[1]?2:4]);
+  if(rb)parts.push(['Radar aliado (distancia −'+rb+')',0]);
   {const dd=B.decl&&B.decl.find(x=>x.a===a.id);if(dd&&dd.t!==t.id)parts.push(['Objetivo secundario',arc==='front'?1:2]);}
-  if(w.min&&R<=w.min)parts.push(['Alcance mínimo',w.min-R+1]);
+  if(w.min&&R0<=w.min)parts.push(['Alcance mínimo',w.min-R0+1]);
   if(los.mod)parts.push(['Bosque / edificios',los.mod]);
   {const la=lvlAt(B.map,a.q,a.r),lt=lvlAt(B.map,t.q,t.r);if(lt>la)parts.push(['Objetivo en altura',1]);else if(la>lt)parts.push(['Atacante en altura',-1]);}
   if(a.sens)parts.push(['Sensores dañados',1]);

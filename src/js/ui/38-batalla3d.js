@@ -94,7 +94,7 @@ function buildMap3(){
     else if(t==='mt'){for(let i=0;i<4;i++){const s=.1+hash2(x,y,i)*.2,rx=px+(hash2(x,y,i+4)-.5)*1.1,rz=pz+(hash2(x,y,i+8)-.5)*1.1;rocks.push({x:rx,y:h+dyAt(o,rx,rz)+s*.4,z:rz,sx:s,sy:s*.9,sz:s*1.1,ry:hash2(x,y,i)*3,c:lite(base.mt,(hash2(x,y,i+2)-.5)*.3)});}}
     else if(t==='hl'){for(let i=0;i<2;i++){const s=.07+hash2(x,y,i)*.09,rx=px+(hash2(x,y,i+4)-.5)*1.1,rz=pz+(hash2(x,y,i+8)-.5)*1.1;rocks.push({x:rx,y:h+dyAt(o,rx,rz)+s*.4,z:rz,sx:s,sy:s*.8,sz:s*1.1,ry:hash2(x,y,i)*3,c:lite(base.hl,-.12)});}}
     else if(t==='rd'){stripes.push({x:px,y:h+.015,z:pz,sx:.95,sy:.012,sz:.07,ry:((x+y)%3)*Math.PI/3,c:'#e8e2c8'});}
-    else if(t==='ru'){for(let i=0;i<7;i++){const s=.1+hash2(x,y,i)*.14;rub.push({x:px+(hash2(x,y,i+4)-.5)*1.2,y:h+s/2,z:pz+(hash2(x,y,i+8)-.5)*1.2,sx:s,sy:s*.7,sz:s*1.2,ry:hash2(x,y,i)*3,c:lite(base.ru,(hash2(x,y,i+2)-.5)*.4)});}}
+    else if(t==='ru'&&!(typeof bld3Has==='function'&&bld3Has('ru'))){for(let i=0;i<7;i++){const s=.1+hash2(x,y,i)*.14;rub.push({x:px+(hash2(x,y,i+4)-.5)*1.2,y:h+s/2,z:pz+(hash2(x,y,i+8)-.5)*1.2,sx:s,sy:s*.7,sz:s*1.2,ry:hash2(x,y,i)*3,c:lite(base.ru,(hash2(x,y,i+2)-.5)*.4)});}}
   }
   const flat=(o)=>({roughness:.9,metalness:0,flatShading:true});
   inst(new THREE.ConeGeometry(1,1,6),new THREE.MeshStandardMaterial(flat()),fol);
@@ -112,11 +112,12 @@ function buildMap3(){
       const w=new THREE.Mesh(BOXG,m3(wc));w.scale.set(1.45,wl,1.35);w.position.set(o.px,o.h+wl/2,o.pz);w.castShadow=w.receiveShadow=true;R3.map.add(w);
       for(let i=-1;i<=1;i++){const mr=new THREE.Mesh(BOXG,m3(wc));mr.scale.set(.32,.2,1.3);mr.position.set(o.px+i*.46,o.h+wl+.1,o.pz);mr.castShadow=true;R3.map.add(mr);}
       continue;}
-    const lv=BLD[o.t].h,hh=lv*.95+.3,r=BLD[o.t].cf>=100,k=lv;
-    const tex=wm[k]||(wm[k]=winTex(lv)),fm=new THREE.MeshStandardMaterial({map:tex||null,color:tex?'#fff':'#6a717b',roughness:.8,metalness:.1,flatShading:true});
+    const lv=BLD[o.t].h,r=BLD[o.t].cf>=100,k=lv,mdl=typeof bld3Model==='function'?bld3Model(o,lv*.95+.3):null,hh=mdl?mdl.userData.h:lv*.95+.3;
+    if(mdl)R3.map.add(mdl);
+    if(!mdl){const tex=wm[k]||(wm[k]=winTex(lv)),fm=new THREE.MeshStandardMaterial({map:tex||null,color:tex?'#fff':'#6a717b',roughness:.8,metalness:.1,flatShading:true});
     if(tex)tex.userData.own=0;
     const b=new THREE.Mesh(BOXG,fm);b.scale.set(1.3,hh,1.2);b.position.set(o.px,o.h+hh/2,o.pz);b.castShadow=b.receiveShadow=true;R3.map.add(b);
-    const roof=new THREE.Mesh(BOXG,m3(r?'#43484f':'#3c4249'));roof.scale.set(1.38,.1,1.28);roof.position.set(o.px,o.h+hh+.05,o.pz);roof.castShadow=true;R3.map.add(roof);
+    const roof=new THREE.Mesh(BOXG,m3(r?'#43484f':'#3c4249'));roof.scale.set(1.38,.1,1.28);roof.position.set(o.px,o.h+hh+.05,o.pz);roof.castShadow=true;R3.map.add(roof);}
     if(m.bd&&m.bd[hk(o.q,o.r)]&&m.bd[hk(o.q,o.r)].obj){
       const top=o.h+hh+.1,bl=(c,op)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false});
       for(let i=0;i<6;i++){const sm=new THREE.Mesh(SPHG,bl('#4aa3ff',.55-i*.07));sm.scale.setScalar(.28+i*.14);sm.position.set(o.px+Math.sin(i*1.7)*.12*i,top+.3+i*.55,o.pz+Math.cos(i*1.3)*.1*i);R3.map.add(sm);}
@@ -126,8 +127,9 @@ function buildMap3(){
       if(x){x.font='bold 54px sans-serif';x.textAlign='center';x.fillStyle='#ffd166';x.strokeStyle='#000';x.lineWidth=5;x.strokeText('★',32,50);x.fillText('★',32,50);
         const st=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));st.scale.set(1,1,1);st.position.set(o.px,top+1.1,o.pz);st.renderOrder=15;R3.map.add(st);}
     }
-    if(lv>=2){const an=new THREE.Mesh(CYLG,m3('#2b3038'));an.scale.set(.03,.5,.03);an.position.set(o.px+.35,o.h+hh+.3,o.pz-.2);R3.map.add(an);}
+    if(lv>=2&&!mdl){const an=new THREE.Mesh(CYLG,m3('#2b3038'));an.scale.set(.03,.5,.03);an.position.set(o.px+.35,o.h+hh+.3,o.pz-.2);R3.map.add(an);}
   }
+  if(typeof bld3Ruins==='function')bld3Ruins(hexes);
   /* rejilla y suelo (sigue el relieve en las casillas de tierra) */
   const pts=[];for(const o of hexes){const isL=o.t!=='wa'&&o.t!=='la';for(let i=0;i<6;i++){const a=Math.PI/3*i,b=Math.PI/3*(i+1),ha=isL?hf.cornerH(o,i):o.h,hb=isL?hf.cornerH(o,(i+1)%6):o.h;pts.push(o.px+Math.cos(a)*.99,ha+.02,o.pz+Math.sin(a)*.99,o.px+Math.cos(b)*.99,hb+.02,o.pz+Math.sin(b)*.99);}}
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));

@@ -9761,8 +9761,15 @@ function moveMods(a,t){
 function sideOf(att,tgt){return arcOf(relAng(tgt,torso(tgt),att));}
 /* distancia efectiva: las unidades grandes (DropShip en tierra) miden desde el borde de su huella */
 function hdistE(a,t){const d=hdist(a,t),f=(a.fp||0)+(t.fp||0);return f?Math.max(1,d-f):d;}
+/* radar: un vehículo radar operativo detecta los mechs enemigos a su alrededor y reduce 2 casillas la distancia efectiva de los disparos aliados contra ellos */
+const RADAR_R=14;
+function radarMod(a,t){
+  if(typeof B==='undefined'||!B||t.kind||a.side===t.side)return 0;
+  for(const r of B.units)if(r.side===a.side&&r.d&&r.d.radar&&canAct(r)&&hdist(r,t)<=RADAR_R)return 2;
+  return 0;
+}
 function toHitW(a,t,wi,los){
-  const [k,loc]=a.d.wp[wi],w=WPN[k],R=hdistE(a,t);
+  const [k,loc]=a.d.wp[wi],w=WPN[k],R0=hdistE(a,t),rb=radarMod(a,t),R=rb?Math.max(1,R0-rb):R0;
   if(!weaponOK(a,wi))return {ok:false,why:'Destruida'};
   if(w.am&&ammoIdx(a,k)<0)return {ok:false,why:'Sin munición'};
   if(R>w.r[2])return {ok:false,why:'Fuera de alcance'};
@@ -9774,8 +9781,9 @@ function toHitW(a,t,wi,los){
   const parts=[['Artillero',a.pilot.g],...moveMods(a,t)];
   if(a.prone)parts.push(['Atacante caído',2]);
   parts.push(['Alcance',R<=w.r[0]?0:R<=w.r[1]?2:4]);
+  if(rb)parts.push(['Radar aliado (distancia −'+rb+')',0]);
   {const dd=B.decl&&B.decl.find(x=>x.a===a.id);if(dd&&dd.t!==t.id)parts.push(['Objetivo secundario',arc==='front'?1:2]);}
-  if(w.min&&R<=w.min)parts.push(['Alcance mínimo',w.min-R+1]);
+  if(w.min&&R0<=w.min)parts.push(['Alcance mínimo',w.min-R0+1]);
   if(los.mod)parts.push(['Bosque / edificios',los.mod]);
   {const la=lvlAt(B.map,a.q,a.r),lt=lvlAt(B.map,t.q,t.r);if(lt>la)parts.push(['Objetivo en altura',1]);else if(la>lt)parts.push(['Atacante en altura',-1]);}
   if(a.sens)parts.push(['Sensores dañados',1]);
@@ -14332,7 +14340,7 @@ function buildMap3(){
     else if(t==='mt'){for(let i=0;i<4;i++){const s=.1+hash2(x,y,i)*.2,rx=px+(hash2(x,y,i+4)-.5)*1.1,rz=pz+(hash2(x,y,i+8)-.5)*1.1;rocks.push({x:rx,y:h+dyAt(o,rx,rz)+s*.4,z:rz,sx:s,sy:s*.9,sz:s*1.1,ry:hash2(x,y,i)*3,c:lite(base.mt,(hash2(x,y,i+2)-.5)*.3)});}}
     else if(t==='hl'){for(let i=0;i<2;i++){const s=.07+hash2(x,y,i)*.09,rx=px+(hash2(x,y,i+4)-.5)*1.1,rz=pz+(hash2(x,y,i+8)-.5)*1.1;rocks.push({x:rx,y:h+dyAt(o,rx,rz)+s*.4,z:rz,sx:s,sy:s*.8,sz:s*1.1,ry:hash2(x,y,i)*3,c:lite(base.hl,-.12)});}}
     else if(t==='rd'){stripes.push({x:px,y:h+.015,z:pz,sx:.95,sy:.012,sz:.07,ry:((x+y)%3)*Math.PI/3,c:'#e8e2c8'});}
-    else if(t==='ru'){for(let i=0;i<7;i++){const s=.1+hash2(x,y,i)*.14;rub.push({x:px+(hash2(x,y,i+4)-.5)*1.2,y:h+s/2,z:pz+(hash2(x,y,i+8)-.5)*1.2,sx:s,sy:s*.7,sz:s*1.2,ry:hash2(x,y,i)*3,c:lite(base.ru,(hash2(x,y,i+2)-.5)*.4)});}}
+    else if(t==='ru'&&!(typeof bld3Has==='function'&&bld3Has('ru'))){for(let i=0;i<7;i++){const s=.1+hash2(x,y,i)*.14;rub.push({x:px+(hash2(x,y,i+4)-.5)*1.2,y:h+s/2,z:pz+(hash2(x,y,i+8)-.5)*1.2,sx:s,sy:s*.7,sz:s*1.2,ry:hash2(x,y,i)*3,c:lite(base.ru,(hash2(x,y,i+2)-.5)*.4)});}}
   }
   const flat=(o)=>({roughness:.9,metalness:0,flatShading:true});
   inst(new THREE.ConeGeometry(1,1,6),new THREE.MeshStandardMaterial(flat()),fol);
@@ -14350,11 +14358,12 @@ function buildMap3(){
       const w=new THREE.Mesh(BOXG,m3(wc));w.scale.set(1.45,wl,1.35);w.position.set(o.px,o.h+wl/2,o.pz);w.castShadow=w.receiveShadow=true;R3.map.add(w);
       for(let i=-1;i<=1;i++){const mr=new THREE.Mesh(BOXG,m3(wc));mr.scale.set(.32,.2,1.3);mr.position.set(o.px+i*.46,o.h+wl+.1,o.pz);mr.castShadow=true;R3.map.add(mr);}
       continue;}
-    const lv=BLD[o.t].h,hh=lv*.95+.3,r=BLD[o.t].cf>=100,k=lv;
-    const tex=wm[k]||(wm[k]=winTex(lv)),fm=new THREE.MeshStandardMaterial({map:tex||null,color:tex?'#fff':'#6a717b',roughness:.8,metalness:.1,flatShading:true});
+    const lv=BLD[o.t].h,r=BLD[o.t].cf>=100,k=lv,mdl=typeof bld3Model==='function'?bld3Model(o,lv*.95+.3):null,hh=mdl?mdl.userData.h:lv*.95+.3;
+    if(mdl)R3.map.add(mdl);
+    if(!mdl){const tex=wm[k]||(wm[k]=winTex(lv)),fm=new THREE.MeshStandardMaterial({map:tex||null,color:tex?'#fff':'#6a717b',roughness:.8,metalness:.1,flatShading:true});
     if(tex)tex.userData.own=0;
     const b=new THREE.Mesh(BOXG,fm);b.scale.set(1.3,hh,1.2);b.position.set(o.px,o.h+hh/2,o.pz);b.castShadow=b.receiveShadow=true;R3.map.add(b);
-    const roof=new THREE.Mesh(BOXG,m3(r?'#43484f':'#3c4249'));roof.scale.set(1.38,.1,1.28);roof.position.set(o.px,o.h+hh+.05,o.pz);roof.castShadow=true;R3.map.add(roof);
+    const roof=new THREE.Mesh(BOXG,m3(r?'#43484f':'#3c4249'));roof.scale.set(1.38,.1,1.28);roof.position.set(o.px,o.h+hh+.05,o.pz);roof.castShadow=true;R3.map.add(roof);}
     if(m.bd&&m.bd[hk(o.q,o.r)]&&m.bd[hk(o.q,o.r)].obj){
       const top=o.h+hh+.1,bl=(c,op)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false});
       for(let i=0;i<6;i++){const sm=new THREE.Mesh(SPHG,bl('#4aa3ff',.55-i*.07));sm.scale.setScalar(.28+i*.14);sm.position.set(o.px+Math.sin(i*1.7)*.12*i,top+.3+i*.55,o.pz+Math.cos(i*1.3)*.1*i);R3.map.add(sm);}
@@ -14364,8 +14373,9 @@ function buildMap3(){
       if(x){x.font='bold 54px sans-serif';x.textAlign='center';x.fillStyle='#ffd166';x.strokeStyle='#000';x.lineWidth=5;x.strokeText('★',32,50);x.fillText('★',32,50);
         const st=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));st.scale.set(1,1,1);st.position.set(o.px,top+1.1,o.pz);st.renderOrder=15;R3.map.add(st);}
     }
-    if(lv>=2){const an=new THREE.Mesh(CYLG,m3('#2b3038'));an.scale.set(.03,.5,.03);an.position.set(o.px+.35,o.h+hh+.3,o.pz-.2);R3.map.add(an);}
+    if(lv>=2&&!mdl){const an=new THREE.Mesh(CYLG,m3('#2b3038'));an.scale.set(.03,.5,.03);an.position.set(o.px+.35,o.h+hh+.3,o.pz-.2);R3.map.add(an);}
   }
+  if(typeof bld3Ruins==='function')bld3Ruins(hexes);
   /* rejilla y suelo (sigue el relieve en las casillas de tierra) */
   const pts=[];for(const o of hexes){const isL=o.t!=='wa'&&o.t!=='la';for(let i=0;i<6;i++){const a=Math.PI/3*i,b=Math.PI/3*(i+1),ha=isL?hf.cornerH(o,i):o.h,hb=isL?hf.cornerH(o,(i+1)%6):o.h;pts.push(o.px+Math.cos(a)*.99,ha+.02,o.pz+Math.sin(a)*.99,o.px+Math.cos(b)*.99,hb+.02,o.pz+Math.sin(b)*.99);}}
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
@@ -16739,7 +16749,7 @@ function mdFallback(kind,key,d){
     for(const [k,f] of Object.entries(M.mechs||{})){const m=MECHS[k];if(m&&mdWClass(m.t)===cls)pool.push(f);}
     if(!pool.length){let best=1e9;for(const [k,f] of Object.entries(M.mechs||{})){const m=MECHS[k];if(!m)continue;const dd=Math.abs(m.t-d.t);if(dd<best){best=dd;pool=[f];}else if(dd===best)pool.push(f);}}
   }else{
-    const cand=Object.entries(M.vehicles||{}).filter(([k])=>VEHS[k]&&VEHS[k].mv===d.mv&&!VEHS[k].fix);
+    const cand=Object.entries(M.vehicles||{}).filter(([k])=>VEHS[k]&&VEHS[k].mv===d.mv&&!VEHS[k].fix&&!VEHS[k].radar);
     const best=Math.min(...cand.map(([k])=>Math.abs(VEHS[k].t-d.t)));
     pool=cand.filter(([k])=>Math.abs(VEHS[k].t-d.t)<=best+15).map(([,f])=>f);
   }
@@ -16803,7 +16813,7 @@ function mdNormShip(root,key){
 function mdNorm(root,cat,shipKey,file){
   if(cat==='ships')return mdNormShip(root,shipKey);
   const yf=(typeof MODEL_MAP==='object'&&MODEL_MAP.yaw_file)||{};
-  const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=file in yf?yf[file]*Math.PI/180:MDYAW[cat];inner.add(root);w.add(inner);w.updateMatrixWorld(true);
+  const w=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=file in yf?yf[file]*Math.PI/180:(MDYAW[cat]||0);inner.add(root);w.add(inner);w.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(w),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   const dim=cat==='mechs'?sz.y:Math.max(sz.x,sz.z),s=1/Math.max(dim,1e-6);
   const fit=new THREE.Group();fit.add(w);w.position.set(-c.x,-b.min.y,-c.z);fit.scale.setScalar(s);
@@ -18106,6 +18116,39 @@ function plgMount(){
 }
 {const _pr=plRender;plRender=function(){const r=_pr.apply(this,arguments);try{plgMount();}catch(e){}return r;};}
 ACT.plglobe=function(){try{localStorage.setItem('bt_planet2d',plg2d()?'0':'1');}catch(e){}plRender();};
+/* ================= vehículo radar ================= */
+Object.assign(VEHS,{
+  RDR:{n:'Vehículo radar',v:'Radar (−2 casillas, ≤14)',t:20,mv:'tr',w:3,hs:0,j:0,ar:{F:14,L:10,R:10,B:8,T:8},is:{F:3,L:3,R:3,B:3,T:3},wp:[['MG','F']],am:[['MG','F',1]],c:1200000,radar:1}
+});
+/* ================= edificios y ruinas del mapa 3D con modelos ================= */
+/* Sustituyen a los bloques con ventanas: el modelo se ajusta a la casilla y se estira en altura según el nivel del edificio (la altura que cuenta para la línea de visión no cambia) */
+const BLD3={bl:['bld-tenement-abandoned.glb'],bm:['bld-tenement-abandoned.glb','bld-brick-apartment.glb'],bh:['bld-brick-apartment.glb','bld-soviet-block.glb'],bx:['bld-soviet-block.glb'],ru:['bld-rust-ruins.glb']};
+const BLD3W={},BLD3D={};
+function bld3Tpl(f){
+  const k=f+'|bld',t=MD3.tpl.get(k);
+  if(t)return t;
+  if(MD3.fails.has(k))return null;
+  mdLoad(f,'bld');const p=MD3.pend.get(k);
+  if(p&&!BLD3W[f]){BLD3W[f]=1;p.then(()=>{BLD3W[f]=0;if(typeof R3!=='undefined'&&R3)R3.mapKey='';if(typeof B!=='undefined'&&B&&typeof draw==='function'){try{draw();}catch(e){}}});}
+  return null;
+}
+const bld3Has=t=>!(typeof mdOff==='function'&&mdOff())&&!!(BLD3[t]&&BLD3[t].every(f=>MD3.tpl.has(f+'|bld')));
+function bld3Place(o,list,hh,ruin){
+  const f=list[Math.floor(hash2(o.q,o.r,17)*list.length)%list.length],t=bld3Tpl(f);if(!t)return null;
+  let d=BLD3D[f];if(!d){t.updateMatrixWorld(true);const s=new THREE.Box3().setFromObject(t).getSize(new THREE.Vector3());d=BLD3D[f]={x:s.x,y:s.y,z:s.z};}
+  const W=1.5,D=1.35,f0=Math.min(W/d.x,D/d.z),f90=Math.min(W/d.z,D/d.x),r90=f90>f0*1.05,fs=r90?f90:f0,nat=d.y*fs,vy=ruin?.6:clamp(hh/nat,.6,1.7);
+  const c=t.clone(true);c.scale.set(fs,fs*vy,fs);c.traverse(x=>{if(x.isMesh){x.castShadow=x.receiveShadow=true;}});
+  const w=new THREE.Group();w.add(c);w.rotation.y=(r90?Math.PI/2:0)+(hash2(o.q,o.r,23)>.5?Math.PI:0);
+  const g=new THREE.Group();g.add(w);g.position.set(o.px,o.h,o.pz);g.userData.h=nat*vy;return g;
+}
+function bld3Model(o,hh){
+  if(typeof mdOff==='function'&&mdOff())return null;
+  const list=BLD3[o.t];return list?bld3Place(o,list,hh,false):null;
+}
+function bld3Ruins(hexes){
+  if(typeof mdOff==='function'&&mdOff())return;
+  for(const o of hexes)if(o.t==='ru'){const g=bld3Place(o,BLD3.ru,1,true);if(g)R3.map.add(g);}
+}
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';
 const I18N=(function(){

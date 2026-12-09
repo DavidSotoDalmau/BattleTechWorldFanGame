@@ -279,3 +279,9 @@ La campaña planetaria se muestra sobre un globo 3D (`src/js/ui/67-globo.js`): t
 ### Conquista total y guarnición
 
 Para ganar una campaña planetaria hay que tomar **todas** las regiones (36 turnos). Cada planeta tiene una guarnición enemiga finita (en «lanzas equivalentes» a las tuyas, según dificultad/población): una parte está desplegada en el mapa y el resto son reservas que llegan como refuerzos (cada 3 turnos desde la capital, 4 desde otra ciudad/fábrica, o en desembarcos si ya no tiene nodos). Cuando se agotan las reservas el enemigo ya no puede contraatacar, y al caer la capital pierde la mitad de lo que le queda. El contrato y la lista de conquista muestran una estimación (±20 %) que se afina al avanzar. Tus lanzas se reparan en el puerto (30 % del blindaje por turno) y en fábricas propias (15 %).
+
+### Edificios, ruinas y radar con modelos 3D
+
+- Los edificios (ligero, medio, pesado, reforzado) y las casillas de ruinas del mapa 3D usan modelos `bld-*.glb` (`src/js/ui/69-edificios3d.js`): se ajustan a la casilla y se estiran según el nivel del edificio; sin modelos (o con los modelos 3D apagados) vuelven los bloques de siempre. La torre de comunicaciones (`COM`) usa `communication-tower.glb`.
+- **Vehículo radar** (`RDR`, `src/js/ui/68-radar.js`, modelo `radar-installation.glb`): mientras esté operativo, los disparos de su bando contra mechs enemigos a ≤14 casillas del radar cuentan 2 casillas menos de distancia efectiva (el alcance mínimo se mide con la distancia real). Se compra como vehículo de apoyo y también puede aparecer en las fuerzas enemigas.
+- `tools/bake-glb.py` reduce modelos de millones de triángulos (suelda, decima, desenvuelve con xatlas y hornea la textura): `python3 tools/bake-glb.py origen.glb salida.glb [tris=12000] [tex=512]`.

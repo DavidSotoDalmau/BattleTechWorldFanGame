@@ -81,7 +81,8 @@
   "DEMO": "Meshy_AI_Desert_Sentinel_20260131_texture.glb",
   "SRMC": "Meshy_AI_DROE_Titan_Rover_20260608_texture.glb",
   "LRMC": "Meshy_AI_DROE_Titan_Rover_20260608_texture.glb",
-  "PEGA": "pegasus-aerodeslizador.glb"
+  "PEGA": "pegasus-aerodeslizador.glb",
+  "RDR": "radar-installation.glb"
  },
  "turrets": {
   "TMG": "Meshy_AI_Auto_Turret_20261111_texture.glb",
@@ -89,7 +90,8 @@
   "TLL": "Meshy_AI_Auto_Turret_20261111_texture.glb",
   "TPPC": "Meshy_AI_Auto_Turret_20261111_texture.glb",
   "TSRM": "Meshy_AI_T19_Cluster_Cannon_X_20260228_texture.glb",
-  "TLRM": "Meshy_AI_Crimson_Missile_Turret_X_20260228_texture.glb"
+  "TLRM": "Meshy_AI_Crimson_Missile_Turret_X_20260228_texture.glb",
+  "COM": "communication-tower.glb"
  },
  "skins": [
   {

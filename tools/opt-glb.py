@@ -2,7 +2,7 @@
 """Optimiza un .glb de origen (Meshy, ~12 MB) en dos versiones para el juego:
   full  -> geometría intacta, solo la textura de color a 1536 px JPEG (models/full/*.glb)
   light -> malla decimada (meshoptimizer, con UV), sin normales, textura pequeña (models/light/*.glb, se incrusta en el HTML)
-Uso: python3 tools/opt-glb.py origen.glb salida_full.glb salida_light.glb [tris_light=2400] [tex_light=288]"""
+Uso: python3 tools/opt-glb.py origen.glb salida_full.glb salida_light.glb [tris_light=2400] [tex_light=288] [tris_full=0 (0 = intacta)] [tex_full=1536]"""
 import sys,struct,json,io
 import numpy as np
 from PIL import Image
@@ -65,14 +65,18 @@ def write(path,pos,uv,nor,idx,tex,rough,metal,quant=False):
     js=json.dumps(J,separators=(',',':')).encode();js+=b' '*((4-len(js)%4)%4)
     open(path,'wb').write(b'glTF'+struct.pack('<II',2,12+8+len(js)+8+len(bin_))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(bin_),0x004E4942)+bin_)
 def main():
-    src,fo,lo=sys.argv[1:4];tris=int(sys.argv[4]) if len(sys.argv)>4 else 2400;ltex=int(sys.argv[5]) if len(sys.argv)>5 else 288;Q=uv_ok=True
+    src,fo,lo=sys.argv[1:4];tris=int(sys.argv[4]) if len(sys.argv)>4 else 2400;ltex=int(sys.argv[5]) if len(sys.argv)>5 else 288;ftris=int(sys.argv[6]) if len(sys.argv)>6 else 0;ftex=int(sys.argv[7]) if len(sys.argv)>7 else 1536;Q=uv_ok=True
     J,B=load(src);pr=J['meshes'][0]['primitives'][0]
     pos=acc(J,B,pr['attributes']['POSITION']);uv=acc(J,B,pr['attributes']['TEXCOORD_0']);idx=acc(J,B,pr['indices']).reshape(-1).astype(np.uint32)
     nor=acc(J,B,pr['attributes']['NORMAL']) if 'NORMAL' in pr['attributes'] else None
     mat=J['materials'][0]['pbrMetallicRoughness'];ti=J['textures'][mat['baseColorTexture']['index']]['source'];im=J['images'][ti];bv=J['bufferViews'][im['bufferView']]
     o=bv.get('byteOffset',0);img=Image.open(io.BytesIO(B[o:o+bv['byteLength']]));img.load()
     nanu=np.isnan(uv).any(1);uv[nanu]=0
-    write(fo,pos,uv,nor,idx,jpeg(img,1536,88),1.0,1.0)
+    if ftris:   # versión completa decimada (para modelos de millones de triángulos: edificios, instalaciones)
+        P0=np.ascontiguousarray(pos,dtype=np.float32);A0=np.ascontiguousarray(uv,dtype=np.float32);i0=np.ascontiguousarray(idx,dtype=np.uint32)
+        nf=simplify(i0,P0,A0,[0.6,0.6],ftris*3,0.3);uf,invf=np.unique(nf,return_inverse=True)
+        write(fo,P0[uf],A0[uf],None,invf.astype(np.uint32),jpeg(img,ftex,88),1.0,1.0)
+    else:write(fo,pos,uv,nor,idx,jpeg(img,1536,88),1.0,1.0)
     # light: decimar con UV
     n0=len(idx)//3
     P=np.ascontiguousarray(pos,dtype=np.float32);A=np.ascontiguousarray(uv,dtype=np.float32);idx=np.ascontiguousarray(idx,dtype=np.uint32)
