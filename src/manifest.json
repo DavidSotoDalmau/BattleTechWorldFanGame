@@ -71,6 +71,7 @@
     "js/ui/64-bombardeo.js",
     "js/ui/65-catalogo.js",
     "js/ui/66-deposito.js",
+    "js/ui/67-globo.js",
     "js/ui/99-i18n-engine.js"
   ]
 }

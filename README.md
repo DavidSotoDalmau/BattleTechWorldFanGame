@@ -271,3 +271,7 @@ Bombardeo orbital: con un WarShip (3050+) aparece «Apoyo orbital» en el despli
 - Se añadieron al generador de chasis los industriales con modelo propio: Celerity, Patron, Pompier y Shugosha (con su variante armada más antigua) y Chaffee y Exo, que no tienen variante armada en los datos y llevan una ametralladora improvisada.
 - Los 27 modelos están además en `skins` (selector «Aspecto 3D» de los mechs custom).
 - **Fichero aparte para los modelos ligeros:** `node tools/build.js` genera `index.html` (~2,2 MB) y `models-light.js` (~12,6 MB, `MODEL_MAP` + `MODELS_LIGHT` en base64) y el HTML lo carga con `<script src="models-light.js">`. Ambos deben ir juntos (también al publicar el artefacto). `node tools/build.js --embed` los incrusta en un solo HTML como antes (límite de 16 MiB). Los tests inyectan `models-light.js` en jsdom.
+
+## Campaña planetaria sobre un planeta
+
+La campaña planetaria se muestra sobre un globo 3D (`src/js/ui/67-globo.js`): terreno y paleta según el bioma del mundo, regiones de colores por dueño (azul tuyas, rojo enemigas), nubes y atmósfera. Es solo una vista: tocar una región selecciona su nodo y las reglas no cambian. Sin WebGL, o con el botón «Mapa plano», se usa el mapa de nodos de siempre.
