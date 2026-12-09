@@ -73,9 +73,11 @@ function roadMarks(o,m,hxm,out){
   const isRd=(q,r)=>m.t[hk(q,r)]==='rd';
   const hasDiag=h=>[1,2,4,5].some(i=>isRd(h.q+DIRS[i][0],h.r+DIRS[i][1]));
   const vert=!!(nb[0]||nb[3]),sA=!!(nb[1]&&nb[4]),sB=!!(nb[2]&&nb[5]),zz=!sA&&!sB&&!!(nb[1]||nb[2]||nb[4]||nb[5]);
-  if(nb.some((v,i)=>v&&nb[(i+1)%6]))return;     // explanada de asfalto (vecinas de calle contiguas): sin marcas
-  if(vert+sA+sB+zz>1){if(!vert)return;                         // cruce = rotonda: anillo discontinuo alrededor de la isleta central
+  if(nb.some((v,i)=>v&&nb[(i+1)%6]&&nb[(i+2)%6]))return;     // explanada de asfalto (vecinas de calle contiguas): sin marcas
+  if(vert+sA+sB+zz>1){if(!vert||nb.filter(Boolean).length<3)return;
+    // rotonda: anillo + un radio por cada carretera que llega, para unirla con las rayas de la casilla vecina
     for(let i=0;i<10;i++){const t=i/10*Math.PI*2;dash(o.px+Math.cos(t)*.42,o.pz+Math.sin(t)*.42,.24,-(t+Math.PI/2));}
+    nb.forEach(n=>{if(!n)return;const t=Math.atan2(n.pz-o.pz,n.px-o.px);for(const d of[.68,.9])dash(o.px+Math.cos(t)*d,o.pz+Math.sin(t)*d,.16,-t);});
     return;
   }
   if(vert){for(const k of[-1,0,1])dash(o.px,o.pz+k*.577,.36,Math.PI/2);return;}
@@ -89,7 +91,6 @@ function roadMarks(o,m,hxm,out){
     const zc=(lo+hi)/2;if(Math.abs(zc-o.pz)<=.8)for(const k of[-1,0,1])dash(o.px+k*.5,zc,.3,0);
     return;
   }
-  dash(o.px,o.pz,.4,0);
 }
 function buildMap3(){
   const m=B.map,pal=Object.assign({c:'#86995f',lw:'#86995f',hw:'#3f6a3a',ro:'#8a8478',wa:'#3b7fa6'},(BIOMES[m.biome]||{}).pal||{});
