@@ -129,7 +129,7 @@ function oBuild(){
   rr((S.sup||[]).filter(s=>s.kind!=='inf').sort((a,b)=>(VEHS[b.key]?VEHS[b.key].t:0)-(VEHS[a.key]?VEHS[a.key].t:0)),'s');
   rr((S.sup||[]).filter(s=>s.kind==='inf'),'s');
   rr((S.aero||[]).slice().sort((a,b)=>AFT[b.key].t-AFT[a.key].t),'a');
-  S.org.roots=nodes;S.org.built=1;S.org.open={};nodes.forEach(n=>S.org.open[n.id]=1);S.org.sel=null;
+  S.org.roots=nodes;S.org.built=1;S.org.open={};S.org.col2=1;S.org.sel=null;
 }
 /* ---- fuerza de despliegue desde un grupo ---- */
 function oDeploySets(n){
@@ -162,7 +162,7 @@ function oRow(r,n){
   return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.2);font-size:13px"><span style="flex:1 1 220px">${oLabel(r.t,o)}</span><span style="flex:1 1 170px">${pil}</span>${btn}<select data-act="ormove" data-chg="1" data-t="${r.t}" data-id="${r.id}" style="max-width:150px">${oOpts(n?n.id:0)}</select></div>`;
 }
 function oNodeHTML(n){
-  const open=!!S.org.open[n.id],s=oStats(n),sel=S.org.sel===n.id,free=['m','s','a'].map(t=>[t,oFree(t)]);
+  const open=!!S.org.open[n.id],s=oStats(n),sel=S.org.sel===n.id,free=open?['m','s','a'].map(t=>[t,oFree(t)]):[];
   const addOpts=free.map(([t,L])=>L.length?`<optgroup label="${t==='m'?'Mechs':t==='s'?TX('Vehículos e infantería','Vehicles and infantry','Fahrzeuge und Infanterie'):TX('Cazas','Fighters','Jäger')}">${L.slice(0,80).map(o=>`<option value="${t}:${o.id}">${t==='m'?esc(mechName(o)):t==='s'?esc(supDef(o).n):esc(AFT[o.key].n)}</option>`).join('')}</optgroup>`:'').join('');
   let h=`<div class="card" style="margin-left:${(3-n.lv)*0}px;border-left:3px solid ${sel?'var(--brass,#c9a24a)':'rgba(128,128,128,.35)'}"><div class="rowh"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-act="ortog" data-id="${n.id}">${open?'▾':'▸'}</button><input value="${esc(n.name)}" data-act="orname" data-chg="1" data-id="${n.id}" style="width:150px;font-weight:700"><span class="chip">${oLvN()[n.lv]}</span><span class="sub">${oSum(s)}${s.vac?` · <b class="warn">${s.vac} ${TX('baja(s)','loss(es)','Verlust(e)')}</b>`:''}${s.nop?` · <span class="warn">${s.nop} ${TX('sin piloto','unpiloted','ohne Pilot')}</span>`:''}${s.xp?` · <b>${s.xp} ${TX('pueden subir de nivel','can level up','können aufsteigen')}</b>`:''}</span></div></div>`;
   if(open){
@@ -178,12 +178,13 @@ function oNodeHTML(n){
   return h+'</div>';
 }
 function orgView(){
-  oSync();const root=oVirt(),s=oStats(root),fr=['m','s','a'].map(t=>oFree(t).length),n0=S.warriors.length+(S.aero||[]).length;
+  oSync();if(!S.org.col2){S.org.open={};S.org.col2=1;}const root=oVirt(),s=oStats(root),fr=['m','s','a'].map(t=>oFree(t).length),n0=S.warriors.length+(S.aero||[]).length;
   const tot=oStats({id:0,lv:4,kids:S.org.roots,u:[],vac:[]});
   const selN=S.org.sel?oNodeById(S.org.sel):null;
   let h=`<h3 class="bayh">${TX('Organización','Organisation','Organisation')} <small>${oSum(tot)}${tot.vac?` · ${tot.vac} ${TX('bajas','losses','Verluste')}`:''}</small></h3>
   <p class="sub">${TX('Agrupa tu fuerza en lanzas, compañías, batallones y regimientos. Cada grupo lleva sus propios mechs, vehículos, infantería y cazas; las bajas quedan como vacantes y se cubren con material equivalente (mismo peso/tipo).','Group your force into lances, companies, battalions and regiments. Each group has its own mechs, vehicles, infantry and fighters; losses become vacancies filled with equivalent equipment (same weight/type).','Gliedere deine Truppe in Lanzen, Kompanien, Bataillone und Regimenter. Jede Gruppe hat eigene Mechs, Fahrzeuge, Infanterie und Jäger; Verluste werden mit gleichwertigem Material ersetzt.')}</p>
   <div class="btns"><button class="btn pri" data-act="orauto">${TX('Auto-organizar toda la fuerza','Auto-organise whole force','Gesamte Truppe automatisch gliedern')}</button><button class="btn ${s.xp?'pri':''}" data-act="ortrain" data-id="0">${TX('Subir de nivel a todos','Level up everyone','Alle aufstufen')}${s.xp?' ('+s.xp+')':''}</button><button class="btn" data-act="orpil" data-id="0">${TX('Auto-asignar pilotos','Auto-assign pilots','Piloten automatisch zuweisen')}</button><button class="btn" data-act="orpil" data-id="0" data-o="1">${TX('Optimizar pilotos','Optimise pilots','Piloten optimieren')}</button><button class="btn" data-act="orrep" data-id="0" ${tot.vac?'':'disabled'}>${TX('Reponer todas las bajas','Replace all losses','Alle Verluste ersetzen')}</button><button class="btn" data-act="orrep" data-id="0" data-buy="1" ${tot.vac?'':'disabled'}>${TX('Reponer comprando','Replace by buying','Durch Kauf ersetzen')}</button></div>
+  <div class="btns"><button class="btn sm" data-act="orfold" data-v="0">${TX('Colapsar todo','Collapse all','Alles einklappen')}</button><button class="btn sm" data-act="orfold" data-v="1">${TX('Expandir un nivel','Expand one level','Eine Ebene öffnen')}</button></div>
   <div class="btns">${[0,1,2,3].map(l=>`<button class="btn sm" data-act="orroot" data-lv="${l}">+ ${oLvN()[l]}</button>`).join('')}</div>
   ${selN?`<div class="sub">${TX('Fuerza de despliegue','Deployment force','Einsatztruppe')}: <b>${esc(selN.name)}</b> <button class="btn sm" data-act="orsel" data-id="${selN.id}">${TX('Quitar','Clear','Entfernen')}</button></div>`:''}
   ${S.org.roots.map(oNodeHTML).join('')||`<div class="card sub">${TX('Aún no hay grupos. Pulsa «Auto-organizar» o crea uno.','No groups yet. Press “Auto-organise” or create one.','Noch keine Gruppen. «Automatisch gliedern» drücken oder eine anlegen.')}</div>`}`;
@@ -199,6 +200,7 @@ const oDone=()=>{save();hubView();};
 Object.assign(ACT,{
   orauto(){oSync();if(oAssigned().size){modal(`<h3>${TX('Auto-organizar','Auto-organise','Automatisch gliedern')}</h3><p>${TX('Se rehará toda la estructura con tu fuerza actual (los mechs más pesados en las primeras lanzas). Las asignaciones actuales se perderán.','The whole structure will be rebuilt from your current force (heaviest mechs in the first lances). Current assignments will be lost.','Die gesamte Struktur wird neu aufgebaut. Aktuelle Zuweisungen gehen verloren.')}</p><div class="btns"><button class="btn pri" data-act="orauto2">${TX('Rehacer','Rebuild','Neu aufbauen')}</button><button class="btn" data-act="close">${TX('Cancelar','Cancel','Abbrechen')}</button></div>`,false,true);}else ACT.orauto2();},
   orauto2(){closeModal();oBuild();oDone();},
+  orfold(d){oInit();S.org.open={};if(d.v==='1')S.org.roots.forEach(n=>S.org.open[n.id]=1);oDone();},
   ortog(d){oInit();const id=+d.id;S.org.open[id]=S.org.open[id]?0:1;oDone();},
   orname(d,el){const n=oNodeById(d.id);if(n&&n.id){n.name=String(el.value||'').trim().slice(0,40)||n.name;save();}},
   orroot(d){oInit();const lv=+d.lv,c=S.org.roots.filter(n=>n.lv===lv).length+1;const n=oNode(lv,lv===1?`${oLvN()[1]} ${NATO[(c-1)%20]}`:lv===0?`${oLvN()[0]} ${c}`:`${c}.º ${oLvN()[lv]}`);S.org.roots.push(n);S.org.built=1;S.org.open[n.id]=1;oDone();},
@@ -240,7 +242,7 @@ function oMigrate(){
   if(S.lances&&S.lances.length){   // partida antigua con lanzas propias: se conservan como grupos de la organización
     const ids={m:new Set(S.mechs.map(m=>m.id))};
     for(const l of S.lances){const n={id:l.id,lv:0,name:l.n,kids:[],u:[],vac:[],lc:{cmd:l.cmd||null,mode:l.mode||'auto',order:l.order||{t:'hold'},at:l.at||null,prev:l.prev||null}};
-      for(const id of l.mechs||[]){const m=S.mechs.find(x=>x.id===id);if(m)n.u.push(oRef('m',m));}S.org.roots.push(n);S.org.open[n.id]=1;}
+      for(const id of l.mechs||[]){const m=S.mechs.find(x=>x.id===id);if(m)n.u.push(oRef('m',m));}S.org.roots.push(n);}
     S.org.built=1;return;}
   if(S.mechs.length||S.sup&&S.sup.length||S.aero&&S.aero.length)oBuild();
 }
