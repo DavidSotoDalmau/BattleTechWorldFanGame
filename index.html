@@ -14324,11 +14324,7 @@ function roadMarks(o,m,hxm,out){
   // carreteras que llegan = grupos de vecinas contiguas (una calle ancha o una explanada cuentan como una sola)
   const arms=[];for(let i=0;i<6;i++)if(nb[i]&&!nb[(i+5)%6]){let j=i,len=1;while(nb[(j+1)%6]&&len<6){j++;len++;}arms.push(nb[(i+Math.floor((len-1)/2))%6]);}
   if(!arms.length)return;                      // explanada: sin pieza ni marcas
-  if(typeof rd3Place==='function'){
-    const A={N:!!nb[0],S:!!nb[3],E:!!(nb[1]||nb[2]),W:!!(nb[4]||nb[5])};let zc=null;
-    if(!A.N&&!A.S){let lo=o.pz,hi=o.pz;for(const h of hxm.values()){if(h.t!=='rd'||Math.abs(h.px-o.px)>3.1||Math.abs(h.pz-o.pz)>2.8||!hasDiag(h))continue;if(h.pz<lo)lo=h.pz;if(h.pz>hi)hi=h.pz;}zc=(lo+hi)/2;if(Math.abs(zc-o.pz)>.8)return;}
-    if(rd3Place(o,A,zc))return;
-  }
+  if(typeof rd3Tile==='function'&&rd3Tile(o,nb))return;
   if(arms.length>=3){                          // tres o más: rotonda, con un radio hacia cada carretera
     for(let i=0;i<10;i++){const t=i/10*Math.PI*2;dash(o.px+Math.cos(t)*.42,o.pz+Math.sin(t)*.42,.24,-(t+Math.PI/2));}
     arms.forEach(n=>{const t=Math.atan2(n.pz-o.pz,n.px-o.px);for(const d of[.68,.9])dash(o.px+Math.cos(t)*d,o.pz+Math.sin(t)*d,.16,-t);});
@@ -18239,29 +18235,37 @@ function wal3Place(o,m,hxm){
   const w=new THREE.Group();w.add(c);w.rotation.y=-ang+(longX?0:Math.PI/2);
   const g=new THREE.Group();g.add(w);g.position.set(o.px,R3.hf?R3.hf.hAt(o,0,0):o.h,o.pz);R3.lastWal=[o.px,o.pz];return g;
 }
-/* ================= carreteras del mapa 3D con modelos ================= */
-/* Las piezas van rectas, alineadas con los ejes del mapa (norte-sur / este-oeste), sin forzarlas a la forma del hexágono.
-   Cada casilla mira por qué lados llega carretera (N, S, E, O) y elige: 1-2 opuestos = recta, 2 en ángulo = curva, 3 = T, 4 = cruce.
-   Las piezas llevan sus propias marcas; sin modelo cargado se usan las rayas. */
-const RD3={s:['road-straight.glb','road-straight-green.glb'],x:['road-cross.glb'],t:['road-t.glb'],c:['road-curve.glb']};
-const RD3L={c:[90,0],t:[180,0,90],x:[-90,90,0,180]};   // lados (ángulo en grado, norte = -90) por los que sale cada pieza tal como viene en su archivo
-function rd3Place(o,A,zc){
+/* ================= carreteras del mapa 3D: una pieza por casilla, como las losetas de hexágonos ================= */
+/* Cada casilla dibuja sobre su suelo una loseta (asfalto, aceras y raya discontinua) según los bordes por los que llega carretera.
+   Dos bordes del mismo lado (1+5 arriba, 2+4 abajo) forman una recta horizontal que pasa por los puntos medios de esos bordes, así las rectas
+   encadenadas en zigzag quedan en una sola línea; 0+3, 1+4 y 2+5 cruzan por el centro; los bordes sueltos salen del centro (final de calle, Y, curva). */
+const RD3C=new Map();
+function rd3Canvas(mask){
+  let cv=RD3C.get(mask);if(cv)return cv;
+  cv=document.createElement('canvas');const U=128,Wd=2*U,Ht=Math.round(Math.sqrt(3)*U);cv.width=Wd;cv.height=Ht;
+  const g=cv.getContext('2d'),cx=Wd/2,cy=Ht/2,P=(x,z)=>[cx+x*U,cy+z*U];
+  const ang=[-90,-30,30,90,150,210].map(a=>a*Math.PI/180),has=d=>(mask>>d)&1,em=d=>[Math.cos(ang[d])*.866,Math.sin(ang[d])*.866];
+  g.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3,[x,y]=P(Math.cos(a)*.99,Math.sin(a)*.99);i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();
+  g.fillStyle='#74726b';g.fill();g.save();g.clip();
+  const segs=[],cov=new Set(),add=(a,b,ds)=>{segs.push([a,b]);ds.forEach(d=>cov.add(d));};
+  if(has(1)&&has(5))add([-1.2,-.433],[1.2,-.433],[1,5]);
+  if(has(2)&&has(4))add([-1.2,.433],[1.2,.433],[2,4]);
+  if(has(0)&&has(3))add([0,-1],[0,1],[0,3]);
+  if(has(1)&&has(4)&&!cov.has(1)&&!cov.has(4))add(em(1),em(4),[1,4]);
+  if(has(2)&&has(5)&&!cov.has(2)&&!cov.has(5))add(em(2),em(5),[2,5]);
+  for(let d=0;d<6;d++)if(has(d)&&!cov.has(d))add([0,0],em(d),[d]);
+  const wd=.62*U;g.lineCap='butt';g.lineJoin='round';
+  g.strokeStyle='#2c2f35';g.lineWidth=wd;for(const [a,b] of segs){g.beginPath();g.moveTo(...P(...a));g.lineTo(...P(...b));g.stroke();}
+  g.fillStyle='#2c2f35';if(segs.length>1||[...cov].length>1){g.beginPath();g.arc(cx,cy,wd*.5,0,7);g.fill();}
+  g.strokeStyle='#e8e6da';g.lineWidth=2.2;g.setLineDash([11,9]);for(const [a,b] of segs){g.beginPath();g.moveTo(...P(...a));g.lineTo(...P(...b));g.stroke();}
+  g.restore();RD3C.set(mask,cv);return cv;
+}
+const RD3M=new Map(),RD3G=new THREE.PlaneGeometry(2,Math.sqrt(3)).rotateX(-Math.PI/2);
+function rd3Tile(o,nb){
   if(typeof mdOff==='function'&&mdOff())return false;
-  const W=[];if(A.N)W.push(-90);if(A.S)W.push(90);if(A.E)W.push(0);if(A.W)W.push(180);
-  if(!W.length)return false;
-  let key,th=0,len=1.4;
-  if(W.length===1||(W.length===2&&Math.abs(W[0]-W[1])===180)){key='s';const horiz=W[0]===0||W[0]===180;th=horiz?Math.PI/2:0;len=horiz?2.2:2.4;}
-  else{
-    key=W.length===2?'c':W.length===3?'t':'x';
-    if(key!=='x'){let ok=false;for(let k=0;k<4&&!ok;k++){const m=RD3L[key].map(a=>(((a-k*90)%360)+540)%360-180).sort((a,b)=>a-b),w=W.map(a=>((a+540)%360)-180).sort((a,b)=>a-b);if(m.length===w.length&&m.every((v,i)=>v===w[i])){th=k*Math.PI/2;ok=true;}}}
-  }
-  const list=RD3[key],f=list[key==='s'&&hash2(o.q,o.r,31)>.85?1:0],t=bld3Tpl(f);if(!t)return false;
-  const d=frs3Dims(f,t),c=t.clone(true);
-  if(key==='s'){const sz=len/d.z,sx=.62/d.x;c.scale.set(sx,sx,sz);}   // recta: largo completo, ancho estrecho (las piezas se solapan para no dejar huecos con los cruces)
-  else{const s=len/Math.max(d.x,d.z);c.scale.set(s,s,s);}c.traverse(x=>{if(x.isMesh)x.receiveShadow=true;});
-  const w=new THREE.Group();w.add(c);w.rotation.y=th;
-  const z=o.pz+(zc!=null?zc-o.pz:0);
-  const g=new THREE.Group();g.add(w);g.position.set(o.px,(R3.hf?R3.hf.hAt(o,0,z-o.pz):o.h)-.02+(key==='s'?hash2(o.q,o.r,5)*.005:.012),z);R3.map.add(g);return true;
+  let mask=0;nb.forEach((n,d)=>{if(n)mask|=1<<d;});if(!mask)return false;
+  let m=RD3M.get(mask);if(!m){const tx=new THREE.CanvasTexture(rd3Canvas(mask));tx.anisotropy=4;tx.colorSpace=THREE.SRGBColorSpace||tx.colorSpace;m=new THREE.MeshStandardMaterial({map:tx,roughness:1,metalness:0,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});RD3M.set(mask,m);}
+  const mesh=new THREE.Mesh(RD3G,m);mesh.position.set(o.px,(R3.hf?R3.hf.hAt(o,0,0):o.h)+.02,o.pz);mesh.receiveShadow=true;R3.map.add(mesh);return true;
 }
 /* ====== I18N: ES / EN / DE (capa de traducción en tiempo de ejecución) ====== */
 var LANG='es';

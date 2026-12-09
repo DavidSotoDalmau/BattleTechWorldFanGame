@@ -776,7 +776,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("VEHS.RDR&&VEHS.RDR.radar&&MODEL_MAP.vehicles.RDR&&MODEL_MAP.turrets.COM&&['radar-installation.glb','communication-tower.glb','bld-tenement-abandoned.glb','bld-brick-apartment.glb','bld-soviet-block.glb','bld-rust-ruins.glb'].every(f=>MODELS_LIGHT[f])"),'radar y edificios: modelos asignados y presentes en la versión ligera');
   ok(E("Object.values(BLD3).flat().every(f=>MODELS_LIGHT[f])&&Object.keys(BLD3).every(t=>BLD[t]||t==='ru')"),'edificios 3D: cada tipo de edificio tiene modelo');
   E("B=null;closeModal();");
-  ok(E("(()=>{const fs=[];Object.values(FRS3).forEach(o=>Object.values(o).forEach(l=>l.forEach(e=>fs.push(e[0]))));Object.values(WAL3).forEach(l=>fs.push(...l));Object.values(RD3).forEach(l=>fs.push(...l));return fs.length>10&&fs.every(f=>MODELS_LIGHT[f]);})()"),'bosques y muros 3D: todos los modelos existen en MODELS_LIGHT');
+  ok(E("(()=>{const fs=[];Object.values(FRS3).forEach(o=>Object.values(o).forEach(l=>l.forEach(e=>fs.push(e[0]))));Object.values(WAL3).forEach(l=>fs.push(...l));return fs.length>10&&fs.every(f=>MODELS_LIGHT[f]);})()"),'bosques y muros 3D: todos los modelos existen en MODELS_LIGHT');
   console.log('modelo de reserva por peso/tipo');
   ok(E("Object.keys(MECHS).every(k=>{const d=MECHS[k];if(d.custom)return true;const m=mdKey({kind:null,d});return m&&m.c==='mechs'&&MODELS_LIGHT[m.f];})"),'reserva: todo chasis sin modelo propio recibe uno con versión ligera');
   ok(E("(()=>{const k=Object.keys(MECHS).find(x=>!MODEL_MAP.mechs[x]&&MECHS[x].t>=80&&!MECHS[x].custom);const a=mdKey({kind:null,d:MECHS[k]}).f;return a===mdKey({kind:null,d:MECHS[k]}).f&&MDFB.size>0;})()"),'reserva: la asignación es estable');

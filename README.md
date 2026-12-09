@@ -291,5 +291,5 @@ Para ganar una campaña planetaria hay que tomar **todas** las regiones (36 turn
 - Los muros de las bases usan modelos según el tipo (`bl`/`bm`/`bh`/`bx`): ladrillo con alambrada, piedra, hormigón, barricada y fortaleza; se orientan siguiendo el muro. La compuerta (`wall-gate.glb`) es la puerta blindada del depósito.
 - Los GLB originales de Meshy se reducen con `tools/bake-glb.py` (p. ej. `python3 tools/bake-glb.py in.glb out.glb 6000 384`).
 
-## Carreteras con modelos 3D (`72-carreteras3d.js`)
-Las casillas de carretera usan piezas rectas (recta, curva, T, cruce) alineadas con los ejes del mapa, no con el hexágono. Cada casilla mira por qué lados (N/S/E/O) llega carretera y elige la pieza; las explanadas de asfalto y las casillas sin carretera vecina no llevan nada. Sin modelo cargado se mantienen las rayas pintadas.
+## Carreteras en 3D (`72-carreteras3d.js`)
+Cada casilla de carretera dibuja su loseta (asfalto, aceras y raya discontinua) según los bordes por los que llega carretera, como en un juego de losetas de hexágonos: dos bordes del mismo lado forman una recta horizontal en zigzag y los bordes sueltos salen del centro (final, curva, Y, cruce). Las explanadas y las casillas sin vecina de carretera no llevan nada.
