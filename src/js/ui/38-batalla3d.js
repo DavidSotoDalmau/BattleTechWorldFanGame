@@ -77,6 +77,12 @@ function roadMarks(o,m,hxm,out){
   if(!cnt)return;                              // ninguna carretera llega hasta aquí: nada
   // carreteras que llegan = grupos de vecinas contiguas (una calle ancha o una explanada cuentan como una sola)
   const arms=[];for(let i=0;i<6;i++)if(nb[i]&&!nb[(i+5)%6]){let j=i,len=1;while(nb[(j+1)%6]&&len<6){j++;len++;}arms.push(nb[(i+Math.floor((len-1)/2))%6]);}
+  if(!arms.length)return;                      // explanada: sin pieza ni marcas
+  if(typeof rd3Place==='function'){
+    const A={N:!!nb[0],S:!!nb[3],E:!!(nb[1]||nb[2]),W:!!(nb[4]||nb[5])};let zc=null;
+    if(!A.N&&!A.S){let lo=o.pz,hi=o.pz;for(const h of hxm.values()){if(h.t!=='rd'||Math.abs(h.px-o.px)>3.1||Math.abs(h.pz-o.pz)>2.8||!hasDiag(h))continue;if(h.pz<lo)lo=h.pz;if(h.pz>hi)hi=h.pz;}zc=(lo+hi)/2;if(Math.abs(zc-o.pz)>.8)return;}
+    if(rd3Place(o,A,zc))return;
+  }
   if(arms.length>=3){                          // tres o más: rotonda, con un radio hacia cada carretera
     for(let i=0;i<10;i++){const t=i/10*Math.PI*2;dash(o.px+Math.cos(t)*.42,o.pz+Math.sin(t)*.42,.24,-(t+Math.PI/2));}
     arms.forEach(n=>{const t=Math.atan2(n.pz-o.pz,n.px-o.px);for(const d of[.68,.9])dash(o.px+Math.cos(t)*d,o.pz+Math.sin(t)*d,.16,-t);});

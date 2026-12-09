@@ -76,6 +76,7 @@
     "js/ui/69-edificios3d.js",
     "js/ui/70-bosques3d.js",
     "js/ui/71-muros3d.js",
+    "js/ui/72-carreteras3d.js",
     "js/ui/99-i18n-engine.js"
   ]
 }
