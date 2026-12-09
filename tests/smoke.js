@@ -840,6 +840,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("!!S.hold&&S.hold.sys===__d&&S.cb===0"),'embargo: puede saltar al aterrizar en un planeta nuevo');
   E("S.hold=null;closeModal();");
   E("holdRelease('time');closeModal();");
+  E("S.hold=null;window.__m=S.mechs;S.mechs=__m.slice(0,3)");ok(E("weekLocked()===true&&hubView.toString().length>0"),'espera: con menos de 4 mechs no hay semana');
+  E("{const d0=S.day;ACT.wait({n:7});window.__dd=S.day-d0;}");ok(E("__dd===0"),'espera: ACT.wait ignora la semana bloqueada');
+  E("S.mechs=__m.slice(0,4)");ok(E("weekLocked()===false"),'espera: con 4 mechs se desbloquea');
+  E("S.hold={sys:S.loc,until:S.day+9,fee:1,frozen:0,from:S.day,why:'x'}");ok(E("weekLocked()===true"),'espera: durante un embargo se bloquea');
+  E("S.hold=null;S.mechs=__m;");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

@@ -335,3 +335,5 @@ No implementado: cabinas de apoyo del Factory (tras 3095), foso tóxico del King
 
 ## Embargo aduanero
 Al aterrizar en un planeta habitado nuevo hay un 14 % de probabilidad (no si allí tienes el contrato activo) de que retengan tus naves. Tus fondos se congelan y entras con 0 créditos. Mientras dure: no puedes viajar ni combatir con mechs; los gastos periódicos salen de los fondos congelados; los créditos que ganes (trabajos locales, encargos, escenas de la ciudad) son «locales». Para liberarlo pagas las tasas y sobornos (60.000 C + 14.000 por mech, hasta 8) con créditos locales, o esperas 14–21 días. En el Puerto aparece la «Ventanilla de la aduana»: negociar, sobornar, buscar un defecto en el expediente o falsificar un sello rebajan (o encarecen) las tasas. Archivo `83-embargo.js`.
+
+Esperar: el botón «1 semana» se desactiva mientras tengas menos de 4 mechs o haya un embargo (solo se avanza día a día).

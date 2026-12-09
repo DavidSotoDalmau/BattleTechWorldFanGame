@@ -6767,6 +6767,10 @@
   "¡Embargo!": [
    "Embargo!",
    "Beschlagnahme!"
+  ],
+  "Con menos de 4 mechs o durante un embargo solo puedes avanzar día a día.": [
+   "With fewer than 4 mechs or during an embargo you can only advance day by day.",
+   "Mit weniger als 4 Mechs oder während einer Beschlagnahme kannst du nur Tag für Tag vorrücken."
   ]
  },
  "p": [

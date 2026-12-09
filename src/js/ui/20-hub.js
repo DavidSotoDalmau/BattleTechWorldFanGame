@@ -93,7 +93,7 @@ function bridgeView(){
     <button class="bk" data-act="tab" data-k="mp"><i class="led g"></i>${ic(NAVI.mp)}<b>Navegar</b><span>Trazar ruta de salto</span></button>
     <button class="bk" data-act="tab" data-k="ct"><i class="led ${act?'a':'g'}"></i>${ic(NAVI.ct)}<b>Contratos</b><span>${act?`${S.contracts.length} ofertas · contrato activo`:`${S.contracts.length} ofertas · sin contrato activo`}</span></button>
     <button class="bk ${out?'dim':''}" data-act="city"><i class="led ${out?'r':'g'}"></i>${ic('M4 20V9l5-3 5 3v11M14 20V4l6 3v13M8 12h2M8 15h2M17 11h1M17 14h1')}<b>Salir a la ciudad</b><span>${out?'Ya has salido hoy':outLive()?'Seguir por el distrito':'Mapa del distrito: 3 visitas (1 día)'}</span></button>
-    <div class="bk bwait"><i class="led g"></i>${ic('M12 4a8 8 0 100 16a8 8 0 000-16zM12 8v4l3 2')}<b>Esperar</b><span class="bws"><button class="btn sm" data-act="wait" data-n="1">1 día</button><button class="btn sm" data-act="wait" data-n="7">1 semana</button></span></div>
+    <div class="bk bwait"><i class="led g"></i>${ic('M12 4a8 8 0 100 16a8 8 0 000-16zM12 8v4l3 2')}<b>Esperar</b><span class="bws"><button class="btn sm" data-act="wait" data-n="1">1 día</button><button class="btn sm" data-act="wait" data-n="7" ${weekLocked()?'disabled title="Con menos de 4 mechs o durante un embargo solo puedes avanzar día a día"':''}>1 semana</button></span></div>
   </div></div>`;
 }
 /* bahía de mechs propios (pestaña Mi unidad) */

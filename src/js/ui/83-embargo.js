@@ -1,6 +1,7 @@
 /* ====== EMBARGO ADUANERO: a veces, al aterrizar, retienen tus naves y congelan tus fondos ======
    Hasta que pagues «tasas y sobornos» con créditos locales (trabajos, ciudad, encargos) o pasen 2–3 semanas. */
 const HOLD_WHY=['una inspección de seguridad del puerto','un embargo preventivo por una denuncia de un acreedor','la cuarentena administrativa del espaciopuerto','una investigación de la aduana sobre tus papeles de carga','un conflicto de licencias con el Magistrado del puerto'];
+const weekLocked=()=>!!(S&&(S.mechs.length<4||S.hold));
 const holdHere=()=>!!(S&&S.hold&&S.hold.sys===S.loc);
 function holdStart(dest){
   const n=Math.min(8,S.mechs.length),fee=Math.round((60000+14000*n)*(.9+Math.random()*.3)/1000)*1000,len=14+rnd(8);
@@ -30,6 +31,7 @@ const holdBlock=()=>{if(holdHere()){toast('Tus naves están retenidas por la adu
     const b=S.cb;_ad(n);
     if(S.hold){if(S.cb<b){S.hold.frozen-=b-S.cb;S.cb=b;}if(S.day>=S.hold.until)holdRelease('time');}
   };
+  {const w=ACT.wait;if(w)ACT.wait=function(d,...a){if(+d.n>1&&weekLocked()){toast('Con menos de 4 mechs o durante un embargo solo puedes avanzar día a día.');return;}return w.call(this,d,...a);};}
   const _sb=startBattle;startBattle=function(...a){if(holdBlock())return;return _sb(...a);};
   if(typeof startArena==='function'){const _sa=startArena;startArena=function(...a){if(holdBlock())return;return _sa(...a);};}
   ['tgo','go'].forEach(k=>{const f=ACT[k];if(f)ACT[k]=function(...a){if(holdBlock())return;return f.apply(this,a);};});

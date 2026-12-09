@@ -7036,6 +7036,10 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
   "¡Embargo!": [
    "Embargo!",
    "Beschlagnahme!"
+  ],
+  "Con menos de 4 mechs o durante un embargo solo puedes avanzar día a día.": [
+   "With fewer than 4 mechs or during an embargo you can only advance day by day.",
+   "Mit weniger als 4 Mechs oder während einer Beschlagnahme kannst du nur Tag für Tag vorrücken."
   ]
  },
  "p": [
@@ -11529,7 +11533,7 @@ function bridgeView(){
     <button class="bk" data-act="tab" data-k="mp"><i class="led g"></i>${ic(NAVI.mp)}<b>Navegar</b><span>Trazar ruta de salto</span></button>
     <button class="bk" data-act="tab" data-k="ct"><i class="led ${act?'a':'g'}"></i>${ic(NAVI.ct)}<b>Contratos</b><span>${act?`${S.contracts.length} ofertas · contrato activo`:`${S.contracts.length} ofertas · sin contrato activo`}</span></button>
     <button class="bk ${out?'dim':''}" data-act="city"><i class="led ${out?'r':'g'}"></i>${ic('M4 20V9l5-3 5 3v11M14 20V4l6 3v13M8 12h2M8 15h2M17 11h1M17 14h1')}<b>Salir a la ciudad</b><span>${out?'Ya has salido hoy':outLive()?'Seguir por el distrito':'Mapa del distrito: 3 visitas (1 día)'}</span></button>
-    <div class="bk bwait"><i class="led g"></i>${ic('M12 4a8 8 0 100 16a8 8 0 000-16zM12 8v4l3 2')}<b>Esperar</b><span class="bws"><button class="btn sm" data-act="wait" data-n="1">1 día</button><button class="btn sm" data-act="wait" data-n="7">1 semana</button></span></div>
+    <div class="bk bwait"><i class="led g"></i>${ic('M12 4a8 8 0 100 16a8 8 0 000-16zM12 8v4l3 2')}<b>Esperar</b><span class="bws"><button class="btn sm" data-act="wait" data-n="1">1 día</button><button class="btn sm" data-act="wait" data-n="7" ${weekLocked()?'disabled title="Con menos de 4 mechs o durante un embargo solo puedes avanzar día a día"':''}>1 semana</button></span></div>
   </div></div>`;
 }
 /* bahía de mechs propios (pestaña Mi unidad) */
@@ -19809,6 +19813,7 @@ function ct3Pick(cx,cy){
 /* ====== EMBARGO ADUANERO: a veces, al aterrizar, retienen tus naves y congelan tus fondos ======
    Hasta que pagues «tasas y sobornos» con créditos locales (trabajos, ciudad, encargos) o pasen 2–3 semanas. */
 const HOLD_WHY=['una inspección de seguridad del puerto','un embargo preventivo por una denuncia de un acreedor','la cuarentena administrativa del espaciopuerto','una investigación de la aduana sobre tus papeles de carga','un conflicto de licencias con el Magistrado del puerto'];
+const weekLocked=()=>!!(S&&(S.mechs.length<4||S.hold));
 const holdHere=()=>!!(S&&S.hold&&S.hold.sys===S.loc);
 function holdStart(dest){
   const n=Math.min(8,S.mechs.length),fee=Math.round((60000+14000*n)*(.9+Math.random()*.3)/1000)*1000,len=14+rnd(8);
@@ -19838,6 +19843,7 @@ const holdBlock=()=>{if(holdHere()){toast('Tus naves están retenidas por la adu
     const b=S.cb;_ad(n);
     if(S.hold){if(S.cb<b){S.hold.frozen-=b-S.cb;S.cb=b;}if(S.day>=S.hold.until)holdRelease('time');}
   };
+  {const w=ACT.wait;if(w)ACT.wait=function(d,...a){if(+d.n>1&&weekLocked()){toast('Con menos de 4 mechs o durante un embargo solo puedes avanzar día a día.');return;}return w.call(this,d,...a);};}
   const _sb=startBattle;startBattle=function(...a){if(holdBlock())return;return _sb(...a);};
   if(typeof startArena==='function'){const _sa=startArena;startArena=function(...a){if(holdBlock())return;return _sa(...a);};}
   ['tgo','go'].forEach(k=>{const f=ACT[k];if(f)ACT[k]=function(...a){if(holdBlock())return;return f.apply(this,a);};});
