@@ -298,3 +298,7 @@ Cada casilla de carretera dibuja su loseta (asfalto, aceras y raya discontinua) 
 - La lógica del combate a pie usa la rejilla hexagonal (`fd`, `fNb`, `hexLine` sobre coordenadas axiales).
 - `75-pie-escenarios.js`: un escenario por tipo de trabajo (calle, cantina, mansión, almacén, búnker, oficina, planta, recinto) con su paleta y un generador de mapa que garantiza conectividad.
 - `76-pie3d.js`: renderer Three.js propio (suelo con texturas procedurales, muros instanciados, props, soldados, trazadoras y daños). Sin WebGL cae al DOM.
+
+## Mapa de la ciudad hexagonal en 3D
+- `45-ciudad-hex.js`: el distrito es una rejilla de hexágonos (calles radiales + anillo, río con puentes, parques, plaza y edificios junto a una calle; la puerta es la calle vecina). Respaldo SVG hexagonal sin WebGL.
+- `77-ciudad3d.js`: renderer propio (losas de asfalto reutilizan `rd3Canvas`, casas instanciadas, árboles, farolas, edificios singulares con rótulo, personaje que camina). La franja del día cambia luz, ventanas y farolas. Toque = ir a ese edificio o calle.

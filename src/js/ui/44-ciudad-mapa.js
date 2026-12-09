@@ -33,101 +33,11 @@ const THEMES={SOL:['#241a33','#3a2850'],FS:['#1d2a44','#2a3d63'],CC:['#27332a','
 const effRep=()=>S.rep+(S.sol&&S.sol.champ?20:0)+(S.sol?Math.floor((S.sol.fame||0)/10):0);
 let CW=null;
 
-/* ---- generación: red de calles irregular, río con puentes, parques, plaza y edificios ---- */
-const CVW=480,CVH=330;
-function cityGen(id){
-  const cap=CAPS[id],pop=POP(id),rng=GFX.rng(GFX.hashStr('city2'+id));
-  let NC=4,NR=3;if(cap){NC=8;NR=6;}else if(pop>=1e8){NC=7;NR=5;}else if(pop>=1e7){NC=6;NR=4;}else if(pop>=1e6){NC=5;NR=4;}
-  const hasR=pop>=1e7||!!cap||(pop>=2e6&&rng()<.4),rowR=hasR&&rng()<.35,M=16,sx=(CVW-2*M)/(NC-1),sy=(CVH-2*M)/(NR-1);
-  const river=!hasR?-1:rowR?1+Math.floor(rng()*Math.max(1,NR-3)):2+Math.floor(rng()*Math.max(1,NC-4));
-  const wig=.12+rng()*.3,ph=rng()*6.28,fr=.9+rng()*.9;
-  const nodes=[],nid=(i,j)=>j*NC+i;
-  for(let j=0;j<NR;j++)for(let i=0;i<NC;i++){const edge=i===0||j===0||i===NC-1||j===NR-1;const jx=(rng()-.5)*sx*(edge?.12:.42),jy=(rng()-.5)*sy*(edge?.12:.42);
-    let x=M+i*sx+(i===0||i===NC-1?0:jx),y=M+j*sy+(j===0||j===NR-1?0:jy);
-    if(hasR&&!rowR&&(i===river||i===river+1))x+=Math.sin(j*fr+ph)*sx*wig*(j===0||j===NR-1?.4:1);
-    if(hasR&&rowR&&(j===river||j===river+1))y+=Math.sin(i*fr+ph)*sy*wig*(i===0||i===NC-1?.4:1);
-    nodes.push({x,y});}
-  // aristas: pts = lista de nodos por los que pasa (las puertas se insertan después)
-  const E={},ek=(t,i,j)=>t+i+','+j;
-  for(let j=0;j<NR;j++)for(let i=0;i<NC-1;i++)E[ek('H',i,j)]={pts:[nid(i,j),nid(i+1,j)],k:'H',i,j,alive:true};
-  for(let j=0;j<NR-1;j++)for(let i=0;i<NC;i++)E[ek('V',i,j)]={pts:[nid(i,j),nid(i,j+1)],k:'V',i,j,alive:true};
-  const bridges=[];
-  if(river>=0){const N=rowR?NC:NR,rows=[];for(let j=0;j<N;j++)rows.push(j);for(let k=rows.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[rows[k],rows[r]]=[rows[r],rows[k]];}
-    const keep=new Set(rows.slice(0,N>=6?3:2));for(let j=0;j<N;j++){const e=rowR?E[ek('V',j,river)]:E[ek('H',river,j)];if(keep.has(j))bridges.push(e);else e.alive=false;}}
-  const cells=[];
-  for(let j=0;j<NR-1;j++)for(let i=0;i<NC-1;i++){
-    const p=[nodes[nid(i,j)],nodes[nid(i+1,j)],nodes[nid(i+1,j+1)],nodes[nid(i,j+1)]];
-    cells.push({i,j,p,t:(!rowR&&i===river)||(rowR&&j===river)?'water':'res',cx:(p[0].x+p[1].x+p[2].x+p[3].x)/4,cy:(p[0].y+p[1].y+p[2].y+p[3].y)/4,edges:[E[ek('H',i,j)],E[ek('V',i+1,j)],E[ek('H',i,j+1)],E[ek('V',i,j)]]});}
-  const at=(i,j)=>cells.find(c=>c.i===i&&c.j===j);
-  const take=(i,j)=>{const c=at(i,j);return c&&c.t==='res'?c:null;};
-  if(cap){const c=take(3,Math.floor((NR-1)/2))||cells.find(q=>q.t==='res');if(c)c.t='plaza';}
-  if(cap)cap.lm.forEach(l=>{const c=take(l.bp[0],l.bp[1])||cells.find(q=>q.t==='res');if(c){c.t='lm';c.id=l.id;c.lm=l;}});
-  const avail=PRI.filter(k=>{const q=POIS.find(x=>x.id===k);return q&&(!q.only||q.only===id);});
-  const free=cells.filter(c=>c.t==='res');for(let k=free.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[free[k],free[r]]=[free[r],free[k]];}
-  const n=Math.max(3,Math.min(avail.length,free.length-(cap?2:1)));
-  avail.slice(0,n).forEach((pid,k)=>{free[k].t='poi';free[k].id=pid;});
-  free.slice(n).forEach((c,k)=>{if(k%2===0)c.t='park';});
-  // puertas: punto medio de un lado vivo de la manzana (se prefiere el sur)
-  cells.filter(c=>c.t==='poi'||c.t==='lm').forEach(c=>{
-    const order=[2,0,3,1];let e=null,side=0;for(const s2 of order){if(c.edges[s2].alive){e=c.edges[s2];side=s2;break;}}
-    if(e.pts.length===2){const a=nodes[e.pts[0]],b=nodes[e.pts[1]];nodes.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,door:true});e.pts=[e.pts[0],nodes.length-1,e.pts[1]];}
-    c.door=e.pts[1];c.side=side;});
-  const adj=nodes.map(()=>[]);
-  Object.values(E).filter(e=>e.alive).forEach(e=>{for(let k=0;k<e.pts.length-1;k++){const a=e.pts[k],b=e.pts[k+1],d=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y);adj[a].push([b,d]);adj[b].push([a,d]);}});
-  const pb=cells.find(c=>c.id==='puerto')||cells.find(c=>c.door!=null);
-  return {id,NC,NR,river,rowR,nodes,E,adj,cells,blocks:cells,bridges,cap,start:pb.door,th:(cap&&cap.th)||OWN(id),W:CVW,H:CVH};
-}
 function cityPath(m,a,b){
   if(a===b)return [a];const dist={[a]:0},prev={},open=[a],done=new Set();
   while(open.length){open.sort((x,y)=>dist[x]-dist[y]);const u=open.shift();if(done.has(u))continue;done.add(u);if(u===b)break;
     for(const [v,d] of m.adj[u]){const nd=dist[u]+d;if(dist[v]==null||nd<dist[v]){dist[v]=nd;prev[v]=u;open.push(v);}}}
   if(dist[b]==null)return null;const path=[];let c=b;while(c!=null){path.unshift(c);c=prev[c];}return path;
-}
-const bl=(c,u,v)=>{const p=c.p,x1=p[0].x+(p[1].x-p[0].x)*u,y1=p[0].y+(p[1].y-p[0].y)*u,x2=p[3].x+(p[2].x-p[3].x)*u,y2=p[3].y+(p[2].y-p[3].y)*u;return [x1+(x2-x1)*v,y1+(y2-y1)*v];};
-const bq=(c,u0,v0,u1,v1)=>[bl(c,u0,v0),bl(c,u1,v0),bl(c,u1,v1),bl(c,u0,v1)].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
-function inQuad(p,x,y){let ins=false;for(let i=0,j=3;i<4;j=i++){const a=p[i],b=p[j];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)ins=!ins;}return ins;}
-function cellAt(m,x,y){return m.cells.find(c=>inQuad(c.p,x,y));}
-function cityDraw(m,o){
-  const sl=o.slot,night=sl===2,th=THEMES[m.th]||['#222b36','#2f3a48'],tint=['rgba(255,220,140,.06)','rgba(255,150,80,.12)','rgba(10,20,60,.35)'][sl];
-  const rg=GFX.rng(GFX.hashStr('dr'+m.id));let s=`<rect width="${CVW}" height="${CVH}" fill="#242c37"/>`;
-  const pl=a=>a.map(i=>m.nodes[i].x.toFixed(1)+','+m.nodes[i].y.toFixed(1)).join(' ');
-  if(m.river>=0){const L=[],R=[];if(m.rowR){for(let i=0;i<m.NC;i++){L.push(m.nodes[m.river*m.NC+i]);R.push(m.nodes[(m.river+1)*m.NC+i]);}}else for(let j=0;j<m.NR;j++){L.push(m.nodes[j*m.NC+m.river]);R.push(m.nodes[j*m.NC+m.river+1]);}
-    const pts=L.concat(R.reverse()).map(q=>q.x.toFixed(1)+','+q.y.toFixed(1)).join(' ');s+=`<polygon points="${pts}" fill="#1f4a6e" stroke="#2f6f99" stroke-width="3" stroke-linejoin="round"/>`;
-    for(let k=0;k<7;k++){const wc=m.cells.filter(q=>q.t==='water'),c=wc[Math.floor(rg()*wc.length)];if(c){const [x,y]=bl(c,.2+rg()*.6,.2+rg()*.6);s+=`<path d="M${x-6} ${y} q3 -2 6 0 t6 0" stroke="#4d8fc0" stroke-width="1" fill="none" opacity=".6"/>`;}}}
-  // calles
-  Object.values(m.E).filter(e=>e.alive).forEach(e=>{
-    const ptsS=e.pts.map(i=>m.nodes[i].x.toFixed(1)+','+m.nodes[i].y.toFixed(1)).join(' '),main=(e.k==='H'&&e.j%3===0)||(e.k==='V'&&e.i%3===0)||e.i===0||e.j===0;
-    const isBr=m.bridges.includes(e);
-    s+=`<polyline points="${ptsS}" fill="none" stroke="${isBr?'#6f7886':'#3a4352'}" stroke-width="${isBr?9:main?8:6}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    if(isBr)s+=`<polyline points="${ptsS}" fill="none" stroke="#9aa5b5" stroke-width="1" stroke-dasharray="3 3"/>`;
-    else s+=`<polyline points="${ptsS}" fill="none" stroke="#566176" stroke-width="1" stroke-dasharray="5 5" opacity=".6"/>`;});
-  m.cells.forEach(c=>{
-    if(c.t==='water')return;
-    const ins=bq(c,.07,.07,.93,.93);
-    if(c.t==='park'){s+=`<polygon points="${ins}" fill="#25402b"/>`;for(let k=0;k<6;k++){const [x,y]=bl(c,.18+rg()*.64,.18+rg()*.64);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3+rg()*3).toFixed(1)}" fill="${rg()<.5?'#3a7a48':'#2f6a3c'}"/>`;}const [px,py]=bl(c,.5,.5);s+=`<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="7" ry="4.5" fill="#3a6f9a"/>`;return;}
-    if(c.t==='plaza'){s+=`<polygon points="${ins}" fill="#6a6f78"/><polygon points="${bq(c,.2,.2,.8,.8)}" fill="#7d838e"/>`;const [px,py]=bl(c,.5,.5);s+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9" fill="#3a6f9a" stroke="#c9ccd2" stroke-width="2"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="#cfe6f5"/>`;return;}
-    s+=`<polygon points="${ins}" fill="${c.t==='res'?th[0]:'#2d3542'}"/>`;
-    if(c.t==='res'){const cn=3+Math.floor(rg()*3);for(let k=0;k<cn;k++){const u=.12+rg()*.5,v=.12+rg()*.5,w=.14+rg()*.2,h=.14+rg()*.2,u1=Math.min(.88,u+w),v1=Math.min(.88,v+h);
-      s+=`<polygon points="${bq(c,u+.02,v+.025,u1+.02,v1+.025)}" fill="#000" opacity=".3"/><polygon points="${bq(c,u,v,u1,v1)}" fill="${rg()<.5?th[1]:th[0]}" stroke="#0b0f17" stroke-width=".6"/>`;
-      if(night){const [wx,wy]=bl(c,(u+u1)/2,(v+v1)/2);s+=`<rect x="${(wx-1.5).toFixed(1)}" y="${(wy-1.5).toFixed(1)}" width="3" height="3" fill="#ffd98a" opacity=".8"/>`;}}return;}
-    const lm=c.t==='lm',p=lm?{id:c.id,n:LT(c.lm.n),ic:c.lm.ic,col:c.lm.col,s:[0,1,2]}:POIS.find(q=>q.id===c.id);
-    const open=p.s.includes(sl),vis=!lm&&o.vis.includes(p.id),lock=lm&&effRep()<c.lm.rep,k=lm?.1:.16;
-    s+=`<g class="poi${open&&!lock?'':' cl'}${vis?' vs':''}"><polygon points="${bq(c,k+.02,k+.03,1-k+.02,1-k+.03)}" fill="#000" opacity=".35"/><polygon class="pb" points="${bq(c,k,k,1-k,1-k)}" fill="${p.col}" stroke="${lm?'#ffd166':'#0b0f17'}" stroke-width="${lm?2:1}" stroke-linejoin="round"/>`;
-    for(let w=0;w<3;w++){const [wx,wy]=bl(c,.28+w*.22,k+.06);s+=`<rect x="${(wx-3).toFixed(1)}" y="${wy.toFixed(1)}" width="6" height="3" fill="${night&&open?'#ffd98a':'#0a0e16'}" opacity="${night&&open?.9:.5}"/>`;}
-    const [ix,iy]=bl(c,.5,.55);s+=`<text x="${ix.toFixed(1)}" y="${(iy+7).toFixed(1)}" font-size="${lm?22:19}" text-anchor="middle">${p.ic}</text>${lock?`<text x="${bl(c,.86,.2)[0].toFixed(1)}" y="${bl(c,.86,.2)[1].toFixed(1)}" font-size="10" text-anchor="middle">🔒</text>`:''}</g>`;
-    const d=m.nodes[c.door];s+=`<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="3.2" fill="${open&&!lock?'#e8c36a':'#666'}" stroke="#10141c" stroke-width="1"/>`;
-  });
-  s+=`<rect width="${CVW}" height="${CVH}" fill="${tint}" pointer-events="none"/>`;
-  return s;
-}
-function cityWalkRender(){
-  const o=S.out,m=CW.m,left=3-o.slot,sl=o.slot,pos=m.nodes[o.node];
-  const cap=m.cap?`<div class="sub" style="margin-bottom:4px">${LT(L3('Capital','Capital','Hauptstadt'))} · ${LT(L3('prestigio','standing','Ansehen'))} ${effRep()}</div>`:'';
-  modal(`<h2>${esc(SYS[S.loc].n)}</h2>${cap}
-  <div class="cslots">${SLOTN.map((n,i)=>`<span class="${i===sl?'on':i<sl?'dn':''}">${n}</span>`).join('')}</div>
-  <svg class="cmap" id="cwsvg" data-act="cwalk" viewBox="0 0 ${CVW} ${CVH}" role="img" aria-label="${LT(L3('Mapa de la ciudad','City map','Stadtplan'))}">${cityDraw(m,o)}<g id="cav" transform="translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)})"><circle r="7" fill="#ffd24d" stroke="#10141c" stroke-width="2.2"/><circle r="2.4" fill="#10141c"/></g></svg>
-  <p class="sub" id="cwcap" style="margin-top:8px">${LT(L3('Toca un edificio o una calle para caminar hasta allí. Cada visita ocupa una franja del día (te quedan '+left+'). Algunos sitios solo abren a ciertas horas.','Tap a building or a street to walk there. Each visit takes one slot of the day ('+left+' left). Some places only open at certain hours.','Tippe auf ein Gebäude oder eine Straße, um dorthin zu gehen. Jeder Besuch belegt einen Tagesabschnitt ('+left+' übrig). Manche Orte öffnen nur zu bestimmten Zeiten.'))}</p>
-  <div class="btns last"><button class="btn pri" data-act="cityx">${LT(L3('Volver a la nave','Back to the ship','Zurück zum Schiff'))}</button></div>`,true);
 }
 function cityWalkMap(){
   if(!CW||CW.id!==S.loc)CW={id:S.loc,m:cityGen(S.loc),tok:0};
@@ -135,22 +45,6 @@ function cityWalkMap(){
   CW.moving=false;cityWalkRender();
 }
 function cityCap(t){const e=document.getElementById('cwcap');if(e)e.textContent=t;}
-function cityGoto(node,onArrive){
-  if(!CW||!outLive())return;const m=CW.m,o=S.out;if(CW.moving)return;
-  const path=cityPath(m,o.node,node);if(!path||path.length<2){if(onArrive)onArrive();return;}
-  const my=++CW.tok;CW.moving=true;
-  let plen=0;for(let i=0;i<path.length-1;i++)plen+=Math.hypot(m.nodes[path[i]].x-m.nodes[path[i+1]].x,m.nodes[path[i]].y-m.nodes[path[i+1]].y);
-  const finish=()=>{o.node=node;CW.moving=false;save();if(!CW.fast&&cityEnc(plen))return;if(onArrive)onArrive();};
-  if(CW.fast){const av=document.getElementById('cav');if(av){const p=m.nodes[node];av.setAttribute('transform',`translate(${p.x} ${p.y})`);}finish();return;}
-  let k=0,t0=null;const segs=[];for(let i=0;i<path.length-1;i++){const a=m.nodes[path[i]],b=m.nodes[path[i+1]];segs.push([a,b,Math.hypot(b.x-a.x,b.y-a.y)]);}
-  const total=segs.reduce((x,y)=>x+y[2],0),dur=Math.max(350,total/140*1000);
-  const frame=ts=>{
-    if(CW.tok!==my)return;if(t0==null)t0=ts;let d=Math.min(1,(ts-t0)/dur)*total,i=0;while(i<segs.length-1&&d>segs[i][2]){d-=segs[i][2];i++;}
-    const [a,b,L]=segs[i],f=L?Math.min(1,d/L):1,x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f,av=document.getElementById('cav');
-    if(av)av.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-    if(ts-t0<dur)requestAnimationFrame(frame);else finish();};
-  requestAnimationFrame(frame);
-}
 function lmEnter(b){
   const lm=b.lm,o=S.out;
   if(effRep()<lm.rep){
@@ -196,24 +90,6 @@ Object.assign(ACT,{
   lmforce(d){const b=CW.m.blocks.find(x=>x.id===d.id),o=S.out;closeModal();if(o.slot>=3)return cityBack();o.slot++;o.vis.push(b.id);save();startScene(lmScene(b.lm));}
 });
 
-function cityTap(x,y){
-  const m=CW.m;if(x<0||y<0||x>CVW||y>CVH)return;
-  const c=cellAt(m,x,y);
-  if(c&&(c.t==='poi'||c.t==='lm')){
-    const p=c.t==='lm'?{n:LT(c.lm.n)}:POIS.find(q=>q.id===c.id);
-    cityCap(`${LT(L3('Hacia','Heading to','Auf dem Weg zu'))}: ${p.n}`);
-    cityGoto(c.door,()=>{if(!outLive())return;if(c.t==='lm')return lmEnter(c);ACT.poi({id:c.id});});
-    return;
-  }
-  if(c&&c.t==='res'){cityCap(LT(L3('Viviendas y comercios particulares.','Private homes and shops.','Privatwohnungen und Läden.')));return;}
-  if(c&&c.t==='water'){cityCap(LT(L3('El río: cruza por un puente.','The river: cross by a bridge.','Der Fluss: Überquere ihn auf einer Brücke.')));return;}
-  let best=null,bd=1e9;m.nodes.forEach((n,i)=>{const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;best=i;}});
-  if(best!=null&&bd<40)cityGoto(best);
-}
-{const _cw=ACT.cwalk;ACT.cwalk=function(d,el,e){
-  if(!CW||!outLive()||!e)return;const svg=document.getElementById('cwsvg');if(!svg)return;
-  const r=svg.getBoundingClientRect();if(!r.width)return;
-  cityTap((e.clientX-r.left)/r.width*CVW,(e.clientY-r.top)/r.height*CVH);};}
 
 /* ---- encuentros casuales en la calle (no gastan franja) ---- */
 function cityEncScene(){

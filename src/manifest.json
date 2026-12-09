@@ -49,6 +49,7 @@
     "js/ui/42-historias-datos.js",
     "js/ui/43-solaris.js",
     "js/ui/44-ciudad-mapa.js",
+    "js/ui/45-ciudad-hex.js",
     "js/ui/45-lugares-arte.js",
     "js/ui/46-misiones-rutina.js",
     "js/ui/47-bases.js",
@@ -80,6 +81,7 @@
     "js/ui/73-paginacion.js",
     "js/ui/75-pie-escenarios.js",
     "js/ui/76-pie3d.js",
+    "js/ui/77-ciudad3d.js",
     "js/ui/99-i18n-engine.js"
   ]
 }
