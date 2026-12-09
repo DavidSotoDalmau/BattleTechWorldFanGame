@@ -3,7 +3,7 @@ function newTurn(){
   B.turn++;B.decl=[];B.pdecl=[];
   for(const u of B.units){u.tw=0;u.done=false;u.mv=false;u.mpUsed=0;u.moved='stand';u.hexes=0;u.mpLeft=0;u.turnHeat=0;u.dmgPhase=0;}
   const tries=[],ib=initBonus();let pa,pb;
-  do{const a=[d6(),d6()],b=[d6(),d6()];tries.push([a,b]);pa=a[0]+a[1]+ib;pb=b[0]+b[1];}while(pa===pb);
+  do{const a=[d6(),d6()],b=[d6(),d6()];tries.push([a,b]);pa=a[0]+a[1]+ib+(typeof arInitMod==='function'?arInitMod('p'):0);pb=b[0]+b[1]+(typeof arInitMod==='function'?arInitMod('e'):0);}while(pa===pb);
   B.init={p:pa,e:pb};B.first=pa<pb?'p':'e';B.phase='move';B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;
   evt({k:'init',turn:B.turn,tries,first:B.first,bonus:ib});
   blogl(`<i>— Turno ${B.turn}: iniciativa ${pa} (tú) / ${pb} (enemigo). ${B.first==='p'?'Mueves primero.':'El enemigo mueve primero.'}</i>`);
@@ -14,6 +14,7 @@ function endMove(){
   for(const u of B.units.filter(x=>x.side==='p'&&x.ai&&isAlive(x)&&!x.done))aiMoveUnit(u);
   for(const u of B.units.filter(x=>x.side==='p'&&isAlive(x)&&!x.done)){u.moved='stand';}
   if(B.first==='p')aiMoveSide('e');
+  if(typeof arMoveNeutral==='function')arMoveNeutral();
   B.phase='fire';B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;
   blogl(`<i>— Fase de fuego —</i>`);
   if(typeof arFire==='function')arFire();

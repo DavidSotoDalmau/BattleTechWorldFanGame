@@ -9,7 +9,7 @@ function assignDuels(){
 }
 function resolveFire(){
   if(B.zell&&!B.dezgra)assignDuels();
-  aiFireSide('e');aiFireSide('p',u=>u.ai);
+  aiFireSide('e');aiFireSide('p',u=>u.ai);aiFireSide('n',u=>!u.dormant);
   if(B.zell&&!B.dezgra){const cnt={};B.decl.filter(d=>U(d.a).side==='p'&&!U(d.a).ai).forEach(d=>{cnt[d.t]=(cnt[d.t]||0)+1;});
     if(Object.values(cnt).some(n=>n>=2)){B.dezgra=true;blog('<b class="bad">¡Has roto el zellbrigen!</b> Concentraste el fuego sobre un mismo enemigo: los Clanes te declaran <i>dezgra</i> y atacarán sin restricciones.');}}
   B.ev=[{k:'sec',t:'Fase de fuego · turno '+B.turn}];
@@ -43,7 +43,7 @@ function resolveFire(){
   B.decl=[];
 }
 function resolvePhys(){
-  aiPhysSide('e');aiPhysSide('p',u=>u.ai);
+  aiPhysSide('e');aiPhysSide('p',u=>u.ai);aiPhysSide('n',u=>!u.dormant);
   B.ev=[{k:'sec',t:'Cuerpo a cuerpo · turno '+B.turn}];
   blogl(`<i>— Cuerpo a cuerpo —</i>`);
   const plan=B.pdecl.map(d=>({a:U(d.a),t:U(d.t),type:d.type}));

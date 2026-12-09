@@ -71,6 +71,7 @@ function bproxy(id){
 function bldCollapse(k){
   const bd=B.map.bd&&B.map.bd[k];if(!bd)return;const dmg=Math.max(5,Math.ceil(bd.max/5)),[q,r]=k.split(',').map(Number);
   B.map.t[k]='ru';delete B.map.bd[k];if(B.bpx&&B.bpx['b:'+k])B.bpx['b:'+k].dead=true;
+  if(typeof arBldGone==='function')arBldGone(k);
   evt({k:'bcol',dmg});blog('<b class="bad">¡El edificio se derrumba!</b>');
   for(const u of B.units.filter(x=>isAlive(x)&&x.q===q&&x.r===r)){
     blog(`${ln(u)} queda sepultado: ${dmg} de daño.`);let rem=dmg;

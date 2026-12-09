@@ -30,7 +30,7 @@ function solOffers(){
   const sig=mk.key+'|'+S.day+'|'+solCl()+'|'+g.champ;
   if(g.offers&&g.offers.sig===sig)return g.offers.list;
   const cl=solCl(),tgt=rating(mk.key),list=[];
-  for(let i=0;i<3;i++){const c2=i===2&&cl<3?cl+1:cl,o=solOpp(Math.min(4,c2),tgt,false);list.push({opp:o,cl:Math.min(4,c2),mp:pick(Object.keys(SOLMAPS))});}
+  for(let i=0;i<3;i++){const c2=i===2&&cl<3?cl+1:cl,o=solOpp(Math.min(4,c2),tgt,false);{const mp=pick(Object.keys(SOLMAPS));list.push({opp:o,cl:Math.min(4,c2),mp,op:arOp(mp)});}}
   g.offers={sig,list};return list;
 }
 function arenaModal(){
@@ -43,7 +43,7 @@ function arenaModal(){
    offers.map((f,i)=>{const p=solPurse(f.opp,f.cl,'liga'),fee=Math.round(p*.1/1000)*1000,pe=solPurse(f.opp,f.cl,'exh');
     return `<div class="card"><div class="rowh"><b>${esc(f.opp.name)}</b><span class="chip">${esc(LT(SOLC[f.cl]))}</span></div>
     <div class="sub">${esc(MECHS[f.opp.key].n+' '+MECHS[f.opp.key].v)} · ${MECHS[f.opp.key].t} t · ${LT(L3('Artillería','Gunnery','Schießen'))} ${f.opp.g} / ${LT(L3('Pilotaje','Piloting','Steuern'))} ${f.opp.p}</div>
-    ${SOLMAPS[f.mp]?`<div class="sub">${LT(L3('Arena','Arena','Arena'))}: <b>${esc(LT(L3(...SOLMAPS[f.mp].n)))}</b></div>`:''}
+    ${SOLMAPS[f.mp]?`<div class="sub">${LT(L3('Arena','Arena','Arena'))}: <b>${esc(LT(L3(...SOLMAPS[f.mp].n)))}</b>${arOpTxt(f.op)}</div>`:''}
     <div class="sub">${LT(L3('Bolsa','Purse','Börse'))} <b>${fmt(p)}</b> C · ${LT(L3('inscripción','entry fee','Startgebühr'))} ${fmt(fee)} C</div>
     <div class="btns"><button class="btn pri" data-act="solfight" data-i="${i}" data-t="liga">${LT(L3('Combate de liga','League bout','Ligakampf'))}</button><button class="btn" data-act="solfight" data-i="${i}" data-t="exh">${LT(L3('Exhibición','Exhibition','Schaukampf'))} (${fmt(pe)} C)</button></div></div>`;}).join('');
   const titleH=title&&mk?`<div class="card"><h3>${LT(L3('Combate por el título','Title bout','Titelkampf'))}</h3><div class="sub">${LT(L3('Has reunido los puntos para retar al campeón. Es un rival de élite: pelear con un mech sólido.','You have the points to challenge the champion. An elite rival: bring a solid mech.','Du hast die Punkte, den Champion herauszufordern. Ein Elitegegner: bring einen soliden Mech mit.'))}</div><div class="btns"><button class="btn pri" data-act="solfight" data-i="0" data-t="title">${LT(L3('Retar al campeón','Challenge the champion','Den Champion herausfordern'))}</button></div></div>`:'';
@@ -58,7 +58,7 @@ function arenaModal(){
 const solSponsor=()=>20000*Math.max(1,solCl()-1);
 function solStart(i,ty){
   const g=solG(),mk=solMechKey();if(!mk)return;
-  const f=ty==='title'?{opp:solOpp(4,rating(mk.key),true),cl:4,mp:pick(Object.keys(SOLMAPS))}:solOffers()[i];if(!f)return;
+  const f=ty==='title'?(function(){const mp=pick(Object.keys(SOLMAPS));return {opp:solOpp(4,rating(mk.key),true),cl:4,mp,op:arOp(mp)};})():solOffers()[i];if(!f)return;
   const pil=mk.rent?pcW():S.warriors.find(w=>w.id===(S.mechs.find(m=>m.id===mk.id)||{}).pilot);
   if(!pil)return toast(LT(L3('Ese mech no tiene piloto.','That mech has no pilot.','Dieser Mech hat keinen Piloten.')));
   if(pil.w>=3)return toast(LT(L3('El piloto está demasiado herido para subir a la arena.','The pilot is too wounded to enter the arena.','Der Pilot ist zu verletzt für die Arena.')));
@@ -66,7 +66,7 @@ function solStart(i,ty){
   const tot=fee+rent+bet;if(tot>S.cb)return toast(LT(L3('Fondos insuficientes para la inscripción, el alquiler y la apuesta.','Not enough funds for the entry fee, rental and bet.','Nicht genug Geld für Startgebühr, Miete und Wette.')));
   S.cb-=tot;
   const c={id:newId(),sys:S.loc,emp:LT(L3('Arenas de Solaris','Solaris Arenas','Solaris-Arenen')),df:1,types:['raid'],done:0,salv:0,foe:'is',cl:null,ef:'PIR',ctx:'',trans:0,tv2:1,est:0,special:1,noreq:1,due:S.day+5,
-    arena:{ty,cl:f.cl,mp:f.mp,opp:f.opp,purse,fee,bet,rent:mk.rent?mk.key:null,mechId:mk.id||null,snap:null}};
+    arena:{ty,cl:f.cl,mp:f.mp,op:f.op||null,opp:f.opp,purse,fee,bet,rent:mk.rent?mk.key:null,mechId:mk.id||null,snap:null}};
   S.contracts.unshift(c);S.active=c.id;closeModal();save();
   startBattle(mk.id?[mk.id]:[],false);
 }

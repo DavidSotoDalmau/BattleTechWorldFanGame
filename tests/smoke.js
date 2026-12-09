@@ -305,6 +305,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E(`(function(){closeModal();B=null;const m=S.mechs.find(x=>x.pilot)||S.mechs[0];const c={id:newId(),sys:S.loc,emp:'x',df:1,types:['raid'],done:0,salv:0,foe:'is',cl:null,ef:'PIR',ctx:'',trans:0,tv2:1,est:0,special:1,noreq:1,due:S.day+5,arena:{ty:'exh',cl:1,mp:'coliseum',opp:solOpp(1,rating(m.key),false),purse:0,fee:0,bet:0,rent:null,mechId:m.id,snap:null}};S.contracts.unshift(c);S.active=c.id;startBattle([m.id],true);
     const A=B.ar;let n0=Object.values(A.dyn).filter(d=>d.cw).length,changed=false;for(let i=0;i<30&&!changed;i++){arWalls();const n=Object.values(A.dyn).filter(d=>d.cw).length;if(n!==n0)changed=true;}
     const anyBlock=Object.keys(A.dyn).some(k=>A.dyn[k].cw&&arBlocked(...Object.values(arCell(k))));B=null;return changed;})()`),'Coliseo: los muros suben y bajan cada turno');
+  ok(E(`(function(){S.era=3100;const m=S.mechs.find(x=>x.pilot)||S.mechs[0];let res=[];
+    for(const [k,op] of [['ishiyama',{paul:true,crowd:true}],['factory',{}],['jungle',{shrink:true,crowd:true}],['pool',{jets:true,water:4}],['mudpit',{flood:true}],['coliseum',{crowd:true}]]){closeModal();B=null;
+      const c={id:newId(),sys:S.loc,emp:'x',df:1,types:['raid'],done:0,salv:0,foe:'is',cl:null,ef:'PIR',ctx:'',trans:0,tv2:1,est:0,special:1,noreq:1,due:S.day+5,arena:{ty:'exh',cl:1,mp:k,op,opp:solOpp(1,rating(m.key),false),purse:0,fee:0,bet:0,rent:null,mechId:m.id,snap:null}};S.contracts.unshift(c);S.active=c.id;startBattle([m.id],true);
+      try{for(let i=0;i<5;i++){endMove();resolveFire();B.phase='fire';arFire();arEndPhase();newTurn();}}catch(e){return k+': '+e.message;}
+      if(k==='ishiyama'&&!B.units.some(u=>u.paul))return 'sin Paul';if(k==='ishiyama'&&!B.map.sub)return 'sin sub-mapas';}
+    S.era=3025;B=null;return true;})()`)===true,'opciones de arena: Paul, público, límites de la Jungla, agua y Factory arrancan y aguantan turnos');
   E("localStorage.clear();S=null;ACT.new({k:'bal'});ACT.ccgo();closeModal();S.loc='solaris';S.mechs.forEach(m=>{m.sys='solaris'});S.cb=3000000;TAB='co';hubView()");
   ok(text('view').includes('Entrar en las arenas')||text('view').includes('Enter the arenas'),'Solaris ofrece las arenas');
   E("ACT.solarena()");ok(E("document.querySelectorAll('[data-act=solfight]').length>=6"),'tres rivales con liga y exhibición');

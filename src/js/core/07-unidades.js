@@ -102,6 +102,7 @@ function hitAt(t,side,dmg,quiet,w){
 }
 function hitMech(t,side,dmg,quiet){
   const R=rollLoc(side),{loc,rear}=R,tors=(loc==='CT'||loc==='LT'||loc==='RT'),ak=rear&&tors?loc+'r':loc;
+  if(loc==='H')t.hdT=B.turn;
   const was=!!t.gone[loc],a0=t.ar[ak],i0=t.is[loc];
   const ev={k:'loc',side:R.side,dice:R.dice,roll:R.roll,loc,rear:rear&&tors,dmg,u:t.d.n,us:t.side,note:''};evt(ev);
   applyDmgTracked(t,loc,rear,dmg);

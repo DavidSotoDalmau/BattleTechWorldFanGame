@@ -9395,6 +9395,7 @@ function bproxy(id){
 function bldCollapse(k){
   const bd=B.map.bd&&B.map.bd[k];if(!bd)return;const dmg=Math.max(5,Math.ceil(bd.max/5)),[q,r]=k.split(',').map(Number);
   B.map.t[k]='ru';delete B.map.bd[k];if(B.bpx&&B.bpx['b:'+k])B.bpx['b:'+k].dead=true;
+  if(typeof arBldGone==='function')arBldGone(k);
   evt({k:'bcol',dmg});blog('<b class="bad">¡El edificio se derrumba!</b>');
   for(const u of B.units.filter(x=>isAlive(x)&&x.q===q&&x.r===r)){
     blog(`${ln(u)} queda sepultado: ${dmg} de daño.`);let rem=dmg;
@@ -9739,6 +9740,7 @@ function hitAt(t,side,dmg,quiet,w){
 }
 function hitMech(t,side,dmg,quiet){
   const R=rollLoc(side),{loc,rear}=R,tors=(loc==='CT'||loc==='LT'||loc==='RT'),ak=rear&&tors?loc+'r':loc;
+  if(loc==='H')t.hdT=B.turn;
   const was=!!t.gone[loc],a0=t.ar[ak],i0=t.is[loc];
   const ev={k:'loc',side:R.side,dice:R.dice,roll:R.roll,loc,rear:rear&&tors,dmg,u:t.d.n,us:t.side,note:''};evt(ev);
   applyDmgTracked(t,loc,rear,dmg);
@@ -10004,7 +10006,7 @@ function assignDuels(){
 }
 function resolveFire(){
   if(B.zell&&!B.dezgra)assignDuels();
-  aiFireSide('e');aiFireSide('p',u=>u.ai);
+  aiFireSide('e');aiFireSide('p',u=>u.ai);aiFireSide('n',u=>!u.dormant);
   if(B.zell&&!B.dezgra){const cnt={};B.decl.filter(d=>U(d.a).side==='p'&&!U(d.a).ai).forEach(d=>{cnt[d.t]=(cnt[d.t]||0)+1;});
     if(Object.values(cnt).some(n=>n>=2)){B.dezgra=true;blog('<b class="bad">¡Has roto el zellbrigen!</b> Concentraste el fuego sobre un mismo enemigo: los Clanes te declaran <i>dezgra</i> y atacarán sin restricciones.');}}
   B.ev=[{k:'sec',t:'Fase de fuego · turno '+B.turn}];
@@ -10038,7 +10040,7 @@ function resolveFire(){
   B.decl=[];
 }
 function resolvePhys(){
-  aiPhysSide('e');aiPhysSide('p',u=>u.ai);
+  aiPhysSide('e');aiPhysSide('p',u=>u.ai);aiPhysSide('n',u=>!u.dormant);
   B.ev=[{k:'sec',t:'Cuerpo a cuerpo · turno '+B.turn}];
   blogl(`<i>— Cuerpo a cuerpo —</i>`);
   const plan=B.pdecl.map(d=>({a:U(d.a),t:U(d.t),type:d.type}));
@@ -10133,7 +10135,7 @@ function newTurn(){
   B.turn++;B.decl=[];B.pdecl=[];
   for(const u of B.units){u.tw=0;u.done=false;u.mv=false;u.mpUsed=0;u.moved='stand';u.hexes=0;u.mpLeft=0;u.turnHeat=0;u.dmgPhase=0;}
   const tries=[],ib=initBonus();let pa,pb;
-  do{const a=[d6(),d6()],b=[d6(),d6()];tries.push([a,b]);pa=a[0]+a[1]+ib;pb=b[0]+b[1];}while(pa===pb);
+  do{const a=[d6(),d6()],b=[d6(),d6()];tries.push([a,b]);pa=a[0]+a[1]+ib+(typeof arInitMod==='function'?arInitMod('p'):0);pb=b[0]+b[1]+(typeof arInitMod==='function'?arInitMod('e'):0);}while(pa===pb);
   B.init={p:pa,e:pb};B.first=pa<pb?'p':'e';B.phase='move';B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;
   evt({k:'init',turn:B.turn,tries,first:B.first,bonus:ib});
   blogl(`<i>— Turno ${B.turn}: iniciativa ${pa} (tú) / ${pb} (enemigo). ${B.first==='p'?'Mueves primero.':'El enemigo mueve primero.'}</i>`);
@@ -10144,6 +10146,7 @@ function endMove(){
   for(const u of B.units.filter(x=>x.side==='p'&&x.ai&&isAlive(x)&&!x.done))aiMoveUnit(u);
   for(const u of B.units.filter(x=>x.side==='p'&&isAlive(x)&&!x.done)){u.moved='stand';}
   if(B.first==='p')aiMoveSide('e');
+  if(typeof arMoveNeutral==='function')arMoveNeutral();
   B.phase='fire';B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;
   blogl(`<i>— Fase de fuego —</i>`);
   if(typeof arFire==='function')arFire();
@@ -15235,7 +15238,7 @@ function solOffers(){
   const sig=mk.key+'|'+S.day+'|'+solCl()+'|'+g.champ;
   if(g.offers&&g.offers.sig===sig)return g.offers.list;
   const cl=solCl(),tgt=rating(mk.key),list=[];
-  for(let i=0;i<3;i++){const c2=i===2&&cl<3?cl+1:cl,o=solOpp(Math.min(4,c2),tgt,false);list.push({opp:o,cl:Math.min(4,c2),mp:pick(Object.keys(SOLMAPS))});}
+  for(let i=0;i<3;i++){const c2=i===2&&cl<3?cl+1:cl,o=solOpp(Math.min(4,c2),tgt,false);{const mp=pick(Object.keys(SOLMAPS));list.push({opp:o,cl:Math.min(4,c2),mp,op:arOp(mp)});}}
   g.offers={sig,list};return list;
 }
 function arenaModal(){
@@ -15248,7 +15251,7 @@ function arenaModal(){
    offers.map((f,i)=>{const p=solPurse(f.opp,f.cl,'liga'),fee=Math.round(p*.1/1000)*1000,pe=solPurse(f.opp,f.cl,'exh');
     return `<div class="card"><div class="rowh"><b>${esc(f.opp.name)}</b><span class="chip">${esc(LT(SOLC[f.cl]))}</span></div>
     <div class="sub">${esc(MECHS[f.opp.key].n+' '+MECHS[f.opp.key].v)} · ${MECHS[f.opp.key].t} t · ${LT(L3('Artillería','Gunnery','Schießen'))} ${f.opp.g} / ${LT(L3('Pilotaje','Piloting','Steuern'))} ${f.opp.p}</div>
-    ${SOLMAPS[f.mp]?`<div class="sub">${LT(L3('Arena','Arena','Arena'))}: <b>${esc(LT(L3(...SOLMAPS[f.mp].n)))}</b></div>`:''}
+    ${SOLMAPS[f.mp]?`<div class="sub">${LT(L3('Arena','Arena','Arena'))}: <b>${esc(LT(L3(...SOLMAPS[f.mp].n)))}</b>${arOpTxt(f.op)}</div>`:''}
     <div class="sub">${LT(L3('Bolsa','Purse','Börse'))} <b>${fmt(p)}</b> C · ${LT(L3('inscripción','entry fee','Startgebühr'))} ${fmt(fee)} C</div>
     <div class="btns"><button class="btn pri" data-act="solfight" data-i="${i}" data-t="liga">${LT(L3('Combate de liga','League bout','Ligakampf'))}</button><button class="btn" data-act="solfight" data-i="${i}" data-t="exh">${LT(L3('Exhibición','Exhibition','Schaukampf'))} (${fmt(pe)} C)</button></div></div>`;}).join('');
   const titleH=title&&mk?`<div class="card"><h3>${LT(L3('Combate por el título','Title bout','Titelkampf'))}</h3><div class="sub">${LT(L3('Has reunido los puntos para retar al campeón. Es un rival de élite: pelear con un mech sólido.','You have the points to challenge the champion. An elite rival: bring a solid mech.','Du hast die Punkte, den Champion herauszufordern. Ein Elitegegner: bring einen soliden Mech mit.'))}</div><div class="btns"><button class="btn pri" data-act="solfight" data-i="0" data-t="title">${LT(L3('Retar al campeón','Challenge the champion','Den Champion herausfordern'))}</button></div></div>`:'';
@@ -15263,7 +15266,7 @@ function arenaModal(){
 const solSponsor=()=>20000*Math.max(1,solCl()-1);
 function solStart(i,ty){
   const g=solG(),mk=solMechKey();if(!mk)return;
-  const f=ty==='title'?{opp:solOpp(4,rating(mk.key),true),cl:4,mp:pick(Object.keys(SOLMAPS))}:solOffers()[i];if(!f)return;
+  const f=ty==='title'?(function(){const mp=pick(Object.keys(SOLMAPS));return {opp:solOpp(4,rating(mk.key),true),cl:4,mp,op:arOp(mp)};})():solOffers()[i];if(!f)return;
   const pil=mk.rent?pcW():S.warriors.find(w=>w.id===(S.mechs.find(m=>m.id===mk.id)||{}).pilot);
   if(!pil)return toast(LT(L3('Ese mech no tiene piloto.','That mech has no pilot.','Dieser Mech hat keinen Piloten.')));
   if(pil.w>=3)return toast(LT(L3('El piloto está demasiado herido para subir a la arena.','The pilot is too wounded to enter the arena.','Der Pilot ist zu verletzt für die Arena.')));
@@ -15271,7 +15274,7 @@ function solStart(i,ty){
   const tot=fee+rent+bet;if(tot>S.cb)return toast(LT(L3('Fondos insuficientes para la inscripción, el alquiler y la apuesta.','Not enough funds for the entry fee, rental and bet.','Nicht genug Geld für Startgebühr, Miete und Wette.')));
   S.cb-=tot;
   const c={id:newId(),sys:S.loc,emp:LT(L3('Arenas de Solaris','Solaris Arenas','Solaris-Arenen')),df:1,types:['raid'],done:0,salv:0,foe:'is',cl:null,ef:'PIR',ctx:'',trans:0,tv2:1,est:0,special:1,noreq:1,due:S.day+5,
-    arena:{ty,cl:f.cl,mp:f.mp,opp:f.opp,purse,fee,bet,rent:mk.rent?mk.key:null,mechId:mk.id||null,snap:null}};
+    arena:{ty,cl:f.cl,mp:f.mp,op:f.op||null,opp:f.opp,purse,fee,bet,rent:mk.rent?mk.key:null,mechId:mk.id||null,snap:null}};
   S.contracts.unshift(c);S.active=c.id;closeModal();save();
   startBattle(mk.id?[mk.id]:[],false);
 }
@@ -15399,28 +15402,38 @@ const arNm=u=>typeof ln==='function'?ln(u):'';
 const arCell=(k)=>{const [q,r]=k.split(',').map(Number);return {q,r};};
 function arNb(q,r){return DIRS.map(d=>({q:q+d[0],r:r+d[1]})).filter(h=>inMap(B.map,h.q,h.r));}
 /* ---------- Ishiyama: el mapa no está en el PDF como casillas, así que se genera un laberinto de túneles (2×2 sub-mapas) ---------- */
-SOLMAPS.ishiyama={n:["Ishiyama (arena Kurita)","Ishiyama (Kurita Arena)","Ishiyama (Kurita-Arena)"],bio:'vol',base:'mt',sub:'ro',W:22,H:18,gen:1,cells:{}};
+SOLMAPS.ishiyama={n:["Ishiyama (arena Kurita)","Ishiyama (Kurita Arena)","Ishiyama (Kurita-Arena)"],bio:'vol',base:'mt',sub:'ro',W:28,H:16,gen:1,cells:{}};
+/* Cada partida combina 4 de los 8 sub-mapas del PDF en una rejilla 2×2 (14×8 casillas cada uno). Los túneles deben conectar toda la zona
+   y dejar al menos una salida en lados opuestos. Se prueban combinaciones al azar y se queda la mejor conectada. */
+function arIshiTok(t){const o={t:'c',lv:0,wall:false,logo:/\*$/.test(t)};t=t.replace('*','');
+  if(t==='#'){o.t='mt';o.lv=2;o.wall=true;}else if(t[0]==='w'){o.t='wa';}else if(t[0]==='-'){o.t='ro';o.lv=-(+t.slice(1));}
+  else if(t[0]==='r'){o.t='ro';o.lv=+t.slice(1)||0;}else if(t[0]==='.'){o.lv=+t.slice(1)||0;}return o;}
+function arIshiBuild(pick4){
+  const W=28,H=16,g=[];for(let y=0;y<H;y++)g.push(new Array(W).fill(null));
+  pick4.forEach((pi,i)=>{const ox=(i%2)*14,oy=(i>>1)*8;ISHI[pi].forEach((row,y)=>row.split(' ').forEach((t,x)=>{g[oy+y][ox+x]=arIshiTok(t);}));});
+  return g;
+}
+function arIshiScore(g){
+  const W=28,H=16,seen=new Set(),comps=[];
+  for(let y0=0;y0<H;y0++)for(let x0=0;x0<W;x0++){const k0=x0+','+y0;if(g[y0][x0].wall||seen.has(k0))continue;
+    const comp=[[x0,y0]];seen.add(k0);for(let i=0;i<comp.length;i++){const [x,y]=comp[i],c=fromOff(x,y);
+      for(const d of DIRS){const n=toOff(c.q+d[0],c.r+d[1]);if(n.x<0||n.y<0||n.x>=W||n.y>=H)continue;const k=n.x+','+n.y;if(seen.has(k)||g[n.y][n.x].wall)continue;if(Math.abs(g[n.y][n.x].lv-g[y][x].lv)>1)continue;seen.add(k);comp.push([n.x,n.y]);}}
+    comps.push(comp);}
+  comps.sort((a,b)=>b.length-a.length);const main=comps[0]||[],ms=new Set(main.map(c=>c[0]+','+c[1]));
+  const per=[0,0,0,0];main.forEach(([x,y])=>{per[(x>=14?1:0)+(y>=8?2:0)]++;});
+  const L=main.filter(c=>c[0]<=1&&!g[c[1]][c[0]].wall&&g[c[1]][c[0]].lv>=0&&g[c[1]][c[0]].t!=='wa'),R=main.filter(c=>c[0]>=26&&g[c[1]][c[0]].lv>=0&&g[c[1]][c[0]].t!=='wa');
+  return {size:main.length,min:Math.min(...per),L,R,ok:per.every(n=>n>=14)&&L.length&&R.length};
+}
 function arGenMap(id){
-  const W=22,H=18,M={W,H,t:{},bd:{},lv:{},biome:'vol',arena:id,wall:{},logo:[]};
-  const all=[];for(let x=0;x<W;x++)for(let y=0;y<H;y++){const k=arHx(x,y);M.t[k]='mt';M.lv[k]=2;M.wall[k]=1;all.push([x,y,k]);}
-  const open=k=>{M.t[k]='c';M.lv[k]=0;delete M.wall[k];};
-  const nodes=[];for(let i=0;i<4;i++)for(let j=0;j<3;j++)nodes.push({i,j,x:2+i*6-(i===0?0:1)+(Math.random()*2|0),y:2+j*6+(Math.random()*2|0)});
-  const nid=(i,j)=>nodes[i*3+j];
-  const carve=(a,b)=>{const A=fromOff(Math.min(W-1,a.x),Math.min(H-1,a.y)),Bq=fromOff(Math.min(W-1,b.x),Math.min(H-1,b.y));open(hk(A.q,A.r));open(hk(Bq.q,Bq.r));let cur={q:A.q,r:A.r},g=0;
-    while((cur.q!==Bq.q||cur.r!==Bq.r)&&g++<80){const nb=DIRS.map(d=>({q:cur.q+d[0],r:cur.r+d[1]})).filter(h=>{const o=toOff(h.q,h.r);return o.x>=0&&o.y>=0&&o.x<W&&o.y<H;});
-      nb.sort((p,q2)=>hdist(p,Bq)-hdist(q2,Bq)+(Math.random()-.5)*1.4);cur=nb[0];open(hk(cur.q,cur.r));}};
-  const edges=[],seen=new Set(['0,0']),fr=[[0,0]];
-  while(fr.length){const [i,j]=fr.splice(Math.random()*fr.length|0,1)[0];const nb=[[i+1,j],[i-1,j],[i,j+1],[i,j-1]].filter(([a,b])=>a>=0&&b>=0&&a<4&&b<3);
-    for(const [a,b] of nb)if(!seen.has(a+','+b)){seen.add(a+','+b);edges.push([nid(i,j),nid(a,b)]);fr.push([a,b]);break;}
-    if(fr.length===0&&seen.size<12){for(let a=0;a<4;a++)for(let b=0;b<3;b++)if(!seen.has(a+','+b)){const n2=[[a+1,b],[a-1,b],[a,b+1],[a,b-1]].find(([c,d])=>seen.has(c+','+d));if(n2){seen.add(a+','+b);edges.push([nid(...n2),nid(a,b)]);fr.push([a,b]);}}}}
-  for(let n=0;n<5;n++){const a=nodes[Math.random()*12|0],b=nodes[Math.random()*12|0];if(a!==b&&Math.abs(a.i-b.i)+Math.abs(a.j-b.j)===1)edges.push([a,b]);}
-  edges.forEach(([a,b])=>carve(a,b));
-  /* dos túneles de salida en lados opuestos del mapa total */
-  const lj=Math.random()*3|0,rj=Math.random()*3|0;carve(nid(0,lj),{x:0,y:nid(0,lj).y});carve(nid(3,rj),{x:W-1,y:nid(3,rj).y});
-  M.exits=[[0,nid(0,lj).y],[W-1,nid(3,rj).y]];
-  /* casillas con el logo Kurita: sólo en suelo, lejos de las salidas */
-  const floor=all.filter(([x,y,k])=>!M.wall[k]&&x>2&&x<W-3);
-  for(let n=0;n<Math.min(14,floor.length);n++){const [x,y,k]=floor.splice(Math.random()*floor.length|0,1)[0];M.logo.push(k);}
+  if(id==='factory')return arFactoryMap(id);
+  let best=null;
+  for(let i=0;i<400;i++){const idx=[0,1,2,3,4,5,6,7].sort(()=>Math.random()-.5).slice(0,4),g=arIshiBuild(idx),sc=arIshiScore(g);
+    if(sc.ok&&(!best||sc.size>best.sc.size||(i>40&&sc.size>=best.sc.size*.9)&&Math.random()<.3)){best={g,sc,idx};if(i>200)break;}}
+  if(!best){const idx=[0,1,2,3],g=arIshiBuild(idx);best={g,sc:arIshiScore(g),idx};}
+  const W=28,H=16,M={W,H,t:{},bd:{},lv:{},biome:'vol',arena:id,wall:{},logo:[],sub:best.idx.slice()};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=arHx(x,y),c=best.g[y][x];M.t[k]=c.t;if(c.lv)M.lv[k]=c.lv;if(c.wall)M.wall[k]=1;else if(c.logo)M.logo.push(k);}
+  const L=best.sc.L,R=best.sc.R;
+  M.exits=[L.length?L[Math.random()*L.length|0]:[0,8],R.length?R[Math.random()*R.length|0]:[27,8]];
   return M;
 }
 /* ---------- salidas: esquinas, alcobas o bordes según la arena ---------- */
@@ -15437,6 +15450,7 @@ function arStarts(M){
   let A=null,Z=null;
   if(id==='ishiyama'){A=near(M.exits[0][0],M.exits[0][1],2);Z=near(M.exits[1][0],M.exits[1][1],2);}
   else if(['boreal','hartford','kingmt','mudpit','pool'].includes(id)){const d=Math.random()<.5;const c=[[0,0],[M.W-1,0],[0,M.H-1],[M.W-1,M.H-1]];A=near(...(d?c[2]:c[3]),2);Z=near(...(d?c[1]:c[0]),2);}
+  else if(id==='factory'){const pr=pick(M.pairs);A=near(pr[0][0],pr[0][1],0);Z=near(pr[1][0],pr[1][1],0);M.pairName=pr[2];}
   else if(id==='scrapyard'){A=near(M.W-2,M.H-3,1);Z=near(M.W-2,2,1);}
   else if(id==='jungle'){const x=2+Math.random()*(M.W-4)|0,x2=2+Math.random()*(M.W-4)|0;A=near(x,M.H-2,3);Z=near(x2,1,3);}
   if(!A||!Z||!A.length||!Z.length)return null;
@@ -15452,18 +15466,19 @@ const AR_CFG={
   kingmt:{vb:1},
   coliseum:{walls:1},
   mudpit:{mud:1},
+  factory:{},
   pool:{pool:1},
   boreal:{}
 };
 function arInit(){
   const M=B.map,id=M.arena;if(!id){B.ar=null;return;}
   const cf=AR_CFG[id]||{},y=arYear();B.ar={id,y,cf,t:{},obs:{},nom:new Set(),turrets:[],bog:{},vb:{},dyn:{}};
-  const A=B.ar,free=[];
+  const A=B.ar,free=[];const c0=S.contracts.find(x=>x.id===S.active);A.op=(c0&&c0.arena&&c0.arena.op)||{};
   for(const [k,t] of Object.entries(M.t)){if(/^b/.test(t)||t==='mt'||t==='wa'||t==='la'||(M.wall&&M.wall[k])||(M.lv[k]||0)<0||t==='sw'&&id!=='jungle')continue;
     const o=arOff(k);if(o.y<1||o.y>M.H-2||o.x<1||o.x>M.W-2)continue;free.push(k);}
   const taken=new Set(B.units.map(u=>hk(u.q,u.r)));
   const nom=n=>{const f=free.filter(k=>!taken.has(k)&&!B.units.some(u=>hdist(u,arCell(k))<=3));for(let i=0;i<n&&f.length;i++)A.nom.add(f.splice(Math.random()*f.length|0,1)[0]);};
-  if(id==='ishiyama'){M.logo.forEach(k=>A.nom.add(k));blog('<i>Ishiyama: los hexágonos con el logo Kurita pueden estar obstruidos, minados o tener foso. No se puede saltar en los túneles.</i>');}
+  if(id==='ishiyama'){M.logo.forEach(k=>A.nom.add(k));blog(`<i>Ishiyama: sub-mapas ${M.sub.map(i=>i+1).join('-')} del PDF combinados al azar. Los hexágonos con el logo Kurita pueden estar obstruidos, minados o tener foso. No se puede saltar en los túneles.</i>`);}
   else if(id==='jungle'){nom(arD(2));blog(`<i>Jungla: ${A.nom.size} hexágonos con posibles minas o fosos ocultos.${y>=3082?' Ruinas del techo derrumbado esparcidas.':''}</i>`);
     A.falls=[arHx(4,9),arHx(4,12)];
     if(y>=3082){const n=arD(2)+arD(2);for(let i=0;i<n&&free.length;i++){const k=free.splice(Math.random()*free.length|0,1)[0];if(A.nom.has(k)||taken.has(k))continue;const o=arOff(k);if(o.x<3||o.y<3||o.x>M.W-4||o.y>M.H-4)continue;const h=Math.ceil(d6()/2);M.lv[k]=(M.lv[k]||0)+h;M.t[k]='ru';M.bd[k]={cf:arD(3)*10,max:0};M.bd[k].max=M.bd[k].cf;A.dyn[k]={wreck:h};}}}
@@ -15471,8 +15486,12 @@ function arInit(){
   else if(id==='scrapyard'){nom(arD(2));blog(`<i>Scrapyard: ${A.nom.size} hexágonos con posibles escombros o pozos de ácido.</i>`);}
   else if(id==='kingmt'){const n=d6();for(let i=0;i<n&&free.length;i++){const k=free.splice(Math.random()*free.length|0,1)[0];if((M.lv[k]||0)>0)A.vb[k]=d6()*10;}blog(`<i>King of the Mountain: ${Object.keys(A.vb).length} campos de vibrobombas.</i>`);}
   else if(id==='coliseum')arColiseumInit();
-  else if(id==='mudpit'){A.dry=false;const a=d6()-2,b=d6()-2,m=Math.max(a,b);if(m>=1){A.water=m;blog(`<i>Mud Pit: inundado, agua hasta ${m} niveles sobre el fondo.</i>`);}else blog('<i>Mud Pit: hoy está seco; las pozas son sólo barro.</i>');}
-  else if(id==='pool')blog('<i>The Pool: combate totalmente sumergido. Cada hexágono cuesta 5 PM y exige tirada de pilotaje.</i>');
+  else if(id==='mudpit'){A.flood=new Set();if(A.op.flood){const a=d6()-2,b=d6()-2,m=Math.max(a,b);if(m>=1){const lv=Object.values(M.lv),mn=Math.min(0,...lv);for(const k of Object.keys(M.t)){if((M.lv[k]||0)<mn+m&&!/^b/.test(M.t[k])){A.flood.add(k);M.t[k]='wa';}}A.water=m;blog(`<i>Mud Pit inundado: los ${m} niveles más bajos están bajo el agua (sin barro ahí).</i>`);}else blog('<i>Mud Pit: hoy el fondo está seco.</i>');}}
+  else if(id==='pool'){A.water=y>=3089?(A.op.water||6):5;A.jets=!!A.op.jets&&A.water>=3&&y>=3089;blog(`<i>The Pool: ${y>=3089?'rehecha tras la Yihad, ':''}${A.water} niveles de agua${A.jets?' con corrientes (+1 PM, +2 al pilotaje)':''}. ${y>=3089?'Suelo estable.':'Cada hexágono cuesta 5 PM y exige tirada de pilotaje.'}</i>`);}
+  else if(id==='factory'){arFactoryInit();}
+  if(A.op.shrink&&id==='jungle'){A.bnd={l:0,r:M.W-1};A.warn=0;blog('<i>Jungla: campo de batalla reducible; si suena la alarma tienes 2 turnos para meterte en los nuevos límites.</i>');}
+  if(A.op.crowd){A.lose={p:0,e:0};A.cw={p:{ini:0,tg:0},e:{ini:0,tg:0}};blog('<i>Participación del público activada: sus reacciones modifican la iniciativa y la puntería.</i>');}
+  if(A.op.paul&&id==='ishiyama'&&y>=3080)arPaul();
   A.stand=!!(B.units.every(u=>!(u.d&&u.d.j)));
   arSee();
 }
@@ -15483,14 +15502,14 @@ function arCost(u,s,nq,nr,cost){
   if(arBlocked(nq,nr))return 99;
   if(A.bog[u.id]&&!(nq===u.q&&nr===u.r))return 99;
   if(A.id==='kingmt'){if(lvlAt(M,nq,nr)!==lvlAt(M,s.q,s.r))cost+=1;}
-  else if(A.id==='mudpit'){cost+=1;}
-  else if(A.id==='pool')cost=5;
+  else if(A.id==='mudpit'){if(!(A.flood&&A.flood.has(k)))cost+=1;}
+  else if(A.id==='pool'){cost=A.y<3089?5:(A.water>0?2+(A.jets?1:0):1);}
   else if(A.dyn[k]&&A.dyn[k].wreck)cost+=2;
   else if(A.t[k]==='quick')cost=Math.max(cost,4);
   return cost;
 }
 /* tirada de pilotaje: el barro suma +1 */
-const arPsr=u=>{const A=B&&B.ar;if(!A)return 0;let m=0;if(A.id==='mudpit')m+=1;if(A.id==='pool')m+=0;const k=hk(u.q,u.r);if(A.falls&&A.falls.includes(k))m+=0;if(A.id==='ishiyama'&&A.tun&&A.tun===u.id)m+=0;return m;};
+const arPsr=u=>{const A=B&&B.ar;if(!A)return 0;let m=0;if(A.id==='mudpit'&&!(A.flood&&A.flood.has(hk(u.q,u.r))))m+=1;if(A.jets)m+=2;if(A.cw&&A.cw[u.side])m+=A.cw[u.side].tg;return m;};
 const arTunnel=(u)=>{if(!B||!B.ar||B.ar.id!=='ishiyama')return false;const M=B.map;let n=0;for(const d of DIRS){const q=u.q+d[0],r=u.r+d[1];if(!inMap(M,q,r)||(M.wall&&M.wall[hk(q,r)]))n++;}return n>=4;};
 const arFallX=u=>{const A=B&&B.ar;if(!A)return 0;if(A.id==='ishiyama'&&arTunnel(u)){blog(`${arNm(u)} cae contra la pared del túnel: +${Math.ceil(u.d.t/10)} de daño.`);return Math.ceil(u.d.t/10);}return 0;};
 /* daño en grupos de 5 a las piernas (ácido, minas) */
@@ -15534,8 +15553,8 @@ function arEnter(u,final){
   /* efectos permanentes del terreno */
   if(A.id==='scrapyard'&&M.t[k]==='la'&&u.__acidK!==k){u.__acidK=k;arAcid(u,false);}
   if(A.id==='jungle'&&A.falls&&A.falls.includes(k)){blog(`${arNm(u)} atraviesa la cascada: tirada de pilotaje.`);u.fm=.5;if(!psr(u,0,'cascada'))stop=true;u.fm=1;}
-  if(A.id==='mudpit'&&isAlive(u)&&!u.prone&&!A.bog[u.id]){const need=u.pilot.p+psrMod(u),roll=r2();blogl(`${arNm(u)}: tirada contra hundirse en el barro ${roll} (necesita ${need}).`);if(roll<need){A.bog[u.id]=1;stop=true;blog(`${arNm(u)} se queda atascado en el barro.`);}}
-  if(A.id==='pool'&&isAlive(u)&&!u.prone){if(!psr(u,0,'fondo de escombros'))stop=true;}
+  if(A.id==='mudpit'&&isAlive(u)&&!u.prone&&!A.bog[u.id]&&!(A.flood&&A.flood.has(k))){const need=u.pilot.p+psrMod(u),roll=r2();blogl(`${arNm(u)}: tirada contra hundirse en el barro ${roll} (necesita ${need}).`);if(roll<need){A.bog[u.id]=1;stop=true;blog(`${arNm(u)} se queda atascado en el barro.`);}}
+  if(A.id==='pool'&&isAlive(u)&&!u.prone&&(A.y<3089||A.jets)){if(!psr(u,0,A.jets?'corriente':'fondo de escombros'))stop=true;}
   if(A.id==='kingmt'&&A.vb[k]!=null&&u.d.t>=A.vb[k]){blog(`<b class="bad">¡Vibrobomba!</b> ${arNm(u)} (${u.d.t} t) supera su umbral de ${A.vb[k]} t.`);arMine(u,10);delete A.vb[k];}
   if(A.id==='kingmt'&&A.y>=3097&&isAlive(u)&&!u.prone&&lvlAt(M,u.q,u.r)>=5&&(u.moved==='run'||u.moved==='jump'||u.mpUsed>walkMP(u)))arRock(u);
   if(A.dyn[k]&&A.dyn[k].wreck&&isAlive(u)&&!u.prone){if(!psr(u,1,'ruinas'))stop=true;}
@@ -15573,11 +15592,14 @@ function arHit(a,t,parts,w){
   const A=B.ar;if(!A)return;
   if(A.falls){const fa=A.falls.includes(hk(a.q,a.r)),ft=A.falls.includes(hk(t.q,t.r));if(fa)parts.push(['Atacante bajo la cascada',3]);if(ft)parts.push(['Objetivo bajo la cascada',2]);}
   if(A.bog[t.id])parts.push(['Objetivo atascado',-2]);
+  if(A.cw&&A.cw[a.side]&&A.cw[a.side].tg)parts.push(['Público',A.cw[a.side].tg]);
+  if(A.dark)parts.push(['Luces apagadas (noche sin luna)',2]);
 }
 const arBan=(a,w)=>{const A=B&&B.ar;if(!A||!A.falls||!A.falls.includes(hk(a.q,a.r)))return false;return !!(w&&w.am);};
 /* ---------- torretas de Hartford: disparan primero en la fase de fuego ---------- */
 function arFire(){
   const A=B.ar;if(!A)return;const M=B.map;
+  arWake();arAudience();if(A.fires)for(const k of A.fires)for(const u of B.units)if(isAlive(u)&&hk(u.q,u.r)===k&&!u.kind){u.turnHeat+=5;blog(`${arNm(u)} está en un hexágono en llamas: +5 de calor.`);}
   for(const hh of A.turrets.slice()){const bd=M.bd[hh],dy=A.dyn[hh];if(!bd||bd.cf<=0||!dy||dy.ammo<=0)continue;
     const c=arCell(hh),tg=B.units.filter(u=>isAlive(u)&&hdist(u,c)<=6).sort((x,y)=>hdist(x,c)-hdist(y,c)||Math.random()-.5)[0];if(!tg)continue;
     const g=dy.post?4:5,R=hdist(tg,c),need=g+(R>3?2:0)+(tmm(tg.hexes||0)),roll=r2();
@@ -15597,6 +15619,7 @@ function arEndPhase(){
     }
   }
   if(A.cf.walls)arWalls();
+  arCrowd();arShrink();
   arSee();
 }
 /* ---------- Coliseo de Steiner: muros y pilonas que suben y bajan ---------- */
@@ -15632,6 +15655,96 @@ function arWalls(){
   if(A.lock)return;
   arSetWalls(roll('w'),roll('p'),false);
 }
+
+/* ---------- opciones aceptadas antes del combate ---------- */
+function arOp(mp){const r=Math.random,y=arYear();return {crowd:r()<.5,paul:mp==='ishiyama'&&y>=3080&&r()<.4,shrink:mp==='jungle'&&r()<.5,jets:mp==='pool'&&y>=3089&&r()<.5,water:mp==='pool'&&y>=3089?1+(r()*6|0):0,flood:mp==='mudpit'&&r()<.5};}
+function arOpTxt(op){if(!op)return '';const a=[];if(op.crowd)a.push('público');if(op.paul)a.push('Paul el Minotauro');if(op.shrink)a.push('campo reducible');if(op.jets)a.push('corrientes');if(op.flood)a.push('inundación');return a.length?` · <span class="chip">${a.join(', ')}</span>`:'';}
+/* ---------- participación del público (regla opcional, p. 22) ---------- */
+const arInitMod=side=>{const A=B&&B.ar;return A&&A.cw&&A.cw[side]?A.cw[side].ini:0;};
+function arCrowd(){
+  const A=B.ar;if(!A||!A.cw)return;const pts={p:0,e:0},dm={p:0,e:0};
+  for(const u of B.units)if(u.side in dm)dm[u.side]+=u.dmgPhase||0;
+  pts.p+=Math.floor(dm.e/20)-Math.floor(dm.p/20);pts.e+=Math.floor(dm.p/20)-Math.floor(dm.e/20);
+  for(const u of B.units)if(u.hdT===B.turn&&u.side in pts){pts[u.side]-=1;pts[u.side==='p'?'e':'p']+=1;}
+  A.lose.p=B.first==='p'?A.lose.p+1:0;A.lose.e=B.first==='e'?A.lose.e+1:0;
+  for(const s of ['p','e']){const o=s==='p'?'e':'p';if(A.lose[s]>=3)pts[s]-=1;if(A.lose[o]>=3)pts[s]+=1;}
+  A.cr={};
+  for(const s of ['p','e']){const r=r2()+pts[s];A.cr[s]=r;A.cw[s]=r>=12?{ini:2,tg:-1}:r>=9?{ini:1,tg:0}:r<=1?{ini:-2,tg:1}:r<=4?{ini:-1,tg:0}:{ini:0,tg:0};}
+  const txt=s=>{const w=A.cw[s];return w.ini>0?'a favor':w.ini<0?'en contra':'indiferente';};
+  blog(`<i>Público: ${pts.p>=0?'+':''}${pts.p} puntos para ti (${txt('p')}), ${pts.e>=0?'+':''}${pts.e} para el rival (${txt('e')}).</i>`);
+}
+/* torretas del techo del Coliseo («¿De qué lado están?», tras 3095): atacan a quien el público desprecia, desde el turno 3 */
+function arAudience(){
+  const A=B.ar;if(A.id!=='coliseum'||!A.cr||!A.cw||A.y<3095||B.turn<3)return;
+  for(const s of ['p','e']){if(A.cr[s]>5)continue;const tg=B.units.filter(u=>u.side===s&&isAlive(u)).sort((a,b)=>b.d.t-a.d.t)[0];if(!tg)continue;
+    const need=4+tmm(tg.hexes||0),roll=r2();blog(`<b class="bad">Torreta del público</b> contra ${arNm(tg)}: ${roll} (necesita ${need}).`);if(roll<need)continue;
+    const n=[0,0,1,2,2,3,3,4,4,5,5,6,6][r2()];let x=n*2;blog(`Impactan ${n} misiles Narc.`);while(x>0&&isAlive(tg)){const g=Math.min(5,x);hitAt(tg,'front',g,true);x-=g;}}
+}
+/* ---------- Jungla: el campo se reduce ---------- */
+function arShrink(){
+  const A=B.ar;if(!A||!A.bnd)return;const W=B.map.W;
+  if(A.warn>0){A.warn--;if(A.warn>0){blog(`<b class="bad">Alarma: los límites se cierran en ${A.warn} turno(s).</b>`);return;}
+    const st=Math.max(1,Math.round(W/8));let l=A.bnd.l+st,r=A.bnd.r-st;if(r-l+1<W/4){const m=(A.bnd.l+A.bnd.r)/2;l=Math.round(m-W/8);r=Math.round(m+W/8);}
+    A.bnd={l,r};blog(`<b class="bad">Los límites se cierran: sólo vale entre las columnas ${l+1} y ${r+1}.</b>`);
+    for(const u of B.units){if(!isAlive(u)||u.side==='n')continue;const o=toOff(u.q,u.r);if(o.x<l||o.x>r){u.dead=true;blog(`${arNm(u)} queda fuera de los límites: pierde por incomparecencia.`);}}
+    return;}
+  if(A.bnd.r-A.bnd.l+1>W/4+1&&r2()>=9){A.warn=2;blog('<b class="bad">Suena la alarma: los límites se reducirán dentro de 2 turnos.</b>');}
+}
+/* ---------- Paul el Minotauro (Ishiyama, tras 3080): un mech hostil a todos, una clase más pesado ---------- */
+function arPaul(){
+  const A=B.ar,M=B.map,mx=Math.max(...B.units.map(u=>u.d.t)),rng=mx<=35?[40,55]:mx<=55?[60,75]:[80,100];
+  const keys=Object.keys(MECHS).filter(k=>{const d=MECHS[k];return !d.clan&&d.t>=rng[0]&&d.t<=rng[1];});if(!keys.length)return;
+  const key=pick(keys),u=mkUnit(3,'n',null,{name:'Paul',g:2,p:2,w:0},key,freshState(key));
+  const st=B.units[0],rs=arReach(M,toOff(st.q,st.r).x,toOff(st.q,st.r).y);
+  let cands=[...rs].map(arCell).filter(h=>B.units.every(o=>hdist(o,h)>=14)&&!isBld(M.t[hk(h.q,h.r)])&&M.t[hk(h.q,h.r)]!=='wa'&&(M.lv[hk(h.q,h.r)]||0)>=0);
+  if(!cands.length)cands=[...rs].map(arCell).filter(h=>B.units.every(o=>hdist(o,h)>=8));
+  if(!cands.length)return;const h=pick(cands);u.q=h.q;u.r=h.r;u.f=Math.random()*6|0;u.dormant=Math.random()<.5;u.ai=true;u.paul=true;
+  B.units.push(u);blog(`<i>Paul el Samurai Minotauro merodea por los túneles: ${MECHS[key].n} ${MECHS[key].v} (${MECHS[key].t} t), piloto 2/2. Ataca a quien se cruce, sea de quien sea.${u.dormant?' Empieza escondido.':''}</i>`);
+}
+function arWake(){const A=B.ar;if(!A)return;for(const p of B.units)if(p.paul&&p.dormant&&isAlive(p)){if(B.units.some(o=>o!==p&&isAlive(o)&&(hdist(o,p)<=3||(hdist(o,p)<=12&&!losInfo(o,p).block)))){p.dormant=false;blog(`<b class="bad">¡Paul el Minotauro sale de las sombras!</b>`);}}}
+function arMoveNeutral(){const A=B&&B.ar;if(!A)return;arWake();for(const u of B.units)if(u.side==='n'&&isAlive(u)&&!u.dormant&&!u.done)aiMoveUnit(u);}
+/* ---------- The Factory (piso inferior): muros FC 160, depósitos y rampa. Las plantas superiores no se juegan ---------- */
+SOLMAPS.factory={n:["The Factory (arena Marik)","The Factory (Marik Arena)","The Factory (Marik-Arena)"],bio:'des',base:'c',W:20,H:16,gen:1,cells:{}};
+function arFactoryMap(id){
+  const W=20,H=16,M={W,H,t:{},bd:{},lv:{},biome:'des',arena:id,wall:{},fac:{tanks:[]}};
+  for(let x=0;x<W;x++)for(let y=0;y<H;y++)M.t[arHx(x,y)]='c';
+  const wall=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return;const k=arHx(x,y);M.t[k]='bx';M.bd[k]={cf:160,max:160};M.lv[k]=2;};
+  const ring=(x0,y0,x1,y1,doors)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const edge=x===x0||x===x1||y===y0||y===y1;if(edge&&!doors.some(d=>d[0]===x&&d[1]===y))wall(x,y);}};
+  ring(10,2,16,10,[[10,6],[16,6],[10,7],[16,7]]);            // gran nave (1003-1709), con puertas oeste y este
+  ring(2,8,4,13,[[4,10],[4,11]]);                              // nave pequeña del oeste
+  for(const k of [arHx(2,11),arHx(3,11)]){M.t[k]='ru';}        // escombros marcados
+  const tank=(x,y)=>{const k=arHx(x,y);M.t[k]='bl';M.bd[k]={cf:15,max:15};M.lv[k]=2;M.fac.tanks.push(k);};
+  const c=fromOff(2,3);for(const h of [c,...DIRS.map(d=>({q:c.q+d[0],r:c.r+d[1]}))]){const o=toOff(h.q,h.r);if(o.x>=0&&o.y>=0&&o.x<W&&o.y<H)M.t[hk(h.q,h.r)]='lw';}   // depósito grande: hueco, como bosque ligero
+  tank(5,3);tank(5,5);                                         // depósitos pequeños (rojo y amarillo)
+  for(let x=13;x<W;x++)for(let y=14;y<H;y++)M.lv[arHx(x,y)]=1;for(const y of [12,13])M.lv[arHx(19,y)]=1;   // muelle de nivel 1
+  M.pairs=[[[1,3],[19,15],'B'],[[19,0],[0,15],'A'],[[2,10],[17,5],'C'],[[15,3],[4,12],'D']];
+  return M;
+}
+function arFactoryInit(){
+  const A=B.ar,M=B.map,y=A.y;A.fires=new Set();
+  if(y>=3085)for(const k of M.fac.tanks){M.t[k]='ru';delete M.bd[k];M.lv[k]=0;}
+  else{for(const k of M.fac.tanks)A.dyn[k]={tank:1};}
+  blog(`<i>The Factory (piso inferior): muros FC 160 que se pueden derribar; ${y>=3085?'depósitos convertidos en escombros':y>=3064?'los depósitos pequeños pueden explotar (2D6 ≥ 6, 10 puntos)':'depósitos vacíos'}. Salida emparejada «${M.pairName||'?'}».</i>`);
+}
+function arBldGone(k){
+  const A=B&&B.ar;if(!A||A.id!=='factory'||!A.dyn[k]||!A.dyn[k].tank)return;
+  if(A.y<3064||B.phase!=='fire')return;const r=r2();blog(`El depósito se rompe: 2D6 = ${r}.`);
+  if(r<6)return;const c=arCell(k);blog('<b class="bad">¡El depósito explota!</b> 10 puntos a todos en su hexágono y los contiguos; queda en llamas.');
+  for(const u of B.units)if(isAlive(u)&&hdist(u,c)<=1){let x=10;while(x>0&&isAlive(u)){const g=Math.min(5,x);hitAt(u,'front',g,true);x-=g;}}
+  A.fires.add(k);
+}
+/* Sub-mapas de Ishiyama (XTRO Royal Fantasy, págs. 66-73). GENERADO por tools/extract-ishiyama.py: no editar a mano.
+   Cada sub-mapa son 8 filas de 14 casillas: # muro, . suelo, .n nivel n, rN rugoso, -n foso de n niveles, wn agua de profundidad n, * logo Kurita. */
+const ISHI=[
+ ["# # # # # -6 . # # . # # # #","# .1 .1 .1 # -6 . # . . -1 -1 # #","# .1 .2 .1* -6 -6 # . . .* -1 -1 # #","# .1 .2 # .1* # # # . . -1 .1 -1 #","# # .1 .1 # .1* .* .1* # r1 . -1 -1 #",".1 . .1 .2 . .1 # .1 # .1 . .* # #",".1 .1 .1 .1 .1 .1 # # .1 # . . # #","# # # # # # . # # # # # # #"],
+ ["# .* . . . r* r . . .* . . # #","# # . . . . . . . # r . # #","# # . . . .1 # # . . . . # #","# # . . # .1 # # . . # . # #",".* . # . .1 # # . . . # . . #",". # . # .* . . # . . .* . # #","# # # # # # . # # # # # # #","# # . # . # . # . # # # # #"],
+ ["# # # # # # . # # .1 # # # #","# -1 -1 . # # . # .1 .2 .2 .1 # #",".* # -1 . # # . # .1 # # .1 # #","-1 -1 -1 . .* .* . # # . # # .2 .","-1 -1 # -1 # # . . . # # # # .","# -1 -1 . # . . . # # # .2* .1 #","-1 -1 -1 -1* -1 # . . . .1 .2* # # #","# # # # # # . # .1 # # # # #"],
+ ["# . # . # .* . # . # . . . #",". . . # . # # .* . # .* # . #",". # # .* # .* . # . # .* # . .","# # . . . . . . . # . # . .",". # . # . # # . # . . . # #",". . . .* # . . # . . # .* . #","# # . # # # . # # # . # # #","# # # # # # . # # # # # # #"],
+ ["# # # # # # # # # # # # # #","# . . . . . w3 w3 w2 w1 w1 .* # #","# . . . . . w3 w3 w1 . .* . # #","# .1 .* w1 w2 w3 w3 w3 w1 . . # . #","r2 # . w2 w3 w3 w3 w3 w2 w2 . # # #",".2* # w1 w1 w2 . w1 w1 w3 w3 . .* # #",".2* .2* .2 .2 w1 # . # . w3 . .* .* #",".2 # .2 . # # . # # # . # # #"],
+ ["# . . # # # . -4 # # # # # #","# . r .* . . . -4 -4 . # # # #","# . . r .* r . -4 -4 . .* # # #",".* . r r .* . . -4 -4 r .* # . #","# . . . . . -4 -4 .* r . . . #","# . . . . .* -4 -4 . . . # # #","# # # # # # -4 # # # # # # #","# # # # # # # # # # # # # #"],
+ ["# # # # # .1 # # # # # .2 # #","# .2* .2 .2 .1 .1* . . # r1 r1 .1 # #","# .2 .2 r2 .2 . . . . .1* .1 .1* # #","# .2 .2 .2 .1 r1 . .* . . .1 . .1 .",".2 .2 r2 r2 .2 .1 . .1 . r . # # .","# .2 .* .2 r2 .1 . .1 .1 # .1 .1 .1 #","# .2 .2 .2 .2 r1 . .* .* . r .1 . #","# # # # .2 . . . . . .1 # # #"],
+ ["# .1 # -1 -1 . . # # . . . # #","# .1 . -1 . .* . w1 w2 w1 . . # #",".2 .2* . # . . . w1 w2 w1 . . . .","# .2 # . # . . w1 w1 w1 . # . .",".2 .1 # . -1 . . . . # . .* # #","# .1* .1 # -1 . . . . .* .* .* # #","# # # # # # . # # # .* # # #","# # # # # # . # # # # # # #"]
+];
 /* ====== CIUDAD CAMINABLE: mapa de calles por el que mueves a tu personaje ====== */
 /* lugares singulares de las capitales. rep = reputación (o prestigio) exigida; tier decide las opciones de la escena */
 const CAPS={

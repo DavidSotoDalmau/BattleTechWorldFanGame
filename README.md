@@ -320,4 +320,7 @@ Cada casilla de carretera dibuja su loseta (asfalto, aceras y raya discontinua) 
 - **Mud Pit**: +1 PM, +1 a pilotaje, atasco en el barro (−2 para disparar al atascado) y resbalón hacia el centro.
 - **The Pool**: 5 PM por casilla y tirada de pilotaje por casilla.
 - **Salidas**: esquinas, alcobas o borde según la arena.
-No implementado: «Paul el Minotauro», crowd participation, límites y reducción del campo de la Jungla, The Factory y la iluminación del Coliseo.
+- **Ishiyama**: los 8 sub-mapas se leen del PDF (`tools/extract-ishiyama.py`: OCR + color; datos en `80-ishiyama-datos.js`) y cada partida combina 4 al azar en una rejilla 2×2, probando combinaciones hasta que los túneles conectan y hay salidas en lados opuestos. Paul el Minotauro (tras 3080, opcional).
+- **Opciones acordadas** (`arOp`, se ven en la oferta): participación del público (iniciativa y puntería; torretas del techo del Coliseo tras 3095), campo reducible de la Jungla, corrientes y nivel de agua de The Pool, inundación del Mud Pit; luces apagadas en el modo caos del Coliseo.
+- **The Factory**: sólo la planta baja (muros FC 160, depósitos que explotan tras 3063, escombros tras 3084, muelle de nivel 1). Las plantas superiores, ascensores, puente, fosos entre pisos y cabinas de apoyo no se juegan (el motor no tiene mapas de varios pisos).
+No implementado: foso tóxico del King of the Mountain, interferencia de sensores, rendición, desplazamiento por las paredes de las arenas cerradas, ni «sacar un garrote» de los escombros del Scrapyard.
