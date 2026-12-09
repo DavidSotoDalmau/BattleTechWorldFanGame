@@ -74,6 +74,8 @@
     "js/ui/67-globo.js",
     "js/ui/68-radar.js",
     "js/ui/69-edificios3d.js",
+    "js/ui/70-bosques3d.js",
+    "js/ui/71-muros3d.js",
     "js/ui/99-i18n-engine.js"
   ]
 }

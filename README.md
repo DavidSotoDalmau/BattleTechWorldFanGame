@@ -285,3 +285,8 @@ Para ganar una campaña planetaria hay que tomar **todas** las regiones (36 turn
 - Los edificios (ligero, medio, pesado, reforzado) y las casillas de ruinas del mapa 3D usan modelos `bld-*.glb` (`src/js/ui/69-edificios3d.js`): se ajustan a la casilla y se estiran según el nivel del edificio; sin modelos (o con los modelos 3D apagados) vuelven los bloques de siempre. La torre de comunicaciones (`COM`) usa `communication-tower.glb`.
 - **Vehículo radar** (`RDR`, `src/js/ui/68-radar.js`, modelo `radar-installation.glb`): mientras esté operativo, los disparos de su bando contra mechs enemigos a ≤14 casillas del radar cuentan 2 casillas menos de distancia efectiva (el alcance mínimo se mide con la distancia real). Se compra como vehículo de apoyo y también puede aparecer en las fuerzas enemigas.
 - `tools/bake-glb.py` reduce modelos de millones de triángulos (suelda, decima, desenvuelve con xatlas y hornea la textura): `python3 tools/bake-glb.py origen.glb salida.glb [tris=12000] [tex=512]`.
+
+## Bosques y muros con modelos 3D (`70-bosques3d.js`, `71-muros3d.js`)
+- Las casillas de bosque (`lw`/`hw`) usan los GLB de árboles (abedul, pinos, bosquecillo, árbol pelado, pantano…) según el bioma; sin modelo cargado se mantienen los conos de siempre.
+- Los muros de las bases usan modelos según el tipo (`bl`/`bm`/`bh`/`bx`): ladrillo con alambrada, piedra, hormigón, barricada y fortaleza; se orientan siguiendo el muro. La compuerta (`wall-gate.glb`) es la puerta blindada del depósito.
+- Los GLB originales de Meshy se reducen con `tools/bake-glb.py` (p. ej. `python3 tools/bake-glb.py in.glb out.glb 6000 384`).

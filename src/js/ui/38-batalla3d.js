@@ -101,7 +101,7 @@ function buildMap3(){
   const hxm=new Map();for(const o of hexes)hxm.set(hk(o.q,o.r),o);
   const lite=(c,k)=>'#'+shadeC(c,k).getHexString();
   for(const o of hexes){const {x,y,px,pz,h,t}=o;
-    if(t==='lw'||t==='hw'){const n=t==='hw'?6:3,cl=t==='hw'?pal.hw:'#5c8a50';
+    if((t==='lw'||t==='hw')&&!(typeof frs3Has==='function'&&frs3Has(t,m.biome))){const n=t==='hw'?6:3,cl=t==='hw'?pal.hw:'#5c8a50';
       for(let i=0;i<n;i++){const a=hash2(x,y,i)*6.28,rr=Math.sqrt(hash2(x,y,i+9))*.62,tx=px+Math.cos(a)*rr,tz=pz+Math.sin(a)*rr,sc=(t==='hw'?1.1:.8)*(.8+hash2(x,y,i+3)*.5);
         const dy=dyAt(o,tx,tz);trunk.push({x:tx,y:h+dy+.14*sc,z:tz,sx:.05*sc,sy:.3*sc,sz:.05*sc,c:'#5a4128'});fol.push({x:tx,y:h+dy+.7*sc,z:tz,sx:.26*sc,sy:.8*sc,sz:.26*sc,c:lite(cl,(hash2(x,y,i+5)-.5)*.3)});}}
     else if(t==='ro'){for(let i=0;i<4;i++){const s=.14+hash2(x,y,i)*.16,rx=px+(hash2(x,y,i+4)-.5)*1.1,rz=pz+(hash2(x,y,i+8)-.5)*1.1;rocks.push({x:rx,y:h+dyAt(o,rx,rz)+s*.5,z:rz,sx:s,sy:s*.8,sz:s*1.1,ry:hash2(x,y,i)*3,c:lite(pal.ro,(hash2(x,y,i+2)-.5)*.3)});}}
@@ -122,6 +122,7 @@ function buildMap3(){
   const wm={};
   for(const o of hexes){if(!BLD[o.t])continue;
     if(m.bd&&m.bd[hk(o.q,o.r)]&&m.bd[hk(o.q,o.r)].wall){   // muro de la base: bloque bajo de piedra con almenas
+      {const wg=typeof wal3Place==='function'?wal3Place(o,m,hxm):null;if(wg){R3.map.add(wg);continue;}}
       const wl={bl:.55,bm:.8,bh:1.05,bx:1.3}[o.t],wc={bl:'#8f8878',bm:'#8c8068',bh:'#7f858d',bx:'#6b6e74'}[o.t];
       const w=new THREE.Mesh(BOXG,m3(wc));w.scale.set(1.45,wl,1.35);w.position.set(o.px,o.h+wl/2,o.pz);w.castShadow=w.receiveShadow=true;R3.map.add(w);
       for(let i=-1;i<=1;i++){const mr=new THREE.Mesh(BOXG,m3(wc));mr.scale.set(.32,.2,1.3);mr.position.set(o.px+i*.46,o.h+wl+.1,o.pz);mr.castShadow=true;R3.map.add(mr);}
@@ -144,6 +145,7 @@ function buildMap3(){
     if(lv>=2&&!mdl){const an=new THREE.Mesh(CYLG,m3('#2b3038'));an.scale.set(.03,.5,.03);an.position.set(o.px+.35,o.h+hh+.3,o.pz-.2);R3.map.add(an);}
   }
   if(typeof bld3Ruins==='function')bld3Ruins(hexes);
+  if(typeof frs3Build==='function')frs3Build(hexes,m.biome);
   /* rejilla y suelo (sigue el relieve en las casillas de tierra) */
   const pts=[];for(const o of hexes){const isL=o.t!=='wa'&&o.t!=='la';for(let i=0;i<6;i++){const a=Math.PI/3*i,b=Math.PI/3*(i+1),ha=isL?hf.cornerH(o,i):o.h,hb=isL?hf.cornerH(o,(i+1)%6):o.h;pts.push(o.px+Math.cos(a)*.99,ha+.02,o.pz+Math.sin(a)*.99,o.px+Math.cos(b)*.99,hb+.02,o.pz+Math.sin(b)*.99);}}
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
