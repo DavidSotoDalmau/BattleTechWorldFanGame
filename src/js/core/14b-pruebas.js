@@ -9,6 +9,11 @@ function battlePrep(mt,map){
   if(pr){
     if(pr.ok){B.prepInit=pr.margin>=3?3:2;rows.push({t:pr,x:`Detectas al enemigo antes de que te vea: +${B.prepInit} a la iniciativa del primer turno.`});}
     else{B.prepInit=mt.id==='amb'?-3:-2;rows.push({t:pr,x:`Te pillan desprevenido: ${B.prepInit} a la iniciativa del primer turno.`});}}
+  const ex=[['stg',0,'Estrategia','Entras con un plan claro: +1 a la iniciativa del primer turno.','Tu plan no sobrevive al primer contacto.']];
+  if(mt.id==='dem')ex.push(['dem',0,'Demoliciones','Estudias la estructura del objetivo y sabes dónde golpear: +1 a la iniciativa.','No localizas los puntos débiles del objetivo.']);
+  else if(mt.urban)ex.push(['nav',0,'Navegación','Te orientas por las calles sin perder tiempo: +1 a la iniciativa.','Te pierdes entre las manzanas.']);
+  if(mt.id==='amb')ex.push(['sso',1,'Sensores','Tus sensores detectan la trampa a tiempo: +1 a la iniciativa.','Los sensores se saturan con ecos falsos.']);
+  ex.forEach(([k,d,,okx,kox])=>{const t=skillTest(k,d);if(!t)return;if(t.ok){B.prepInit+=1;rows.push({t,x:okx});}else rows.push({t,x:kox});});
   if(harsh||mt.id==='sur'){
     const sv=skillTest('sur',mt.id==='sur'?1:0);
     if(sv){

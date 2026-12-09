@@ -6483,6 +6483,226 @@
   "Vender todo al 40 % · {1} C": [
    "Sell all at 40 % · {1} C",
    "Alles zu 40 % verkaufen · {1} C"
+  ],
+  "Acrobacia": [
+   "Acrobatics",
+   "Akrobatik"
+  ],
+  "Actuación": [
+   "Acting",
+   "Schauspiel"
+  ],
+  "Administración": [
+   "Administration",
+   "Verwaltung"
+  ],
+  "Tasación": [
+   "Appraisal",
+   "Schätzen"
+  ],
+  "Informática": [
+   "Computers",
+   "Informatik"
+  ],
+  "Criptografía": [
+   "Cryptography",
+   "Kryptografie"
+  ],
+  "Demoliciones": [
+   "Demolitions",
+   "Sprengwesen"
+  ],
+  "Disfraz": [
+   "Disguise",
+   "Verkleiden"
+  ],
+  "Conducción": [
+   "Driving",
+   "Fahren"
+  ],
+  "Falsificación": [
+   "Forgery",
+   "Fälschen"
+  ],
+  "Investigación": [
+   "Investigation",
+   "Ermittlung"
+  ],
+  "Interrogatorio": [
+   "Interrogation",
+   "Verhör"
+  ],
+  "Navegación": [
+   "Navigation",
+   "Navigation"
+  ],
+  "Protocolo": [
+   "Protocol",
+   "Protokoll"
+  ],
+  "Sistemas de seguridad": [
+   "Security Systems",
+   "Sicherheitssysteme"
+  ],
+  "Operación de sensores": [
+   "Sensor Operations",
+   "Sensorbedienung"
+  ],
+  "Estrategia": [
+   "Strategy",
+   "Strategie"
+  ],
+  "Rastreo": [
+   "Tracking",
+   "Spurensuche"
+  ],
+  "Entrenamiento": [
+   "Training",
+   "Ausbildung"
+  ],
+  "Escalada": [
+   "Climbing",
+   "Klettern"
+  ],
+  "Natación": [
+   "Swimming",
+   "Schwimmen"
+  ],
+  "Artes marciales": [
+   "Martial Arts",
+   "Kampfsport"
+  ],
+  "Armas cuerpo a cuerpo": [
+   "Melee Weapons",
+   "Nahkampfwaffen"
+  ],
+  "Escapismo": [
+   "Escape Artist",
+   "Entfesselung"
+  ],
+  "Trato con animales": [
+   "Animal Handling",
+   "Tierhaltung"
+  ],
+  "Comunicaciones": [
+   "Communications",
+   "Kommunikation"
+  ],
+  "Ciencia": [
+   "Science",
+   "Wissenschaft"
+  ],
+  "Cirugía": [
+   "Surgery",
+   "Chirurgie"
+  ],
+  "Carrera": [
+   "Running",
+   "Laufen"
+  ],
+  "Gravedad cero": [
+   "Zero-G Operations",
+   "Schwerelosigkeit"
+  ],
+  "Armas arrojadizas": [
+   "Thrown Weapons",
+   "Wurfwaffen"
+  ],
+  "Prestidigitación": [
+   "Prestidigitation",
+   "Fingerfertigkeit"
+  ],
+  "Sin entrenar": [
+   "Untrained",
+   "Untrainiert"
+  ],
+  "Encargos": [
+   "Jobs",
+   "Aufträge"
+  ],
+  "Encargos de habilidad": [
+   "Skill jobs",
+   "Fähigkeitsaufträge"
+  ],
+  "Trabajos de varias fases que se resuelven con tus habilidades: elige el enfoque de cada fase y quién actúa. Salen cada semana. Ni hay combate ni mechs.": [
+   "Multi-stage jobs resolved with your skills: pick the approach for each stage and who acts. New ones appear weekly. No combat or mechs.",
+   "Mehrstufige Aufträge, die mit deinen Fähigkeiten gelöst werden: Wähle in jeder Phase den Ansatz und wer handelt. Jede Woche neu. Kein Kampf, keine Mechs."
+  ],
+  "Complicado": [
+   "Tricky",
+   "Knifflig"
+  ],
+  "Muy difícil": [
+   "Very hard",
+   "Sehr schwer"
+  ],
+  "Quienes participaron ganan experiencia.": [
+   "Those who took part gain experience.",
+   "Wer teilgenommen hat, sammelt Erfahrung."
+  ],
+  "Siguiente fase": [
+   "Next stage",
+   "Nächste Phase"
+  ],
+  "Terminar": [
+   "Finish",
+   "Abschließen"
+  ],
+  "Trabajo impecable: el cliente añade una prima del 25 % y tu reputación sube.": [
+   "Flawless work: the client adds a 25% bonus and your reputation rises.",
+   "Makellose Arbeit: Der Kunde zahlt 25 % Prämie und dein Ruf steigt."
+  ],
+  "El cliente queda satisfecho y paga lo acordado.": [
+   "The client is satisfied and pays as agreed.",
+   "Der Kunde ist zufrieden und zahlt wie vereinbart."
+  ],
+  "Cumples a medias: el cliente solo paga el 40 %.": [
+   "Half done: the client pays only 40%.",
+   "Nur halb erledigt: Der Kunde zahlt nur 40 %."
+  ],
+  "El encargo fracasa. No cobras y tu reputación se resiente.": [
+   "The job fails. You are not paid and your reputation suffers.",
+   "Der Auftrag scheitert. Du wirst nicht bezahlt und dein Ruf leidet."
+  ],
+  "Habilidades que se usan:": [
+   "Skills used:",
+   "Verwendete Fähigkeiten:"
+  ],
+  "(pruebas más difíciles; entrénalas con XP):": [
+   "(harder checks; train them with XP):",
+   "(schwierigere Proben; mit XP trainieren):"
+  ],
+  "Entras con un plan claro: +1 a la iniciativa del primer turno.": [
+   "You go in with a clear plan: +1 to first-turn initiative.",
+   "Du gehst mit klarem Plan hinein: +1 Initiative im ersten Zug."
+  ],
+  "Tu plan no sobrevive al primer contacto.": [
+   "Your plan does not survive first contact.",
+   "Dein Plan überlebt den ersten Kontakt nicht."
+  ],
+  "Estudias la estructura del objetivo y sabes dónde golpear: +1 a la iniciativa.": [
+   "You study the target’s structure and know where to strike: +1 initiative.",
+   "Du studierst die Struktur des Ziels und weißt, wo du zuschlagen musst: +1 Initiative."
+  ],
+  "No localizas los puntos débiles del objetivo.": [
+   "You fail to find the target’s weak points.",
+   "Du findest die Schwachstellen des Ziels nicht."
+  ],
+  "Te orientas por las calles sin perder tiempo: +1 a la iniciativa.": [
+   "You find your way through the streets without delay: +1 initiative.",
+   "Du findest dich ohne Zeitverlust durch die Straßen: +1 Initiative."
+  ],
+  "Te pierdes entre las manzanas.": [
+   "You get lost among the blocks.",
+   "Du verirrst dich zwischen den Häuserblöcken."
+  ],
+  "Tus sensores detectan la trampa a tiempo: +1 a la iniciativa.": [
+   "Your sensors spot the trap in time: +1 initiative.",
+   "Deine Sensoren erkennen die Falle rechtzeitig: +1 Initiative."
+  ],
+  "Los sensores se saturan con ecos falsos.": [
+   "The sensors saturate with false echoes.",
+   "Die Sensoren werden von Fehlechos überflutet."
   ]
  },
  "p": [
@@ -8860,6 +9080,41 @@
    "Milicia de {1}",
    "Militia of {1}",
    "Miliz von {1}"
+  ],
+  [
+   "Encargos en {1}",
+   "Jobs in {1}",
+   "Aufträge in {1}"
+  ],
+  [
+   "Cliente: {1} · {2} día(s) · 3 fases",
+   "Client: {1} · {2} day(s) · 3 stages",
+   "Auftraggeber: {1} · {2} Tag(e) · 3 Phasen"
+  ],
+  [
+   "Fase {1} de 3 · {2} éxito(s) · {3} fallo(s)",
+   "Stage {1} of 3 · {2} success(es) · {3} failure(s)",
+   "Phase {1} von 3 · {2} Erfolg(e) · {3} Fehlschlag/Fehlschläge"
+  ],
+  [
+   "{1} · {2} % de éxito",
+   "{1} · {2}% chance",
+   "{1} · {2} % Erfolgschance"
+  ],
+  [
+   "{1} · {2} % de éxito · riesgo de herida",
+   "{1} · {2}% chance · risk of injury",
+   "{1} · {2} % Erfolgschance · Verletzungsrisiko"
+  ],
+  [
+   "{1} sale herido.",
+   "{1} gets hurt.",
+   "{1} wird verletzt."
+  ],
+  [
+   "{1}: {2}/3",
+   "{1}: {2}/3",
+   "{1}: {2}/3"
   ]
  ]
 }

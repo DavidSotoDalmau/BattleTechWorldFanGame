@@ -3,8 +3,9 @@ const attrCost=(v,a)=>Math.round(15*(v-3)*(a==='EDG'?1.5:1));
 function sheetHTML(w,recruit){
   const pips=l=>'●'.repeat(l)+'<span style="opacity:.35">'+'●'.repeat(Math.max(0,7-l))+'</span>';
   const edge=w.edge==null?edgeMax(w):w.edge;
-  const rows=Object.keys(SKL).map(k=>{const l=skillLevel(w,k),cost=k==='gun'?(w.g>0?XPC[w.g-1]:0):k==='pil'?(w.p>0?XPC[w.p-1]:0):(l<7?10*(l+1):0);
-    return `<tr><td>${SKL[k][0]} <span class="sub">(${SKL[k][1]})</span></td><td style="letter-spacing:1px;font-size:11px">${pips(l)}</td><td>${recruit?'':cost?`<button class="btn sm" data-act="trsk" data-id="${w.id}" data-k="${k}" ${w.xp<cost?'disabled':''}>+1 · ${cost} XP</button>`:'máx.'}</td></tr>`;}).join('');
+  const rowOf=k=>{const l=skillLevel(w,k),cost=k==='gun'?(w.g>0?XPC[w.g-1]:0):k==='pil'?(w.p>0?XPC[w.p-1]:0):(l<7?10*(l+1):0);
+    return `<tr><td>${SKL[k][0]} <span class="sub">(${SKL[k][1]})</span></td><td style="letter-spacing:1px;font-size:11px">${pips(l)}</td><td>${recruit?'':cost?`<button class="btn sm" data-act="trsk" data-id="${w.id}" data-k="${k}" ${w.xp<cost?'disabled':''}>+1 · ${cost} XP</button>`:'máx.'}</td></tr>`;};
+  const allK=Object.keys(SKL),trK=allK.filter(k=>skillLevel(w,k)>0),otK=allK.filter(k=>skillLevel(w,k)<=0),rows=trK.map(rowOf).join('')+(otK.length?`<tr><td colspan="3" class="sub" style="padding-top:8px"><b>Sin entrenar</b> (pruebas más difíciles; entrénalas con XP):</td></tr>`+otK.map(rowOf).join(''):'');
   return `<div class="dgrid" style="grid-template-columns:repeat(4,1fr);margin:8px 0">${ATTR.map(([a,n])=>{const v=w.at[a],c=attrCost(v,a);return `<div class="card" style="margin:0;padding:6px;text-align:center"><div class="sub" style="font-size:11px">${n}</div><div style="font:800 24px 'Big Shoulders Display',sans-serif;line-height:1.1">${v}</div>${recruit?'':v<9?`<button class="btn sm" style="padding:2px 6px;font-size:11px" data-act="trat" data-id="${w.id}" data-a="${a}" ${w.xp<c?'disabled':''}>+1 · ${c}</button>`:'<span class="sub" style="font-size:11px">máx.</span>'}</div>`;}).join('')}</div>
   <div class="sub">Suerte (puntos para repetir una tirada): ${edge}/${edgeMax(w)} · se recupera 1 al mes</div>
   <table style="margin-top:8px"><tr><th>Habilidad</th><th>Nivel</th><th></th></tr>${rows}</table>

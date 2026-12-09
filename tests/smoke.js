@@ -816,6 +816,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const k=Object.keys(MECHS).find(x=>!MODEL_MAP.mechs[x]&&MECHS[x].t<=30&&!MECHS[x].custom);const f=mdKey({kind:null,d:MECHS[k]}).f;return Object.entries(MODEL_MAP.mechs).some(([q,g])=>g===f&&MECHS[q]&&MECHS[q].t<=35);})()"),'reserva: un ligero recibe un modelo de mech ligero');
   ok(E("Object.keys(VEHS).filter(k=>VEHS[k].mv!=='tu'&&!VEHS[k].fix).every(k=>{const m=mdKey({kind:'veh',d:VEHS[k]});return m&&m.c==='vehicles';})"),'reserva: todo tanque o aerodeslizador tiene modelo');
   ok(E("Object.keys(VEHS).filter(k=>VEHS[k].mv==='hv'&&!VEHS[k].fix).every(k=>mdKey({kind:'veh',d:VEHS[k]}).f==='pegasus-aerodeslizador.glb')"),'reserva: los aerodeslizadores usan modelo de aerodeslizador');
+  console.log('habilidades de A Time of War y encargos');
+  ok(E("Object.keys(SKL).length>=45&&['cmp','dem','inv','itg','srg','zgo'].every(k=>SKL[k])"),'habilidades: amplía la lista');
+  ok(E("ENC_OPS.length>=12&&ENC_OPS.every(o=>o.st.length===3&&o.st.every(t=>t.o.length>=2&&t.o.every(x=>SKL[x[1]]&&LT(x[0])&&x[0].en&&x[0].de&&t.ok.de&&t.ko.en))&&o.n.de&&o.d.en)"),'encargos: datos válidos en tres idiomas');
+  ok(E("new Set(ENC_OPS.flatMap(o=>o.st.flatMap(t=>t.o.map(x=>x[1])))).size>=28"),'encargos: usan muchas habilidades distintas');
+  E("S.enc=null;I18N.set('es');window.__o=encOffers();");ok(E("__o.length===3&&__o.every(e=>encOp(e.op)&&e.rew>0)"),'encargos: el tablón ofrece tres');
+  E("closeModal();B=null;SB=null;FC=null;ACT.encgo({id:__o[0].id})");ok(E("!!ENC&&ENC.i===0"),'encargos: empieza la primera fase');
+  E("{const st=encOp(ENC.of.op).st[0];ACT.encopt({i:0});}");ok(E("!!ENC.pend"),'encargos: la prueba tiene resultado');
+  E("S.cb=0;ENC.pend.ev.ok=true;ACT.enccont();ENC.pend=null;ACT.encopt({i:0});ENC.pend.ev.ok=true;ACT.enccont();ACT.encopt({i:0});ENC.pend.ev.ok=true;ACT.enccont();");
+  ok(E("ENC===null&&S.cb>0&&!S.enc.list.some(e=>e.id===__o[0].id)"),'encargos: tres éxitos pagan y retiran la oferta');
+  E("closeModal();");
+  ok(E("(()=>{const w=S.warriors[0];w.sk.cmp=0;const a=rpgCheck(w,'cmp',0).need;w.sk.cmp=2;return rpgCheck(w,'cmp',0).need<a;})()"),'habilidades: entrenar reduce la dificultad');
+  ok(E("(()=>{const h=sheetHTML(S.warriors[0],false);return h.includes('Informática')&&h.includes('Sin entrenar');})()"),'ficha: muestra habilidades nuevas y sin entrenar');
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));

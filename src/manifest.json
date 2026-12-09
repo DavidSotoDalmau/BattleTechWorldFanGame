@@ -51,6 +51,8 @@
     "js/ui/78-arenas-datos.js",
     "js/ui/79-arenas-reglas.js",
     "js/ui/80-ishiyama-datos.js",
+    "js/ui/81-encargos-datos.js",
+    "js/ui/82-encargos.js",
     "js/ui/44-ciudad-mapa.js",
     "js/ui/45-ciudad-hex.js",
     "js/ui/45-lugares-arte.js",

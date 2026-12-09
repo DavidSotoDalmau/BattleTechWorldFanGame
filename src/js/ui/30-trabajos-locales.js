@@ -56,14 +56,14 @@ function jobDesc(j){
 function jobsCard(){
   const L=jobsEnsure(),best=L.reduce((a,j)=>Math.max(a,j.rew),0);
   return `<div class="card"><div class="rowh"><div><h3>Trabajos locales</h3><div class="sub">${L.length} oferta(s) en ${esc(SYS[S.loc].n)} · hasta ${fmt(best)} C · sin viajar. Combate a pie por turnos.</div></div></div>
-  <div class="btns"><button class="btn pri" data-act="jobv">Ver trabajos</button><button class="btn" data-act="armv">Armería</button></div></div>`;
+  <div class="btns"><button class="btn pri" data-act="jobv">Ver trabajos</button><button class="btn" data-act="encv">Encargos de habilidad</button><button class="btn" data-act="armv">Armería</button></div></div>`;
 }
 function jobsModal(){
   const L=jobsEnsure(),pc=pcW();
   modal(`<h2>Trabajos en ${esc(SYS[S.loc].n)}</h2><p class="sub">Salen cada semana. Cada trabajo lleva 1–2 días. Cobras al cumplirlo; hay riesgo de heridas.</p>
   ${L.map(j=>`<div class="card"><div class="rowh"><div><h3>${JK[j.k].n}</h3><div class="sub">Cliente: ${esc(j.cl)} · ${j.days} día(s)</div></div><div style="text-align:right"><span class="chip">${JDIFF[j.df]}</span><div><b>${fmt(j.rew)} C</b></div></div></div><p class="sub" style="margin:6px 0">${jobDesc(j)}</p><div class="btns" style="margin-top:4px"><button class="btn pri sm" data-act="jobacc" data-id="${j.id}" ${pc&&pc.w>3?'disabled':''}>Aceptar</button></div></div>`).join('')||'<p class="sub">No hay ofertas ahora mismo.</p>'}
   ${pc&&pc.w>3?'<div class="sub bad">Estás demasiado herido para trabajar. Descansa (Esperar).</div>':''}
-  <div class="btns last"><button class="btn" data-act="jobnew">Buscar más (1 día)</button><button class="btn" data-act="armv">Armería</button><button class="btn pri" data-act="close">Cerrar</button></div>`);
+  <div class="btns last"><button class="btn" data-act="jobnew">Buscar más (1 día)</button><button class="btn" data-act="encv">Encargos</button><button class="btn" data-act="armv">Armería</button><button class="btn pri" data-act="close">Cerrar</button></div>`);
 }
 let SQ=null;
 function squadModal(){
