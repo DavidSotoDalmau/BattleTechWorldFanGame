@@ -349,3 +349,5 @@ Esperar: el botón «1 semana» se desactiva mientras tengas menos de 4 mechs o 
 - **Carga sin papeles**: Lena Voss te contrata para cruzar un bloqueo; papeles falsos, disfraz, conducción, demoliciones o sigilo. Si inspeccionas la carga descubres armas y puedes denunciarla o vendérsela (y ganar un enemigo).
 - **La clínica sin nombre**: cirugía, suministros y una banda que cobra protección; la defensa de la ciudad es el combate. Da un recluta médico.
 - **Silencio en la estación**: estación orbital tomada por piratas; gravedad cero, informática, seguridad y demoliciones; negociar o pelear.
+- **La campeona retirada** (Solaris, `88-historias-mundo.js`): una ex campeona arruinada y un sindicato de apuestas; pagar, plantar cara, combate en arena o investigar y denunciar. Da fama de Solaris y experiencia.
+- **El pozo de la discordia** (en una colonia propia): mineros contra agricultores por el agua; mediar, buscar un acuífero o imponer; la lealtad de la colonia sube o baja según el desenlace.

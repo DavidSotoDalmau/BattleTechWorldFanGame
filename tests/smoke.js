@@ -293,10 +293,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     ok(reached===25,'la historia «'+id+'» siempre llega a un final ('+reached+'/25)');
   }
   // historias nuevas
-  for(const id of ['tregua','contrabando','clinica','silencio']){
+  for(const id of ['tregua','contrabando','clinica','silencio','campeon','pozo']){
     let reached=0;
     for(let k=0;k<25;k++){
-      E("localStorage.clear();S=null;ACT.career();ACT.ccgo();ACT.carjob({i:0});closeModal();S.cb=900000;window.__w=0;if('"+id+"'==='tregua'){S.nem=[{id:991,name:'Test Foe',call:'X',org:'piloto',lvl:3,mech:null,born:0,next:9999,last:null}];S.nemQ=[];S.nemDone=[];}");
+      E("localStorage.clear();S=null;ACT.career();ACT.ccgo();ACT.carjob({i:0});closeModal();S.cb=900000;window.__w=0;if('"+id+"'==='tregua'){S.nem=[{id:991,name:'Test Foe',call:'X',org:'piloto',lvl:3,mech:null,born:0,next:9999,last:null}];S.nemQ=[];S.nemDone=[];}if('"+id+"'==='campeon'){S.loc='solaris';solG().pts=6;}if('"+id+"'==='pozo'){S.col=S.col||{};S.col[S.loc]={tax:15,loy:60,popf:1,ow:'IS',bases:[],garr:{},prod:null,m:0,imm:0,fail:0,last:null};}");
       E(`(function(){const g=stG();const pre={sombra:['primera','sucio'],amara:['kestrel','amara'],kaplan:['frontera','traidor'],mando:[null,null],vance:[null,null]}['${id}'];if(pre){if(pre[0])g.done[pre[0]]=1;if(Math.random()<.5&&pre[1])g.flags[pre[1]]=1;}if('${id}'==='mando')S.career.pts=40;if('${id}'==='vance'){S.loc='solaris';solG().pts=6;}})()`);
       E(`ACT.stbegin({id:'${id}'})`);
       let steps=0;

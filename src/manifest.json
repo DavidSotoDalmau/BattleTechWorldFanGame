@@ -92,6 +92,7 @@
     "js/ui/85-guarnicion.js",
     "js/ui/86-ciudad-variedad.js",
     "js/ui/87-historias-nuevas.js",
+    "js/ui/88-historias-mundo.js",
     "js/ui/99-i18n-engine.js"
   ]
 }
