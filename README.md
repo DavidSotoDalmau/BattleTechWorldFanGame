@@ -343,3 +343,9 @@ Esperar: el botón «1 semana» se desactiva mientras tengas menos de 4 mechs o 
 - **Embargo evitable**: reputación, contactos y habilidades (Calle, Administración, Protocolo) reducen la probabilidad; cada archienemigo la aumenta.
 - **Guarnición por días** (`85-guarnicion.js`): una misión de guarnición dura 2–4 semanas; cada día recorres la ciudad en 3 franjas, con probabilidad de alarma (combate) en cada una. Las escaramuzas pagan la mitad y no cuentan como misión; al terminar cobras la paga proporcional a la duración.
 - **Variedad urbana** (`86-ciudad-variedad.js`): 26 escenas nuevas repartidas por los lugares; algunas dependen de tu situación (archienemigo) y no se repiten las últimas 12 vistas. Los textos nuevos están en español e inglés.
+
+## Historias nuevas (`87-historias-nuevas.js`)
+- **Cara a cara**: tu archienemigo propone hablar en una capilla. Tregua (pagando o ayudándole), emboscada o perdón/entrega; puede neutralizarlo. Vuelve a estar disponible con cada archienemigo nuevo. Requiere amenaza ≥ 2.
+- **Carga sin papeles**: Lena Voss te contrata para cruzar un bloqueo; papeles falsos, disfraz, conducción, demoliciones o sigilo. Si inspeccionas la carga descubres armas y puedes denunciarla o vendérsela (y ganar un enemigo).
+- **La clínica sin nombre**: cirugía, suministros y una banda que cobra protección; la defensa de la ciudad es el combate. Da un recluta médico.
+- **Silencio en la estación**: estación orbital tomada por piratas; gravedad cero, informática, seguridad y demoliciones; negociar o pelear.

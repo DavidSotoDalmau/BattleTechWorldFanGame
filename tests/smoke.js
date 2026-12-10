@@ -292,6 +292,26 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     }
     ok(reached===25,'la historia «'+id+'» siempre llega a un final ('+reached+'/25)');
   }
+  // historias nuevas
+  for(const id of ['tregua','contrabando','clinica','silencio']){
+    let reached=0;
+    for(let k=0;k<25;k++){
+      E("localStorage.clear();S=null;ACT.career();ACT.ccgo();ACT.carjob({i:0});closeModal();S.cb=900000;window.__w=0;if('"+id+"'==='tregua'){S.nem=[{id:991,name:'Test Foe',call:'X',org:'piloto',lvl:3,mech:null,born:0,next:9999,last:null}];S.nemQ=[];S.nemDone=[];}");
+      E(`(function(){const g=stG();const pre={sombra:['primera','sucio'],amara:['kestrel','amara'],kaplan:['frontera','traidor'],mando:[null,null],vance:[null,null]}['${id}'];if(pre){if(pre[0])g.done[pre[0]]=1;if(Math.random()<.5&&pre[1])g.flags[pre[1]]=1;}if('${id}'==='mando')S.career.pts=40;if('${id}'==='vance'){S.loc='solaris';solG().pts=6;}})()`);
+      E(`ACT.stbegin({id:'${id}'})`);
+      let steps=0;
+      while(E("!!S.story.cur")&&steps++<60){
+        const st=E("(function(){const cu=S.story.cur,n=STORY[cu.mod].nodes[cu.node];if(cu.pend)return 'pend';if(n.ms)return 'ms';if(n.end)return 'end';return 'opt';})()");
+        if(st==='pend')E("ACT.stnext()");
+        else if(st==='ms'){E("(function(){const g=S.story.cur,c=S.contracts.find(x=>x.id===g.wait);if(!c)throw new Error('sin contrato');window.__mt=c.types.length;})()");
+          E(`(function(){const g=S.story,w=Math.random()<.8;g.last={res:w?'win':'lose',cid:g.cur.wait};S.contracts=S.contracts.filter(x=>x.id!==g.cur.wait);closeModal();stAfter();})()`);await sleep(150);}
+        else if(st==='end'){E("ACT.stend()");}
+        else E("(function(){const cu=S.story.cur,n=STORY[cu.mod].nodes[cu.node],g=S.story,ok=n.o.map((o,i)=>[o,i]).filter(([o])=>(!o.if||g.flags[o.if])&&(!o.not||!g.flags[o.not])&&!(o.cost&&S.cb<o.cost));ACT.stopt({i:ok[Math.floor(Math.random()*ok.length)][1]});})()");
+      }
+      if(E("S.story.done['"+id+"']===1"))reached++;
+    }
+    ok(reached===25,'la historia «'+id+'» siempre llega a un final ('+reached+'/25)');
+  }
   E("closeModal();B=null;");
   console.log('Solaris');
   ok(E("(function(){const M=solArenaMap('boreal');return M.t[Object.keys(M.t)[0]]!==undefined&&Object.values(M.t).filter(x=>x==='ic').length>150&&typeof iceSlip==='function';})()"),'el Alcance Boreal es hielo y hay tirada de pilotaje al moverse sobre él');
@@ -867,6 +887,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("S.nemQ=[];S.nem=[];window.__n2=nemCreate('rival');__n2.lvl=3;S.cb=1e6;S.contracts=[];S.specials=[];const m0=nemFight(__n2,false);");
   ok(E("S.contracts.some(c=>c.nem===__n2.id&&c.special)&&S.active&&S.contracts.find(c=>c.id===S.active).nem===__n2.id"),'némesis: un combate crea un contrato especial');
   E("S.nem=[];S.nemQ=[];S.contracts=[];S.specials=[];S.active=null;S.nemNew=null;closeModal();");
+  E("S.nem=[{id:7,name:'A',call:'B',org:'rival',lvl:2,mech:null,born:0,next:9999,last:null}];S.nemQ=[];S.nemDone=[];stG().done.tregua=1;nemCreate('piloto');");
+  ok(E("!stG().done.tregua&&stOk(STORY.tregua)"),'historias: «Cara a cara» vuelve con cada archienemigo nuevo');
+  E("applyFx({nemend:1},S.warriors[0])");ok(E("S.nem.length===1&&S.nemDone.length>=1"),'historias: el pacto neutraliza al enemigo más peligroso');
+  E("S.nem=[];S.nemQ=[];");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
