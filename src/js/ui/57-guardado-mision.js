@@ -17,13 +17,14 @@ function bRestore(){
     for(const u of o.units){
       if(u.mech!=null){u.mech=S.mechs.find(m=>m.id===u.mech)||null;if(!u.mech)throw new Error('mech');}else u.mech=null;
       if(u.pilot&&u.pilot.__w!=null){u.pilot=S.warriors.find(w=>w.id===u.pilot.__w);if(!u.pilot)throw new Error('piloto');}
+      if(!u.pilot){if(u.side==='p'&&u.mech)throw new Error('piloto');u.pilot={name:'Piloto',g:4,p:5,w:0,m:0,xp:0,sk:{}};}   // guardado de una versión anterior con unidades sin piloto
       u.d=u.kind==='veh'?VEHS[u.key]:u.kind==='inf'?INFS[u.key]:MECHS[u.key];if(!u.d)throw new Error('datos');
     }
     for(const f of o.air){f.a=(S.aero||[]).find(a=>a.id===f.a);if(!f.a)throw new Error('caza');f.d=AFT[f.a.key];f.pil=f.a.pil;}
     o.ui={sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'};o.v={x:0,y:0,s:1};
     B=o;buildBattle();updUI();draw();
     return true;
-  }catch(e){B=null;return false;}
+  }catch(e){B=null;if(S)S.bsave=null;return false;}
 }
 function bSnapSave(){if(B&&S&&!B.quick&&B.phase!=='over'&&!B.reported){const s=bSnap();if(s)S.bsave=s;}}
 /* cada guardado durante la misión refresca la instantánea; al acabar la misión se borra */

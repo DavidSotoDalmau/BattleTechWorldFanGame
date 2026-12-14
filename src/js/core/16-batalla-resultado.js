@@ -9,7 +9,7 @@ function showResult(res){
   for(const u of ps){
     if(u.tmp)continue;
     if(u.kind){supAfter(u,lines);continue;}
-    const w=u.pilot;const mech=u.mech;
+    const w=u.pilot||(u.pilot={name:'Piloto',g:4,p:5,w:0,m:0,xp:0,sk:{}});const mech=u.mech;
     if(u.dead&&!u.gone.CT&&mech&&!u.tmp){mech.st={ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo};mech.wreck=true;u.wreckKept=true;lines.push(`<span class="bad">Inutilizado:</span> ${esc(uname(u))}. El torso central sigue entero: los técnicos pueden repararlo en el hangar (más caro que un daño normal).`);
       if(w.pc){w.w=5;lines.push(`${esc(w.name)} sobrevive al derribo, gravemente herido${w.call?' («'+esc(w.call)+'»)':''}.`);}else if(w.w<6){if(r2()>=7){w.w=Math.min(5,w.w+1);lines.push(`${esc(w.name)} logró eyectarse.`);}else{w.w=6;lines.push(`${esc(w.name)} murió con su mech.`);}}}
     else if(u.dead){S.mechs=S.mechs.filter(m=>m!==mech);lines.push(`<span class="bad">Perdido:</span> ${esc(uname(u))}.`);

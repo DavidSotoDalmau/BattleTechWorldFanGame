@@ -1138,6 +1138,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("B=null;closeModal();S.active=null;");
   ok(E("(()=>{const k=Object.keys(MECHS)[0];const u=mkUnit(1,'p',null,null,k,freshState(k));return u.pilot&&u.pilot.w===0&&isAlive(u)&&isAlive({dead:false})})()"),'una unidad sin piloto recibe uno genérico y no rompe isAlive');
   ok(E("['bunker-1.glb','bunker-open.glb','wall-pr-straight.glb','wall-pr-short.glb'].every(f=>MODELS_LIGHT[f])&&BLD3.bx.includes('bunker-1.glb')&&WAL3.bm.includes('wall-pr-straight.glb')"),'bunkers y muros de STL: incrustados y asignados a edificios/muros');
+  /* guardado antiguo con unidades sin piloto: no debe restaurar un combate roto */
+  E("S.cb=1e7;const c=S.contracts[0];S.active=c.id;c.sys=S.loc;c.types=['raid'];c.done=0;c.foe='is';c.df=1;S.mechs.slice(0,2).forEach((m,i)=>{m.pilot=S.warriors[i].id;m.sys=S.loc;m.wreck=false;});startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();");
+  ok(E("(()=>{if(!B)return true;const o=JSON.parse(bSnap());o.units.forEach(u=>{if(u.side==='p')delete u.pilot;});S.bsave=JSON.stringify(o);B=null;const r=bRestore();return r===false&&!S.bsave;})()"),'guardado sin pilotos se descarta en vez de romper el combate');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

@@ -2696,7 +2696,7 @@ function showResult(res){
   for(const u of ps){
     if(u.tmp)continue;
     if(u.kind){supAfter(u,lines);continue;}
-    const w=u.pilot;const mech=u.mech;
+    const w=u.pilot||(u.pilot={name:'Piloto',g:4,p:5,w:0,m:0,xp:0,sk:{}});const mech=u.mech;
     if(u.dead&&!u.gone.CT&&mech&&!u.tmp){mech.st={ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo};mech.wreck=true;u.wreckKept=true;lines.push(`<span class="bad">Inutilizado:</span> ${esc(uname(u))}. El torso central sigue entero: los técnicos pueden repararlo en el hangar (más caro que un daño normal).`);
       if(w.pc){w.w=5;lines.push(`${esc(w.name)} sobrevive al derribo, gravemente herido${w.call?' («'+esc(w.call)+'»)':''}.`);}else if(w.w<6){if(r2()>=7){w.w=Math.min(5,w.w+1);lines.push(`${esc(w.name)} logró eyectarse.`);}else{w.w=6;lines.push(`${esc(w.name)} murió con su mech.`);}}}
     else if(u.dead){S.mechs=S.mechs.filter(m=>m!==mech);lines.push(`<span class="bad">Perdido:</span> ${esc(uname(u))}.`);
@@ -9596,13 +9596,14 @@ function bRestore(){
     for(const u of o.units){
       if(u.mech!=null){u.mech=S.mechs.find(m=>m.id===u.mech)||null;if(!u.mech)throw new Error('mech');}else u.mech=null;
       if(u.pilot&&u.pilot.__w!=null){u.pilot=S.warriors.find(w=>w.id===u.pilot.__w);if(!u.pilot)throw new Error('piloto');}
+      if(!u.pilot){if(u.side==='p'&&u.mech)throw new Error('piloto');u.pilot={name:'Piloto',g:4,p:5,w:0,m:0,xp:0,sk:{}};}   // guardado de una versión anterior con unidades sin piloto
       u.d=u.kind==='veh'?VEHS[u.key]:u.kind==='inf'?INFS[u.key]:MECHS[u.key];if(!u.d)throw new Error('datos');
     }
     for(const f of o.air){f.a=(S.aero||[]).find(a=>a.id===f.a);if(!f.a)throw new Error('caza');f.d=AFT[f.a.key];f.pil=f.a.pil;}
     o.ui={sel:null,reach:null,mode:null,tgt:null,ws:new Set(),info:null,pt:'kick'};o.v={x:0,y:0,s:1};
     B=o;buildBattle();updUI();draw();
     return true;
-  }catch(e){B=null;return false;}
+  }catch(e){B=null;if(S)S.bsave=null;return false;}
 }
 function bSnapSave(){if(B&&S&&!B.quick&&B.phase!=='over'&&!B.reported){const s=bSnap();if(s)S.bsave=s;}}
 /* cada guardado durante la misión refresca la instantánea; al acabar la misión se borra */
