@@ -30,6 +30,7 @@ function toHitW(a,t,wi,los){
   const arc=arcOf(relAng(a,torso(a),t));
   const okArc=a.kind?(a.kind==='inf'||loc==='T'||(loc==='F'&&arc==='front')||(loc==='L'&&arc==='left')||(loc==='R'&&arc==='right')||(loc==='B'&&arc==='rear')):(arc==='front'||(arc==='left'&&loc==='LA')||(arc==='right'&&loc==='RA'));
   if(!okArc)return {ok:false,why:'Fuera de arco'};
+  if(!a.kind&&(loc==='LL'||loc==='RL')&&wdepth(a.q,a.r)>=2)return {ok:false,why:'Bajo el agua'};
   los=los||losInfo(a,t);let sp=null;if(los.block){sp=indirectOK(w)?spotterFor(a,t):null;if(!sp)return {ok:false,why:'Sin línea de visión'};}
   if(critAny(a,'sens')>=2)return {ok:false,why:'Sensores destruidos'};
   if(w.art){const ap=artParts(a,t,w,los,sp),need=ap.parts.reduce((x,y)=>x+y[1],0);return {ok:need<=12,need,parts:ap.parts,band:0,hom:ap.hom,why:need>12?'Imposible':''};}

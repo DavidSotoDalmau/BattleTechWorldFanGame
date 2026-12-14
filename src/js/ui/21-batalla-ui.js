@@ -116,6 +116,9 @@ function draw(){
   const su=ui.sel&&U(ui.sel);
   if(su&&isAlive(su)){const [sx,sy]=toPx(su.q,su.r),a0=(-90+60*torso(su)-60)*Math.PI/180;cx.beginPath();cx.moveTo(sx*SZ,sy*SZ);cx.arc(sx*SZ,sy*SZ,SZ*30,a0,a0+Math.PI*2/3);cx.closePath();cx.fillStyle=C('--brass');cx.globalAlpha=.12;cx.fill();cx.globalAlpha=1;}
   if(B.mission.wps&&typeof drawWps==='function')drawWps();
+  // aguas profundas y minas descubiertas
+  if(B.map.wd)for(const k in B.map.wd){const [q,r]=k.split(',').map(Number),[px,py]=toPx(q,r);hexPath(px*SZ,py*SZ,SZ-2);cx.fillStyle='#0b2a44';cx.globalAlpha=.38;cx.fill();cx.globalAlpha=1;}
+  if(B.map.mines)for(const k in B.map.mines){if(!B.map.mines[k].known)continue;const [q,r]=k.split(',').map(Number),[px,py]=toPx(q,r);cx.save();cx.translate(px*SZ,py*SZ);cx.strokeStyle='#e0402a';cx.lineWidth=3;cx.beginPath();cx.moveTo(-8,-8);cx.lineTo(8,8);cx.moveTo(8,-8);cx.lineTo(-8,8);cx.stroke();cx.restore();}
   // unidades
   for(const u of B.units){
     const [px,py]=toPx(u.q,u.r),X=px*SZ,Y=py*SZ;

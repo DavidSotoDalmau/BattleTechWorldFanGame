@@ -7520,6 +7520,14 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
   "SRM 6 Inferno": [
    "Inferno SRM 6",
    "Inferno-SRM 6"
+  ],
+  "Bajo el agua": [
+   "Underwater",
+   "Unter Wasser"
+  ],
+  "Sumergido hasta el torso": [
+   "Submerged to the torso",
+   "Bis zum Torso untergetaucht"
   ]
  },
  "p": [
@@ -10620,6 +10628,7 @@ function genMap(W=15,H=17,bio='tem'){
     const spots=[[c0.q,c0.r],...DIRS.map(d=>[c0.q+d[0],c0.r+d[1]]).filter(()=>Math.random()<.55)];
     for(const [q,r] of spots){if(!inMap(M,q,r))continue;const t=Math.random()<.2?'bh':Math.random()<.5?'bm':'bl';M.t[hk(q,r)]=t;M.bd[hk(q,r)]={cf:BLD[t].cf,max:BLD[t].cf};}
   }
+  if(typeof markDeep==='function')markDeep(M,all);
   /* rampa: toda montaña (nivel 2) queda rodeada de colinas (nivel 1) para poder subir andando */
   for(const [q,r] of all)if(M.t[hk(q,r)]==='mt')for(const d of DIRS){const k=hk(q+d[0],r+d[1]);if(inMap(M,q+d[0],r+d[1])&&['c','lw','hw','ro','dp','sw','ic','rd','ru'].includes(M.t[k])){M.t[k]='hl';if(M.bd)delete M.bd[k];}}
   return M;
@@ -10816,6 +10825,7 @@ function toHitW(a,t,wi,los){
   const arc=arcOf(relAng(a,torso(a),t));
   const okArc=a.kind?(a.kind==='inf'||loc==='T'||(loc==='F'&&arc==='front')||(loc==='L'&&arc==='left')||(loc==='R'&&arc==='right')||(loc==='B'&&arc==='rear')):(arc==='front'||(arc==='left'&&loc==='LA')||(arc==='right'&&loc==='RA'));
   if(!okArc)return {ok:false,why:'Fuera de arco'};
+  if(!a.kind&&(loc==='LL'||loc==='RL')&&wdepth(a.q,a.r)>=2)return {ok:false,why:'Bajo el agua'};
   los=los||losInfo(a,t);let sp=null;if(los.block){sp=indirectOK(w)?spotterFor(a,t):null;if(!sp)return {ok:false,why:'Sin línea de visión'};}
   if(critAny(a,'sens')>=2)return {ok:false,why:'Sensores destruidos'};
   if(w.art){const ap=artParts(a,t,w,los,sp),need=ap.parts.reduce((x,y)=>x+y[1],0);return {ok:need<=12,need,parts:ap.parts,band:0,hom:ap.hom,why:need>12?'Imposible':''};}
@@ -11040,6 +11050,7 @@ function aimOf(a,t,w){
 }
 function coverOf(a,t){
   if(t.kind||typeof B==='undefined'||!B||!B.map)return false;
+  if(typeof wdepth==='function'&&wdepth(t.q,t.r)>=2)return true;
   const hl=hexLine(a,t);if(!hl.length)return false;const h=hl[hl.length-1];
   const lt=lvlAt(B.map,t.q,t.r),la=lvlAt(B.map,a.q,a.r),lh=lvlAt(B.map,h.q,h.r);
   return lh===lt+1&&la<=lt;
@@ -11109,6 +11120,45 @@ function shakeSwarmers(){
   }
 }
 function a_off(a,t){a.on=null;a.done=true;t.swarm=(t.swarm||[]).filter(i=>i!==a.id);}
+/* ================= Terreno (ronda de mejoras): agua profunda y campos de minas =================
+   Minas (Compendium, «Conventional Minefields»): una unidad terrestre que entra en un hex minado tira 2D6; con 7 o más pisa una mina:
+   6 puntos de daño por el frente (mechs: tabla de patada) y el campo queda descubierto; sigue activo toda la partida.
+   Agua: profundidad 1 (agua normal) y 2 (hexágonos rodeados de agua). Reglas de juego, no oficiales: en profundidad 1 el mech se enfría 1 punto por turno;
+   en profundidad 2 se enfría 3, queda sumergido hasta el torso (cobertura parcial: +1 y los impactos en las piernas se pierden), no puede disparar con armas
+   de las piernas y solo los mechs pueden entrar (+1 de coste); vehículos terrestres y la infantería no. */
+function markDeep(M,all){
+  M.wd={};
+  for(const [q,r] of all){const k=hk(q,r);if(M.t[k]!=='wa')continue;let n=0;for(const d of DIRS){const q2=q+d[0],r2_=r+d[1];if(inMap(M,q2,r2_)&&M.t[hk(q2,r2_)]==='wa')n++;}if(n>=6&&Math.random()<.85)M.wd[k]=2;}
+}
+const wdepth=(q,r)=>{if(typeof B==='undefined'||!B||!B.map)return 0;const k=hk(q,r);return B.map.t[k]==='wa'?((B.map.wd&&B.map.wd[k])||1):0;};
+function wCost(u,cost,nq,nr){
+  if(wdepth(nq,nr)<2)return cost;
+  if(u.kind==='inf'||(u.kind==='veh'&&u.d.mv!=='hv'))return 99;
+  return u.kind?cost:cost+1;
+}
+function waterCool(u){if(u.kind||u.moved==='jump')return 0;const d=wdepth(u.q,u.r);return d>=2?3:d===1?1:0;}
+/* campos de minas */
+function genMines(M,mt){
+  M.mines={};if(!mt||mt.urban||!['raid','amb','def','cdef'].includes(mt.id)||Math.random()>.4)return;
+  const n=2+rnd(4),H=M.H;let tries=0;
+  while(Object.keys(M.mines).length<n&&tries++<80){
+    const x=2+rnd(Math.max(1,M.W-4)),y=4+rnd(Math.max(1,H-8)),h=fromOff(x,y),k=hk(h.q,h.r),t=M.t[k]||'c';
+    if(BLD[t]||t==='wa'||t==='la'||t==='mt'||t==='sw')continue;M.mines[k]={own:'e',known:false};
+  }
+}
+const mineAt=(q,r)=>B&&B.map&&B.map.mines&&B.map.mines[hk(q,r)];
+function pathHexes(st){const L=[];for(let s=st;s&&s.prev;s=s.prev)L.push({q:s.q,r:s.r});L.reverse();return L.filter((h,i)=>!(i&&L[i-1].q===h.q&&L[i-1].r===h.r));}
+function mineCheck(u,hexes){
+  if(!B||!B.map||!B.map.mines||u.kind==='bld'||u.moved==='jump'&&false)return;
+  for(const h of hexes){
+    const m=mineAt(h.q,h.r);if(!m||!isAlive(u))continue;
+    const roll=r2();
+    if(roll<7)continue;
+    m.known=true;blog(`<b class="bad">¡${ln(u)} pisa una mina!</b> (${roll})`);
+    if(u.kind==='inf'||u.kind==='veh')hitAt(u,'front',6,true);
+    else{const loc=d6()<=3?'RL':'LL';applyDmgTracked(u,loc,false,6);}
+  }
+}
 /* ================= movimiento ================= */
 function facePref(u,s){let best=null,bd=99;for(const t of B.units){if(t.side===u.side||!isAlive(t))continue;const d=hdist(s,t);if(d<bd){bd=d;best=t;}}return best?Math.abs(relAng(s,s.f,best)):0;}
 function reach(u,mp){
@@ -11125,7 +11175,7 @@ function reach(u,mp){
         const nq=s.q+DIRS[dr][0],nr=s.r+DIRS[dr][1];
         if(!inMap(B.map,nq,nr))continue;if(B.dsf&&B.dsf.has(hk(nq,nr)))continue;const o=unitAt(nq,nr);if(o&&o!==u)continue;
         if(Math.abs(lvlAt(B.map,nq,nr)-lvlAt(B.map,s.q,s.r))>1)continue;   // a pie solo se sube/baja un nivel de una vez: 0↔1↔2 (para ir de 0 a 2 hay que saltar)
-        let cost=moveCost(u,B.map.t[hk(nq,nr)]||'c');if(typeof arCost==='function')cost=arCost(u,s,nq,nr,cost);if(cost>=99)continue;const nc=s.c+cost;if(nc>mp)continue;
+        let cost=moveCost(u,B.map.t[hk(nq,nr)]||'c');if(typeof arCost==='function')cost=arCost(u,s,nq,nr,cost);if(typeof wCost==='function')cost=wCost(u,cost,nq,nr);if(cost>=99)continue;const nc=s.c+cost;if(nc>mp)continue;
         const k3=nq+','+nr+','+s.f;if(best.get(k3)===undefined||best.get(k3)>nc){best.set(k3,nc);push({q:nq,r:nr,f:s.f,c:nc,hx:s.hx+1,prev:s});}
       }
       if(typeof arLinkNb==='function')for(const nb of arLinkNb(u,s)){const o=unitAt(nb.q,nb.r);if(o&&o!==u)continue;const nc=s.c+nb.c;if(nc>mp)continue;const k3=nb.q+','+nb.r+','+s.f;if(best.get(k3)===undefined||best.get(k3)>nc){best.set(k3,nc);push({q:nb.q,r:nb.r,f:s.f,c:nc,hx:s.hx+1,prev:s});}}
@@ -11140,10 +11190,12 @@ function jumpReach(u){
 }
 function reachFor(u,mode){return mode==='jump'?jumpReach(u):reach(u,mode==='walk'?walkMP(u):runMP(u));}
 function applyMove(u,mode,st){
+  const ph=mode==='jump'?[{q:st.q,r:st.r}]:pathHexes(st),q0=u.q,r0=u.r;
   u.q=st.q;u.r=st.r;u.f=st.f;u.moved=mode;u.hexes=st.hx;u.done=true;u.mv=false;
   u.mpLeft=mode==='jump'?99:Math.max(0,(mode==='walk'?walkMP(u):runMP(u))-st.c);
   if(!u.kind)u.turnHeat+=mode==='walk'?1:mode==='run'?2:Math.max(3,st.hx);
   bldEnter(u);
+  mineCheck(u,ph);
   iceSlip(u);
   if(typeof arEnter==='function')arEnter(u,true);
 }
@@ -11160,7 +11212,7 @@ function mvRefresh(){const ui=B.ui,u=ui.sel&&U(ui.sel);ui.reach=null;if(!u||B.ph
 function mvBegin(u){if(!u.mv){u.iceX=false;u.mv=true;u.mpUsed=0;u.mpLeft=runMP(u);u.hexes=0;}}
 const mvBudget=u=>u.mv?u.mpLeft:runMP(u);
 const mvClass=(u,st)=>((u.mv?u.mpUsed:0)+st.c<=walkMP(u)?'walk':'run');
-function moveStep(u,st){mvBegin(u);u.q=st.q;u.r=st.r;u.f=st.f;u.mpUsed+=st.c;u.mpLeft-=st.c;u.hexes+=st.hx;if(B.map.t[hk(u.q,u.r)]==='ic')u.iceX=true;bldEnter(u);const stop=typeof arEnter==='function'&&arEnter(u,false);if(stop||u.mpLeft<=0)finishMove(u);}
+function moveStep(u,st){mvBegin(u);const ph=pathHexes(st);u.q=st.q;u.r=st.r;u.f=st.f;u.mpUsed+=st.c;u.mpLeft-=st.c;u.hexes+=st.hx;if(B.map.t[hk(u.q,u.r)]==='ic')u.iceX=true;bldEnter(u);mineCheck(u,ph);const stop=typeof arEnter==='function'&&arEnter(u,false);if(stop||u.mpLeft<=0)finishMove(u);}
 function finishMove(u){
   if(u.done)return;
   const used=u.mv?u.mpUsed:0;
@@ -11213,7 +11265,7 @@ function aiMoveUnit(u){
       else{
         const d=near(s.q,s.r);sc=-Math.abs(d-ideal)*2;
         if(d<=1&&ideal>2)sc-=3;
-        const t=B.map.t[k]||'c';sc+=t==='lw'?1:t==='hw'?1.5:t==='wa'?-1:t==='hl'?1:t==='mt'?1.5:t==='la'?-4:t==='ic'||t==='sw'?-.5:BLD[t]?(u.kind==='inf'?2.5:.4):0;
+        const t=B.map.t[k]||'c';if(u.side==='e'&&B.map.mines&&B.map.mines[k])sc-=40;sc+=t==='lw'?1:t==='hw'?1.5:t==='wa'?-1:t==='hl'?1:t==='mt'?1.5:t==='la'?-4:t==='ic'||t==='sw'?-.5:BLD[t]?(u.kind==='inf'?2.5:.4):0;
         if(d<=u.d.wp.reduce((m,[w])=>Math.max(m,WPN[w].r[1]),0)&&!losInfo({q:s.q,r:s.r},tgtF).block)sc+=1.5;
         sc+=.1*tmm(s.hx||0);
         if(s.c===0&&s.hx===0&&mode==='walk'&&d<=maxR)sc+=1.2;
@@ -11427,7 +11479,7 @@ function heatPhase(){
   for(const u of B.units){
     if(!isAlive(u)||u.kind)continue;
     const inLava=B.map.t[hk(u.q,u.r)]==='la'&&u.moved!=='jump';if(inLava){u.turnHeat+=5;blog(`${ln(u)} está en la lava: +5 de calor.`);}
-    const h0=u.heat,gen=u.turnHeat+critAny(u,'eng')*5,dis=dissip(u);
+    const h0=u.heat,gen=u.turnHeat+critAny(u,'eng')*5,dis=dissip(u)+waterCool(u);
     u.heat=clamp(h0+gen-dis,0,40);u.turnHeat=0;
     if(gen>0||h0>0)hev.rows.push({side:u.side,n:u.d.n,h0,gen,dis,h1:u.heat});
     if(u.unc){const need=[3,5,7,10,11][Math.max(0,u.pilot.w-1)],rr=r2();chk(u,'Recuperar la consciencia',need,LD.slice(),rr,'despierta','sigue inconsciente');if(rr>=need){u.unc=false;blogl(`${ln(u)}: el piloto despierta.`);}}
@@ -12078,6 +12130,7 @@ function startBattle(ids,quick){
   if(mt.urban){blog('Combate urbano: los edificios (con su factor de construcción, FC) bloquean la línea de visión y pueden destruirse a disparos; un mech que entra en un edificio lo daña y, si pesa más que su FC, lo derrumba sobre sí mismo. Toca un edificio en la fase de fuego para dispararle.');
     if(mt.obj==='dem'){const ks=Object.keys(map.bd).filter(k=>{const [qq,rr]=k.split(',').map(Number),o=toOff(qq,rr);return o.y>=3&&o.y<=8&&o.x>=3&&o.x<=11;});const cand=(ks.length?ks:Object.keys(map.bd)).sort((a,b)=>map.bd[b].cf-map.bd[a].cf);const tk=cand[rnd(Math.min(4,cand.length))];if(tk){map.bd[tk].obj=true;B.mission.tgt=tk;blog('Objetivo: derriba el edificio marcado con ★.');}}}
   B.fog=window.FOG!==false;
+  if(typeof genMines==='function')genMines(B.map,mt);
   if(mt.id==='amb'){for(const u of units)if(u.side==='e'&&!u.kind&&Math.random()<.5)u.hid=true;const nh=units.filter(u=>u.hid).length;if(nh)blog(`<b class="warn">Emboscada:</b> ${nh} unidad(es) enemiga(s) esperan ocultas. Se revelan al moverse, al abrir fuego, si terminas tu movimiento a su lado o si una sonda activa las detecta.`);}
   B.clanFoe=cln;B.zell=cln&&window.ZELL!==false;B.dezgra=false;B.clanCode=c.cl||null;
   if(cln){const ne=units.filter(u=>u.side==='e').length,st=Math.floor(ne/5),rest=ne%5;
@@ -12703,6 +12756,9 @@ function draw(){
   const su=ui.sel&&U(ui.sel);
   if(su&&isAlive(su)){const [sx,sy]=toPx(su.q,su.r),a0=(-90+60*torso(su)-60)*Math.PI/180;cx.beginPath();cx.moveTo(sx*SZ,sy*SZ);cx.arc(sx*SZ,sy*SZ,SZ*30,a0,a0+Math.PI*2/3);cx.closePath();cx.fillStyle=C('--brass');cx.globalAlpha=.12;cx.fill();cx.globalAlpha=1;}
   if(B.mission.wps&&typeof drawWps==='function')drawWps();
+  // aguas profundas y minas descubiertas
+  if(B.map.wd)for(const k in B.map.wd){const [q,r]=k.split(',').map(Number),[px,py]=toPx(q,r);hexPath(px*SZ,py*SZ,SZ-2);cx.fillStyle='#0b2a44';cx.globalAlpha=.38;cx.fill();cx.globalAlpha=1;}
+  if(B.map.mines)for(const k in B.map.mines){if(!B.map.mines[k].known)continue;const [q,r]=k.split(',').map(Number),[px,py]=toPx(q,r);cx.save();cx.translate(px*SZ,py*SZ);cx.strokeStyle='#e0402a';cx.lineWidth=3;cx.beginPath();cx.moveTo(-8,-8);cx.lineTo(8,8);cx.moveTo(8,-8);cx.lineTo(-8,8);cx.stroke();cx.restore();}
   // unidades
   for(const u of B.units){
     const [px,py]=toPx(u.q,u.r),X=px*SZ,Y=py*SZ;

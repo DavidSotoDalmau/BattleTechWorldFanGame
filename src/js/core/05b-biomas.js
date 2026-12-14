@@ -49,6 +49,7 @@ function genMap(W=15,H=17,bio='tem'){
     const spots=[[c0.q,c0.r],...DIRS.map(d=>[c0.q+d[0],c0.r+d[1]]).filter(()=>Math.random()<.55)];
     for(const [q,r] of spots){if(!inMap(M,q,r))continue;const t=Math.random()<.2?'bh':Math.random()<.5?'bm':'bl';M.t[hk(q,r)]=t;M.bd[hk(q,r)]={cf:BLD[t].cf,max:BLD[t].cf};}
   }
+  if(typeof markDeep==='function')markDeep(M,all);
   /* rampa: toda montaña (nivel 2) queda rodeada de colinas (nivel 1) para poder subir andando */
   for(const [q,r] of all)if(M.t[hk(q,r)]==='mt')for(const d of DIRS){const k=hk(q+d[0],r+d[1]);if(inMap(M,q+d[0],r+d[1])&&['c','lw','hw','ro','dp','sw','ic','rd','ru'].includes(M.t[k])){M.t[k]='hl';if(M.bd)delete M.bd[k];}}
   return M;

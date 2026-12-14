@@ -171,3 +171,7 @@ Pendiente: cañón de plasma Clan, Inferno como munición elegible en lanzadores
 ### 8b. Artillería de apoyo (v166)
 Hecho: artillería fuera del mapa contratable en el despliegue (Thumper 5/2, Sniper 10/6, Arrow IV 20/10, Long Tom 20/10; 8-30 mil C por salva), una salva por turno de fuego sobre un hexágono con observador con línea de visión; TN 9 + habilidad del observador, dispersión 1D6/1D6, tras acertar las salvas al mismo hex aciertan siempre y cada fallo da −1; fuego amigo posible; coste descontado al terminar la misión.
 Aplazado: impulsores de salto y armadura especial (fuera del Compendium), humo/iluminación/minas como munición de artillería.
+
+### 8c. Terreno (v167)
+Hecho: campos de minas convencionales ocultos (Compendium: 2D6≥7 al entrar, 6 de daño por el frente, tabla de patada en mechs; se descubren al pisarlos y siguen activos; aparecen en el 40 % de incursiones, emboscadas y defensas; la IA enemiga los evita); agua profunda (hexágonos rodeados de agua): +1 coste para mechs, prohibida a vehículos no flotantes e infantería, cobertura parcial (+1, impactos en piernas perdidos), sin armas de piernas, enfría 3/turno (agua normal: 1; reglas de juego, no oficiales). Dibujado en el mapa 2D (azul oscuro y ✕ rojas).
+Aplazado: mech agachado (hull-down), minas telecomandadas y vibratorias, limpieza de minas, mina en el mapa 3D, agua profunda en el 3D.

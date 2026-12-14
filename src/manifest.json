@@ -21,6 +21,7 @@
     "js/core/08e-movilidad.js",
     "js/core/08f-objetivo.js",
     "js/core/08g-infanteria.js",
+    "js/core/08h-terreno.js",
     "js/core/09-movimiento.js",
     "js/core/10-ia.js",
     "js/core/11-resolucion.js",

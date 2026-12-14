@@ -14,7 +14,7 @@ function reach(u,mp){
         const nq=s.q+DIRS[dr][0],nr=s.r+DIRS[dr][1];
         if(!inMap(B.map,nq,nr))continue;if(B.dsf&&B.dsf.has(hk(nq,nr)))continue;const o=unitAt(nq,nr);if(o&&o!==u)continue;
         if(Math.abs(lvlAt(B.map,nq,nr)-lvlAt(B.map,s.q,s.r))>1)continue;   // a pie solo se sube/baja un nivel de una vez: 0↔1↔2 (para ir de 0 a 2 hay que saltar)
-        let cost=moveCost(u,B.map.t[hk(nq,nr)]||'c');if(typeof arCost==='function')cost=arCost(u,s,nq,nr,cost);if(cost>=99)continue;const nc=s.c+cost;if(nc>mp)continue;
+        let cost=moveCost(u,B.map.t[hk(nq,nr)]||'c');if(typeof arCost==='function')cost=arCost(u,s,nq,nr,cost);if(typeof wCost==='function')cost=wCost(u,cost,nq,nr);if(cost>=99)continue;const nc=s.c+cost;if(nc>mp)continue;
         const k3=nq+','+nr+','+s.f;if(best.get(k3)===undefined||best.get(k3)>nc){best.set(k3,nc);push({q:nq,r:nr,f:s.f,c:nc,hx:s.hx+1,prev:s});}
       }
       if(typeof arLinkNb==='function')for(const nb of arLinkNb(u,s)){const o=unitAt(nb.q,nb.r);if(o&&o!==u)continue;const nc=s.c+nb.c;if(nc>mp)continue;const k3=nb.q+','+nb.r+','+s.f;if(best.get(k3)===undefined||best.get(k3)>nc){best.set(k3,nc);push({q:nb.q,r:nb.r,f:s.f,c:nc,hx:s.hx+1,prev:s});}}
@@ -29,10 +29,12 @@ function jumpReach(u){
 }
 function reachFor(u,mode){return mode==='jump'?jumpReach(u):reach(u,mode==='walk'?walkMP(u):runMP(u));}
 function applyMove(u,mode,st){
+  const ph=mode==='jump'?[{q:st.q,r:st.r}]:pathHexes(st),q0=u.q,r0=u.r;
   u.q=st.q;u.r=st.r;u.f=st.f;u.moved=mode;u.hexes=st.hx;u.done=true;u.mv=false;
   u.mpLeft=mode==='jump'?99:Math.max(0,(mode==='walk'?walkMP(u):runMP(u))-st.c);
   if(!u.kind)u.turnHeat+=mode==='walk'?1:mode==='run'?2:Math.max(3,st.hx);
   bldEnter(u);
+  mineCheck(u,ph);
   iceSlip(u);
   if(typeof arEnter==='function')arEnter(u,true);
 }
@@ -49,7 +51,7 @@ function mvRefresh(){const ui=B.ui,u=ui.sel&&U(ui.sel);ui.reach=null;if(!u||B.ph
 function mvBegin(u){if(!u.mv){u.iceX=false;u.mv=true;u.mpUsed=0;u.mpLeft=runMP(u);u.hexes=0;}}
 const mvBudget=u=>u.mv?u.mpLeft:runMP(u);
 const mvClass=(u,st)=>((u.mv?u.mpUsed:0)+st.c<=walkMP(u)?'walk':'run');
-function moveStep(u,st){mvBegin(u);u.q=st.q;u.r=st.r;u.f=st.f;u.mpUsed+=st.c;u.mpLeft-=st.c;u.hexes+=st.hx;if(B.map.t[hk(u.q,u.r)]==='ic')u.iceX=true;bldEnter(u);const stop=typeof arEnter==='function'&&arEnter(u,false);if(stop||u.mpLeft<=0)finishMove(u);}
+function moveStep(u,st){mvBegin(u);const ph=pathHexes(st);u.q=st.q;u.r=st.r;u.f=st.f;u.mpUsed+=st.c;u.mpLeft-=st.c;u.hexes+=st.hx;if(B.map.t[hk(u.q,u.r)]==='ic')u.iceX=true;bldEnter(u);mineCheck(u,ph);const stop=typeof arEnter==='function'&&arEnter(u,false);if(stop||u.mpLeft<=0)finishMove(u);}
 function finishMove(u){
   if(u.done)return;
   const used=u.mv?u.mpUsed:0;

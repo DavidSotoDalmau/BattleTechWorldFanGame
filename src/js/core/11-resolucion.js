@@ -137,7 +137,7 @@ function heatPhase(){
   for(const u of B.units){
     if(!isAlive(u)||u.kind)continue;
     const inLava=B.map.t[hk(u.q,u.r)]==='la'&&u.moved!=='jump';if(inLava){u.turnHeat+=5;blog(`${ln(u)} está en la lava: +5 de calor.`);}
-    const h0=u.heat,gen=u.turnHeat+critAny(u,'eng')*5,dis=dissip(u);
+    const h0=u.heat,gen=u.turnHeat+critAny(u,'eng')*5,dis=dissip(u)+waterCool(u);
     u.heat=clamp(h0+gen-dis,0,40);u.turnHeat=0;
     if(gen>0||h0>0)hev.rows.push({side:u.side,n:u.d.n,h0,gen,dis,h1:u.heat});
     if(u.unc){const need=[3,5,7,10,11][Math.max(0,u.pilot.w-1)],rr=r2();chk(u,'Recuperar la consciencia',need,LD.slice(),rr,'despierta','sigue inconsciente');if(rr>=need){u.unc=false;blogl(`${ln(u)}: el piloto despierta.`);}}
