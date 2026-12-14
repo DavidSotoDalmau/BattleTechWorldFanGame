@@ -1,0 +1,102 @@
+# Estudio de gap de reglas: juego vs. reglas oficiales de BattleTech
+
+Fecha: 2026-12-14 · Base: código v155 (auditoría de `02-reglas-datos`, `05-citytech-datos`, `07`–`12`, catálogo de 737 mechs).
+Nota de método: la comparación usa mi conocimiento de Total Warfare (TW), TechManual (TM) y Tactical Operations (TO). Los libros base NO están entre los archivos subidos (solo GM Screen, Primers, Chaos Campaign y XTRO). Para fidelidad estricta conviene subirlos o validar cifras contra MegaMek (`mm-data`, ya usado para el catálogo).
+
+## 1. Qué hay hoy (resumen)
+- 30 armas de mech (láseres SL/ML/LL, PPC, MG, AC/2-5-10-20, LRM5-20, SRM2-6) + Clan (ER láser S/M/L, ER PPC, pulso medio, LRM10-20, Streak SRM2-6, Ultra AC/10, Gauss, LB 10-X) + 4 armas de infantería.
+- 737 mechs, 241 Clan, 28 vehículos, 5 pelotones de infantería.
+- Calor: generación por movimiento/armas, disipación con doble disipador (`dh`), modificador de calor al impactar, apagado, reinicio, explosión de munición por calor, lava.
+- Combate: TN por piloto + movimiento atacante/objetivo (TMM) + alcance + mínimo + bosque/edificios + altura + sensores + actuadores de brazo; cluster de misiles (tabla CL), Streak, Ultra, pulso.
+- Cuerpo a cuerpo: puñetazo, patada, carga, DFA, empujón.
+- Daño: localización, transferencia, críticos, PSR/caídas, consciencia del piloto, fuego, múltiples objetivos, aéreo, DropShips, WarShips, AeroTech.
+
+## 2. Hallazgo principal
+El catálogo (737 mechs) está **aproximado**: `gen-mechs.py` reduce el equipo real a las ~30 armas que existen. Por eso un mech real con ER láser de IS, ATM, Artemis, TAG, C3, MASC, CASE, etc. pierde ese equipo. El cuello de botella es el **modelo de datos de armas/equipo**, no las reglas de tirada.
+
+## 3. Gap por áreas
+
+### A. Armas que faltan (alta prioridad)
+| Familia | Falta |
+|---|---|
+| Láseres IS | ER pequeño/mediano/grande, pulso pequeño/grande, láseres pesados, láser X-Pulse |
+| Láseres Clan | pulso pequeño/grande, ER micro, láseres pesados |
+| PPC | ER PPC IS, PPC ligero/pesado/«snub-nose», cañón de plasma, rifle de plasma |
+| Balísticas | Ultra AC/2-5-20, LB-X 2/5/20 (IS y Clan), AC rotativas RAC/2-5, AC ligeras LAC, Gauss IS, Gauss ligero/pesado, Hyper-Assault Gauss, Clan UAC/2-5-20, Clan MG y variantes ligera/pesada |
+| Misiles | MRM 10-40, SRM Clan no-Streak, LRM5 Clan, Streak LRM, ATM 3-12, iATM, MML, cohetes (RL), **Arrow IV** y artillería (Thumper, Sniper, Long Tom) |
+| Otros | Lanzallamas, matriz de MG, mortero, NARC/iNARC, TAG |
+
+### B. Equipo electrónico y especial (alta prioridad, pedido por el usuario)
+- **Sonda activa Beagle / Bloodhound / Clan Active Probe**: detecta unidades ocultas y anula ECM/stealth a corto alcance (hoy no existe en el código).
+- **Sistema de adquisición de blancos (Targeting Computer)**: −1 al impacto con armas dirigidas, permite disparos apuntados (hoy solo hay `aimed` interno).
+- **ECM Guardian / Angel**, anti-ECM; bloquea Artemis, NARC, C3, sondas.
+- **Artemis IV/V**, Apollo (MRM), NARC, TAG + munición homing, Semi-guided LRM.
+- **C3 / C3i / C3 Boosted**: comparte medición de alcance de la lanza.
+- **AMS** (sistema antimisiles, láser AMS Clan), **CASE/CASE II**, **MASC/Supercharger**, **Triple Strength Myomer**, **Stealth armor** / Null-Sig / Void-Sig / Chameleon, **Hardened/Reactive/Reflective armor**, **Partial Wing**, **Jump booster**, **Searchlight**, **Probe de campo**, escudos, hacha/espada/martillo/lanza (armas físicas montadas).
+- **Munición especial**: Inferno, Dead-Fire, Swarm/Swarm-I, Thunder (minas), Fragmentation, Semiguiada, Narc-capable; AC: perforante, flechette, precision, tracer; LB-X cluster; Gauss prototipo.
+
+### C. Reglas de ataque/objetivo (media-alta)
+- Fuego indirecto (LRM con observador, Arrow IV, artillería con corrección de fuego).
+- Disparos apuntados/«called shots» (con TC o piloto), parte de cobertura/«hull-down», agua profunda/media, ataque desde la cobertura parcial.
+- Interferencia electrónica (EMI) y ECM como mecánica; mapa de detección (sensores, rango de sondas).
+- Quirks de los chasis (Total Warfare opcional, TO).
+- Reglas de rendición/moral (BV de bando, retirada forzada oficial).
+- Iniciativa por turno (ya hay base) y modificador por unidad auxiliar (apoyo C3, comandante táctico).
+
+### D. Calor y construcción (media)
+- Heat-sinks: sencillos vs doble IS vs doble Clan (hoy un solo `dh`). Calor externo (clima, fuego). Coolant pods, RISC heat sink.
+- Tonelaje y slots: sin validación de construcción (TM): peso, espacio crítico, estructura Endo-Steel/Ferro-Fibrous, motor XL/XXL/Light/Compact/ICE (hoy los críticos del motor son uniformes).
+- Mantenimiento: armas dañadas por críticos de arma específica con efectos oficiales (munición, giro del cañón de AC, etc.).
+
+### E. Otras unidades (media)
+- Vehículos: reglas de movimiento (motorizado, tracción, flotante), fuego de vehículos, críticos de vehículo (motive, turret lock, comando, cargo), vehículo anfibio.
+- Infantería: tipos de armas, cuerpo a cuerpo con armadura de combate (Battle Armor), enjambre (swarm) y descarga (leg attack), granjeros, ataques con pelotón oficial (ya hay base).
+- Aeroespacial: cazas básicos ya presentes; faltan conversiones, SI, desplazamiento, tabla de impacto.
+- Fortalezas, minas y terreno (edificios CF/altura ya existen; faltan puentes, agua, hielo, depósito de escombros oficial).
+
+## 4. Plan por fases
+
+**Fase 0 · Contrato de datos (1 sesión)**
+- Reestructurar `WPN` con campos: `rangeBands`, `ammo`, `minRange`, `cluster`, `heat`, `critSlots`, `tech`(IS/Clan/Mixed), `flags` (indirect, tag-able, artemis-able, ams-able…).
+- Añadir tabla `EQ` para equipo no-arma (Beagle, ECM, TC, AMS, MASC, C3, TSM, CASE…).
+- Mantener compatibilidad con los 737 mechs actuales; test que verifica integridad (`tests/smoke.js`).
+
+**Fase 1 · Armas faltantes (1–2 sesiones)**
+- Todos los láseres/PPC/balísticas/misiles de la tabla A con sus reglas reales.
+- Ultra/RAC/LB-X (cluster y munición), Streak LRM/ATM/MML, cohetes. Daño y calor oficiales.
+- Actualizar `gen-mechs.py` para mapear el equipo real de cada mech a las nuevas armas.
+
+**Fase 2 · Electrónica y detección (2 sesiones)**
+- Beagle/Bloodhound, TAG, ECM/ECCM, TC, Artemis IV/V, NARC, C3/C3i, AMS, CASE.
+- Detección/sensores por hex + alcance de sonda + ocultamiento.
+
+**Fase 3 · Fuego indirecto y artillería (1–2 sesiones)**
+- LRM indirecto con observador; Arrow IV (Homing/ADA/Smoke/Illum/Mines), Thumper/Sniper/Long Tom con desvío.
+- Apoyo de artillería en el combate y en misiones (ya existe apoyo aéreo).
+
+**Fase 4 · Movimiento y mejoras de mecha (1 sesión)**
+- MASC, TSM, Triple-Strength, jump boosters, Partial Wing, armas físicas montadas.
+- Armadura especial (stealth, reactiva, reflectiva, ferro-lamellor).
+
+**Fase 5 · Reglas de objetivo y terreno (1–2 sesiones)**
+- Called shots, hull-down, cobertura parcial, agua media/profunda, minas, fuego/humo.
+- Quirks opcionales.
+
+**Fase 6 · Vehículos, infantería y Battle Armor oficiales (2 sesiones)**
+- Críticos de vehículo (motive, torreta), movimiento por tipo, infantería con cuerpo a cuerpo, Battle Armor (swarm/leg attack).
+
+**Fase 7 · Auditoría final (1 sesión)**
+- Tablas de BV, verificación cruzada con MegaMek, balance, i18n, README, tests.
+
+## 5. Riesgos
+- **Desequilibrio**: nuevas armas y electrónica cambian la fuerza de los mechs existentes → hay que recalibrar BV/precios y el "equilibrio de fuerzas" (jugador prevalece).
+- **IA**: la IA (`10-ia.js`) debe aprender a usar ECM, indirecto, TC; si no, será trivial.
+- **Rendimiento**: sensores/detección por hex en mapas grandes.
+- **i18n**: cada arma/equipo requiere es/en/de.
+- **Datos**: la exactitud depende de la fuente; conviene validar contra MegaMek en vez de memoria.
+
+## 6. Decisiones pendientes del usuario
+1. ¿Subes los libros (Total Warfare, TechManual, Tactical Operations) o validamos contra MegaMek?
+2. Orden de prioridad de las fases (propuesta: 0 → 1 → 2 → 3).
+3. ¿Quirks y construcción por slots/tonelaje (Fase 0/5/7) entran en alcance, o solo reglas de juego?
+4. ¿Nivel de fidelidad: reglas estándar (Total Warfare) o también avanzadas/opcionales (Tactical Operations)?
