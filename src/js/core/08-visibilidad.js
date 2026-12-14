@@ -48,6 +48,7 @@ function toHitW(a,t,wi,los){
   if(typeof arHit==='function')arHit(a,t,parts,w);
   if(a.sens)parts.push(['Sensores dañados',1]);
   if(t.kind==='inf'){const tt=B.map.t[hk(t.q,t.r)];if(BLD[tt]||tt==='hw'||tt==='lw')parts.push(['Infantería a cubierto',1]);}
+  if(typeof inSmoke==='function'&&(inSmoke(a)||inSmoke(t)))parts.push(['Humo',2]);
   if(t.kind==='bld'){parts.push(['Edificio',-4]);if(hdist(a,t)<=1)parts.push(['Hex adyacente: impacto automático',-20]);}
   if(w.pl)parts.push(['Láser de pulsos',-2]);
   if(w.tb)parts.push(['Misiles de media distancia',w.tb]);

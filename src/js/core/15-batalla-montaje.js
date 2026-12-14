@@ -34,6 +34,7 @@ function startBattle(ids,quick){
     if(mt.obj==='dem'){const ks=Object.keys(map.bd).filter(k=>{const [qq,rr]=k.split(',').map(Number),o=toOff(qq,rr);return o.y>=3&&o.y<=8&&o.x>=3&&o.x<=11;});const cand=(ks.length?ks:Object.keys(map.bd)).sort((a,b)=>map.bd[b].cf-map.bd[a].cf);const tk=cand[rnd(Math.min(4,cand.length))];if(tk){map.bd[tk].obj=true;B.mission.tgt=tk;blog('Objetivo: derriba el edificio marcado con ★.');}}}
   B.fog=window.FOG!==false;
   if(typeof genMines==='function')genMines(B.map,mt);
+  if(typeof fireInit==='function')fireInit();
   if(typeof eartInit==='function')eartInit(c,mt,cln);
   if(mt.id==='amb'){for(const u of units)if(u.side==='e'&&!u.kind&&Math.random()<.5)u.hid=true;const nh=units.filter(u=>u.hid).length;if(nh)blog(`<b class="warn">Emboscada:</b> ${nh} unidad(es) enemiga(s) esperan ocultas. Se revelan al moverse, al abrir fuego, si terminas tu movimiento a su lado o si una sonda activa las detecta.`);}
   B.clanFoe=cln;B.zell=cln&&window.ZELL!==false;B.dezgra=false;B.clanCode=c.cl||null;

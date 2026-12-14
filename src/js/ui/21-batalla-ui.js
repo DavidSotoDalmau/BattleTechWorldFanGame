@@ -116,6 +116,9 @@ function draw(){
   const su=ui.sel&&U(ui.sel);
   if(su&&isAlive(su)){const [sx,sy]=toPx(su.q,su.r),a0=(-90+60*torso(su)-60)*Math.PI/180;cx.beginPath();cx.moveTo(sx*SZ,sy*SZ);cx.arc(sx*SZ,sy*SZ,SZ*30,a0,a0+Math.PI*2/3);cx.closePath();cx.fillStyle=C('--brass');cx.globalAlpha=.12;cx.fill();cx.globalAlpha=1;}
   if(B.mission.wps&&typeof drawWps==='function')drawWps();
+  // fuego y humo
+  if(typeof fireOnB==='function'&&fireOnB()){const sm=smokeSet();for(const k of sm){const [q,r]=k.split(',').map(Number),[px,py]=toPx(q,r);hexPath(px*SZ,py*SZ,SZ-2);cx.fillStyle='#555';cx.globalAlpha=.28;cx.fill();cx.globalAlpha=1;}
+    for(const k in B.fx){const [q,r]=k.split(',').map(Number),[px,py]=toPx(q,r);hexPath(px*SZ,py*SZ,SZ-4);cx.fillStyle='#ff6a1a';cx.globalAlpha=.55;cx.fill();cx.globalAlpha=1;cx.font='bold 14px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('🔥',px*SZ,py*SZ);}}
   // aguas profundas y minas descubiertas
   if(B.map.wd)for(const k in B.map.wd){const [q,r]=k.split(',').map(Number),[px,py]=toPx(q,r);hexPath(px*SZ,py*SZ,SZ-2);cx.fillStyle='#0b2a44';cx.globalAlpha=.38;cx.fill();cx.globalAlpha=1;}
   if(B.map.mines)for(const k in B.map.mines){if(!B.map.mines[k].known)continue;const [q,r]=k.split(',').map(Number),[px,py]=toPx(q,r);cx.save();cx.translate(px*SZ,py*SZ);cx.strokeStyle='#e0402a';cx.lineWidth=3;cx.beginPath();cx.moveTo(-8,-8);cx.lineTo(8,8);cx.moveTo(8,-8);cx.lineTo(-8,8);cx.stroke();cx.restore();}
@@ -190,7 +193,7 @@ function updUI(){
   const ps=B.units.filter(u=>u.side==='p'&&!u.ai);
   if(B.phase==='over'){h=`<b>${{win:'Victoria',lose:'Derrota',retreat:'Retirada',timeout:'Tiempo agotado'}[B.over]}</b>`;}
   else{
-    h+=`<div class="pk">${ps.map(u=>`<button class="btn sm ${u.id===ui.sel?'on':''}" data-act="pick" data-id="${u.id}" ${!isAlive(u)?'disabled':''}>${esc(u.d.n)}${u.done&&B.phase==='move'?' ✓':''}${B.decl.some(d=>d.a===u.id)||B.pdecl.some(d=>d.a===u.id)?' ◎':''}</button>`).join('')}<button class="btn sm ${B.fog?'on':''}" data-act="fogtog" title="${TX('Niebla de guerra','Fog of war','Kriegsnebel')}">☁</button></div>`;
+    h+=`<div class="pk">${ps.map(u=>`<button class="btn sm ${u.id===ui.sel?'on':''}" data-act="pick" data-id="${u.id}" ${!isAlive(u)?'disabled':''}>${esc(u.d.n)}${u.done&&B.phase==='move'?' ✓':''}${B.decl.some(d=>d.a===u.id)||B.pdecl.some(d=>d.a===u.id)?' ◎':''}</button>`).join('')}<button class="btn sm ${B.fog?'on':''}" data-act="fogtog" title="${TX('Niebla de guerra','Fog of war','Kriegsnebel')}">☁</button><button class="btn sm ${B.fire?'on':''}" data-act="firetog" title="${TX('Fuego y humo','Fire and smoke','Feuer und Rauch')}">🔥</button></div>`;
     const info=ui.info&&U(ui.info);
     if(sel&&isAlive(sel)&&canAct(sel)&&!sel.kind)h+=torsoRow(sel);
     if(B.phase==='move'){

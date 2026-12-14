@@ -1,5 +1,6 @@
 /* ================= bucle de turno ================= */
 function newTurn(){
+  if(typeof fireTurn==='function'&&B.turn>0)fireTurn();
   B.turn++;B.decl=[];B.pdecl=[];
   if(typeof mascNewTurn==='function')mascNewTurn();
   for(const u of B.units){u.tw=0;u.done=false;u.mv=false;u.mpUsed=0;u.moved='stand';u.hexes=0;u.mpLeft=0;u.turnHeat=0;u.dmgPhase=0;}

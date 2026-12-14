@@ -36,6 +36,7 @@ const ACT={
   dep(d){const id=+d.id;const pm=pcMech();if(pm&&pm.id===id&&DEP.has(id))return toast('Tu comandante pilota este mech: no puede quedarse en reserva.');if(DEP.has(id))DEP.delete(id);else if(DEP.size<6)DEP.add(id);deployModal();},
   go(){if(!DEP.size)return;const ids=[...DEP];closeModal();startBattle(ids);},
   // batalla
+  firetog(){if(!B)return;B.fire=!B.fire;window.FIRE=B.fire;B.smoke=null;toast(B.fire?TX('Fuego y humo activados','Fire and smoke on','Feuer und Rauch an'):TX('Fuego y humo desactivados','Fire and smoke off','Feuer und Rauch aus'));updUI();draw();},
   fogtog(){if(!B)return;B.fog=!B.fog;window.FOG=B.fog;toast(B.fog?TX('Niebla de guerra activada','Fog of war on','Kriegsnebel an'):TX('Niebla de guerra desactivada','Fog of war off','Kriegsnebel aus'));updUI();draw();},
   aimcyc(){if(!B)return;const i=AIMLOCS.indexOf(B.ui.aim||'');B.ui.aim=AIMLOCS[(i+1)%AIMLOCS.length];updUI();draw();},
   hd(){if(!B||!B.ui.sel)return;const u=U(B.ui.sel);if(!u)return;if(u.hd){u.hd=false;}else if(canHullDown(u)){u.hd=true;blogl(`${ln(u)} se agacha tras el terreno.`);}updUI();draw();},
