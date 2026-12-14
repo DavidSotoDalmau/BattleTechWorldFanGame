@@ -7,44 +7,82 @@ SRC=sys.argv[1];OUT=sys.argv[2] if len(sys.argv)>2 else os.path.join(os.path.dir
 UNARMED={'Chaffee','Exo'}   # chasis industriales con modelo 3D propio y sin variante armada
 BAD=('Videogame (Apocryphal)','RS Unique','Dossiers')
 LOC={'Head':'H','Center Torso':'CT','Left Torso':'LT','Right Torso':'RT','Left Arm':'LA','Right Arm':'RA','Left Leg':'LL','Right Leg':'RL','Front Left Leg':'LA','Front Right Leg':'RA','Rear Left Leg':'LL','Rear Right Leg':'RL','Center Leg':'RL'}
+EXCL=re.compile(r'\b(tag|ams|anti-missile|c3|narc|inarc|b-pod|m-pod|mortar|taser|sniper|arrow|tsemp|fluid|nail|grenade|pods|probe|ecm|apollo|laser ams|sensor|artemis|\(os\)|\(i-os\)|\(os |one-shot|array|protomech|bomb|bombs|thumper|long tom|cruise|capital|nac|barracuda|killer whale|white shark|naval|screen|chaff|lrm\s*\(|vehicular|tele|torpedo|lrt|srt)\b|pulse laser,|\bos\)')
+def _size(l,sizes):
+    m=re.search(r'(\d+)',l)
+    return min(sizes,key=lambda x:abs(x-int(m.group(1)))) if m else sizes[0]
 def wkey(n,clan):
     s=n.strip();l=s.lower()
-    if re.search(r'\b(tag|ams|anti-missile|c3|narc|inarc|b-pod|m-pod|mortar|taser|sniper|arrow|tsemp|fluid|nail|grenade|pods|probe|ecm|apollo|laser ams|lrm\s*\(|sensor|artemis|\(os\)|\(i-os\)|\(os |one-shot|pulse laser, light)',l):return None
+    if EXCL.search(l):
+        if not re.search(r'\b(lrt|srt)\b',l):return None
     if 'protomech' in l or 'array' in l:return None
-    m=re.search(r'(lrm|lrt|srm|srt|mml|atm|mrm|rocket launcher|thunderbolt|streak lrm|streak srm|extended lrm|enhanced lrm|improved atm)\s*-?(\d+)',l)
+    if re.search(r'\((i-)?os\)|\(os ',l):return None   # armas de un solo disparo: el juego no las modela
+    C='C' if clan else ''
+    # misiles
+    if 'streak srm' in l:
+        n_=int(re.search(r'(\d+)',l).group(1));n_=n_ if n_ in(2,4,6) else 6
+        return ('CSSRM%d' if clan else 'SSRM%d')%n_
+    if re.search(r'\batm\s*-?\d+',l):return 'CATM%d'%_size(l,[3,6,9,12])
+    if re.search(r'\bmrm\s*-?\d+',l):return 'MRM%d'%_size(l,[10,20,30,40])
+    m=re.search(r'\b(lrm|lrt|streak lrm|extended lrm|enhanced lrm|thunderbolt|mml)\s*-?(\d+)',l)
     if m:
         k=m.group(1);n_=int(m.group(2))
-        if 'streak srm' in l:return 'CSSRM%d'%n_ if n_ in(2,4,6) else 'SRM6'
-        if k in('srm','srt'):return 'SRM%d'%{1:2,2:2,3:4,4:4,5:6,6:6}.get(n_,6) if n_<=6 else 'SRM6'
-        if k=='rocket launcher':return 'SRM4' if n_<=10 else 'SRM6'
-        if k=='mrm':return 'SRM6' if n_<=10 else 'LRM15' if n_<=20 else 'LRM20'
-        if k in('mml',):return 'LRM5' if n_<=5 else 'LRM10'
-        if k=='thunderbolt':return 'LRM10' if n_<=10 else 'LRM15' if n_<=15 else 'LRM20'
-        if k=='atm':n_={3:5,6:10,9:15,12:20}.get(n_,10)
-        else:n_={1:5,2:5,3:5,4:5,5:5,6:5,7:10,8:10,9:10,10:10,15:15,20:20}.get(n_,10)
-        n_=min([5,10,15,20],key=lambda x:abs(x-n_))
-        if clan and n_>=10 and k in('lrm','atm','streak lrm','extended lrm','enhanced lrm','improved atm'):return 'CLRM%d'%n_
-        return 'LRM%d'%n_
-    if 'rotary ac/2' in l:return 'AC5'
-    if 'rotary ac/5' in l:return 'AC10'
-    if 'hag/' in l or 'gauss' in l:return 'AC2' if 'ap gauss' in l else 'CGAUSS'
-    if 'ultra ac/10' in l or 'hvac/10' in l:return 'CUAC10'
-    if re.search(r'lb 10-x',l):return 'CLB10X'
+        if k=='mml':n_=5 if n_<=5 else 10
+        sz=_size(str(n_),[5,10,15,20])
+        return ('CLRM%d' if clan else 'LRM%d')%sz
+    m=re.search(r'\b(srm|srt)\s*-?(\d+)',l)
+    if m:
+        n_={1:2,2:2,3:4,4:4,5:6,6:6}.get(int(m.group(2)),6);return ('CSRM%d' if clan else 'SRM%d')%n_
+    if 'rocket launcher' in l:
+        n_=int(re.search(r'(\d+)',l).group(1));return ('CSRM4' if clan else 'SRM4') if n_<=10 else ('CSRM6' if clan else 'SRM6')
+    # cañones
+    if 'rotary ac/2' in l:return 'UAC5'
+    if 'rotary ac/5' in l:return 'UAC10'
+    if 'light gauss' in l:return 'LGAUSS'
+    if 'heavy gauss' in l:return 'HGAUSS'
+    if 'ap gauss' in l:return 'AC2'
+    if 'hag/' in l:return 'CGAUSS'
+    if 'gauss' in l:return 'CGAUSS' if clan else 'GAUSS'
+    m=re.search(r'(?:ultra ac|uac|hvac)[ /]?(\d+)',l)
+    if m:
+        n_={2:2,5:5,10:10,20:20}.get(int(m.group(1)),10)
+        return ('CUAC%d' if clan else 'UAC%d')%n_
+    m=re.search(r'lb\s*(\d+)-x',l)
+    if m:
+        n_={2:2,5:5,10:10,20:20}.get(int(m.group(1)),10)
+        return ('CLB%dX' if clan else 'LB%dX')%n_
     m=re.search(r'(?:ac|lb)[ /]?(\d+)',l)
     if m and ('ac' in l):
         n_=int(m.group(1));return {2:'AC2',4:'AC5',5:'AC5',8:'AC10',10:'AC10',20:'AC20'}.get(n_,'AC5')
-    if 'micro' in l:return 'SL'
-    if re.search(r'(blazer|bombast|hyper laser|plasma|heavy ppc|enhanced ppc|er ppc)',l) or 'heavy large laser' in l:return 'CERPPC'
+    if 'light machine gun' in l or 'magshot' in l:return 'CLMG' if clan else 'LMG'
+    if 'heavy machine gun' in l:return 'CHMG' if clan else 'HMG'
+    if 'machine gun' in l or re.search(r'\bmg\b',l):return 'CMG' if clan else 'MG'
+    if 'flamer' in l:return 'CFLM' if clan else 'FLM'
+    # PPC y plasma
+    if re.search(r'(blazer|bombast|hyper laser)',l) or 'heavy large laser' in l:return 'CHLL'
+    if 'plasma cannon' in l:return 'CERPPC'
+    if 'plasma rifle' in l:return 'PPC'
+    if 'light ppc' in l:return 'LPPC'
+    if 'heavy ppc' in l:return 'HPPC'
+    if 'er ppc' in l or 'enhanced ppc' in l:return 'CERPPC' if clan else 'IERPPC'
     if 'ppc' in l:return 'PPC'
-    if 'small' in l and 'laser' in l:return 'CERSL' if 'er ' in l and 'pulse' not in l else 'SL'
-    if 'heavy medium' in l:return 'LL'
+    # láseres
+    pulse=any(x in l for x in('pulse','vsp'))
+    if 'micro' in l:return 'CMIPL' if pulse else 'CERMS'
+    if 'heavy' in l:
+        if 'small' in l:return 'CHSL'
+        if 'medium' in l:return 'CHML'
+        return 'CHLL'
+    er='er ' in l and 'pulse' not in l.replace('er ','',1) or (l.startswith('er ') and not pulse)
+    if 'small' in l and 'laser' in l:
+        if pulse:return 'CSPL' if clan else 'ISPL'
+        return ('CERSL' if clan else 'IERSL') if l.startswith('er ') else 'SL'
     if 'medium' in l and 'laser' in l:
-        if 'pulse' in l or 'x-pulse' in l or 'vsp' in l:return 'CMPL'
-        return 'CERML' if 'er ' in l else 'ML'
+        if pulse:return 'CMPL' if clan else 'IMPL'
+        return ('CERML' if clan else 'IERML') if l.startswith('er ') else 'ML'
     if 'large' in l and 'laser' in l:
-        if any(x in l for x in('pulse','vsp')):return 'CERLL' if not clan or True else 'LL'
-        return 'CERLL' if 'er ' in l else 'LL'
-    if 'flamer' in l or 'machine gun' in l or 'magshot' in l or 'mg ' in l:return 'MG'
+        if pulse:return 'CLPL' if clan else 'ILPL'
+        return ('CERLL' if clan else 'IERLL') if l.startswith('er ') else 'LL'
     return None
 def ammokey(n,clan):
     l=re.sub(r'\b(ammo|is|clan|artemis-capable|cluster|inferno|swarm|full|half|standard|narc-capable)\b|\(omnipod\)|-\s*$','',n.lower())
@@ -108,9 +146,30 @@ for ch,L in sorted(by.items()):
             if 'ammo' in x.lower() and 'empty' not in x.lower():
                 k=ammokey(x,clan)
                 if k and any(w[0]==k for w in wp):am[(k,lc)]=am.get((k,lc),0)+1
-    NEEDS={'MG','AC2','AC5','AC10','AC20','LRM5','LRM10','LRM15','LRM20','SRM2','SRM4','SRM6','CLRM10','CLRM15','CLRM20','CSSRM2','CSSRM4','CSSRM6','CUAC10','CGAUSS','CLB10X'}
+    NEEDS={'MG','LMG','HMG','CMG','CLMG','CHMG','AC2','AC5','AC10','AC20','LRM5','LRM10','LRM15','LRM20','SRM2','SRM4','SRM6','CLRM5','CLRM10','CLRM15','CLRM20','CSRM2','CSRM4','CSRM6','CSSRM2','CSSRM4','CSSRM6','SSRM2','SSRM4','SSRM6','MRM10','MRM20','MRM30','MRM40','CATM3','CATM6','CATM9','CATM12','CUAC2','CUAC5','CUAC10','CUAC20','UAC2','UAC5','UAC10','UAC20','LB2X','LB5X','LB10X','LB20X','CLB2X','CLB5X','CLB10X','CLB20X','CGAUSS','GAUSS','LGAUSS','HGAUSS'}
     for k_,l_ in wp:
         if k_ in NEEDS and not any(a_[0]==k_ for a_ in am):am[(k_,'CT' if l_ in('H','CT') else l_)]=1
+    EQN=[('case','CASE'),('targeting computer','TC'),('masc','MASC'),('hatchet','HATCH'),('ecmsuite','ECM'),('artemis','ART'),('beagleactiveprobe','BAPI'),('clactiveprobe','BAPI'),('narcbeacon','NARC'),('c3mastercomputer','C3M'),('c3masterunit','C3M'),('c3slaveunit','C3S'),('antimissilesystem','AMS')]
+    eqc=collections.OrderedDict()
+    for sec,ls in d['_c'].items():
+        lc=LOC.get(sec)
+        if not lc:continue
+        for x in ls:
+            nm=re.sub(r'\s*\(.*?\)','',x).strip().lower().replace(' ','')
+            if nm.startswith('is'):nm=nm[2:]
+            elif nm.startswith('cl'):nm=nm[2:]
+            if nm.startswith('lighttag'):continue
+            if nm=='tag':nm='tag'
+            hit=None
+            if nm=='tag':hit='TAG'
+            else:
+                for pat,key in EQN:
+                    if pat.replace(' ','') in nm:hit=key;break
+            if hit=='CASE' and clan:hit=None       # los Clan llevan CASE de serie
+            if hit:eqc[(hit,lc)]=eqc.get((hit,lc),0)+1
+    eql=[]
+    for (k_,l_),n_ in eqc.items():
+        eql.append([k_,l_,n_] if k_ not in('CASE','TAG','ART') else [k_,l_])
     arm=sum(num(v) for k,v in d.items() if k.endswith(' armor') and k!='armor')
     hs=d.get('heat sinks','10 Single');intro=num(d.get('era'),3025);lvl=num(d.get('rules level'),1)
     y=max(intro,3050) if clan else (intro if intro>=3025 else (3025 if lvl<=1 else 3050))
@@ -119,6 +178,7 @@ for ch,L in sorted(by.items()):
     while kk in used:kk=key[:12]+str(n_);n_+=1
     used.add(kk)
     e={'n':ch.strip("'"),'v':d.get('model','').strip(),'t':max(20,mass),'w':num(d.get('walk mp'),4),'j':num(d.get('jump mp')),'af':arm,'hs':num(hs,10),'wp':wp,'am':[[k,l,n] for (k,l),n in am.items()],'y':y}
+    if eql:e['eq']=eql
     eg=d.get('engine','').lower()
     en='XX' if 'xxl' in eg else ('CX' if 'xl' in eg and 'clan' in eg else 'XL' if 'xl' in eg else 'LT' if 'light' in eg else 'CP' if 'compact' in eg else 'IC' if 'ice' in eg else 'FC' if 'fuel cell' in eg else '')
     if en:e['en']=en
@@ -127,7 +187,10 @@ for ch,L in sorted(by.items()):
     if d.get('config','').startswith('Quad'):e['quad']=1
     out[kk]=e
 # coste: ajuste lineal con los mechs que ya existen en el juego (se pasa por stdin si existe) o fórmula estimada
-def dmg(k):return {'SL':3,'ML':5,'LL':8,'PPC':10,'MG':2,'AC2':2,'AC5':5,'AC10':10,'AC20':20,'LRM5':5,'LRM10':10,'LRM15':15,'LRM20':20,'SRM2':4,'SRM4':8,'SRM6':12,'CERSL':5,'CERML':7,'CERLL':10,'CERPPC':15,'CMPL':7,'CLRM10':10,'CLRM15':15,'CLRM20':20,'CSSRM2':4,'CSSRM4':8,'CSSRM6':12,'CUAC10':14,'CGAUSS':15,'CLB10X':10}.get(k,5)
+DMG={'SL':3,'ML':5,'LL':8,'PPC':10,'MG':2,'AC2':2,'AC5':5,'AC10':10,'AC20':20,'LRM5':5,'LRM10':10,'LRM15':15,'LRM20':20,'SRM2':4,'SRM4':8,'SRM6':12,'CERSL':5,'CERML':7,'CERLL':10,'CERPPC':15,'CMPL':7,'CLRM10':10,'CLRM15':15,'CLRM20':20,'CSSRM2':4,'CSSRM4':8,'CSSRM6':12,'CUAC10':14,'CGAUSS':15,'CLB10X':10,
+ 'IERSL':3,'IERML':5,'IERLL':8,'IERPPC':10,'ISPL':3,'IMPL':6,'ILPL':9,'LPPC':5,'HPPC':15,'FLM':2,'GAUSS':15,'LGAUSS':8,'HGAUSS':20,'UAC2':3,'UAC5':8,'UAC10':14,'UAC20':28,'LB2X':2,'LB5X':5,'LB10X':10,'LB20X':20,'LMG':1,'HMG':3,'SSRM2':4,'SSRM4':8,'SSRM6':12,'MRM10':10,'MRM20':20,'MRM30':30,'MRM40':40,
+ 'CERMS':2,'CHSL':6,'CHML':10,'CHLL':16,'CSPL':3,'CLPL':10,'CMIPL':3,'CFLM':2,'CUAC2':3,'CUAC5':8,'CUAC20':28,'CLB2X':2,'CLB5X':5,'CLB20X':20,'CMG':2,'CLMG':1,'CHMG':3,'CLRM5':5,'CSRM2':4,'CSRM4':8,'CSRM6':12,'CATM3':6,'CATM6':12,'CATM9':18,'CATM12':24}
+def dmg(k):return DMG.get(k,5)
 for e in out.values():
     wv=sum(dmg(w[0]) for w in e['wp'])
     c=e['af']*21700+wv*84200   # ajuste por mínimos cuadrados con los 47 mechs del juego (r=0,87)

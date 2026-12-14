@@ -43,11 +43,14 @@ function toHitW(a,t,wi,los){
   if(a.sens)parts.push(['Sensores dañados',1]);
   if(t.kind==='inf'){const tt=B.map.t[hk(t.q,t.r)];if(BLD[tt]||tt==='hw'||tt==='lw')parts.push(['Infantería a cubierto',1]);}
   if(w.pl)parts.push(['Láser de pulsos',-2]);
+  if(w.tb)parts.push(['Misiles de media distancia',w.tb]);
+  if(lbxCl(w,t))parts.push(['Munición de clúster',-1]);
   if(critAny(a,'sens')===1)parts.push(['Sensores',2]);
   if(loc==='LA'||loc==='RA'){const ac=critItems(a,loc,'act');const sh=ac.filter(x=>x.k==='shoulder').length;const o=ac.filter(x=>x.k==='upper'||x.k==='lower').length;if(sh)parts.push(['Hombro dañado',4]);if(o)parts.push(['Actuador de brazo',o]);}
   const need=parts.reduce((s,p)=>s+p[1],0);
-  return {ok:need<=12,need,parts,why:need>12?'Imposible':''};
+  return {ok:need<=12,need,parts,band:R<=w.r[0]?0:R<=w.r[1]?1:2,why:need>12?'Imposible':''};
 }
+const lbxCl=(w,t)=>!!(w.lbx&&t&&(t.kind==='inf'||t.kind==='veh'));   // LB-X: cajas de clúster contra infantería y vehículos, proyectil sólido contra mechs
 function toHitPhys(a,t,type){
   if(a.kind||t.kind==='inf'||t.kind==='bld'||(t.kind&&type==='push'))return {ok:false,why:'No aplicable'};
   if(hdistE(a,t)!==1)return {ok:false,why:'No adyacente'};

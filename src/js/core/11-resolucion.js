@@ -24,6 +24,7 @@ function resolveFire(){
         if(w.am){const ix=ammoIdx(p.a,k);if(ix<0)continue;p.a.ammo[ix]--;}
         p.a.turnHeat+=w.heat;
         const roll=r2(),dice=LD.slice(),hit=roll>=it.th.need;
+        if(w.ultra&&sh===1&&roll===2){p.a.jam=p.a.jam||{};p.a.jam[it.i]=1;blog(`${ln(p.a)}: ¡${w.n} atascada!`);}
         evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:w.n+(w.ultra?' (disparo '+(sh+1)+')':''),wl:wloc,need:it.th.need,parts:it.th.parts,dice,roll,hit});
         if(!hit){blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: falla (${roll}/${it.th.need}).`);continue;}
         const out={};const add=(loc,d)=>{out[loc]=(out[loc]||0)+d;};
@@ -31,11 +32,13 @@ function resolveFire(){
           let n;
           if(w.st){n=w.cl;evt({k:'cl',w:w.n,size:w.cl,st:1,n});}
           else{const rr=r2();n=CL[w.cl][rr-2];evt({k:'cl',w:w.n,size:w.cl,dice:LD.slice(),roll:rr,n});}
-          if(w.grp){let rem=n;while(rem>0){const g=Math.min(w.grp,rem);add(hitAt(p.t,p.side,g*w.dmg,false,w),g*w.dmg);rem-=g;}}
+          if(w.grp||w.gpt){const pk=w.gpt||w.grp;let rem=n*w.dmg;while(rem>0){const g=Math.min(pk,rem);add(hitAt(p.t,p.side,g,false,w),g);rem-=g;}}
           else for(let m=0;m<n;m++)add(hitAt(p.t,p.side,w.dmg,false,w),w.dmg);
           blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: ${n} misiles. ${Object.entries(out).map(([l,d])=>l+' '+d).join(', ')}.`);
+        }else if(lbxCl(w,p.t)){const rr=r2(),n=CL[w.lbx][rr-2];evt({k:'cl',w:w.n,size:w.lbx,dice:LD.slice(),roll:rr,n});for(let m=0;m<n;m++)add(hitAt(p.t,p.side,1,false,w),1);blogl(`${ln(p.a)} ${w.n} (clúster) → ${ln(p.t)}: ${n} perdigones.`);
+        }else if(w.fl&&!p.t.kind&&p.t.heat!=null){p.t.turnHeat+=2;blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: +2 de calor.`);
         }else if(w.inf){const dm=Math.max(1,Math.ceil(p.a.n*p.a.d.pd)),gs=w.gs||5;let rem=dm;while(rem>0){const g=Math.min(gs,rem);add(hitAt(p.t,p.side,g,false,w),g);rem-=g;}blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: ${dm} puntos de daño.`);
-        }else{add(hitAt(p.t,p.side,w.dmg,false,w),w.dmg);blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: impacto en ${Object.keys(out)[0]} (${w.dmg}).`);}
+        }else{const dm=w.dv?w.dv[it.th.band||0]:w.dmg;add(hitAt(p.t,p.side,dm,false,w),dm);blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: impacto en ${Object.keys(out)[0]} (${dm}).`);}
       }
     }
   }

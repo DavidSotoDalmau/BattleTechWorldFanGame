@@ -4,7 +4,7 @@ const canAct=u=>isAlive(u)&&!u.unc&&!u.shut&&!u.off;
 const legsGone=u=>(u.gone.LL?1:0)+(u.gone.RL?1:0);
 function critItems(u,loc,type){const L=layout(u.key)[loc];return (u.crit[loc]||[]).map(i=>L[i]).filter(x=>x.t===type);}
 const critAny=(u,type)=>u.kind?0:LOCS.reduce((a,l)=>a+critItems(u,l,type).length,0)+(type==='eng'?(u.engX||0):0);
-function weaponOK(u,i){if(u.kind)return !(u.wout&&u.wout.includes(i))&&(u.kind!=='inf'||u.n>0);const [k,loc]=u.d.wp[i];if(u.gone[loc])return false;return !critItems(u,loc,'w').some(x=>x.i===i);}
+function weaponOK(u,i){if(u.kind)return !(u.wout&&u.wout.includes(i))&&(u.kind!=='inf'||u.n>0);const [k,loc]=u.d.wp[i];if(u.gone[loc]||(u.jam&&u.jam[i]))return false;return !critItems(u,loc,'w').some(x=>x.i===i);}
 function ammoIdx(u,k){const d=u.d;for(let i=0;i<d.am.length;i++)if(d.am[i][0]===k&&u.ammo[i]>0&&!u.gone[d.am[i][1]])return i;return -1;}
 const gyroDead=u=>critAny(u,'gyro')>=2;
 function walkMP(u){

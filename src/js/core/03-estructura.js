@@ -25,7 +25,7 @@ function layout(key){
   const place=(loc,item,n)=>{let c=0;for(let s=0;s<L[loc].length&&c<n;s++)if(L[loc][s].t==='e'){L[loc][s]=item;c++;}};
   d.wp.forEach(([k,loc],i)=>place(loc,{t:'w',i},WPN[k].sl));
   d.am.forEach(([k,loc,t],i)=>place(loc,{t:'a',i},t));
-  (d.eq||[]).forEach(([k,loc],i)=>place(loc,{t:'q',i,k},eqVal(k,'sl',d.clan,d.t,d.t*d.w)));
+  (d.eq||[]).forEach(([k,loc,n],i)=>place(loc,{t:'q',i,k},n||eqVal(k,'sl',d.clan,d.t,d.t*d.w)));
   /* motor de fusión ligero/XL/XXL: ranuras de motor en los torsos laterales (se colocan en los huecos libres tras las armas) */
   const es=ENGSL[engOf(d)]||0;if(es)for(const loc of['LT','RT']){let c=0;for(let s=0;s<L[loc].length&&c<es;s++)if(L[loc][s].t==='e'){L[loc][s]={t:'eng'};c++;}}
   return LC[key]=L;

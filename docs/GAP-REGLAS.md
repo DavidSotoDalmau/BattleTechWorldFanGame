@@ -71,6 +71,11 @@ Discrepancias ya detectadas en datos existentes (verificar tras OCR, pueden ser 
 - IS ER PPC y láser ER: alcances 7/14/23 y 7/14/19, sin mínimo en el Compendium.
 - Pulso IS: grande 3/7/10 (daño 9), mediano 2/4/6 (daño 6). Revisar los 30 valores contra las tablas pp. 105-106 en la Fase 0.
 
+## 3c. Estado de implementación
+- Fase 0 (v156): hecha. Valores del Compendium, tabla EQ, CASE funcional, taller con motor XL, endo-acero y ranuras.
+- Fase 1 (v157): hecha. ~45 armas nuevas (Total Warfare + Compendium), tabla de clúster completa, catálogo regenerado con equipo real y `eq`. Pendientes de esta fase: RAC y MML reales, plasma, cohetes y armas de un solo disparo, munición especial (Inferno, Thunder, Swarm, perforante) y elección de munición LB-X por el jugador.
+- Fase 2: siguiente (electrónica: Beagle y unidades ocultas, ECM, TAG, Artemis, Narc, AMS, C3, adquisición de blancos).
+
 ## 4. Plan por fases
 
 **Fase 0 · Contrato de datos (1 sesión)**
