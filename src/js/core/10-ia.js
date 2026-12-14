@@ -81,7 +81,7 @@ function aiSplit(u,best){
     addDecl(u,a.t,sel);
   }
 }
-function setDecl(u,t,ws){B.decl=B.decl.filter(d=>d.a!==u.id);if(ws.length)B.decl.push({a:u.id,t:t.id,ws});}
+function setDecl(u,t,ws){B.decl=B.decl.filter(d=>d.a!==u.id);if(ws.length)B.decl.push({a:u.id,t:t.id,ws,aim:(u.side!=='p'||u.ai)&&typeof aiAim==='function'?aiAim(u,t,ws):''});}
 /* fuego a varios objetivos: cada arma va a un solo objetivo; el primero declarado es el principal y los demás son secundarios */
 function addDecl(u,t,ws,aim){
   const keep=[];let found=false;

@@ -175,3 +175,10 @@ Aplazado: impulsores de salto y armadura especial (fuera del Compendium), humo/i
 ### 8c. Terreno (v167)
 Hecho: campos de minas convencionales ocultos (Compendium: 2D6≥7 al entrar, 6 de daño por el frente, tabla de patada en mechs; se descubren al pisarlos y siguen activos; aparecen en el 40 % de incursiones, emboscadas y defensas; la IA enemiga los evita); agua profunda (hexágonos rodeados de agua): +1 coste para mechs, prohibida a vehículos no flotantes e infantería, cobertura parcial (+1, impactos en piernas perdidos), sin armas de piernas, enfría 3/turno (agua normal: 1; reglas de juego, no oficiales). Dibujado en el mapa 2D (azul oscuro y ✕ rojas).
 Aplazado: mech agachado (hull-down), minas telecomandadas y vibratorias, limpieza de minas, mina en el mapa 3D, agua profunda en el 3D.
+
+### 8d. IA enemiga (tanda 4) — HECHO (v168)
+- Disparos apuntados: la IA con computadora de adquisición de blancos y ≥2 armas de fuego directo apunta a la localización casi destruida del blanco (cabeza, torso central o miembro).
+- TAG: las unidades con TAG marcan blanco aunque no disparen, siguiendo al objetivo de los LRM aliados.
+- Artillería enemiga fuera del mapa (`B.eart`, dificultad ≥1, probabilidad 20/40/55 %): 3–5 salvas de THUMP/SNIP/ARIV/LTOM desde el turno 3, solo si una unidad enemiga ve a un jugador sin enemigos adyacentes; con dispersión y daño de área.
+- Ya existentes: niebla de guerra para la IA (necesita LOS; emboscadores ocultos esperan), evitar minas, uso de MASC.
+- Simulación IA-vs-IA (40 batallas): 27 victorias / 8 derrotas / 5 tiempo, 0 excepciones.
