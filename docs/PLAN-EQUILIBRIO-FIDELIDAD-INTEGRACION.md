@@ -38,3 +38,15 @@ Hoy: combate terrestre, minijuego de cazas, apoyo aéreo, naves/warships, ciudad
 - Calibrar contra jugador real: las simulaciones no sustituyen la partida humana; hace falta que alguien juegue 5-10 misiones y anote sensación.
 - Cambiar BV afecta a generador de fuerzas, mercado y recompensas a la vez.
 - Unificar flujos toca muchos archivos (hub, batalla, minijuego, informes) y puede romper guardados.
+
+---
+## Estado de ejecución
+### E1 · Semilla fija y banco de pruebas (v183, sin cambios de juego) — HECHO
+- `tests/harness.js`: PRNG determinista (mulberry32); `boot(file, seed)` o variable `SEED`. `tests/smoke.js` arranca con semilla 7 por defecto: el resultado de la suite es reproducible (665/665 con las semillas 1-4 y 7 tras corregir tests frágiles que dependían del estado: impulsor de salto, IA sin repetir armas).
+- `tools/bench.js` (`npm run bench -- --n 60 --seed 1 --modo tierra|aire|todo [--json]`): reinicia con semilla seed+i, agrupa por modo/tipo/dificultad y muestra victorias, derrotas, turnos medios. Resultados idénticos entre ejecuciones.
+- Línea base (seed 100, n 48, tierra, IA juega por el jugador con 2 mechs aleatorios): 63 % de victorias. Por tipo: defensa 100 % (n 12), incursión ~60 % (n 21), emboscada ~40 % (n 11); contra Clan ~35 %. La dificultad (df0-2) apenas se nota: raid df0 67 %, df1 83 %, df2 43 % con n pequeño (ruido).
+- Hallazgos:
+  1. La dificultad no escala de forma monótona; hace falta n≥100 por celda para sacar conclusiones (E2).
+  2. Las misiones de defensa son casi triviales (100 %, 8 turnos).
+  3. En atmósfera (misión de ataque a tierra) un caza que no mantiene velocidad ≥1 se estrella en 3-4 turnos (regla A5): con piloto pasivo los tres cazas caen; con velocidad activa no. Falta aviso en la interfaz y el piloto automático del jugador necesita mantener velocidad.
+  4. El modo aire del banco no es fiable como medida de dificultad (el piloto automático saca los cazas del mapa y no protege el convoy); sirve para detectar excepciones.
