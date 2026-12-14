@@ -50,3 +50,9 @@ Hoy: combate terrestre, minijuego de cazas, apoyo aéreo, naves/warships, ciudad
   2. Las misiones de defensa son casi triviales (100 %, 8 turnos).
   3. En atmósfera (misión de ataque a tierra) un caza que no mantiene velocidad ≥1 se estrella en 3-4 turnos (regla A5): con piloto pasivo los tres cazas caen; con velocidad activa no. Falta aviso en la interfaz y el piloto automático del jugador necesita mantener velocidad.
   4. El modo aire del banco no es fiable como medida de dificultad (el piloto automático saca los cazas del mapa y no protege el convoy); sirve para detectar excepciones.
+
+### E2 · Calibración de dificultad terrestre (v184) — HECHO (parcial)
+Método: `bench --f <factor>` fija el factor de fuerza enemiga (DIFF[0].f) y mide victorias con IA jugando por el jugador, 60-120 combates por celda, semilla fija. Curva obtenida (incursión+emboscada, % victorias incluyendo agotamientos de tiempo como no victoria): f 0,5→85 %, 0,6→79 %, 0,8→75 %, 1,0→61 %, 1,2→47 %, 1,4→33 %, 1,6→26 %, 1,8→14 %, 2,0→13 %, 2,4→3 %. Monótona y limpia.
+Objetivos acordados (85/65/45, brutal ~25-30): Normal (f 0,95 ≈ 62 %), Difícil (1,2 ≈ 47 %) y Brutal (1,5 ≈ 30 %) ya cumplían; **Fácil pasa de f 0,7 (≈80 %) a 0,5 (≈85 %)**.
+Defensa/supervivencia (obj. `survive`: defensa de posición, defensa de la ciudad, supervivencia): casi siempre se ganaba (100 % con f≤1,5; aún 75 % con f 3,0) porque la fuerza enemiga está limitada por la formación y basta con sobrevivir 8 turnos. Se aplica ×2 a la fuerza enemiga en estas misiones (asalto a posición preparada): defensa ≈100/91/91/76 % para f 0,5/0,95/1,2/1,5. Sigue siendo más fácil que incursión: el escalado de fuerza no basta; hace falta un objetivo con puntos o mantener un hexágono (pendiente).
+Salvedades: el jugador-IA es un proxy (un humano probablemente gane más); no se han medido demolición, bases, guarniciones, ciudad ni los Clan por separado. Conviene validarlo con 5-10 partidas humanas.

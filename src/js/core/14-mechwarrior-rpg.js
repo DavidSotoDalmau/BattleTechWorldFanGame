@@ -70,7 +70,7 @@ const MTYPES=[{id:'raid',n:'Incursión',obj:'destroy',d:'Destruye o expulsa a to
  {id:'dem',n:'Demolición',obj:'dem',turns:10,urban:true,d:'Derriba el edificio marcado con ★ (o elimina al enemigo) en 10 turnos.'},
  {id:'sur',n:'Supervivencia',obj:'survive',turns:10,d:'Terreno hostil y sin respaldo: aguanta 10 turnos o elimina al enemigo. Antes del combate hay pruebas de Supervivencia y Percepción.'},
  {id:'rec',n:'Recuperación tecnológica',obj:'destroy',d:'Asegura un convoy con tecnología enemiga: tu mejor Técnico decide cuánto material recuperas.'}];
-const DIFF=[{n:'Fácil',f:.7,p:.8},{n:'Normal',f:.95,p:1},{n:'Difícil',f:1.2,p:1.35},{n:'Brutal',f:1.5,p:1.8}];
+const DIFF=[{n:'Fácil',f:.5,p:.8},{n:'Normal',f:.95,p:1},{n:'Difícil',f:1.2,p:1.35},{n:'Brutal',f:1.5,p:1.8}];
 const PACKS={
   bal:{n:'Lanza equilibrada',d:'Phoenix Hawk, Shadow Hawk, Wolverine y Wasp. 1.200.000 C.',mechs:['PXH1','SHD2H','WVR6R','WSP1A'],cb:1200000},
   lig:{n:'Lanza ligera y rápida',d:'Jenner, Wasp, Stinger y Commando. 2.200.000 C.',mechs:['JR7D','WSP1A','STG3R','COM2D'],cb:2200000},

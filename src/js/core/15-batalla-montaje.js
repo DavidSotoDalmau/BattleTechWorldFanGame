@@ -17,7 +17,7 @@ function startBattle(ids,quick){
   const mine=S.mechs.filter(m=>ids.includes(m.id));
   mine.forEach(m=>units.push(mkUnit(++uid,'p',m,S.warriors.find(w=>w.id===m.pilot),m.key,m.st)));
   const sup=supUnits();sup.forEach(u=>{u.id=++uid;units.push(u);});
-  const target=(mine.reduce((a,m)=>a+rating(m.key),0)+sup.reduce((a,u)=>a+kRating(u.d,u.kind),0))*DIFF[c.df].f*(c.foe==='clan'?.5*(window.ZELL===false?1:.8):1);
+  const target=(mine.reduce((a,m)=>a+rating(m.key),0)+sup.reduce((a,u)=>a+kRating(u.d,u.kind),0))*DIFF[c.df].f*(mt.obj==='survive'?2:1)*(c.foe==='clan'?.5*(window.ZELL===false?1:.8):1);
   const skill=[[5,6],[4,5],[4,5],[3,4]][Math.min(3,Math.max(0,c.df+rnd(2)-(c.df>1?0:0)))];
   const cln=c.foe==='clan';const crewOf=()=>({name:cln?'Guerrero Clan':'Enemigo',g:cln?3+(c.df>=2?0:rnd(2)):clamp(skill[0]+rnd(2),2,6),p:cln?4:clamp(skill[1]+rnd(2),3,6),w:0});
   (mt.urban&&!cln?urbanForce(target,c.ef||'IS'):bioForce(target,map.biome,cln,c.cl,c.ef||(cln?c.cl:'IS'))).forEach(e=>units.push(e.kind==='veh'?mkVeh(++uid,'e',e.k,crewOf()):e.kind==='inf'?mkInf(++uid,'e',e.k,crewOf()):mkUnit(++uid,'e',null,crewOf(),e.k,freshState(e.k))));

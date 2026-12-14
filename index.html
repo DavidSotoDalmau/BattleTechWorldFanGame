@@ -2327,7 +2327,7 @@ const MTYPES=[{id:'raid',n:'Incursión',obj:'destroy',d:'Destruye o expulsa a to
  {id:'dem',n:'Demolición',obj:'dem',turns:10,urban:true,d:'Derriba el edificio marcado con ★ (o elimina al enemigo) en 10 turnos.'},
  {id:'sur',n:'Supervivencia',obj:'survive',turns:10,d:'Terreno hostil y sin respaldo: aguanta 10 turnos o elimina al enemigo. Antes del combate hay pruebas de Supervivencia y Percepción.'},
  {id:'rec',n:'Recuperación tecnológica',obj:'destroy',d:'Asegura un convoy con tecnología enemiga: tu mejor Técnico decide cuánto material recuperas.'}];
-const DIFF=[{n:'Fácil',f:.7,p:.8},{n:'Normal',f:.95,p:1},{n:'Difícil',f:1.2,p:1.35},{n:'Brutal',f:1.5,p:1.8}];
+const DIFF=[{n:'Fácil',f:.5,p:.8},{n:'Normal',f:.95,p:1},{n:'Difícil',f:1.2,p:1.35},{n:'Brutal',f:1.5,p:1.8}];
 const PACKS={
   bal:{n:'Lanza equilibrada',d:'Phoenix Hawk, Shadow Hawk, Wolverine y Wasp. 1.200.000 C.',mechs:['PXH1','SHD2H','WVR6R','WSP1A'],cb:1200000},
   lig:{n:'Lanza ligera y rápida',d:'Jenner, Wasp, Stinger y Commando. 2.200.000 C.',mechs:['JR7D','WSP1A','STG3R','COM2D'],cb:2200000},
@@ -2576,7 +2576,7 @@ function startBattle(ids,quick){
   const mine=S.mechs.filter(m=>ids.includes(m.id));
   mine.forEach(m=>units.push(mkUnit(++uid,'p',m,S.warriors.find(w=>w.id===m.pilot),m.key,m.st)));
   const sup=supUnits();sup.forEach(u=>{u.id=++uid;units.push(u);});
-  const target=(mine.reduce((a,m)=>a+rating(m.key),0)+sup.reduce((a,u)=>a+kRating(u.d,u.kind),0))*DIFF[c.df].f*(c.foe==='clan'?.5*(window.ZELL===false?1:.8):1);
+  const target=(mine.reduce((a,m)=>a+rating(m.key),0)+sup.reduce((a,u)=>a+kRating(u.d,u.kind),0))*DIFF[c.df].f*(mt.obj==='survive'?2:1)*(c.foe==='clan'?.5*(window.ZELL===false?1:.8):1);
   const skill=[[5,6],[4,5],[4,5],[3,4]][Math.min(3,Math.max(0,c.df+rnd(2)-(c.df>1?0:0)))];
   const cln=c.foe==='clan';const crewOf=()=>({name:cln?'Guerrero Clan':'Enemigo',g:cln?3+(c.df>=2?0:rnd(2)):clamp(skill[0]+rnd(2),2,6),p:cln?4:clamp(skill[1]+rnd(2),3,6),w:0});
   (mt.urban&&!cln?urbanForce(target,c.ef||'IS'):bioForce(target,map.biome,cln,c.cl,c.ef||(cln?c.cl:'IS'))).forEach(e=>units.push(e.kind==='veh'?mkVeh(++uid,'e',e.k,crewOf()):e.kind==='inf'?mkInf(++uid,'e',e.k,crewOf()):mkUnit(++uid,'e',null,crewOf(),e.k,freshState(e.k))));
