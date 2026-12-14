@@ -228,7 +228,7 @@ function travelFinish(){
   ev.push({k:'txt',t:`<b>${total} días</b> de viaje. Coste total: <b>${fmt(spent)} C</b> (pasaje ${fmt(P.fee)}, combustible ${fmt(P.fuel)}${X.cost?', imprevistos y reparaciones '+fmt(X.cost):''}). Mechs a bordo: ${ids.length}.`});
   const c=S.contracts.find(x=>x.id===S.active);
   if(c&&c.sys===dest){
-    if(S.day>c.due){ev.push({k:'txt',t:`<b class="bad">Llegas tarde:</b> ${esc(c.emp)} rescinde el contrato${c.bond?' y la Junta retiene tu fianza de '+fmt(c.bond)+' C':''}.`});S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);if(S.mrb)S.mrb.bad++;}
+    if(S.day>c.due){ev.push({k:'txt',t:`<b class="bad">Llegas tarde:</b> ${esc(c.emp)} rescinde el contrato${c.bond?' y la Junta retiene tu fianza de '+fmt(c.bond)+' C':''}.`});{const fn=breachContract(c);if(fn)ev.push({k:'txt',t:`<span class="bad">Ruptura de contrato:</span> multa de ${fmt(fn)} C y no podrás contratar durante 30 días.`});}S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);if(S.mrb)S.mrb.bad++;}
     else if(!c.paid&&c.trans>0){const r=Math.round((c.tcost||P.cost)*c.trans/100);S.cb+=r;c.paid=true;ev.push({k:'txt',t:`${esc(c.emp)} te reembolsa el ${c.trans} % del transporte: <b>${fmt(r)} C</b>.`});}
     else ev.push({k:'txt',t:'Has llegado a tiempo al destino del contrato.'});
   }

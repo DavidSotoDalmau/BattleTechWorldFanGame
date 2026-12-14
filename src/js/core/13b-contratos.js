@@ -14,7 +14,7 @@ const salariesMonthly=()=>S.warriors.reduce((a,w)=>a+1500*pilotQ(w),0);
 /* Dragoons Rating: calidad + mando + historial + transporte + tecnología + apoyo */
 function dgParts(){
   const m=S.mrb||{ok:0,bad:0},mk=S.mechs.length||1;
-  const q=DGQ[expLevel()]||5,cmd=3*clamp(Math.round(S.rep/20),0,5),rec=5*(m.ok||0)-10*(m.bad||0);
+  const q=DGQ[expLevel()]||5,cmd=3*clamp(Math.round(S.rep/20),0,5),rec=5*(m.ok||0)-10*Math.max(0,(m.bad||0)-(m.brk||0))-25*(m.brk||0);
   const cap=Math.min(1,fleetBays()/Math.max(1,mk)),tr=clamp(5*Math.floor((cap*100-50)/10),0,25)+(jumpKeys().length?10:0);
   const need=S.mechs.reduce((a,x)=>a+40+MECHS[x.key].t/5,0)||1,sup=clamp(5*Math.floor(((S.techs*40)/need*100-60)/10),0,20);
   return {q,cmd,rec,tr,sup,tec:0,tot:Math.max(-10,q+cmd+rec+tr+sup)};
@@ -44,3 +44,11 @@ function lossValue(ps){
   return v;
 }
 const battleLoss=(c,ps)=>Math.round(lossValue(ps)*(c.bl||0)/100/1000)*1000;
+/* Ruptura de contrato: multa (mín. 20.000 C, o el 10 % del pago total, máx. 250.000 C), prohibición de contratar 30 días y −25 en el historial de Dragoons */
+function breachContract(c){
+  if(!c||!c.cm||!S.mrb)return null;
+  const tot=c.types.reduce((a,x)=>a+missionPay(c,x,c.df),0),fine=Math.min(S.cb>0?S.cb:0,clamp(Math.round(tot*.1/1000)*1000,20000,250000));
+  S.cb-=fine;S.ban=S.day+30;S.mrb.brk=(S.mrb.brk||0)+1;return fine;
+}
+/* retenciones sobre el pago de cada misión: 5 % de la comisión (MRBC) y 5 % de gastos, salvo derecho de remuneración */
+const retention=(c,pay)=>c&&c.cm?Math.round(pay*(c.rem?.05:.10)/1000)*1000:0;

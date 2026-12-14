@@ -227,11 +227,12 @@ Object.assign(ACT,{
     S.cb-=bond;c.bond=bond;S.active=c.id;c.due=S.day+dueDays(c);
     jlog(`Aceptas un contrato de ${c.emp} en ${SYS[c.sys].n} (fianza ${fmt(bond)} C).`);save();hubView();},
   cancelc(){const c=S.contracts.find(x=>x.id===S.active);if(!c)return;const back=(c.done===0&&c.bond)?Math.round(c.bond*.5):0;
-    S.cb+=back;S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);S.mrb.bad++;mrbSync();if(!S.contracts.length)genContracts();save();hubView();
+    S.cb+=back;const fn=breachContract(c);S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);S.mrb.bad++;mrbSync();if(!S.contracts.length)genContracts();save();hubView();
+    if(fn)return toast(`Ruptura de contrato: la Junta te impone una multa de ${fmt(fn)} C y no podrás contratar durante 30 días.`);
     toast(c.bond?`Rescindes el contrato. La Junta ${back?'te devuelve la mitad de la fianza ('+fmt(back)+' C)':'retiene tu fianza de '+fmt(c.bond)+' C'}.`:'Contrato rescindido.');},
   deploy(){const c=S.contracts.find(x=>x.id===S.active);if(!c)return;
     if(S.loc!==c.sys)return toast(`El contrato está en ${SYS[c.sys].n}. Viaja hasta allí desde el mapa.`);
-    if(S.day>c.due){S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);S.mrb.bad++;mrbSync();save();hubView();return toast('El plazo del contrato ha vencido: se rescinde y la Junta retiene tu fianza.');}
+    if(S.day>c.due){breachContract(c);S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);S.mrb.bad++;mrbSync();save();hubView();return toast('El plazo del contrato ha vencido: se rescinde y la Junta retiene tu fianza.');}
     const ready=S.mechs.filter(m=>m.pilot&&m.sys===S.loc&&!m.wreck);if(!ready.length)return toast('Necesitas mechs con piloto en este sistema.');
     {const pm=pcMech();if(!pm||!ready.includes(pm))return toast('Tu mech de comandante debe estar en este sistema y listo para combatir.');const o=[pm,...ready.filter(m=>m!==pm)];window.DEP=new Set(o.slice(0,4).map(m=>m.id));}window.ZELL=true;supInit();deployModal();},
   mzin(){mapZoom(1.35);},mzout(){mapZoom(.74);},
