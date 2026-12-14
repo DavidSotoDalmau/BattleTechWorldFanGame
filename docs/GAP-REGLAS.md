@@ -1,7 +1,7 @@
 # Estudio de gap de reglas: juego vs. reglas oficiales de BattleTech
 
 Fecha: 2026-12-14 · Base: código v155 (auditoría de `02-reglas-datos`, `05-citytech-datos`, `07`–`12`, catálogo de 737 mechs).
-Nota de método: la comparación usa mi conocimiento de Total Warfare (TW), TechManual (TM) y Tactical Operations (TO). Los libros base NO están entre los archivos subidos (solo GM Screen, Primers, Chaos Campaign y XTRO). Para fidelidad estricta conviene subirlos o validar cifras contra MegaMek (`mm-data`, ya usado para el catálogo).
+Nota de método: primera versión con conocimiento de Total Warfare; actualizada en 3b con el Compendium y demás libros subidos (OCR).
 
 ## 1. Qué hay hoy (resumen)
 - 30 armas de mech (láseres SL/ML/LL, PPC, MG, AC/2-5-10-20, LRM5-20, SRM2-6) + Clan (ER láser S/M/L, ER PPC, pulso medio, LRM10-20, Streak SRM2-6, Ultra AC/10, Gauss, LB 10-X) + 4 armas de infantería.
@@ -54,6 +54,23 @@ El catálogo (737 mechs) está **aproximado**: `gen-mechs.py` reduce el equipo r
 - Aeroespacial: cazas básicos ya presentes; faltan conversiones, SI, desplazamiento, tabla de impacto.
 - Fortalezas, minas y terreno (edificios CF/altura ya existen; faltan puentes, agua, hielo, depósito de escombros oficial).
 
+## 3b. Fuente de verdad: libros subidos (OCR, 2026-12-14)
+Subidos y pasados por OCR (texto en `/tmp/ocr`, regenerable): **BattleTech Compendium: The Rules of Warfare** (reglas base + equipo, pp. 99-123 = construcción y equipo), AeroTech 2 (aeroespacial), BattleSpace (naves), CityTech 1986 (ciudad, infantería, vehículos) y Battle Force 2 (escala de batallón). Consecuencia: el nivel «oficial» de referencia es el del **Compendium** (era 3050 Clan Invasion), no Total Warfare. Plasma, armas ligeras de Gauss, stealth, quirks, etc. no existen en él → se dejan fuera o como fase opcional.
+
+Reglas oficiales concretas (Compendium) para lo pedido:
+- **Beagle Active Probe**: IS radio 4 hex, Clan 5 hex. Detecta mechs/vehículos ocultos (no infantería ni bajo el agua) si al final de la fase de movimiento están en radio y con línea de visión. **Solo tiene efecto con las reglas de «unidades ocultas» (Compendium p. 89), que el juego no tiene** → hay que implementarlas primero (emboscadas, unidades apagadas/camufladas). 1.5 t, 2 slots (IS).
+- **Targeting Computer (adquisición de blancos)**: solo Clan en el Compendium. −1 a impactar con armas directas (láser, PPC, Gauss, AC); alternativa de disparo apuntado a una localización: +3 al TN, todas las armas a la misma zona (sustituye al −1). 2 t, 7 slots.
+- **Arrow IV** (artillería, 15 IS/12 Clan hex... alcance en mapas): misil estándar 20 de daño en el hex y 10 en los adyacentes, con dispersión; **misil guiado** (Homing) necesita observador con TAG a ≤15 hex y LOS, tirada de TAG, luego 2D6≥4: 20 de daño a una localización y 5 al resto del hex; si falla el impacto, 5 al hex. Llega el turno declarado (fuego fuera del mapa). Munición 5/t, 450.000 C-bills.
+- Resto de artillería (Thumper 15/5, Sniper 20/10, Long Tom 30/10; 10-20 mapas de alcance), tabla de dispersión y radio de daño, artillería antiaérea (flak).
+- **AMS**: 1D6 (IS) o 2D6 (Clan) misiles derribados por salva, consume 2×1D6 munición, una vez por turno, no vale contra Thunder/Swarm, sí contra Narc y Streak.
+- **Artemis IV, Narc (+2 a la tabla de misiles, permanente), TAG, ECM Guardian, C3 (5 t maestro / 1 t esclavo), CASE, MASC** (2D6≥3 corre a 2×andar; umbral sube 4, 6, 10, auto; baja 1 por turno sin usar), **Triple-Strength Myomer** (con calor ≥9: +1 MP, ×2 daño físico, ignora −1 MP del calor 5), **Inferno, LB-X cluster, Ultra (doble disparo, atasco), Thunder/Swarm LRM, hacha, MG ligeras, minas** (convencionales, detonación remota, vibrabombas), **noche, posiciones mejoradas, mapas submarinos/torpedos, hostile environments, reparación y rescate, lifting**.
+
+Discrepancias ya detectadas en datos existentes (verificar tras OCR, pueden ser errores de lectura):
+- Clan pulso medio: Compendium 1-4/5-8/9-12 (aprox. 4/8/12), el juego usa [2,4,6].
+- Clan Streak SRM: 1-4/5-8/9-12 ([4,8,12]), el juego usa [3,6,9].
+- IS ER PPC y láser ER: alcances 7/14/23 y 7/14/19, sin mínimo en el Compendium.
+- Pulso IS: grande 3/7/10 (daño 9), mediano 2/4/6 (daño 6). Revisar los 30 valores contra las tablas pp. 105-106 en la Fase 0.
+
 ## 4. Plan por fases
 
 **Fase 0 · Contrato de datos (1 sesión)**
@@ -96,7 +113,7 @@ El catálogo (737 mechs) está **aproximado**: `gen-mechs.py` reduce el equipo r
 - **Datos**: la exactitud depende de la fuente; conviene validar contra MegaMek en vez de memoria.
 
 ## 6. Decisiones pendientes del usuario
-1. ¿Subes los libros (Total Warfare, TechManual, Tactical Operations) o validamos contra MegaMek?
+1. (Resuelto: se han subido Compendium, AeroTech 2, BattleSpace, CityTech y Battle Force 2; el estándar es el Compendium.)
 2. Orden de prioridad de las fases (propuesta: 0 → 1 → 2 → 3).
 3. ¿Quirks y construcción por slots/tonelaje (Fase 0/5/7) entran en alcance, o solo reglas de juego?
 4. ¿Nivel de fidelidad: reglas estándar (Total Warfare) o también avanzadas/opcionales (Tactical Operations)?
