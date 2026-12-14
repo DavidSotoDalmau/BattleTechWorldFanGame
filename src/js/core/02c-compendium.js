@@ -30,6 +30,7 @@ const EQ={
  C3S:{n:'C3 (esclavo)',t:{is:1},sl:{is:1},c:250000,tech:'is',ev:1},
  MASC:{n:'MASC',t:'masc',sl:'masc',c:'masc',tech:'both',ev:1},
  TSM:{n:'Miómero de triple fuerza',t:{is:0},sl:{is:6},c:0,tech:'is',ev:1},
+ JB:{n:'Impulsor de salto (+2 PM de salto)',t:'jb',sl:{is:2,clan:2},c:'jb',tech:'both',ev:1,loc:'legs'},
  HATCH:{n:'Hacha',t:'hatch',sl:'hatch',c:'hatch',tech:'both',ev:1}
 };
 /* valor de EQ[k].f para la tecnología (clan o no) y el tonelaje t del mech */
@@ -38,6 +39,7 @@ const dfTons=d=>d.wp.reduce((a,[k])=>a+(WPN[k].direct?WPN[k].tn:0),0);
 function eqVal(k,f,clan,tons,rating,dft){const e=EQ[k],v=e[f];
   if(v==='tc'){const n=Math.max(1,Math.ceil((dft||0)/(clan?5:4)-1e-9));return f==='c'?n*10000:n;}
   if(v==='masc'){const n=Math.max(1,Math.round(tons/(clan?25:20)+1e-9));return f==='c'?(rating||0)*n*1000:n;}
+  if(v==='jb'){const n=Math.max(.5,Math.ceil(tons*.1*2-1e-9)/2);return f==='c'?Math.round(tons*400):n;}
   if(v==='hatch'){const n=Math.ceil(tons/15);return f==='c'?n*5000:n;}
   if(v&&typeof v==='object')return v[clan?'clan':'is']||0;return v||0;}
 const eqAvail=(k,clan)=>{const e=EQ[k];return e.tech==='both'||(clan?e.tech==='clan':e.tech==='is');};

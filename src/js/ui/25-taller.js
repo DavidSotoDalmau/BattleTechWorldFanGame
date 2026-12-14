@@ -113,6 +113,7 @@ Object.assign(ACT,{
   daadd(){const D=DES,k=$('#da').value,l=$('#dal').value,st=dstats(D);if(st.used[l]+1>FREE[l])return toast('No quedan ranuras libres en '+LOCN[l]+'.');
     const b=D.am.find(x=>x[0]===k&&x[1]===l);if(b)b[2]++;else D.am.push([k,l,1]);dRender();},
   deadd(){const D=DES,k=$('#de').value,l=$('#del').value,st=dstats(D),n=eqVal(k,'sl',D.clan,D.t,st.rat,dfTons(D));if(st.used[l]+n>FREE[l])return toast('No caben '+n+' ranuras en '+LOCN[l]+'.');
+    if(EQ[k].loc==='legs'&&!['LL','RL'].includes(l))return toast(EQ[k].n+': solo en las piernas.');
     if(!D.clan&&EQ[k].loc&&EQ[k].loc.is==='torso'&&!['CT','LT','RT'].includes(l))return toast(EQ[k].n+': la Esfera Interior solo puede montarlo en los torsos.');
     D.eq=D.eq||[];if(EQ[k].nocrit&&D.eq.some(x=>x[0]===k&&x[1]===l))return toast('Ya hay uno en esa ubicación.');D.eq.push([k,l]);dRender();},
   deldel(d){DES.eq.splice(+d.i,1);dRender();},

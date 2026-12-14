@@ -235,6 +235,10 @@ function ovl3(){
     const v=new THREE.Vector3(x2-x1,y2-y1,z2-z1),L=v.length(),o=new THREE.Mesh(CYLG,new THREE.MeshBasicMaterial({color:cssv('--warn')}));
     o.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.scale.set(.04,L,.04);R3.ovl.add(o);}
   if(B.airFx&&B.phase==='fire')for(const a of B.airFx){if(!inMap(m,a.q,a.r))continue;const [x,z]=toPx(a.q,a.r),hx=new THREE.Mesh(drapeFan(a.q,a.r,.95),ovm('#ff5a2a',{opacity:.45}));hx.position.set(x,tile(a.q,a.r)+.06,z);R3.ovl.add(hx);}
+  try{
+    if(m.wd)for(const k in m.wd){if(m.wd[k]<2)continue;const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.97),ovm('#0a2a6a',{opacity:.38}));hx.position.set(x,tile(q,r)+.05,z);R3.ovl.add(hx);}
+    if(m.mines)for(const k in m.mines){if(!m.mines[k].known)continue;const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.6),ovm('#d22',{opacity:.55}));hx.position.set(x,tile(q,r)+.06,z);R3.ovl.add(hx);}
+  }catch(e){}
   const su=ui.sel&&U(ui.sel);
   if(su&&isAlive(su)){const [x,z]=toPx(su.q,su.r),h=tile(su.q,su.r),a0=(-90+60*torso(su)-60)*Math.PI/180;
     const w=new THREE.Mesh(new THREE.CircleGeometry(14,24,-(a0+Math.PI*2/3),Math.PI*2/3).rotateX(-Math.PI/2),ovm(cssv('--brass'),{opacity:.12}));w.position.set(x,h+.06,z);R3.ovl.add(w);

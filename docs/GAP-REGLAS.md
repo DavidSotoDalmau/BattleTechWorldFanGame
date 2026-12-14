@@ -182,3 +182,8 @@ Aplazado: mech agachado (hull-down), minas telecomandadas y vibratorias, limpiez
 - Artillería enemiga fuera del mapa (`B.eart`, dificultad ≥1, probabilidad 20/40/55 %): 3–5 salvas de THUMP/SNIP/ARIV/LTOM desde el turno 3, solo si una unidad enemiga ve a un jugador sin enemigos adyacentes; con dispersión y daño de área.
 - Ya existentes: niebla de guerra para la IA (necesita LOS; emboscadores ocultos esperan), evitar minas, uso de MASC.
 - Simulación IA-vs-IA (40 batallas): 27 victorias / 8 derrotas / 5 tiempo, 0 excepciones.
+
+### 8e. Pendientes (v171)
+Hecho: **agachado (hull-down)** (botón en movimiento, solo sin moverse en hex de nivel ≥1: piernas cubiertas, +1 al impacto, sus armas de piernas no disparan; moverse o caer lo anula); **minas telecomandadas** (el enemigo las detona al entrar un jugador: 10 de daño en grupos de 5, se agotan) y **vibrominas** (ajuste 20-90 t, se disparan si la masa ≥ ajuste entra en el hex o en uno adyacente; daño ajuste/5 en grupos de 5; se agotan) — valores de juego, no oficiales; el bando enemigo no las dispara; **impulsor de salto** (+2 PM de salto, 10 % del tonelaje, 2 ranuras, solo piernas, en el taller); **minas conocidas y agua profunda en el 3D**; traducciones de la artillería enemiga.
+Resuelto por diseño: Inferno ya es un lanzador elegible en el taller (INF2/4/6).
+Descartado/aplazado (fuera del Compendium o coste alto): armadura especial (stealth, reactiva, reflectiva, ferro-lamellor), cañón de plasma Clan, tasa de fuego RAC elegible, BV oficial, quirks, apilamiento real de infantería sobre mechs (implica rehacer la ocupación de hex), limpieza de minas.
