@@ -1102,6 +1102,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("window.__cbp=S.cb;window.__exp=missionPay(__c,'raid',__c.df)+missionSupport(__c,'raid');B.units.filter(u=>u.side==='p'&&!u.kind)[0].ar.LT=0;B.units.filter(u=>u.side==='e').forEach(u=>u.dead=true);showResult('win')");
   ok(E("S.cb-__cbp>=__exp&&document.getElementById('mroot').textContent.match(/Apoyo del contratante|Employer support/)"),'al ganar cobras el pago canónico más el apoyo');
   E("closeModal();B=null;S.active=null;");
+  console.log('Economía: negociación por pool');
+  ok(E("(()=>{const o={lv:'shared',sup:50,bl:10,tr:75,xm:0,dm:0},z=u=>negSpent(o,{...o,...u});return z({lv:'full'})===50&&z({lv:'none'})===-15&&z({lv:'exch'})===-5&&z({sup:55})===1&&z({sup:46})===-1&&z({bl:15})===5&&z({bl:5})===-5&&z({tr:100})===25&&z({tr:65})===-5&&z({xm:1})===5&&z({xm:-1})===-5&&z({dm:1})===5&&z({dm:-1})===-2})()"),'costes de negociación: salvamento con recompra, apoyo, pérdidas, transporte, duración y multiplicador');
+  E("closeModal();genContracts();{const c=S.contracts.find(x=>x.cm&&!x.special&&!x.story);c.neg=false;window.__c=c;ACT.cneg({id:c.id});}");
+  ok(E("NEG&&NEG.P0>=5&&NEG.id===__c.id&&document.getElementById('mroot').textContent.length>50"),'Negociar abre el pool con la tirada del negociador');
+  E("NEG.P0=40;NEG.cur={...NEG.off};negStep('xm',1);negStep('dm',1);");
+  ok(E("NEG.cur.xm===1&&NEG.cur.dm===1&&negLeft()===NEG.P0-10"),'subir duración y multiplicador gasta puntos');
+  E("NEG.P0=8;NEG.cur={...NEG.off};negStep('xm',1);negStep('xm',1);");
+  ok(E("NEG.cur.xm===1&&document.getElementById('mroot').textContent.match(/puntos|points/)"),'no se gasta más de lo que hay en el pool');
+  E("NEG.P0=40;NEG.cur={...NEG.off};negStep('xm',1);");
+  E("window.__cb3=S.cb;window.__a0=missionPay(__c,__c.types[0],__c.df);window.__pre=negBonus(__c);ACT.negsign();");
+  ok(E("__c.xm===1&&__c.sgn===true&&missionPay(__c,__c.types[0],__c.df)>__a0&&S.cb>__cb3&&NEG===null"),'firmar aplica la duración, sube el pago y cobra la prima de firma');
+  E("closeModal();S.active=null;");
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

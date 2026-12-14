@@ -24,7 +24,7 @@ const dgRating=()=>{const p=dgParts();return {pts:p.tot,l:dgLetter(p.tot),mul:DG
 /* pago de una misión del contrato (antes de la dificultad): salarios × Dragoons × (empleador + misión [+.5 contra Clanes]) × meses × ECON_K */
 function missionTerm(c,tid,dg){
   const mm=MISM[tid]||MISM.raid,d=dg||dgRating();
-  return salariesMonthly()*d.mul*(empMult(c)+mm[0]+(c.foe==='clan'?.5:0))*mm[1]*ECON_K;
+  return salariesMonthly()*d.mul*(empMult(c)+mm[0]+(c.foe==='clan'?.5:0)+(c.dm||0))*Math.max(1,mm[1]+(c.xm||0))*ECON_K;
 }
 /* estimación por misión de una oferta nueva */
 function contractEst(c,dfp){const d=dgRating(),t=c.types.reduce((a,x)=>a+missionTerm(c,x,d),0)/c.types.length;return Math.max(20000,Math.round(t*dfp/1000)*1000);}
