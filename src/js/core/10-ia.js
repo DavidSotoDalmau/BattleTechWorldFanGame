@@ -1,11 +1,11 @@
 /* ================= IA ================= */
-function foesOf(u){return B.units.filter(x=>x.side!==u.side&&isAlive(x));}
+function foesOf(u){return B.units.filter(x=>x.side!==u.side&&isAlive(x)&&!x.on);}
 function idealRange(u){let s=0,w=0;u.d.wp.forEach(([k],i)=>{if(!weaponOK(u,i))return;const W=WPN[k],e=W.dmg*(W.cl||1)*.7+1;s+=W.r[1]*e;w+=e;});return w?clamp(Math.round(s/w)-1,2,8):1;}
 /* órdenes de comportamiento de las unidades autónomas del jugador: agg (agresivo), def (defensivo), sup (apoyo), ret (retirada) */
 function ordAnchor(u){let b=null,bd=99;for(const x of B.units){if(x.side!=='p'||x.ai||!isAlive(x)||x===u)continue;const d=hdist(u,x);if(d<bd){bd=d;b=x;}}return b;}
 function shouldRetreat(u){return hpOf(u)<.33||!u.d.wp.some((x,i)=>weaponOK(u,i));}
 function aiMoveUnit(u){
-  if(!canAct(u))return;
+  if(!canAct(u)||u.on)return;
   if(u.hid){if(B.units.some(f=>f.side!==u.side&&isAlive(f)&&!f.kind&&hdist(f,u)<=8))revealHid(u,'salta la emboscada');else{u.moved='stand';return;}}
   if(u.prone){standUp(u);return;}
   const foes=foesOf(u);if(!foes.length)return;
@@ -61,7 +61,7 @@ function planFire(u,t,budget,ex,h0){
   return {sel,e:tot};
 }
 function aiFireSide(side,f){
-  for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&(!f||f(x)))){
+  for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.on&&(!f||f(x)))){
     let best=null,ancF=null;const tw0=u.tw||0;
     for(const tw of (u.kind?[0]:[0,-1,1])){u.tw=tw;
       for(const t of foesOf(u)){if(hdist(u,t)>24)continue;if(B.zell&&!B.dezgra&&u.side==='e'&&t.id!==u.duel)continue;const pl=planFire(u,t,12);if(!pl.sel.length)continue;
@@ -96,8 +96,8 @@ function aiPhysSide(side,f){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone&&(!f||f(x)))){
     let best=null;
     for(const t of foesOf(u)){
-      for(const type of ['punch','kick','charge','dfa','hatchet']){if(u.side==='p'&&u.ord==='def'&&(type==='charge'||type==='dfa'))continue;const th=toHitPhys(u,t,type);if(!th.ok)continue;
-        const dm=type==='kick'?Math.ceil(u.d.t/5)*tsmX(u):type==='hatchet'?Math.ceil(u.d.t/5)*tsmX(u):type==='charge'?Math.ceil(u.d.t/10)*Math.max(1,u.hexes||1)-Math.ceil(t.d.t/10)*.7:type==='dfa'?Math.ceil(u.d.t/10)*3-Math.ceil(u.d.t/5)*.8:Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
+      for(const type of ['punch','kick','charge','dfa','hatchet','leg','swarm']){if(u.side==='p'&&u.ord==='def'&&(type==='charge'||type==='dfa'))continue;const th=toHitPhys(u,t,type);if(!th.ok)continue;
+        const dm=type==='leg'?4:type==='swarm'?Math.max(2,Math.ceil(u.n*u.d.pd)*2):type==='kick'?Math.ceil(u.d.t/5)*tsmX(u):type==='hatchet'?Math.ceil(u.d.t/5)*tsmX(u):type==='charge'?Math.ceil(u.d.t/10)*Math.max(1,u.hexes||1)-Math.ceil(t.d.t/10)*.7:type==='dfa'?Math.ceil(u.d.t/10)*3-Math.ceil(u.d.t/5)*.8:Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
     }
     if(best)B.pdecl=B.pdecl.filter(d=>d.a!==u.id).concat({a:u.id,t:best.t.id,type:best.type});
   }

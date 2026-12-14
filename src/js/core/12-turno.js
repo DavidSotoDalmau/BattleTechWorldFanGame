@@ -23,7 +23,7 @@ function endMove(){
 }
 function afterFire(){
   const r=checkEnd();if(r)return endBattle(r);
-  const any=B.units.some(a=>isAlive(a)&&!a.kind&&B.units.some(t=>t.side!==a.side&&isAlive(t)&&!t.kind&&hdist(a,t)===1));
+  const any=B.units.some(a=>isAlive(a)&&((!a.kind)||infCan(a))&&B.units.some(t=>t.side!==a.side&&isAlive(t)&&!t.kind&&!t.on&&hdist(a,t)===1))||B.units.some(t=>t.swarm&&t.swarm.length&&isAlive(t));
   B.phase='phys';B.ui.sel=null;B.ui.tgt=null;
   if(!any)afterPhys();
 }

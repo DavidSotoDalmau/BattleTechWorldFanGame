@@ -202,7 +202,7 @@ const HEXFAN=(()=>{const pos=[0,0,0],idx=[];for(let i=0;i<6;i++){const a=Math.PI
 function syncU3(){
   const seen=new Set(),m=B.map,fr=cssv('--friend'),en=cssv('--enemy'),ui=B.ui;
   for(const u of B.units){
-    if(u.retired||(u.dead&&u.kind==='inf'))continue;
+    if(u.retired||u.on||(u.dead&&u.kind==='inf'))continue;
     if(typeof vis==='function'&&!vis(u))continue;seen.add(u.id);
     let e=R3.U.get(u.id);const base=u.side==='p'?fr:en,wreck=!!u.dead;
     const lost=u.is?Object.keys(u.is).filter(l=>u.is[l]<=0).sort().join(''):'';

@@ -150,3 +150,8 @@ Pendiente: impulsores de salto, armadura especial (stealth, reactiva, reflectiva
 ### 3h. Estado Fase 5 (v162)
 Hecho: disparo apuntado con computadora de adquisición de blancos (+3 en lugar del −1; 2D6 de 6 a 8 alcanzan la zona elegida; botón en el panel de fuego); cobertura parcial (+1 al impacto y los impactos en piernas se pierden cuando el hex anterior al objetivo es 1 nivel más alto).
 Pendiente (aplazado): agua media/profunda, minas, mech agachado (hull-down), quirks.
+
+### 3i. Estado Fase 6 (v163)
+Hecho: ataques de infantería anti-mech y armadura de combate (Elementales y pelotones motorizados/de salto): ataque a las piernas (TN por tropas activas, 4 de daño y críticos) y enjambre (se agarra, ataca automáticamente cada fase de fuego con la tabla de localización de enjambre; el mech se sacude con sus brazos +4, falla = se golpea; al caer la suelta con 11 de daño). La IA los usa. Adaptación: se declaran desde un hex adyacente en lugar del mismo hex. TN de enjambre aproximados (OCR ilegible): 7 / 10.
+Revisado y sin cambios: críticos y daño motriz de vehículos (ya siguen la tabla de CityTech).
+Pendiente: apilamiento real, agitarse al saltar, agua profunda y fuego contra enjambradores.

@@ -368,3 +368,5 @@ Fase 3b: niebla de guerra, unidades ocultas (emboscadas) y sonda activa Beagle.
 Fase 4: MASC, TSM y hacha.
 
 Fase 5: disparos apuntados y cobertura parcial.
+
+Fase 6: ataque a las piernas y enjambre de infantería/Battle Armor.

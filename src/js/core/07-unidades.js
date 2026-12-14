@@ -22,7 +22,7 @@ const tmm=h=>h<=2?0:h<=4?1:h<=6?2:h<=9?3:h<=17?4:h<=24?5:6;
 const uname=u=>u.d.n+' '+u.d.v;
 const dissip=u=>Math.max(0,u.d.hs*(u.d.dh?2:1)+bioHeat());
 const ln=u=>`<b class="${u.side}">${esc(u.d.n)}</b>`;
-function unitAt(q,r){return B.units.find(u=>isAlive(u)&&u.q===q&&u.r===r);}
+function unitAt(q,r){return B.units.find(u=>isAlive(u)&&!u.on&&u.q===q&&u.r===r);}
 const U=id=>typeof id==='string'?bproxy(id):B.units.find(u=>u.id===id);
 function blogl(m){B.log.unshift(m);if(B.log.length>80)B.log.pop();}
 function blog(m){blogl(m);if(B.ev)B.ev.push({k:'txt',t:m});}
@@ -41,6 +41,7 @@ function pilotHit(u,n,why){
 }
 function fall(u,why){
   if(u.prone||u.dead)return;u.prone=true;blog(`${ln(u)} cae (${why}).`);
+  if(u.swarm&&u.swarm.length)dropSwarm(u,'el mech cae');
   let dmg=Math.ceil(Math.ceil(u.d.t/10)*(u.fm||1))+(typeof arFallX==='function'?arFallX(u):0);u.fm=1;const side=pick(['front','left','right','rear']);
   while(dmg>0){const g=Math.min(5,dmg);hitAt(u,side,g,true);dmg-=g;}
   if(isAlive(u))pilotHit(u,1,'caída');

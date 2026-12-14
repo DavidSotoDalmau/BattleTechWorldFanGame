@@ -7071,6 +7071,34 @@
   "Disparo apuntado": [
    "Aimed shot",
    "Gezielter Schuss"
+  ],
+  "Ataque a las piernas": [
+   "Leg attack",
+   "Beinangriff"
+  ],
+  "Enjambre": [
+   "Swarm attack",
+   "Schwarmangriff"
+  ],
+  "Pocas tropas": [
+   "Too few troops",
+   "Zu wenige Truppen"
+  ],
+  "Ya enjambrado": [
+   "Already swarmed",
+   "Bereits befallen"
+  ],
+  "Sin piernas": [
+   "No legs",
+   "Keine Beine"
+  ],
+  "Objetivo caído o inmóvil": [
+   "Target prone or immobile",
+   "Ziel liegend oder bewegungsunfähig"
+  ],
+  "Sacudirse el enjambre": [
+   "Shake off the swarm",
+   "Schwarm abschütteln"
   ]
  },
  "p": [

@@ -21,9 +21,9 @@ const VEHS={
 const INFS={
  IRFP:{n:'Pelotón de fusileros',v:'Infantería a pie',n0:28,w:1,j:0,pd:.18,t:0,hs:0,ar:{},is:{},wp:[['IRF','T']],am:[],c:150000},
  ISRP:{n:'Pelotón lanzamisiles',v:'Infantería a pie',n0:21,w:1,j:0,pd:.55,t:0,hs:0,ar:{},is:{},wp:[['ISR','T']],am:[],c:260000},
- IMTP:{n:'Pelotón motorizado',v:'Infantería motorizada',n0:24,w:3,j:0,pd:.18,t:0,hs:0,ar:{},is:{},wp:[['IRF','T']],am:[],c:200000},
+ IMTP:{abm:1,n:'Pelotón motorizado',v:'Infantería motorizada',n0:24,w:3,j:0,pd:.18,t:0,hs:0,ar:{},is:{},wp:[['IRF','T']],am:[],c:200000},
  ELEM:{n:'Punto de Elementales',v:'Armadura de combate Clan',n0:5,w:1,j:3,pd:2.2,hard:4,clan:1,t:0,hs:0,ar:{},is:{},wp:[['IEM','T']],am:[],c:0},
- IJPP:{n:'Pelotón de salto',v:'Infantería de salto',n0:20,w:3,j:3,pd:.3,t:0,hs:0,ar:{},is:{},wp:[['ILS','T']],am:[],c:320000}};
+ IJPP:{abm:1,n:'Pelotón de salto',v:'Infantería de salto',n0:20,w:3,j:3,pd:.3,t:0,hs:0,ar:{},is:{},wp:[['ILS','T']],am:[],c:320000}};
 function kRating(d,kind){if(kind==='inf')return Math.round(d.n0*(d.pd*5+.8)*(d.hard?2:1));let f=0;d.wp.forEach(([w])=>{const W=WPN[w];f+=(W.cl?W.cl*W.dmg*.6:W.dmg)*(W.r[1]>=10?1.15:1);});return Math.round(d.t*1.2+f*5+Object.values(d.ar).reduce((a,b)=>a+b,0)/10+d.w*4);}
 const uRating=u=>u.kind?kRating(u.d,u.kind):rating(u.key);
 function urbanForce(target,ef){

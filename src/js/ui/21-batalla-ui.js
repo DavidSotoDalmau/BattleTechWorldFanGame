@@ -120,7 +120,7 @@ function draw(){
   for(const u of B.units){
     const [px,py]=toPx(u.q,u.r),X=px*SZ,Y=py*SZ;
     if(u.dead){cx.fillStyle=C('--ink2');cx.globalAlpha=.6;cx.font='bold 22px sans-serif';cx.textAlign='center';cx.fillText('✕',X,Y+8);cx.globalAlpha=1;continue;}
-    if(u.retired)continue;
+    if(u.retired||u.on)continue;
     if(typeof vis==='function'&&!vis(u)){if(u.lk&&!u.hid){const [lx,ly]=toPx(u.lk.q,u.lk.r);cx.save();cx.globalAlpha=.35;cx.fillStyle=C('--enemy');cx.font='bold 20px sans-serif';cx.textAlign='center';cx.fillText('?',lx*SZ,ly*SZ+7);cx.restore();}continue;}
     cx.save();cx.translate(X,Y);
     const color=u.side==='p'?(u.ai?'#5fb3a0':C('--friend')):C('--enemy'),isSel=u.id===ui.sel;
@@ -227,7 +227,7 @@ function updUI(){
       if(sel&&isAlive(sel)){
         h+=unitInfo(sel,true,true,'head');const t=ui.tgt&&U(ui.tgt);
         if(t){h+=`<div class="sub">Objetivo: <b class="e">${esc(uname(t))}</b></div><div class="btns">`;
-          for(const type of ['punch','kick','push','charge','dfa','hatchet']){const th=toHitPhys(sel,t,type);if(!th.ok&&(th.why==='No aplicable'||((type==='charge'||type==='dfa')&&sel.moved!==(type==='dfa'?'jump':'run'))))continue;h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${{punch:'Puñetazo',kick:'Patada',push:'Empujón',charge:'Carga',dfa:'Muerte desde el cielo',hatchet:'Hacha'}[type]} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
+          for(const type of ['punch','kick','push','charge','dfa','hatchet','leg','swarm']){const th=toHitPhys(sel,t,type);if(!th.ok&&(th.why==='No aplicable'||((type==='charge'||type==='dfa')&&sel.moved!==(type==='dfa'?'jump':'run'))))continue;h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${{punch:'Puñetazo',kick:'Patada',push:'Empujón',charge:'Carga',dfa:'Muerte desde el cielo',hatchet:'Hacha',leg:'Ataque a las piernas',swarm:'Enjambre'}[type]} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
           h+=`<button class="btn" data-act="undecl">Quitar</button></div>`;}
         else h+=`<div class="sub">Toca un enemigo adyacente.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo adyacente.</div>`;

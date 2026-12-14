@@ -60,6 +60,7 @@ function toHitW(a,t,wi,los){
 }
 const lbxCl=(w,t)=>!!(w.lbx&&t&&(t.kind==='inf'||t.kind==='veh'));   // LB-X: cajas de clúster contra infantería y vehículos, proyectil sólido contra mechs
 function toHitPhys(a,t,type){
+  if(type==='leg'||type==='swarm')return toHitInf(a,t,type);
   if(a.kind||t.kind==='inf'||t.kind==='bld'||(t.kind&&type==='push'))return {ok:false,why:'No aplicable'};
   if(hdistE(a,t)!==1)return {ok:false,why:'No adyacente'};
   if(a.prone)return {ok:false,why:'Atacante caído'};

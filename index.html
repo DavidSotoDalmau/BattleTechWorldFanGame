@@ -7340,6 +7340,34 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
   "Disparo apuntado": [
    "Aimed shot",
    "Gezielter Schuss"
+  ],
+  "Ataque a las piernas": [
+   "Leg attack",
+   "Beinangriff"
+  ],
+  "Enjambre": [
+   "Swarm attack",
+   "Schwarmangriff"
+  ],
+  "Pocas tropas": [
+   "Too few troops",
+   "Zu wenige Truppen"
+  ],
+  "Ya enjambrado": [
+   "Already swarmed",
+   "Bereits befallen"
+  ],
+  "Sin piernas": [
+   "No legs",
+   "Keine Beine"
+  ],
+  "Objetivo caído o inmóvil": [
+   "Target prone or immobile",
+   "Ziel liegend oder bewegungsunfähig"
+  ],
+  "Sacudirse el enjambre": [
+   "Shake off the swarm",
+   "Schwarm abschütteln"
   ]
  },
  "p": [
@@ -10036,9 +10064,9 @@ const VEHS={
 const INFS={
  IRFP:{n:'Pelotón de fusileros',v:'Infantería a pie',n0:28,w:1,j:0,pd:.18,t:0,hs:0,ar:{},is:{},wp:[['IRF','T']],am:[],c:150000},
  ISRP:{n:'Pelotón lanzamisiles',v:'Infantería a pie',n0:21,w:1,j:0,pd:.55,t:0,hs:0,ar:{},is:{},wp:[['ISR','T']],am:[],c:260000},
- IMTP:{n:'Pelotón motorizado',v:'Infantería motorizada',n0:24,w:3,j:0,pd:.18,t:0,hs:0,ar:{},is:{},wp:[['IRF','T']],am:[],c:200000},
+ IMTP:{abm:1,n:'Pelotón motorizado',v:'Infantería motorizada',n0:24,w:3,j:0,pd:.18,t:0,hs:0,ar:{},is:{},wp:[['IRF','T']],am:[],c:200000},
  ELEM:{n:'Punto de Elementales',v:'Armadura de combate Clan',n0:5,w:1,j:3,pd:2.2,hard:4,clan:1,t:0,hs:0,ar:{},is:{},wp:[['IEM','T']],am:[],c:0},
- IJPP:{n:'Pelotón de salto',v:'Infantería de salto',n0:20,w:3,j:3,pd:.3,t:0,hs:0,ar:{},is:{},wp:[['ILS','T']],am:[],c:320000}};
+ IJPP:{abm:1,n:'Pelotón de salto',v:'Infantería de salto',n0:20,w:3,j:3,pd:.3,t:0,hs:0,ar:{},is:{},wp:[['ILS','T']],am:[],c:320000}};
 function kRating(d,kind){if(kind==='inf')return Math.round(d.n0*(d.pd*5+.8)*(d.hard?2:1));let f=0;d.wp.forEach(([w])=>{const W=WPN[w];f+=(W.cl?W.cl*W.dmg*.6:W.dmg)*(W.r[1]>=10?1.15:1);});return Math.round(d.t*1.2+f*5+Object.values(d.ar).reduce((a,b)=>a+b,0)/10+d.w*4);}
 const uRating=u=>u.kind?kRating(u.d,u.kind):rating(u.key);
 function urbanForce(target,ef){
@@ -10487,7 +10515,7 @@ const tmm=h=>h<=2?0:h<=4?1:h<=6?2:h<=9?3:h<=17?4:h<=24?5:6;
 const uname=u=>u.d.n+' '+u.d.v;
 const dissip=u=>Math.max(0,u.d.hs*(u.d.dh?2:1)+bioHeat());
 const ln=u=>`<b class="${u.side}">${esc(u.d.n)}</b>`;
-function unitAt(q,r){return B.units.find(u=>isAlive(u)&&u.q===q&&u.r===r);}
+function unitAt(q,r){return B.units.find(u=>isAlive(u)&&!u.on&&u.q===q&&u.r===r);}
 const U=id=>typeof id==='string'?bproxy(id):B.units.find(u=>u.id===id);
 function blogl(m){B.log.unshift(m);if(B.log.length>80)B.log.pop();}
 function blog(m){blogl(m);if(B.ev)B.ev.push({k:'txt',t:m});}
@@ -10506,6 +10534,7 @@ function pilotHit(u,n,why){
 }
 function fall(u,why){
   if(u.prone||u.dead)return;u.prone=true;blog(`${ln(u)} cae (${why}).`);
+  if(u.swarm&&u.swarm.length)dropSwarm(u,'el mech cae');
   let dmg=Math.ceil(Math.ceil(u.d.t/10)*(u.fm||1))+(typeof arFallX==='function'?arFallX(u):0);u.fm=1;const side=pick(['front','left','right','rear']);
   while(dmg>0){const g=Math.min(5,dmg);hitAt(u,side,g,true);dmg-=g;}
   if(isAlive(u))pilotHit(u,1,'caída');
@@ -10648,6 +10677,7 @@ function toHitW(a,t,wi,los){
 }
 const lbxCl=(w,t)=>!!(w.lbx&&t&&(t.kind==='inf'||t.kind==='veh'));   // LB-X: cajas de clúster contra infantería y vehículos, proyectil sólido contra mechs
 function toHitPhys(a,t,type){
+  if(type==='leg'||type==='swarm')return toHitInf(a,t,type);
   if(a.kind||t.kind==='inf'||t.kind==='bld'||(t.kind&&type==='push'))return {ok:false,why:'No aplicable'};
   if(hdistE(a,t)!==1)return {ok:false,why:'No adyacente'};
   if(a.prone)return {ok:false,why:'Atacante caído'};
@@ -10845,6 +10875,71 @@ function coverOf(a,t){
   const lt=lvlAt(B.map,t.q,t.r),la=lvlAt(B.map,a.q,a.r),lh=lvlAt(B.map,h.q,h.r);
   return lh===lt+1&&la<=lt;
 }
+/* ================= Fase 6: ataques de infantería anti-mech y armadura de combate (Compendium: Leg Attacks / Swarm Attacks) =================
+   Adaptación: las reglas oficiales piden estar en el mismo hex que el mech; aquí el ataque se declara desde un hex adyacente en la fase de cuerpo a cuerpo.
+   Ataque a las piernas: TN según tropas activas; 1D6 elige pierna (1-3 izq., 4-6 der.); 2D6 ≤7: 4 de daño; si no, 4 de daño y tirada de críticos.
+   Enjambre: si acierta, la unidad se agarra al mech (no se puede apuntar a ella); en cada fase de fuego siguiente ataca automáticamente
+   (tabla de localización de enjambre). El mech intenta sacudírsela en la misma fase (2 golpes con +4; si falla, se golpea a sí mismo) y al caer la suelta (11 de daño). */
+const SWARM_LOC={2:['H',0],3:['CT',1],4:['RT',1],5:['RT',0],6:['RA',0],7:['CT',0],8:['LA',0],9:['LT',0],10:['LT',1],11:['CT',1],12:['H',0]};
+function infCan(u){return !!u&&u.kind==='inf'&&isAlive(u)&&!u.on&&canAct(u)&&u.n>=1&&!!(u.d.clan||u.d.abm);}
+function infTN(u,type){
+  const n=u.n,bt=u.d.n0<=6;
+  if(type==='leg'){if(bt)return n>=4?4:n===3?6:n===2?10:n===1?12:null;return n>=22?4:n>=16?6:n>=10?10:n>=5?12:null;}
+  if(bt)return n>=4?7:n>=2?10:null;return n>=22?7:n>=16?10:null;
+}
+function toHitInf(a,t,type){
+  if(!infCan(a)||t.kind||t.dead||t.on)return {ok:false,why:'No aplicable'};
+  if(hdist(a,t)!==1)return {ok:false,why:'No adyacente'};
+  if(type==='leg'&&t.gone.LL&&t.gone.RL)return {ok:false,why:'Sin piernas'};
+  if(type==='swarm'&&(t.swarm||[]).length)return {ok:false,why:'Ya enjambrado'};
+  const base=infTN(a,type);if(base==null)return {ok:false,why:'Pocas tropas'};
+  const mm=moveMods(a,t),parts=[[type==='leg'?'Ataque a las piernas ('+a.n+' activos)':'Enjambre ('+a.n+' activos)',base]];
+  if(type==='swarm'){for(const p of mm)if(!/inmóvil|caído/.test(p[0]))parts.push(p);if(t.prone||immobile(t))parts.push(['Objetivo caído o inmóvil',-4]);}
+  else parts.push(...mm);
+  const need=parts.reduce((s,p)=>s+p[1],0);return {ok:need<=12,need,parts,why:need>12?'Imposible':''};
+}
+function infAttack(p,atk){
+  const a=p.a,t=p.t,lab=p.type==='leg'?'Ataque a las piernas':'Enjambre';
+  if(!atk(p,lab)){blogl(`${ln(a)} ${lab.toLowerCase()} → ${ln(t)}: falla.`);return;}
+  if(p.type==='swarm'){a.on=t.id;t.swarm=(t.swarm||[]).concat(a.id);a.q=t.q;a.r=t.r;blog(`<b class="warn">${ln(a)} se agarra a ${ln(t)}.</b>`);return;}
+  let loc=d6()<=3?'LL':'RL';if(t.gone[loc])loc=loc==='LL'?'RL':'LL';
+  const rr=r2();blog(`${ln(a)} coloca cargas en ${LOCN[loc]} de ${ln(t)}.`);
+  applyDmgTracked(t,loc,false,4);
+  if(rr>=8&&isAlive(t)&&!t.gone[loc])critRoll(t,loc);
+}
+/* ataques automáticos de las unidades enjambradas, al inicio de la fase de fuego */
+function swarmFire(){
+  for(const a of B.units){
+    if(!a.on||!isAlive(a))continue;const t=U(a.on);
+    if(!t||!isAlive(t)||t.kind){a.on=null;continue;}
+    a.q=t.q;a.r=t.r;
+    const dm=Math.max(1,Math.ceil(a.n*a.d.pd)),ba=!!a.d.clan,rr=r2(),[loc,rear]=SWARM_LOC[rr];
+    blog(`${ln(a)} (enjambre) ataca a ${ln(t)}: ${dm} de daño.`);
+    if(ba){evt({k:'loc1',table:'Enjambre',die:rr,loc,dmg:dm,u:t.d.n,us:t.side});applyDmgTracked(t,loc,!!rear,dm);if(loc==='H'&&isAlive(t))pilotHit(t,1,'enjambre en la cabeza');}
+    else{let rem=dm,first=true;while(rem>0&&isAlive(t)){const g=Math.min(5,rem),r2_=first?rr:r2(),[l2,rr2]=SWARM_LOC[r2_];applyDmgTracked(t,l2,!!rr2,g);if(l2==='H'&&isAlive(t))pilotHit(t,1,'enjambre en la cabeza');rem-=g;first=false;}
+      if(isAlive(t)&&!t.gone[loc])critRoll(t,loc);}
+  }
+}
+function dropSwarm(t,why){
+  for(const id of (t.swarm||[])){const a=U(id);if(!a)continue;a.on=null;a.done=true;
+    if(isAlive(a)){blog(`${ln(a)} cae de ${ln(t)} (${why}) y recibe 11 de daño.`);hitAt(a,'front',11,true);}}
+  t.swarm=[];
+}
+/* el mech intenta sacudirse a los enjambradores con sus brazos */
+function shakeSwarmers(){
+  for(const t of B.units){
+    if(t.kind||!t.swarm||!t.swarm.length||!isAlive(t)||t.prone)continue;
+    const arms=['LA','RA'].filter(l=>!t.gone[l]&&!critItems(t,l,'act').some(x=>x.k==='shoulder'));
+    for(const arm of arms){
+      const tgt=t.swarm.map(U).find(x=>x&&isAlive(x));if(!tgt)break;
+      const need=t.pilot.p+4,rr=r2();evt({k:'atk',a:t.d.n,as:t.side,t:tgt.d.n,ts:tgt.side,w:'Sacudirse el enjambre',wl:'',need,parts:[['Piloto',t.pilot.p],['Enjambre',4]],dice:LD.slice(),roll:rr,hit:rr>=need});
+      const d=Math.ceil(t.d.t/10);
+      if(rr>=need){a_off(tgt,t);blog(`${ln(t)} se quita de encima a ${ln(tgt)} (${d} de daño).`);hitAt(tgt,'front',d,true);}
+      else{const loc=PUNCH[d6()];blog(`${ln(t)} falla y se golpea a sí mismo en ${LOCN[loc]} (${d}).`);applyDmgTracked(t,loc,false,d);}
+    }
+  }
+}
+function a_off(a,t){a.on=null;a.done=true;t.swarm=(t.swarm||[]).filter(i=>i!==a.id);}
 /* ================= movimiento ================= */
 function facePref(u,s){let best=null,bd=99;for(const t of B.units){if(t.side===u.side||!isAlive(t))continue;const d=hdist(s,t);if(d<bd){bd=d;best=t;}}return best?Math.abs(relAng(s,s.f,best)):0;}
 function reach(u,mp){
@@ -10920,13 +11015,13 @@ function standUp(u){
 function retire(u){u.retired=true;u.done=true;blog(`${ln(u)} abandona el mapa.`);}
 
 /* ================= IA ================= */
-function foesOf(u){return B.units.filter(x=>x.side!==u.side&&isAlive(x));}
+function foesOf(u){return B.units.filter(x=>x.side!==u.side&&isAlive(x)&&!x.on);}
 function idealRange(u){let s=0,w=0;u.d.wp.forEach(([k],i)=>{if(!weaponOK(u,i))return;const W=WPN[k],e=W.dmg*(W.cl||1)*.7+1;s+=W.r[1]*e;w+=e;});return w?clamp(Math.round(s/w)-1,2,8):1;}
 /* órdenes de comportamiento de las unidades autónomas del jugador: agg (agresivo), def (defensivo), sup (apoyo), ret (retirada) */
 function ordAnchor(u){let b=null,bd=99;for(const x of B.units){if(x.side!=='p'||x.ai||!isAlive(x)||x===u)continue;const d=hdist(u,x);if(d<bd){bd=d;b=x;}}return b;}
 function shouldRetreat(u){return hpOf(u)<.33||!u.d.wp.some((x,i)=>weaponOK(u,i));}
 function aiMoveUnit(u){
-  if(!canAct(u))return;
+  if(!canAct(u)||u.on)return;
   if(u.hid){if(B.units.some(f=>f.side!==u.side&&isAlive(f)&&!f.kind&&hdist(f,u)<=8))revealHid(u,'salta la emboscada');else{u.moved='stand';return;}}
   if(u.prone){standUp(u);return;}
   const foes=foesOf(u);if(!foes.length)return;
@@ -10982,7 +11077,7 @@ function planFire(u,t,budget,ex,h0){
   return {sel,e:tot};
 }
 function aiFireSide(side,f){
-  for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&(!f||f(x)))){
+  for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.on&&(!f||f(x)))){
     let best=null,ancF=null;const tw0=u.tw||0;
     for(const tw of (u.kind?[0]:[0,-1,1])){u.tw=tw;
       for(const t of foesOf(u)){if(hdist(u,t)>24)continue;if(B.zell&&!B.dezgra&&u.side==='e'&&t.id!==u.duel)continue;const pl=planFire(u,t,12);if(!pl.sel.length)continue;
@@ -11017,8 +11112,8 @@ function aiPhysSide(side,f){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone&&(!f||f(x)))){
     let best=null;
     for(const t of foesOf(u)){
-      for(const type of ['punch','kick','charge','dfa','hatchet']){if(u.side==='p'&&u.ord==='def'&&(type==='charge'||type==='dfa'))continue;const th=toHitPhys(u,t,type);if(!th.ok)continue;
-        const dm=type==='kick'?Math.ceil(u.d.t/5)*tsmX(u):type==='hatchet'?Math.ceil(u.d.t/5)*tsmX(u):type==='charge'?Math.ceil(u.d.t/10)*Math.max(1,u.hexes||1)-Math.ceil(t.d.t/10)*.7:type==='dfa'?Math.ceil(u.d.t/10)*3-Math.ceil(u.d.t/5)*.8:Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
+      for(const type of ['punch','kick','charge','dfa','hatchet','leg','swarm']){if(u.side==='p'&&u.ord==='def'&&(type==='charge'||type==='dfa'))continue;const th=toHitPhys(u,t,type);if(!th.ok)continue;
+        const dm=type==='leg'?4:type==='swarm'?Math.max(2,Math.ceil(u.n*u.d.pd)*2):type==='kick'?Math.ceil(u.d.t/5)*tsmX(u):type==='hatchet'?Math.ceil(u.d.t/5)*tsmX(u):type==='charge'?Math.ceil(u.d.t/10)*Math.max(1,u.hexes||1)-Math.ceil(t.d.t/10)*.7:type==='dfa'?Math.ceil(u.d.t/10)*3-Math.ceil(u.d.t/5)*.8:Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
     }
     if(best)B.pdecl=B.pdecl.filter(d=>d.a!==u.id).concat({a:u.id,t:best.t.id,type:best.type});
   }
@@ -11040,6 +11135,7 @@ function resolveFire(){
     if(Object.values(cnt).some(n=>n>=2)){B.dezgra=true;blog('<b class="bad">¡Has roto el zellbrigen!</b> Concentraste el fuego sobre un mismo enemigo: los Clanes te declaran <i>dezgra</i> y atacarán sin restricciones.');}}
   B.ev=[{k:'sec',t:'Fase de fuego · turno '+B.turn}];
   tagResolve();
+  swarmFire();
   const plan=B.decl.map(d=>{const a=U(d.a),t=U(d.t);const los=losInfo(a,t);
     return {a,t,side:sideOf(a,t),items:d.ws.map(i=>({i,th:toHitW(a,t,i,los)}))};});
   for(const p of plan)if(p.a.hid&&p.items.some(it=>it.th.ok))revealHid(p.a,'abre fuego');
@@ -11093,6 +11189,7 @@ function resolvePhys(){
     evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:label,wl:'',need:p.th.need,parts:p.th.parts,dice,roll,hit});return hit;};
   for(const p of plan){
     if(!p.th.ok)continue;
+    if(p.type==='leg'||p.type==='swarm'){infAttack(p,atk);continue;}
     if(p.type==='charge'||p.type==='dfa'||p.type==='push'){physSpecial(p,atk);continue;}
     if(p.type==='kick'){
       if(!atk(p,'Patada')){blogl(`${ln(p.a)} patada → ${ln(p.t)}: falla.`);if(isAlive(p.a))psr(p.a,0,'patada fallida');continue;}
@@ -11120,6 +11217,7 @@ function resolvePhys(){
       }
     }
   }
+  shakeSwarmers();
   for(const u of B.units){if(isAlive(u)&&!u.kind&&u.dmgPhase>=20&&!u.prone)psr(u,0,'daño 20+');u.dmgPhase=0;}
   B.pdecl=[];
 }
@@ -11206,7 +11304,7 @@ function endMove(){
 }
 function afterFire(){
   const r=checkEnd();if(r)return endBattle(r);
-  const any=B.units.some(a=>isAlive(a)&&!a.kind&&B.units.some(t=>t.side!==a.side&&isAlive(t)&&!t.kind&&hdist(a,t)===1));
+  const any=B.units.some(a=>isAlive(a)&&((!a.kind)||infCan(a))&&B.units.some(t=>t.side!==a.side&&isAlive(t)&&!t.kind&&!t.on&&hdist(a,t)===1))||B.units.some(t=>t.swarm&&t.swarm.length&&isAlive(t));
   B.phase='phys';B.ui.sel=null;B.ui.tgt=null;
   if(!any)afterPhys();
 }
@@ -12438,7 +12536,7 @@ function draw(){
   for(const u of B.units){
     const [px,py]=toPx(u.q,u.r),X=px*SZ,Y=py*SZ;
     if(u.dead){cx.fillStyle=C('--ink2');cx.globalAlpha=.6;cx.font='bold 22px sans-serif';cx.textAlign='center';cx.fillText('✕',X,Y+8);cx.globalAlpha=1;continue;}
-    if(u.retired)continue;
+    if(u.retired||u.on)continue;
     if(typeof vis==='function'&&!vis(u)){if(u.lk&&!u.hid){const [lx,ly]=toPx(u.lk.q,u.lk.r);cx.save();cx.globalAlpha=.35;cx.fillStyle=C('--enemy');cx.font='bold 20px sans-serif';cx.textAlign='center';cx.fillText('?',lx*SZ,ly*SZ+7);cx.restore();}continue;}
     cx.save();cx.translate(X,Y);
     const color=u.side==='p'?(u.ai?'#5fb3a0':C('--friend')):C('--enemy'),isSel=u.id===ui.sel;
@@ -12545,7 +12643,7 @@ function updUI(){
       if(sel&&isAlive(sel)){
         h+=unitInfo(sel,true,true,'head');const t=ui.tgt&&U(ui.tgt);
         if(t){h+=`<div class="sub">Objetivo: <b class="e">${esc(uname(t))}</b></div><div class="btns">`;
-          for(const type of ['punch','kick','push','charge','dfa','hatchet']){const th=toHitPhys(sel,t,type);if(!th.ok&&(th.why==='No aplicable'||((type==='charge'||type==='dfa')&&sel.moved!==(type==='dfa'?'jump':'run'))))continue;h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${{punch:'Puñetazo',kick:'Patada',push:'Empujón',charge:'Carga',dfa:'Muerte desde el cielo',hatchet:'Hacha'}[type]} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
+          for(const type of ['punch','kick','push','charge','dfa','hatchet','leg','swarm']){const th=toHitPhys(sel,t,type);if(!th.ok&&(th.why==='No aplicable'||((type==='charge'||type==='dfa')&&sel.moved!==(type==='dfa'?'jump':'run'))))continue;h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${{punch:'Puñetazo',kick:'Patada',push:'Empujón',charge:'Carga',dfa:'Muerte desde el cielo',hatchet:'Hacha',leg:'Ataque a las piernas',swarm:'Enjambre'}[type]} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
           h+=`<button class="btn" data-act="undecl">Quitar</button></div>`;}
         else h+=`<div class="sub">Toca un enemigo adyacente.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo adyacente.</div>`;
@@ -15541,7 +15639,7 @@ const HEXFAN=(()=>{const pos=[0,0,0],idx=[];for(let i=0;i<6;i++){const a=Math.PI
 function syncU3(){
   const seen=new Set(),m=B.map,fr=cssv('--friend'),en=cssv('--enemy'),ui=B.ui;
   for(const u of B.units){
-    if(u.retired||(u.dead&&u.kind==='inf'))continue;
+    if(u.retired||u.on||(u.dead&&u.kind==='inf'))continue;
     if(typeof vis==='function'&&!vis(u))continue;seen.add(u.id);
     let e=R3.U.get(u.id);const base=u.side==='p'?fr:en,wreck=!!u.dead;
     const lost=u.is?Object.keys(u.is).filter(l=>u.is[l]<=0).sort().join(''):'';

@@ -14,6 +14,7 @@ function resolveFire(){
     if(Object.values(cnt).some(n=>n>=2)){B.dezgra=true;blog('<b class="bad">¡Has roto el zellbrigen!</b> Concentraste el fuego sobre un mismo enemigo: los Clanes te declaran <i>dezgra</i> y atacarán sin restricciones.');}}
   B.ev=[{k:'sec',t:'Fase de fuego · turno '+B.turn}];
   tagResolve();
+  swarmFire();
   const plan=B.decl.map(d=>{const a=U(d.a),t=U(d.t);const los=losInfo(a,t);
     return {a,t,side:sideOf(a,t),items:d.ws.map(i=>({i,th:toHitW(a,t,i,los)}))};});
   for(const p of plan)if(p.a.hid&&p.items.some(it=>it.th.ok))revealHid(p.a,'abre fuego');
@@ -67,6 +68,7 @@ function resolvePhys(){
     evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:label,wl:'',need:p.th.need,parts:p.th.parts,dice,roll,hit});return hit;};
   for(const p of plan){
     if(!p.th.ok)continue;
+    if(p.type==='leg'||p.type==='swarm'){infAttack(p,atk);continue;}
     if(p.type==='charge'||p.type==='dfa'||p.type==='push'){physSpecial(p,atk);continue;}
     if(p.type==='kick'){
       if(!atk(p,'Patada')){blogl(`${ln(p.a)} patada → ${ln(p.t)}: falla.`);if(isAlive(p.a))psr(p.a,0,'patada fallida');continue;}
@@ -94,6 +96,7 @@ function resolvePhys(){
       }
     }
   }
+  shakeSwarmers();
   for(const u of B.units){if(isAlive(u)&&!u.kind&&u.dmgPhase>=20&&!u.prone)psr(u,0,'daño 20+');u.dmgPhase=0;}
   B.pdecl=[];
 }
