@@ -29,15 +29,17 @@ function toHitW(a,t,wi,los){
   const arc=arcOf(relAng(a,torso(a),t));
   const okArc=a.kind?(a.kind==='inf'||loc==='T'||(loc==='F'&&arc==='front')||(loc==='L'&&arc==='left')||(loc==='R'&&arc==='right')||(loc==='B'&&arc==='rear')):(arc==='front'||(arc==='left'&&loc==='LA')||(arc==='right'&&loc==='RA'));
   if(!okArc)return {ok:false,why:'Fuera de arco'};
-  los=los||losInfo(a,t);if(los.block)return {ok:false,why:'Sin línea de visión'};
+  los=los||losInfo(a,t);let sp=null;if(los.block){sp=indirectOK(w)?spotterFor(a,t):null;if(!sp)return {ok:false,why:'Sin línea de visión'};}
   if(critAny(a,'sens')>=2)return {ok:false,why:'Sensores destruidos'};
+  if(w.art){const ap=artParts(a,t,w,los,sp),need=ap.parts.reduce((x,y)=>x+y[1],0);return {ok:need<=12,need,parts:ap.parts,band:0,hom:ap.hom,why:need>12?'Imposible':''};}
   const parts=[['Artillero',a.pilot.g],...moveMods(a,t)];
   if(a.prone)parts.push(['Atacante caído',2]);
   {const c3=c3Dist(a,t),Rb=c3!=null?Math.min(R,Math.max(1,c3)):R;parts.push([c3!=null&&Rb<R?'Alcance (red C3)':'Alcance',Rb<=w.r[0]?0:Rb<=w.r[1]?2:4]);}
   if(rb)parts.push(['Radar aliado (distancia −'+rb+')',0]);
   {const dd=B.decl&&B.decl.find(x=>x.a===a.id);if(dd&&dd.t!==t.id)parts.push(['Objetivo secundario',arc==='front'?1:2]);}
   if(w.min&&R0<=w.min)parts.push(['Alcance mínimo',w.min-R0+1]);
-  if(los.mod)parts.push(['Bosque / edificios',los.mod]);
+  if(sp&&!w.art){const tg=t.tagTurn===B.turn;if(!tg)parts.push(['Fuego indirecto (observador)',1]);else parts.push(['Fuego indirecto guiado por TAG',0]);}
+  else if(los.mod)parts.push(['Bosque / edificios',los.mod]);
   {const la=lvlAt(B.map,a.q,a.r),lt=lvlAt(B.map,t.q,t.r);if(lt>la)parts.push(['Objetivo en altura',1]);else if(la>lt)parts.push(['Atacante en altura',-1]);}
   if(typeof arHit==='function')arHit(a,t,parts,w);
   if(a.sens)parts.push(['Sensores dañados',1]);

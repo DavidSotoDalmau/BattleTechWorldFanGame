@@ -126,3 +126,15 @@ Discrepancias ya detectadas en datos existentes (verificar tras OCR, pueden ser 
 ### 3d. Estado Fase 2 (v158)
 Hecho: Beagle (definido), ECM (burbuja 6 hex: anula Artemis/Narc/sonda), TAG (LRM semiguiado), Artemis IV, Narc, AMS (−2 clúster, 1 munición/turno), C3 maestro/esclavo (alcance por el miembro más cercano), computadora de adquisición de blancos (−1 fuego directo).
 Pendiente (pasa a Fase 3/5): unidades ocultas + detección con sonda activa (Cat and Mouse, TW p.259).
+
+## 7. Nueva fase: niebla de guerra y unidades ocultas (añadida 2026-12-14)
+Alcance (Compendium p.89 + Total Warfare "Cat and Mouse" p.259):
+- **Niebla de guerra:** el jugador solo ve enemigos detectados (línea de visión + alcance de sensores del mapa/iluminación); los avistados quedan como "último contacto conocido". La IA actúa con la misma información.
+- **Unidades ocultas:** emboscadas, unidades apagadas o camufladas empiezan ocultas; se revelan al moverse/disparar, al terminar un enemigo adyacente o al entrar en su hex, o por sonda activa.
+- **Sondas activas (Beagle/Bloodhound/Clan):** radio 4 (IS) / 5 (Clan) con LOS; bloqueadas por burbuja ECM enemiga. Hoy definida pero sin efecto.
+- **Dependencias:** dibujo 2D y 3D (ocultar), selección de objetivo, IA, Fase 3 (el observador del fuego indirecto necesita LOS/detección), ECM.
+- **Orden propuesto:** Fase 3 → Fase 3b (niebla de guerra + ocultas) → Fase 4 ...
+
+### 3e. Estado Fase 3 (v159)
+Hecho: Arrow IV (IS/Clan, con misil guiado si TAG designó al blanco), Thumper, Sniper, Long Tom como armas montadas (daño en el hex y adyacentes, TN base 9, dispersión 1D6 dirección/1D6 hexes, daño a cualquier unidad incluida la propia); fuego indirecto de LRM con observador aliado (+1; sin penalización si el blanco está marcado por TAG); catálogo con artillería real.
+Pendiente: artillería fuera del mapa (apoyo del jugador desde la órbita/base), corrección de fuego, munición Smoke/Illum/Mines/Flak, Arrow IV ADA. Siguiente: Fase 3b (niebla de guerra y unidades ocultas).

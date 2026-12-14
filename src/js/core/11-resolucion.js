@@ -27,6 +27,7 @@ function resolveFire(){
         const roll=r2(),dice=LD.slice(),hit=roll>=it.th.need;
         if(w.ultra&&sh===1&&roll===2){p.a.jam=p.a.jam||{};p.a.jam[it.i]=1;blog(`${ln(p.a)}: ¡${w.n} atascada!`);}
         evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:w.n+(w.ultra?' (disparo '+(sh+1)+')':''),wl:wloc,need:it.th.need,parts:it.th.parts,dice,roll,hit});
+        if(w.art){artImpact(p.a,p.t,w,hit,it.th.hom);continue;}
         if(!hit){blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: falla (${roll}/${it.th.need}).`);continue;}
         const out={};const add=(loc,d)=>{out[loc]=(out[loc]||0)+d;};
         if(w.narc){if(!p.t.kind&&!p.t.narc){p.t.narc=1;blog(`${ln(p.a)}: ¡baliza Narc adherida a ${ln(p.t)}!`);}else blogl(`${ln(p.a)} Narc → ${ln(p.t)}: sin efecto.`);continue;}

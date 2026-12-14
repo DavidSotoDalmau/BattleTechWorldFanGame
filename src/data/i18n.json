@@ -7011,6 +7011,46 @@
   "Munición de clúster": [
    "Cluster ammo",
    "Clustermunition"
+  ],
+  "Arrow IV": [
+   "Arrow IV",
+   "Arrow IV"
+  ],
+  "Arrow IV (Clan)": [
+   "Arrow IV (Clan)",
+   "Arrow IV (Clan)"
+  ],
+  "Thumper": [
+   "Thumper",
+   "Thumper"
+  ],
+  "Sniper": [
+   "Sniper",
+   "Sniper"
+  ],
+  "Long Tom": [
+   "Long Tom",
+   "Long Tom"
+  ],
+  "Misil guiado (TAG)": [
+   "Guided missile (TAG)",
+   "Gelenkte Rakete (TAG)"
+  ],
+  "Artillería: TN base 9": [
+   "Artillery: base TN 9",
+   "Artillerie: Basis-ZW 9"
+  ],
+  "Fuego indirecto (observador)": [
+   "Indirect fire (spotter)",
+   "Indirektes Feuer (Beobachter)"
+  ],
+  "Habilidad del observador": [
+   "Spotter skill",
+   "Beobachter-Fertigkeit"
+  ],
+  "Fuego indirecto guiado por TAG": [
+   "TAG-guided indirect fire",
+   "TAG-gelenktes indirektes Feuer"
   ]
  },
  "p": [

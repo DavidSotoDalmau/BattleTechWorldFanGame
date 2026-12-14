@@ -13,6 +13,10 @@ def _size(l,sizes):
     return min(sizes,key=lambda x:abs(x-int(m.group(1)))) if m else sizes[0]
 def wkey(n,clan):
     s=n.strip();l=s.lower()
+    if re.search(r'\barrow iv\b',l) and 'homing' not in l and 'ammo' not in l.replace('(ammo','x') or l.strip() in('arrow iv','arrow iv ammo'):return 'CARIV' if clan else 'ARIV'
+    if re.search(r'\bthumper\b',l):return 'THUMP'
+    if re.search(r'\bsniper( cannon)?\b',l):return 'SNIP'
+    if re.search(r'\blong tom\b',l):return 'LTOM'
     if EXCL.search(l):
         if not re.search(r'\b(lrt|srt)\b',l):return None
     if 'protomech' in l or 'array' in l:return None
@@ -147,7 +151,7 @@ for ch,L in sorted(by.items()):
             if 'ammo' in x.lower() and 'empty' not in x.lower():
                 k=ammokey(x,clan)
                 if k and any(w[0]==k for w in wp):am[(k,lc)]=am.get((k,lc),0)+1
-    NEEDS={'MG','LMG','HMG','CMG','CLMG','CHMG','AC2','AC5','AC10','AC20','LRM5','LRM10','LRM15','LRM20','SRM2','SRM4','SRM6','CLRM5','CLRM10','CLRM15','CLRM20','CSRM2','CSRM4','CSRM6','CSSRM2','CSSRM4','CSSRM6','SSRM2','SSRM4','SSRM6','MRM10','MRM20','MRM30','MRM40','CATM3','CATM6','CATM9','CATM12','CUAC2','CUAC5','CUAC10','CUAC20','UAC2','UAC5','UAC10','UAC20','LB2X','LB5X','LB10X','LB20X','CLB2X','CLB5X','CLB10X','CLB20X','CGAUSS','GAUSS','LGAUSS','HGAUSS','NARC','CNARC'}
+    NEEDS={'MG','LMG','HMG','CMG','CLMG','CHMG','AC2','AC5','AC10','AC20','LRM5','LRM10','LRM15','LRM20','SRM2','SRM4','SRM6','CLRM5','CLRM10','CLRM15','CLRM20','CSRM2','CSRM4','CSRM6','CSSRM2','CSSRM4','CSSRM6','SSRM2','SSRM4','SSRM6','MRM10','MRM20','MRM30','MRM40','CATM3','CATM6','CATM9','CATM12','CUAC2','CUAC5','CUAC10','CUAC20','UAC2','UAC5','UAC10','UAC20','LB2X','LB5X','LB10X','LB20X','CLB2X','CLB5X','CLB10X','CLB20X','CGAUSS','GAUSS','LGAUSS','HGAUSS','NARC','CNARC','ARIV','CARIV','THUMP','SNIP','LTOM'}
     for sec,ls in d['_c'].items():
         lc=LOC.get(sec)
         for x in ls:
