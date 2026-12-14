@@ -63,7 +63,8 @@ function glbParse(buf){
       if(p.attributes.TEXCOORD_0){const a=J.accessors[p.attributes.TEXCOORD_0];let u=acc(p.attributes.TEXCOORD_0);if(a.componentType!==5126){const s=a.componentType===5123?65535:255;u=Float32Array.from(u,v=>v/s);}geo.setAttribute('uv',new THREE.BufferAttribute(u,2));}
       if(p.indices!=null)geo.setIndex(new THREE.BufferAttribute(acc(p.indices),1));
       if(!p.attributes.NORMAL)geo.computeVertexNormals();geo.userData.keep=1;
-      g.add(new THREE.Mesh(geo,mat(p.material)));}
+      let mm=mat(p.material);if(p.attributes.COLOR_0){const ca=J.accessors[p.attributes.COLOR_0];let cc=acc(p.attributes.COLOR_0);if(ca.componentType===5121)cc=Float32Array.from(cc,v=>v/255);else if(ca.componentType===5123)cc=Float32Array.from(cc,v=>v/65535);geo.setAttribute('color',new THREE.BufferAttribute(cc,ca.type==='VEC4'?4:3));mm=mm.clone();mm.vertexColors=true;}
+      g.add(new THREE.Mesh(geo,mm));}
     return(meshCache[i]=g);};
   const node=i=>{const n=J.nodes[i],o=new THREE.Group();
     if(n.matrix)o.matrix.fromArray(n.matrix),o.matrix.decompose(o.position,o.quaternion,o.scale);
@@ -111,7 +112,16 @@ function mdInst(u,ud){
   if(m.c==='vehicles'&&(u.d.mv==='hv'||u.mv==='hv'))c.position.y+=.28*s;   // aerodeslizador: flota sobre el suelo
   const g=new THREE.Group();g.add(c);g.userData={s,h:m.c==='mechs'?ud.h:m.c==='ships'?(t.userData.dim||4):Math.max(ud.h*.5,target*.5),torso:null,model:1};return g;
 }
-{const _u3=unit3;unit3=function(u,base,wreck){const g=_u3(u,base,wreck);if(wreck||u.kind==='inf')return g;return mdInst(u,g.userData)||g;};}
+/* restos: los mechs y vehículos destruidos se pintan como montones de chatarra (modelos a partir de los STL «Knee Deep in the Dead Mechs») */
+function mdWreckInst(u,ud){
+  if(mdOff()||typeof MODEL_MAP==='undefined'||!MODEL_MAP.wrecks||!MODEL_MAP.wrecks.length)return null;
+  const L=MODEL_MAP.wrecks,h=mdHash((u.d&&u.d.n||'')+'|'+(u.id||0)),f=L[h%L.length],k=f+'|wrecks',t=MD3.tpl.get(k);
+  if(!t){mdLoad(f,'wrecks');return null;}
+  const tons=(u.d&&u.d.t)||40,target=u.kind==='veh'?.75+tons/100*.9:.95+tons/100*1.05;
+  const c=t.clone(true);c.scale.setScalar(target);c.rotation.y=((h>>>5)%360)*Math.PI/180;
+  const g=new THREE.Group();g.add(c);g.userData={s:ud.s||1,h:Math.max(.4,target*.35),torso:null,model:1,wreck:1};return g;
+}
+{const _u3=unit3;unit3=function(u,base,wreck){const g=_u3(u,base,wreck);if(u.kind==='inf')return g;if(wreck)return mdWreckInst(u,g.userData)||g;return mdInst(u,g.userData)||g;};}
 /* precarga los modelos de la batalla */
 {const _as=atStart;atStart=function(){const r=_as.apply(this,arguments);try{if(MODEL_MAP.aero)for(const f of new Set(Object.values(MODEL_MAP.aero)))mdLoad(f,'aero');}catch(e){}return r;};}
 {const _bb=buildBattle;buildBattle=function(){const r=_bb.apply(this,arguments);try{if(B&&!mdOff())for(const u of B.units){const m=mdKey(u);if(m)mdLoad(m.f,m.c,u.dsc);}}catch(e){}return r;};}

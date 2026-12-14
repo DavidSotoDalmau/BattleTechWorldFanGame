@@ -296,5 +296,16 @@
  "yaw_file": {
   "pegasus-aerodeslizador.glb": 0,
   "_nota": "giro en grados por archivo (sustituye al de la categoría)"
- }
+ },
+ "wrecks": [
+  "wreck-1a.glb",
+  "wreck-1b.glb",
+  "wreck-1c.glb",
+  "wreck-2a.glb",
+  "wreck-2b.glb",
+  "wreck-2c.glb",
+  "wreck-3a.glb",
+  "wreck-3b.glb",
+  "wreck-3c.glb"
+ ]
 }

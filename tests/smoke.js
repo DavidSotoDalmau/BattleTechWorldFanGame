@@ -690,6 +690,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("Object.keys(MODEL_MAP.mechs).every(k=>MECHS[k])&&Object.keys(MODEL_MAP.vehicles).concat(Object.keys(MODEL_MAP.turrets)).every(k=>VEHS[k])"),'el mapa solo usa unidades que existen');
   ok(E("Object.values(MODEL_MAP.mechs).every(f=>MODELS_LIGHT[f])"),'cada mech del mapa tiene versión ligera');
   ok(E("(()=>{const k=Object.keys(MODEL_MAP.mechs)[0];const m=mdKey({d:MECHS[k]});return m&&m.c==='mechs'})()"),'mdKey resuelve un mech');
+  ok(E("Array.isArray(MODEL_MAP.wrecks)&&MODEL_MAP.wrecks.length===9&&MODEL_MAP.wrecks.every(f=>MODELS_LIGHT[f])"),'nueve modelos de restos (STL de chatarra) incrustados');
+  ok(E("(()=>{const f=MODEL_MAP.wrecks[0],r=glbParse(mdBytes(f));let n=0,col=0;r.traverse(o=>{if(o.isMesh){n++;if(o.geometry.getAttribute('color')&&o.material.vertexColors)col++;}});return n>=1&&col===n})()"),'el modelo de restos se lee con color por vértice');
   ok(E("(()=>{S.customs=S.customs||[];const D=emptyDesign();D.n='Skin';D.wp=[['ML','RA']];fillArmor(D,.5);DES=D;ACT.dset({f:'skin'},{type:'select',value:'Custom100.glb'});ACT.dsave();const c=S.customs[S.customs.length-1];const k='C'+c.id;return c.skin==='Custom100.glb'&&mdKey({d:MECHS[k]}).f==='Custom100.glb'&&MODELS_LIGHT['Custom100.glb']&&dRender()!==false})()"),'un custom elige skin y se resuelve su modelo');
   E("closeModal()");
   ok(E("(()=>{const c=S.customs[S.customs.length-1];ACT.dskin({id:c.id},{value:'Meshy_AI_Iron_Vanguard_20260610_texture.glb'});return c.skin.includes('Iron_Vanguard')&&MECHS['C'+c.id].skin===c.skin})()"),'cambiar el aspecto de un custom ya fabricado');
