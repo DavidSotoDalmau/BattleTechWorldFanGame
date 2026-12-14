@@ -1057,6 +1057,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const [a,t]=__atMk();a.lc=true;a.lcS=true;a.heat=0;AT.turn=3;AT.ev=[];const old=Math.random;Math.random=()=>0.99;try{atHeatEnd();}finally{Math.random=old;}const rec=!a.lc;a.lc=true;a.lcS=true;Math.random=()=>0;try{atHeatEnd();atNewTurn();}finally{Math.random=old;}return rec&&a.lc&&a.tp===0})()"),'AT2: el piloto intenta recuperar el control cada turno');
   ok(E("(()=>{const [a,t]=__atMk();a.plan={f:a.f,vq:a.vq,vr:a.vr,left:0,xl:0,used:9,xu:3,roll:0};const si0=a.si;const old=Math.random;Math.random=()=>0;try{AT.phase='move';a.side='p';t.vq=0;t.vr=0;atApplyMove();}finally{Math.random=old;}return a.si<si0||a.lc||a.w>0})()"),'AT2: alta G y sobreempuje con mala tirada dañan o hacen perder el control');
   E("AT=window.__ATsv;");
+  console.log('CityTech: infantería');
+  ok(E("(()=>{const i=mkInf(9994,'e','IRFP',{name:'x',g:4,p:5,w:0});B.units.push(i);const P=B.units.find(u=>u.side==='p'&&!u.kind&&isAlive(u));i.q=P.q+2;i.r=P.r;const k=hk(i.q,i.r),sv=B.map.t[k],bd=B.map.bd&&B.map.bd[k];B.map.t[k]='c';const n0=i.n;infHit(i,4);const open=n0-i.n;i.n=n0;i.dead=false;B.map.t[k]='hw';infHit(i,4);const cov=n0-i.n;B.map.t[k]=sv;B.units=B.units.filter(x=>x!==i);return open===4&&cov===1})()"),'infantería: el daño se duplica a cielo abierto y se reduce con cobertura');
   console.log('AeroTech 2: atmósfera');
   E("window.__ATsv=typeof AT==='undefined'?null:AT;");
   ok(E("(()=>{const [a,t]=__atMk();AT.atm=true;a.vq=2;a.vr=0;a.f=0;a.alt=3;AT.turn=3;atAtmo(a);return atSpeed(a.vq,a.vr)===1&&a.alt===3})()"),'atmósfera: el rozamiento resta 1 de velocidad por turno');

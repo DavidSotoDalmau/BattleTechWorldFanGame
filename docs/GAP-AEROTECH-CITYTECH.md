@@ -199,3 +199,12 @@ Aplazado: interfaz espacio/atmósfera y reentrada, subida/bajada por empuje, vel
 
 ### Referencia de huellas de DropShips en tierra (aportada por el usuario)
 Imágenes en `docs/ref-dropships/huellas-1..3.png` (siluetas sobre malla hexagonal): Seeker/Intruder/Union = círculo (~3,5 hex de diámetro); Excalibur/Fortress/Overlord = elipse mayor; Fury/Condor/Gazelle = flecha/aeroplano; Triumph/Buccaneer = lanzadera alada; Achilles y Vengeance = cohetes alargados; Avenger y Leopard/Leopard CV = formas compactas; Mammoth y Behemoth = círculos muy grandes (Mammoth con 4 patas); Mule = círculo medio; Monarch = gota/cuña. Uso previsto: sustituir la huella circular actual de las bases (`B.dsf`, LEO/UNI/OVL) y los renders 2D/3D por la silueta real de cada clase (pendiente, ligado a A6/A7).
+
+### C6 · Infantería oficial (v182) — HECHO (parcial)
+El daño a la infantería a pie se duplica a cielo abierto (claro, carretera, hielo); la armadura de combate no lo sufre y la cobertura de edificio/bosque lo reduce como antes. Los pelotones ya usan el tamaño oficial (28 a pie, 21 con salto).
+Aplazado: tabla escalonada de reducción de potencia de fuego, 1 PM por nivel de escalera, apilamiento.
+
+### Manuales aportados para el futuro
+- BattleTech Field Manual: ComStar (189 págs., escaneado sin texto; requiere OCR/lectura de imágenes).
+- Mercenaries Rulebook (1.ª edición).
+Pendiente de estudiar en un gap específico (contratos, pago, reputación, reparaciones, ComStar).

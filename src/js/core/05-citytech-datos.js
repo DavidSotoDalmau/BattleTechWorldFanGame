@@ -166,7 +166,7 @@ function vehHit(t,side,dmg){
 }
 function infHit(t,dmg,w){
   const tt=B.map.t[hk(t.q,t.r)],cover=isBld(tt)||tt==='hw',ap=!!(w&&w.ap);
-  let kills=ap?Math.ceil(dmg*1.5):Math.ceil(dmg/2);if(cover)kills=Math.ceil(kills/2);if(t.d.hard)kills=Math.ceil(kills/t.d.hard);kills=Math.min(kills,t.n);t.n-=kills;t.dmgPhase+=dmg;
+  let kills=ap?Math.ceil(dmg*1.5):Math.ceil(dmg/2);if(cover)kills=Math.ceil(kills/2);else if(!t.d.hard&&(tt==='c'||tt==='rd'||tt==='ic'))kills*=2;   /* CityTech p.36: a cielo abierto el daño a la infantería se duplica */if(t.d.hard)kills=Math.ceil(kills/t.d.hard);kills=Math.min(kills,t.n);t.n-=kills;t.dmgPhase+=dmg;
   evt({k:'iloc',dmg,ap,cover,kills,left:t.n,n0:t.d.n0,u:t.d.n,us:t.side});
   if(t.n<=0){t.dead=true;blog(`${ln(t)} queda aniquilado.`);}
   return 'Pelotón';
