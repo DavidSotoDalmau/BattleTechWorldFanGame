@@ -160,7 +160,7 @@ function tapHex(h){
     else if(u){ui.info=u.id;}
   }else if(B.phase==='fire'||B.phase==='phys'){
     if(u&&u.side==='p'&&!u.ai){ui.sel=u.id;ui.tgt=null;ui.ws=new Set();ui.info=null;}
-    else if(u&&ui.sel){ui.tgt=u.id;ui.info=u.id;const a=U(ui.sel);
+    else if(u&&ui.sel){ui.tgt=u.id;ui.info=u.id;ui.aim='';const a=U(ui.sel);
       const ex=B.decl.find(d=>d.a===a.id&&d.t===u.id);
       ui.ws=new Set(ex?ex.ws:planFire(a,u,12).sel.filter(i=>!B.decl.some(d=>d.a===a.id&&d.t!==u.id&&d.ws.includes(i))));}
     else if(u)ui.info=u.id;
@@ -217,6 +217,7 @@ function updUI(){
             if(th.ok&&on){heat+=WPN[k].heat*(WPN[k].ultra?2:1);tot+=expDmg(k,P2(th.need),sel);}
             const ob=usedBy[i]!=null&&!on&&U(usedBy[i]);
             h+=`<div class="wr ${th.ok?'':'dis'}"><input type="checkbox" ${on?'checked':''} ${th.ok?'':'disabled'} data-act="tw" data-i="${i}"><div>${WPN[k].n} <span class="sub">${loc} · ${WPN[k].cl?WPN[k].cl+' mis.':WPN[k].dmg+' daño'} · calor ${WPN[k].heat}${ob?' · '+TX('ya apunta a ','already aimed at ','zielt bereits auf ')+esc(uname(ob)):''}</span></div><b>${th.ok?pct(P2(th.need)):''}<span class="sub">${th.ok?'':th.why}</span></b></div>`;});
+          if(hasEq(sel)&&eqOK(sel,'TC')&&!t.kind)h+=`<div class="sub"><button class="btn sm ${ui.aim?'on':''}" data-act="aimcyc">${TX('Disparo apuntado','Aimed shot','Gezielter Schuss')}: ${ui.aim?LOCN[ui.aim]||ui.aim:TX('no','off','aus')}</button> <span class="sub">${TX('+3 al impacto (sustituye al −1 de la computadora); 6-8 en 2D6 al acertar alcanza esa zona.','+3 to hit (replaces the computer −1); 6-8 on 2D6 on a hit strikes that location.','+3 auf Treffer (ersetzt −1); bei Treffer trifft 6-8 auf 2W6 diese Zone.')}</span></div>`;
           h+=`<div class="sub">Calor previsto: <b class="${heat>=14?'bad':heat>=8?'warn':''}">${Math.max(0,heat)}</b> · daño esperado ${tot.toFixed(1)}</div><div class="btns"><button class="btn pri" data-act="decl">Fijar fuego</button><button class="btn" data-act="undecl">Quitar</button></div>`;
         }else h+=`<div class="sub">Toca un enemigo para elegir objetivo.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo.</div>`;

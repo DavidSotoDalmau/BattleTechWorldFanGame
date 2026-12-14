@@ -47,13 +47,16 @@ function toHitW(a,t,wi,los){
   if(t.kind==='inf'){const tt=B.map.t[hk(t.q,t.r)];if(BLD[tt]||tt==='hw'||tt==='lw')parts.push(['Infantería a cubierto',1]);}
   if(w.pl)parts.push(['Láser de pulsos',-2]);
   if(w.tb)parts.push(['Misiles de media distancia',w.tb]);
-  if(w.direct&&!lbxCl(w,t)&&hasEq(a)&&eqOK(a,'TC'))parts.push(['Computadora de adquisición de blancos',-1]);
+  const aim=aimOf(a,t,w);
+  if(aim)parts.push(['Disparo apuntado ('+aim+')',3]);
+  else if(w.direct&&!lbxCl(w,t)&&hasEq(a)&&eqOK(a,'TC'))parts.push(['Computadora de adquisición de blancos',-1]);
+  const pcov=coverOf(a,t);if(pcov)parts.push(['Cobertura parcial',1]);
   if(w.fam==='lrm'&&t.tagTurn===(typeof B!=='undefined'&&B?B.turn:-1)&&a.side!==t.side){const mp=parts.find(x=>x[0]==='Movimiento del objetivo');if(mp&&mp[1]>0){const r=Math.min(2,mp[1]);mp[1]-=r;parts.push(['LRM semiguiado (TAG)',0]);}}
   if(lbxCl(w,t))parts.push(['Munición de clúster',-1]);
   if(critAny(a,'sens')===1)parts.push(['Sensores',2]);
   if(loc==='LA'||loc==='RA'){const ac=critItems(a,loc,'act');const sh=ac.filter(x=>x.k==='shoulder').length;const o=ac.filter(x=>x.k==='upper'||x.k==='lower').length;if(sh)parts.push(['Hombro dañado',4]);if(o)parts.push(['Actuador de brazo',o]);}
   const need=parts.reduce((s,p)=>s+p[1],0);
-  return {ok:need<=12,need,parts,band:R<=w.r[0]?0:R<=w.r[1]?1:2,why:need>12?'Imposible':''};
+  return {ok:need<=12,need,parts,band:R<=w.r[0]?0:R<=w.r[1]?1:2,aim,pcov,why:need>12?'Imposible':''};
 }
 const lbxCl=(w,t)=>!!(w.lbx&&t&&(t.kind==='inf'||t.kind==='veh'));   // LB-X: cajas de clúster contra infantería y vehículos, proyectil sólido contra mechs
 function toHitPhys(a,t,type){

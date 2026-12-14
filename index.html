@@ -7332,6 +7332,14 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
   "Ha saltado": [
    "Has jumped",
    "Ist gesprungen"
+  ],
+  "Cobertura parcial": [
+   "Partial cover",
+   "Teildeckung"
+  ],
+  "Disparo apuntado": [
+   "Aimed shot",
+   "Gezielter Schuss"
   ]
  },
  "p": [
@@ -10563,12 +10571,16 @@ function hitAt(t,side,dmg,quiet,w){
   bldCollat(t,dmg);return r;
 }
 function hitMech(t,side,dmg,quiet){
-  const R=rollLoc(side),{loc,rear}=R,tors=(loc==='CT'||loc==='LT'||loc==='RT'),ak=rear&&tors?loc+'r':loc;
+  const R=rollLoc(side);let aimed='';
+  if(t.aimLoc){const rr=r2();if(rr>=6&&rr<=8){R.loc=t.aimLoc;aimed=' (apuntado)';}}
+  const {loc,rear}=R;
+  if(t.pcov&&(loc==='LL'||loc==='RL')){evt({k:'loc',side:R.side,dice:R.dice,roll:R.roll,loc,rear:false,dmg,u:t.d.n,us:t.side,note:'cobertura parcial: el terreno absorbe el impacto'});return LOCN[loc]+' (cobertura)';}
+  const tors=(loc==='CT'||loc==='LT'||loc==='RT'),ak=rear&&tors?loc+'r':loc;
   if(loc==='H')t.hdT=B.turn;
   const was=!!t.gone[loc],a0=t.ar[ak],i0=t.is[loc];
   const ev={k:'loc',side:R.side,dice:R.dice,roll:R.roll,loc,rear:rear&&tors,dmg,u:t.d.n,us:t.side,note:''};evt(ev);
   applyDmgTracked(t,loc,rear,dmg);
-  ev.note=was?'ya destruido: el daño pasa al siguiente':`blindaje ${a0}→${t.ar[ak]} · estructura ${i0}→${t.is[loc]}`;
+  ev.note=aimed+(was?' ya destruido: el daño pasa al siguiente':`blindaje ${a0}→${t.ar[ak]} · estructura ${i0}→${t.is[loc]}`);
   if(loc==='H'&&isAlive(t))pilotHit(t,1,'impacto en la cabeza');
   return LOCN[loc]+(rear&&tors?' (atrás)':'');
 }
@@ -10623,13 +10635,16 @@ function toHitW(a,t,wi,los){
   if(t.kind==='inf'){const tt=B.map.t[hk(t.q,t.r)];if(BLD[tt]||tt==='hw'||tt==='lw')parts.push(['Infantería a cubierto',1]);}
   if(w.pl)parts.push(['Láser de pulsos',-2]);
   if(w.tb)parts.push(['Misiles de media distancia',w.tb]);
-  if(w.direct&&!lbxCl(w,t)&&hasEq(a)&&eqOK(a,'TC'))parts.push(['Computadora de adquisición de blancos',-1]);
+  const aim=aimOf(a,t,w);
+  if(aim)parts.push(['Disparo apuntado ('+aim+')',3]);
+  else if(w.direct&&!lbxCl(w,t)&&hasEq(a)&&eqOK(a,'TC'))parts.push(['Computadora de adquisición de blancos',-1]);
+  const pcov=coverOf(a,t);if(pcov)parts.push(['Cobertura parcial',1]);
   if(w.fam==='lrm'&&t.tagTurn===(typeof B!=='undefined'&&B?B.turn:-1)&&a.side!==t.side){const mp=parts.find(x=>x[0]==='Movimiento del objetivo');if(mp&&mp[1]>0){const r=Math.min(2,mp[1]);mp[1]-=r;parts.push(['LRM semiguiado (TAG)',0]);}}
   if(lbxCl(w,t))parts.push(['Munición de clúster',-1]);
   if(critAny(a,'sens')===1)parts.push(['Sensores',2]);
   if(loc==='LA'||loc==='RA'){const ac=critItems(a,loc,'act');const sh=ac.filter(x=>x.k==='shoulder').length;const o=ac.filter(x=>x.k==='upper'||x.k==='lower').length;if(sh)parts.push(['Hombro dañado',4]);if(o)parts.push(['Actuador de brazo',o]);}
   const need=parts.reduce((s,p)=>s+p[1],0);
-  return {ok:need<=12,need,parts,band:R<=w.r[0]?0:R<=w.r[1]?1:2,why:need>12?'Imposible':''};
+  return {ok:need<=12,need,parts,band:R<=w.r[0]?0:R<=w.r[1]?1:2,aim,pcov,why:need>12?'Imposible':''};
 }
 const lbxCl=(w,t)=>!!(w.lbx&&t&&(t.kind==='inf'||t.kind==='veh'));   // LB-X: cajas de clúster contra infantería y vehículos, proyectil sólido contra mechs
 function toHitPhys(a,t,type){
@@ -10735,6 +10750,7 @@ function artParts(a,t,w,los,sp){
 }
 /* impacto: scatter si falla; daño en el hex y adyacentes en paquetes de 5 */
 function artImpact(a,t,w,hit,hom){
+  for(const u of B.units){u.pcov=false;u.aimLoc=null;}
   const cq=t.q,cr=t.r;let q=cq,r=cr;
   if(hom){
     if(!hit){blog(`${ln(a)} ${w.n} guiado → ${ln(t)}: el misil explota sin causar daño.`);return;}
@@ -10811,6 +10827,23 @@ function mascCheck(u){
 }
 function mascNewTurn(){
   for(const u of B.units){if(u.kind)continue;if(!u.mascUsed&&u.mascN>0)u.mascN--;u.mascUsed=false;u.mascOn=false;}
+}
+/* ================= Fase 5: disparos apuntados (con computadora de adquisición de blancos) y cobertura parcial =================
+   Disparo apuntado: +3 al TN (sustituye al −1 de la computadora); si impacta, 2D6 de 6 a 8 alcanzan la localización elegida.
+   Cobertura parcial (TW): si el hex anterior al objetivo en la línea de fuego es 1 nivel más alto que el objetivo y el atacante no está más alto,
+   +1 al impacto y los impactos en las piernas se pierden contra el terreno. */
+const AIMLOCS=['','H','CT','LT','RT','LA','RA','LL','RL'];
+function aimOf(a,t,w){
+  if(!w.direct||t.kind||a.kind||typeof B==='undefined'||!B||!hasEq(a)||!eqOK(a,'TC'))return '';
+  const dd=B.decl&&B.decl.find(x=>x.a===a.id&&x.t===t.id);if(dd&&dd.aim)return dd.aim;
+  if(B.ui&&B.ui.aim&&B.ui.tgt===t.id&&B.ui.sel===a.id&&!(dd&&dd.aim===''))return B.ui.aim;
+  return '';
+}
+function coverOf(a,t){
+  if(t.kind||typeof B==='undefined'||!B||!B.map)return false;
+  const hl=hexLine(a,t);if(!hl.length)return false;const h=hl[hl.length-1];
+  const lt=lvlAt(B.map,t.q,t.r),la=lvlAt(B.map,a.q,a.r),lh=lvlAt(B.map,h.q,h.r);
+  return lh===lt+1&&la<=lt;
 }
 /* ================= movimiento ================= */
 function facePref(u,s){let best=null,bd=99;for(const t of B.units){if(t.side===u.side||!isAlive(t))continue;const d=hdist(s,t);if(d<bd){bd=d;best=t;}}return best?Math.abs(relAng(s,s.f,best)):0;}
@@ -10971,13 +11004,13 @@ function aiSplit(u,best){
 }
 function setDecl(u,t,ws){B.decl=B.decl.filter(d=>d.a!==u.id);if(ws.length)B.decl.push({a:u.id,t:t.id,ws});}
 /* fuego a varios objetivos: cada arma va a un solo objetivo; el primero declarado es el principal y los demás son secundarios */
-function addDecl(u,t,ws){
+function addDecl(u,t,ws,aim){
   const keep=[];let found=false;
   for(const d of B.decl.filter(x=>x.a===u.id)){
-    if(d.t===t.id){found=true;if(ws.length)keep.push({a:u.id,t:t.id,ws:[...ws]});}
+    if(d.t===t.id){found=true;if(ws.length)keep.push({a:u.id,t:t.id,ws:[...ws],aim:aim||''});}
     else{const rest=d.ws.filter(i=>!ws.includes(i));if(rest.length)keep.push({a:u.id,t:d.t,ws:rest});}
   }
-  if(!found&&ws.length)keep.push({a:u.id,t:t.id,ws:[...ws]});
+  if(!found&&ws.length)keep.push({a:u.id,t:t.id,ws:[...ws],aim:aim||''});
   B.decl=B.decl.filter(x=>x.a!==u.id).concat(keep);
 }
 function aiPhysSide(side,f){
@@ -11019,6 +11052,7 @@ function resolveFire(){
         if(w.am){const ix=ammoIdx(p.a,k);if(ix<0)continue;p.a.ammo[ix]--;}
         p.a.turnHeat+=w.heat;
         const roll=r2(),dice=LD.slice(),hit=roll>=it.th.need;
+        p.t.pcov=!!it.th.pcov;p.t.aimLoc=it.th.aim||null;
         if(w.ultra&&sh===1&&roll===2){p.a.jam=p.a.jam||{};p.a.jam[it.i]=1;blog(`${ln(p.a)}: ¡${w.n} atascada!`);}
         evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:w.n+(w.ultra?' (disparo '+(sh+1)+')':''),wl:wloc,need:it.th.need,parts:it.th.parts,dice,roll,hit});
         if(w.art){artImpact(p.a,p.t,w,hit,it.th.hom);continue;}
@@ -11046,7 +11080,7 @@ function resolveFire(){
       }
     }
   }
-  for(const u of B.units){if(isAlive(u)&&!u.kind&&u.dmgPhase>=20&&!u.prone){blog(`${ln(u)} recibió ${u.dmgPhase} de daño en la fase.`);psr(u,0,'daño 20+');}u.dmgPhase=0;}
+  for(const u of B.units){u.pcov=false;u.aimLoc=null;if(isAlive(u)&&!u.kind&&u.dmgPhase>=20&&!u.prone){blog(`${ln(u)} recibió ${u.dmgPhase} de daño en la fase.`);psr(u,0,'daño 20+');}u.dmgPhase=0;}
   B.decl=[];
 }
 function resolvePhys(){
@@ -12444,7 +12478,7 @@ function tapHex(h){
     else if(u){ui.info=u.id;}
   }else if(B.phase==='fire'||B.phase==='phys'){
     if(u&&u.side==='p'&&!u.ai){ui.sel=u.id;ui.tgt=null;ui.ws=new Set();ui.info=null;}
-    else if(u&&ui.sel){ui.tgt=u.id;ui.info=u.id;const a=U(ui.sel);
+    else if(u&&ui.sel){ui.tgt=u.id;ui.info=u.id;ui.aim='';const a=U(ui.sel);
       const ex=B.decl.find(d=>d.a===a.id&&d.t===u.id);
       ui.ws=new Set(ex?ex.ws:planFire(a,u,12).sel.filter(i=>!B.decl.some(d=>d.a===a.id&&d.t!==u.id&&d.ws.includes(i))));}
     else if(u)ui.info=u.id;
@@ -12501,6 +12535,7 @@ function updUI(){
             if(th.ok&&on){heat+=WPN[k].heat*(WPN[k].ultra?2:1);tot+=expDmg(k,P2(th.need),sel);}
             const ob=usedBy[i]!=null&&!on&&U(usedBy[i]);
             h+=`<div class="wr ${th.ok?'':'dis'}"><input type="checkbox" ${on?'checked':''} ${th.ok?'':'disabled'} data-act="tw" data-i="${i}"><div>${WPN[k].n} <span class="sub">${loc} · ${WPN[k].cl?WPN[k].cl+' mis.':WPN[k].dmg+' daño'} · calor ${WPN[k].heat}${ob?' · '+TX('ya apunta a ','already aimed at ','zielt bereits auf ')+esc(uname(ob)):''}</span></div><b>${th.ok?pct(P2(th.need)):''}<span class="sub">${th.ok?'':th.why}</span></b></div>`;});
+          if(hasEq(sel)&&eqOK(sel,'TC')&&!t.kind)h+=`<div class="sub"><button class="btn sm ${ui.aim?'on':''}" data-act="aimcyc">${TX('Disparo apuntado','Aimed shot','Gezielter Schuss')}: ${ui.aim?LOCN[ui.aim]||ui.aim:TX('no','off','aus')}</button> <span class="sub">${TX('+3 al impacto (sustituye al −1 de la computadora); 6-8 en 2D6 al acertar alcanza esa zona.','+3 to hit (replaces the computer −1); 6-8 on 2D6 on a hit strikes that location.','+3 auf Treffer (ersetzt −1); bei Treffer trifft 6-8 auf 2W6 diese Zone.')}</span></div>`;
           h+=`<div class="sub">Calor previsto: <b class="${heat>=14?'bad':heat>=8?'warn':''}">${Math.max(0,heat)}</b> · daño esperado ${tot.toFixed(1)}</div><div class="btns"><button class="btn pri" data-act="decl">Fijar fuego</button><button class="btn" data-act="undecl">Quitar</button></div>`;
         }else h+=`<div class="sub">Toca un enemigo para elegir objetivo.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo.</div>`;
@@ -12563,6 +12598,7 @@ const ACT={
   go(){if(!DEP.size)return;const ids=[...DEP];closeModal();startBattle(ids);},
   // batalla
   fogtog(){if(!B)return;B.fog=!B.fog;window.FOG=B.fog;toast(B.fog?TX('Niebla de guerra activada','Fog of war on','Kriegsnebel an'):TX('Niebla de guerra desactivada','Fog of war off','Kriegsnebel aus'));updUI();draw();},
+  aimcyc(){if(!B)return;const i=AIMLOCS.indexOf(B.ui.aim||'');B.ui.aim=AIMLOCS[(i+1)%AIMLOCS.length];updUI();draw();},
   masc(){if(!B||!B.ui.sel)return;const u=U(B.ui.sel);if(!u||u.mv||u.done||!hasMasc(u))return;u.mascOn=!u.mascOn;mvRefresh();updUI();draw();},
   pick(d){if(!B)return;const u=U(+d.id);B.ui.sel=u.id;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;B.ui.info=null;mvRefresh();centerOn(u);updUI();draw();},
   mode(d){const u=U(B.ui.sel);if(!u||u.done)return;if(d.m==='jump'&&B.ui.mode!=='jump'&&!(u.mv&&u.hexes>0)){u.mv=false;B.ui.mode='jump';}else B.ui.mode=null;mvRefresh();updUI();draw();},
@@ -12574,7 +12610,7 @@ const ACT={
   retire(){const u=U(B.ui.sel);retire(u);B.ui.sel=null;const r=checkEnd();updUI();draw();if(r)endBattle(r);},
   endmove(){endMove();updUI();draw();},
   tw(d,el){const i=+d.i;if(el.checked)B.ui.ws.add(i);else B.ui.ws.delete(i);updUI();},
-  decl(){const a=U(B.ui.sel),t=U(B.ui.tgt);addDecl(a,t,[...B.ui.ws]);B.ui.tgt=null;updUI();draw();},
+  decl(){const a=U(B.ui.sel),t=U(B.ui.tgt);addDecl(a,t,[...B.ui.ws],B.ui.aim);B.ui.aim='';B.ui.tgt=null;updUI();draw();},
   undecl1(d){const a=U(B.ui.sel),id=/^\d+$/.test(d.id)?+d.id:d.id;if(a){B.decl=B.decl.filter(x=>!(x.a===a.id&&x.t===id));}B.ui.tgt=null;updUI();draw();},
   undecl(){B.decl=B.decl.filter(d=>d.a!==B.ui.sel);B.pdecl=B.pdecl.filter(d=>d.a!==B.ui.sel);B.ui.tgt=null;updUI();draw();},
   autofire(){aiFireSide('p');updUI();draw();},

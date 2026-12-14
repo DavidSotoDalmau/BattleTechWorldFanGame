@@ -37,6 +37,7 @@ const ACT={
   go(){if(!DEP.size)return;const ids=[...DEP];closeModal();startBattle(ids);},
   // batalla
   fogtog(){if(!B)return;B.fog=!B.fog;window.FOG=B.fog;toast(B.fog?TX('Niebla de guerra activada','Fog of war on','Kriegsnebel an'):TX('Niebla de guerra desactivada','Fog of war off','Kriegsnebel aus'));updUI();draw();},
+  aimcyc(){if(!B)return;const i=AIMLOCS.indexOf(B.ui.aim||'');B.ui.aim=AIMLOCS[(i+1)%AIMLOCS.length];updUI();draw();},
   masc(){if(!B||!B.ui.sel)return;const u=U(B.ui.sel);if(!u||u.mv||u.done||!hasMasc(u))return;u.mascOn=!u.mascOn;mvRefresh();updUI();draw();},
   pick(d){if(!B)return;const u=U(+d.id);B.ui.sel=u.id;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;B.ui.info=null;mvRefresh();centerOn(u);updUI();draw();},
   mode(d){const u=U(B.ui.sel);if(!u||u.done)return;if(d.m==='jump'&&B.ui.mode!=='jump'&&!(u.mv&&u.hexes>0)){u.mv=false;B.ui.mode='jump';}else B.ui.mode=null;mvRefresh();updUI();draw();},
@@ -48,7 +49,7 @@ const ACT={
   retire(){const u=U(B.ui.sel);retire(u);B.ui.sel=null;const r=checkEnd();updUI();draw();if(r)endBattle(r);},
   endmove(){endMove();updUI();draw();},
   tw(d,el){const i=+d.i;if(el.checked)B.ui.ws.add(i);else B.ui.ws.delete(i);updUI();},
-  decl(){const a=U(B.ui.sel),t=U(B.ui.tgt);addDecl(a,t,[...B.ui.ws]);B.ui.tgt=null;updUI();draw();},
+  decl(){const a=U(B.ui.sel),t=U(B.ui.tgt);addDecl(a,t,[...B.ui.ws],B.ui.aim);B.ui.aim='';B.ui.tgt=null;updUI();draw();},
   undecl1(d){const a=U(B.ui.sel),id=/^\d+$/.test(d.id)?+d.id:d.id;if(a){B.decl=B.decl.filter(x=>!(x.a===a.id&&x.t===id));}B.ui.tgt=null;updUI();draw();},
   undecl(){B.decl=B.decl.filter(d=>d.a!==B.ui.sel);B.pdecl=B.pdecl.filter(d=>d.a!==B.ui.sel);B.ui.tgt=null;updUI();draw();},
   autofire(){aiFireSide('p');updUI();draw();},

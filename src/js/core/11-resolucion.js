@@ -26,6 +26,7 @@ function resolveFire(){
         if(w.am){const ix=ammoIdx(p.a,k);if(ix<0)continue;p.a.ammo[ix]--;}
         p.a.turnHeat+=w.heat;
         const roll=r2(),dice=LD.slice(),hit=roll>=it.th.need;
+        p.t.pcov=!!it.th.pcov;p.t.aimLoc=it.th.aim||null;
         if(w.ultra&&sh===1&&roll===2){p.a.jam=p.a.jam||{};p.a.jam[it.i]=1;blog(`${ln(p.a)}: ¡${w.n} atascada!`);}
         evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:w.n+(w.ultra?' (disparo '+(sh+1)+')':''),wl:wloc,need:it.th.need,parts:it.th.parts,dice,roll,hit});
         if(w.art){artImpact(p.a,p.t,w,hit,it.th.hom);continue;}
@@ -53,7 +54,7 @@ function resolveFire(){
       }
     }
   }
-  for(const u of B.units){if(isAlive(u)&&!u.kind&&u.dmgPhase>=20&&!u.prone){blog(`${ln(u)} recibió ${u.dmgPhase} de daño en la fase.`);psr(u,0,'daño 20+');}u.dmgPhase=0;}
+  for(const u of B.units){u.pcov=false;u.aimLoc=null;if(isAlive(u)&&!u.kind&&u.dmgPhase>=20&&!u.prone){blog(`${ln(u)} recibió ${u.dmgPhase} de daño en la fase.`);psr(u,0,'daño 20+');}u.dmgPhase=0;}
   B.decl=[];
 }
 function resolvePhys(){

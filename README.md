@@ -366,3 +366,5 @@ Fase 2: TC, Artemis IV, Narc, AMS, ECM, C3, TAG. Fase 3: artillería montada (Ar
 Fase 3b: niebla de guerra, unidades ocultas (emboscadas) y sonda activa Beagle.
 
 Fase 4: MASC, TSM y hacha.
+
+Fase 5: disparos apuntados y cobertura parcial.

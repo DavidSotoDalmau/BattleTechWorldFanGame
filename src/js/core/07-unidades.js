@@ -106,12 +106,16 @@ function hitAt(t,side,dmg,quiet,w){
   bldCollat(t,dmg);return r;
 }
 function hitMech(t,side,dmg,quiet){
-  const R=rollLoc(side),{loc,rear}=R,tors=(loc==='CT'||loc==='LT'||loc==='RT'),ak=rear&&tors?loc+'r':loc;
+  const R=rollLoc(side);let aimed='';
+  if(t.aimLoc){const rr=r2();if(rr>=6&&rr<=8){R.loc=t.aimLoc;aimed=' (apuntado)';}}
+  const {loc,rear}=R;
+  if(t.pcov&&(loc==='LL'||loc==='RL')){evt({k:'loc',side:R.side,dice:R.dice,roll:R.roll,loc,rear:false,dmg,u:t.d.n,us:t.side,note:'cobertura parcial: el terreno absorbe el impacto'});return LOCN[loc]+' (cobertura)';}
+  const tors=(loc==='CT'||loc==='LT'||loc==='RT'),ak=rear&&tors?loc+'r':loc;
   if(loc==='H')t.hdT=B.turn;
   const was=!!t.gone[loc],a0=t.ar[ak],i0=t.is[loc];
   const ev={k:'loc',side:R.side,dice:R.dice,roll:R.roll,loc,rear:rear&&tors,dmg,u:t.d.n,us:t.side,note:''};evt(ev);
   applyDmgTracked(t,loc,rear,dmg);
-  ev.note=was?'ya destruido: el daño pasa al siguiente':`blindaje ${a0}→${t.ar[ak]} · estructura ${i0}→${t.is[loc]}`;
+  ev.note=aimed+(was?' ya destruido: el daño pasa al siguiente':`blindaje ${a0}→${t.ar[ak]} · estructura ${i0}→${t.is[loc]}`);
   if(loc==='H'&&isAlive(t))pilotHit(t,1,'impacto en la cabeza');
   return LOCN[loc]+(rear&&tors?' (atrás)':'');
 }

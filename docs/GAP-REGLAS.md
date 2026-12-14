@@ -146,3 +146,7 @@ Pendiente: alcance de sensores por clima/noche, unidades apagadas/camufladas fue
 ### 3g. Estado Fase 4 (v161)
 Hecho: MASC (correr a 2× ODs, activable antes de mover, tirada al terminar con umbral 3/4/6/10/auto, baja 1 por turno sin usar; si falla, daño a las piernas y tirada de pilotaje; la IA lo usa lejos del enemigo), Miómero de triple fuerza (calor ≥9: +1 OD ignorando el −1 de calor, daño físico ×2), hacha (ceil(t/5) con tabla de puñetazo, −1 al impacto, ocupa un brazo; valor del modificador de memoria, verificar), catálogo con MASC/TSM/hacha reales.
 Pendiente: impulsores de salto, armadura especial (stealth, reactiva, reflectiva, ferro-lamellor: fuera del Compendium, postergada), TSM en cargas/DFA, MASC en vehículos.
+
+### 3h. Estado Fase 5 (v162)
+Hecho: disparo apuntado con computadora de adquisición de blancos (+3 en lugar del −1; 2D6 de 6 a 8 alcanzan la zona elegida; botón en el panel de fuego); cobertura parcial (+1 al impacto y los impactos en piernas se pierden cuando el hex anterior al objetivo es 1 nivel más alto).
+Pendiente (aplazado): agua media/profunda, minas, mech agachado (hull-down), quirks.

@@ -26,6 +26,7 @@ function artParts(a,t,w,los,sp){
 }
 /* impacto: scatter si falla; daño en el hex y adyacentes en paquetes de 5 */
 function artImpact(a,t,w,hit,hom){
+  for(const u of B.units){u.pcov=false;u.aimLoc=null;}
   const cq=t.q,cr=t.r;let q=cq,r=cr;
   if(hom){
     if(!hit){blog(`${ln(a)} ${w.n} guiado → ${ln(t)}: el misil explota sin causar daño.`);return;}
