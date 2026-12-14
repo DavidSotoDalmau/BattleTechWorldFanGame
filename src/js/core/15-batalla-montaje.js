@@ -6,6 +6,7 @@ function enemyList(target,clan,cl){
 }
 function mkUnit(id,side,mech,pilot,key,st){
   const d=MECHS[key],s=JSON.parse(JSON.stringify(st));
+  if(!pilot)pilot={name:'Piloto',g:4,p:5,w:0,m:0,xp:0,sk:{}};   // red de seguridad: nunca una unidad sin piloto
   return {id,side,mech,key,d,pilot,ar:s.ar,is:s.is,gone:s.gone,crit:s.crit,ammo:s.ammo,fresh:freshState(key),heat:0,turnHeat:0,q:0,r:0,f:0,tw:0,moved:'stand',hexes:0,mpLeft:0,prone:false,shut:false,unc:false,dead:false,retired:false,done:false,dmgPhase:0,k:0};
 }
 /* color de los enemigos: su facción si se conoce (c.ef o clan); si no, la del dueño del planeta que atacas; si no, bandas */

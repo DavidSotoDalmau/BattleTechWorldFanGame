@@ -1,5 +1,5 @@
 /* ================= unidades de batalla ================= */
-const isAlive=u=>!u.dead&&u.pilot.w<6&&!u.retired;
+const isAlive=u=>!u.dead&&(!u.pilot||u.pilot.w<6)&&!u.retired;
 const canAct=u=>isAlive(u)&&!u.unc&&!u.shut&&!u.off&&!(u.stun>0);
 const legsGone=u=>(u.gone.LL?1:0)+(u.gone.RL?1:0);
 function critItems(u,loc,type){const L=layout(u.key)[loc];return (u.crit[loc]||[]).map(i=>L[i]).filter(x=>x.t===type);}
