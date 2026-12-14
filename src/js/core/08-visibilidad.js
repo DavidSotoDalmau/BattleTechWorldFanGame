@@ -23,6 +23,8 @@ function radarMod(a,t){
 function toHitW(a,t,wi,los){
   const [k,loc]=a.d.wp[wi],R0=hdistE(a,t),w=wEff(k,R0),rb=radarMod(a,t),R=rb?Math.max(1,R0-rb):R0;
   if(!weaponOK(a,wi))return {ok:false,why:'Destruida'};
+  if(!a.kind&&a.unc)return {ok:false,why:'Piloto inconsciente'};
+  if(!a.kind&&a.prone&&loc!=='LA'&&loc!=='RA')return {ok:false,why:'Caído: solo brazos'};
   if(a.side==='p'&&!a.ai&&typeof vis==='function'&&!vis(t))return {ok:false,why:'No detectado'};
   if(w.am&&ammoIdx(a,k)<0)return {ok:false,why:'Sin munición'};
   if(typeof arBan==='function'&&arBan(a,w))return {ok:false,why:'Bajo la cascada'};
@@ -68,6 +70,7 @@ function toHitPhys(a,t,type){
   if(type==='leg'||type==='swarm')return toHitInf(a,t,type);
   if(a.kind||t.kind==='inf'||t.kind==='bld'||(t.kind&&type==='push'))return {ok:false,why:'No aplicable'};
   if(hdistE(a,t)!==1)return {ok:false,why:'No adyacente'};
+  if(a.unc)return {ok:false,why:'Piloto inconsciente'};
   if(a.prone)return {ok:false,why:'Atacante caído'};
   if(type==='hatchet'&&a.moved==='jump')return {ok:false,why:'Ha saltado'};
   if((type==='punch'||type==='push')&&(a.gone.LA||a.gone.RA)&&(type==='push'||(a.gone.LA&&a.gone.RA)))return {ok:false,why:'Sin brazos'};

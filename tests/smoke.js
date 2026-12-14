@@ -1141,6 +1141,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   /* guardado antiguo con unidades sin piloto: no debe restaurar un combate roto */
   E("S.cb=1e7;const c=S.contracts[0];S.active=c.id;c.sys=S.loc;c.types=['raid'];c.done=0;c.foe='is';c.df=1;S.mechs.slice(0,2).forEach((m,i)=>{m.pilot=S.warriors[i].id;m.sys=S.loc;m.wreck=false;});startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();");
   ok(E("(()=>{if(!B)return true;const o=JSON.parse(bSnap());o.units.forEach(u=>{if(u.side==='p')delete u.pilot;});S.bsave=JSON.stringify(o);B=null;const r=bRestore();return r===false&&!S.bsave;})()"),'guardado sin pilotos se descarta en vez de romper el combate');
+  ok(E("(()=>{if(!B)return true;const a=B.units.find(u=>u.side==='p'&&!u.kind&&u.d.wp.length>1),t=B.units.find(u=>u.side==='e');if(!a||!t)return true;const los={};const loc0=a.d.wp.map(w=>w[1]);const save={u:a.unc,p:a.prone};a.unc=true;const r1=toHitW(a,t,0,los);a.unc=false;a.prone=true;const i=loc0.findIndex(l=>l!=='LA'&&l!=='RA');const r2_=i<0?{why:'Caído: solo brazos'}:toHitW(a,t,i,los);a.unc=save.u;a.prone=save.p;return !r1.ok&&r1.why==='Piloto inconsciente'&&(i<0||(!r2_.ok&&r2_.why==='Caído: solo brazos'))&&immobile(Object.assign({},a,{unc:true}));})()"),'piloto inconsciente: sin fuego ni movimiento; caído: solo armas de brazos');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
