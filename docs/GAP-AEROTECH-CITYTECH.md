@@ -180,3 +180,7 @@ Fase final de cada turno (`atHeatEnd`): motor dañado +2 calor/golpe, disipació
 ### C3 · Sótanos y quemarropa (v177) — HECHO
 Sótano: 1/3 de los edificios lo tienen; si un mech más pesado que el FC lo hunde, cae a él (2D6: 2-4 doble daño a las piernas, 5-9 tonelaje/10, 10+ aterriza de pie; después cae al suelo). Disparo a quemarropa: la unidad oculta que ve terminar a un enemigo adyacente dispara una descarga (TN 4 fijo, sin movimiento/terreno/alcance, solo armas de daño directo) antes de revelarse.
 Aplazado: niveles distintos dentro del mismo edificio (alcance = diferencia de niveles, +3), sótano doble, vehículos atrapados.
+
+### A4 · Apoyo a tierra (v178) — HECHO (parcial)
+Cuatro modos de pasada: ametrallado (3 hexes de la línea de vuelo, g+4), ataque puntual (1 hex, g+3, vuela bajo), bombardeo en picado (1 hex, hasta 2 bombas, g+2; fallo = dispersión 1D6 dirección × ½·1D6 hexes) y bombardeo a nivel (1 bomba por hex de la línea, g+3; fallo = hex vecino). Tipos de bomba: HE (10), racimo (5 al hex y a los 6 contiguos) e incendiaria (5 + fuego, C2). Fuego tierra-aire: cualquier unidad enemiga visible con armas (máx. 6) dispara a su mejor arma al caza, alcance largo +2 por nivel de altitud (1 en strike/picado, 2 en el resto), TN artillero+5. Pasadas máximas = empuje seguro/2 (2-4). Interfaz: selector de modo y de bomba.
+Aplazado: línea de ataque en 1-5 hexes, mapa de radar por zonas, bombas guiadas/minas/Arrow IV, vaciado de emergencia, coste de empuje por bombas.
