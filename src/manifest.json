@@ -85,6 +85,7 @@
     "js/ui/62-flota.js",
     "js/ui/63-bahia.js",
     "js/ui/64-bombardeo.js",
+    "js/ui/65-artilleria-apoyo.js",
     "js/ui/65-catalogo.js",
     "js/ui/66-deposito.js",
     "js/ui/67-globo.js",

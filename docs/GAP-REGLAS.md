@@ -167,3 +167,7 @@ Pendientes conocidos (fuera de las fases hechas): agua media/profunda, minas, me
 ### 8a. Armas (v165)
 Hecho: AC rotativas RAC/2 y RAC/5 (4 disparos de clúster por salva, atasco con 2 natural), MML 3/5/7/9 reales (modo SRM a ≤6 hex, LRM a ≥7 con la misma munición), rifle de plasma (+1D6 de calor al blanco), SRM Inferno 2/4/6 (+2 de calor por misil, máx. 15); catálogo regenerado (RAC, MML y plasma reales).
 Pendiente: cañón de plasma Clan, Inferno como munición elegible en lanzadores normales, tasa de fuego RAC elegible.
+
+### 8b. Artillería de apoyo (v166)
+Hecho: artillería fuera del mapa contratable en el despliegue (Thumper 5/2, Sniper 10/6, Arrow IV 20/10, Long Tom 20/10; 8-30 mil C por salva), una salva por turno de fuego sobre un hexágono con observador con línea de visión; TN 9 + habilidad del observador, dispersión 1D6/1D6, tras acertar las salvas al mismo hex aciertan siempre y cada fallo da −1; fuego amigo posible; coste descontado al terminar la misión.
+Aplazado: impulsores de salto y armadura especial (fuera del Compendium), humo/iluminación/minas como munición de artillería.
