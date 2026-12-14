@@ -33,7 +33,7 @@ function applyMove(u,mode,st){
   u.q=st.q;u.r=st.r;u.f=st.f;u.moved=mode;u.hexes=st.hx;u.done=true;u.mv=false;
   u.mpLeft=mode==='jump'?99:Math.max(0,(mode==='walk'?walkMP(u):runMP(u))-st.c);
   if(!u.kind)u.turnHeat+=mode==='walk'?1:mode==='run'?2:Math.max(3,st.hx);
-  bldEnter(u);
+  bldMove(u,q0,r0,mode==='jump'?[{q:st.q,r:st.r}]:ph);
   mineCheck(u,ph);
   iceSlip(u);
   if(typeof arEnter==='function')arEnter(u,true);
@@ -51,7 +51,7 @@ function mvRefresh(){const ui=B.ui,u=ui.sel&&U(ui.sel);ui.reach=null;if(!u||B.ph
 function mvBegin(u){if(!u.mv){u.iceX=false;u.mv=true;u.mpUsed=0;u.mpLeft=runMP(u);u.hexes=0;}}
 const mvBudget=u=>u.mv?u.mpLeft:runMP(u);
 const mvClass=(u,st)=>((u.mv?u.mpUsed:0)+st.c<=walkMP(u)?'walk':'run');
-function moveStep(u,st){mvBegin(u);const ph=pathHexes(st);u.q=st.q;u.r=st.r;u.f=st.f;u.mpUsed+=st.c;u.mpLeft-=st.c;u.hexes+=st.hx;if(B.map.t[hk(u.q,u.r)]==='ic')u.iceX=true;bldEnter(u);mineCheck(u,ph);const stop=typeof arEnter==='function'&&arEnter(u,false);if(stop||u.mpLeft<=0)finishMove(u);}
+function moveStep(u,st){mvBegin(u);const ph=pathHexes(st),q0_=u.q,r0_=u.r;u.q=st.q;u.r=st.r;u.f=st.f;u.mpUsed+=st.c;u.mpLeft-=st.c;u.hexes+=st.hx;if(B.map.t[hk(u.q,u.r)]==='ic')u.iceX=true;bldMove(u,q0_,r0_,ph);mineCheck(u,ph);const stop=typeof arEnter==='function'&&arEnter(u,false);if(stop||u.mpLeft<=0)finishMove(u);}
 function finishMove(u){
   if(u.done)return;
   const used=u.mv?u.mpUsed:0;

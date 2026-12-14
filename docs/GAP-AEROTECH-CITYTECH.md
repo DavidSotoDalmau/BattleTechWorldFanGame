@@ -153,3 +153,9 @@ Razón: C1 y A1 corrigen reglas que ya se juegan a diario (edificios y daño aer
 2. ¿Aplicar AT2 estricto en el minijuego de cazas, o conservar la versión simplificada como modo «rápido» y añadir el modo fiel?
 3. ¿Entra el fuego (C2) como regla siempre activa o con interruptor, como la niebla de guerra?
 4. ¿Prioridad: combate urbano (C) o aeroespacial (A) primero?
+
+---
+## Estado de implementación
+### C1 · Edificios (v172) — HECHO
+FC 15/40/90/120 con modificador de pilotaje 0/+1/+2/+5; tirada de pilotaje al entrar, salir y pasar entre hexes de un edificio (fallo = FC/10 de daño por el frente; el edificio recibe tonelaje/10 por muro); el edificio absorbe FC/10 (FC al inicio de la fase) del daño dirigido a quien está dentro; −4 y impacto automático adyacente al disparar a un edificio; derrumbe con daño FC/10 × niveles (infantería ×3); infantería dentro: no se le dispara directamente y recibe 3/4, 1/2, 1/4 o 0 del daño al edificio.
+Aplazado: unidades en niveles distintos del mismo edificio (+3 y tablas especiales), caída del mech cuyo peso supera el FC (hoy: derrumbe con daño).

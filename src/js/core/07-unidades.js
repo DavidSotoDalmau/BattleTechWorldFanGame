@@ -104,8 +104,9 @@ function applyCrit(u,loc){
 function rollLoc(side){const t=side==='left'?LT_L:side==='right'?LT_R:LT_F,roll=r2();return {loc:t[roll],rear:side==='rear',roll,dice:LD.slice(),side};}
 function hitAt(t,side,dmg,quiet,w){
   if(t.kind==='bld')return bldHit(t,dmg);
+  dmg=bldAbsorb(t,dmg);if(dmg<=0)return 'Edificio';
   const r=t.kind==='veh'?vehHit(t,side,dmg):t.kind==='inf'?infHit(t,dmg,w):hitMech(t,side,dmg,quiet);
-  bldCollat(t,dmg);return r;
+  return r;
 }
 function hitMech(t,side,dmg,quiet){
   const R=rollLoc(side);let aimed='';

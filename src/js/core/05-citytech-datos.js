@@ -1,5 +1,6 @@
 /* ================= CityTech: edificios, vehículos e infantería ================= */
-const BLD={bl:{n:'Edificio ligero',cf:20,h:1},bm:{n:'Edificio medio',cf:40,h:2},bh:{n:'Edificio pesado',cf:80,h:3},bx:{n:'Edificio reforzado',cf:120,h:2}};
+/* CityTech (1986): FC 15/40/90/120; PM de entrada 2/3/4/5; modificador de pilotaje 0/+1/+2/+5; modificador de fuego 0/+1/+2/+3; fracción del daño al edificio que se pasa a la infantería de dentro */
+const BLD={bl:{n:'Edificio ligero',cf:15,h:1,pm:0,fm:0,inf:.75},bm:{n:'Edificio medio',cf:40,h:2,pm:1,fm:1,inf:.5},bh:{n:'Edificio pesado',cf:90,h:3,pm:2,fm:2,inf:.25},bx:{n:'Edificio reforzado',cf:120,h:2,pm:5,fm:3,inf:0}};
 const isBld=t=>!!BLD[t];
 Object.assign(WPN,{
  IRF:{n:'Fusiles de infantería',dmg:1,heat:0,r:[1,2,3],min:0,sl:0,c:0,inf:1,ap:1,gs:5},
@@ -68,31 +69,56 @@ function bproxy(id){
   const bd=B.map.bd&&B.map.bd[k];if(!bd||!isBld(B.map.t[k]))p.dead=true;else p.d.n=BLD[B.map.t[k]].n+' (FC '+bd.cf+')';
   return p;
 }
-function bldCollapse(k){
-  const bd=B.map.bd&&B.map.bd[k];if(!bd)return;const dmg=Math.max(5,Math.ceil(bd.max/5)),[q,r]=k.split(',').map(Number);
+function bldCollapse(k,cf0){
+  const bd=B.map.bd&&B.map.bd[k];if(!bd)return;const bt=BLD[B.map.t[k]]||{h:1},c0=cf0!=null?cf0:(bd.cfp!=null?bd.cfp:bd.max),dmg=Math.max(1,Math.ceil(c0/10))*bt.h,[q,r]=k.split(',').map(Number);
   B.map.t[k]='ru';delete B.map.bd[k];if(B.bpx&&B.bpx['b:'+k])B.bpx['b:'+k].dead=true;
   if(typeof arBldGone==='function')arBldGone(k);
   evt({k:'bcol',dmg});blog('<b class="bad">¡El edificio se derrumba!</b>');
-  for(const u of B.units.filter(x=>isAlive(x)&&x.q===q&&x.r===r)){
-    blog(`${ln(u)} queda sepultado: ${dmg} de daño.`);let rem=dmg;
+  for(const u of B.units.filter(x=>isAlive(x)&&x.q===q&&x.r===r&&x.kind!=='bld')){
+    const d=u.kind==='inf'?dmg*3:dmg;
+    blog(`${ln(u)} queda sepultado: ${d} de daño.`);let rem=d;
     while(rem>0&&isAlive(u)){const g=Math.min(5,rem);hitAt(u,'front',g,true);rem-=g;}
     if(isAlive(u)&&!u.kind&&!u.prone)psr(u,0,'derrumbe');}
 }
 function bldHit(t,dmg){
   const k=hk(t.q,t.r),bd=B.map.bd&&B.map.bd[k];if(!bd){t.dead=true;return 'Edificio';}
-  const c0=bd.cf,nm=BLD[B.map.t[k]].n;bd.cf=Math.max(0,bd.cf-dmg);
-  evt({k:'bloc',n:nm,dmg,c0,c1:bd.cf,max:bd.max});if(bd.cf<=0)bldCollapse(k);return 'Edificio';
+  const c0=bd.cf,bt=BLD[B.map.t[k]],nm=bt.n;bd.cf=Math.max(0,bd.cf-dmg);
+  evt({k:'bloc',n:nm,dmg,c0,c1:bd.cf,max:bd.max});
+  /* la infantería de dentro recibe una fracción del daño dirigido al edificio (3/4, 1/2, 1/4, 0) */
+  const pass=Math.floor(dmg*(bt.inf||0));
+  if(pass>0)for(const u of B.units.filter(x=>x.kind==='inf'&&isAlive(x)&&x.q===t.q&&x.r===t.r)){blog(`${ln(u)} sufre ${pass} de daño por el impacto en el edificio.`);infHit(u,pass);}
+  if(bd.cf<=0)bldCollapse(k);return 'Edificio';
 }
-function bldCollat(t,dmg){
-  if(t.kind==='bld')return;const k=hk(t.q,t.r),bd=B.map.bd&&B.map.bd[k];if(!bd||!isBld(B.map.t[k]))return;
-  bd.cf=Math.max(0,bd.cf-Math.ceil(dmg/2));if(bd.cf<=0)bldCollapse(k);
+/* un blanco dentro de un edificio: el edificio absorbe FC/10 (FC al inicio de la fase) por atacante antes de que el daño llegue a la unidad */
+function bldAbsorb(t,dmg){
+  if(t.kind==='bld'||!B.map.bd)return dmg;const k=hk(t.q,t.r),bd=B.map.bd[k];if(!bd||!isBld(B.map.t[k]))return dmg;
+  const ab=Math.min(dmg,Math.floor((bd.cfp!=null?bd.cfp:bd.cf)/10));if(ab<=0)return dmg;
+  bd.cf=Math.max(0,bd.cf-ab);blogl(`El edificio absorbe ${ab} de daño que iba a ${ln(t)} (FC ${bd.cf}).`);if(bd.cf<=0)bldCollapse(k);return dmg-ab;
 }
-function bldEnter(u){
-  if(u.kind==='inf')return;const k=hk(u.q,u.r),bd=B.map.bd&&B.map.bd[k];if(!bd||!isBld(B.map.t[k]))return;
-  const wt=u.d.t,use=Math.ceil(wt/10);
-  if(wt>bd.cf){blog(`${ln(u)} entra en un edificio que no soporta su peso (${wt} t, FC ${bd.cf}).`);bldCollapse(k);return;}
-  bd.cf=Math.max(0,bd.cf-use);blogl(`${ln(u)} entra en el edificio: FC ${bd.cf+use}→${bd.cf}.`);if(bd.cf<=0)bldCollapse(k);
+const bldSnap=()=>{if(B&&B.map&&B.map.bd)for(const k in B.map.bd)B.map.bd[k].cfp=B.map.bd[k].cf;};
+/* cruzar un muro: tirada de pilotaje (0/+1/+2/+5 según el edificio); fallo = daño por el frente igual al FC actual/10; el edificio recibe tonelaje/10 */
+function bldWall(u,k,why){
+  const bd=B.map.bd&&B.map.bd[k];if(!bd||!isBld(B.map.t[k])||!isAlive(u))return;
+  const bt=BLD[B.map.t[k]],wt=u.d.t||0,use=Math.ceil(wt/10),need=u.pilot.p+bt.pm,roll=r2();
+  if(roll<need){const d=Math.floor(bd.cf/10);blogl(`${ln(u)} ${why}: tirada de pilotaje ${roll} (necesita ${need}) → falla, ${d} de daño.`);let rem=d;while(rem>0&&isAlive(u)){const g=Math.min(5,rem);hitAt(u,'front',g,true);rem-=g;}}
+  else blogl(`${ln(u)} ${why}: tirada de pilotaje ${roll} (necesita ${need}).`);
+  if(!isAlive(u))return;
+  const c0=bd.cf;bd.cf=Math.max(0,bd.cf-use);blogl(`Edificio: FC ${c0}→${bd.cf}.`);if(bd.cf<=0)bldCollapse(k,c0);
 }
+/* movimiento por edificios: cada muro cruzado (entrar, salir o pasar entre hexes del mismo edificio) cuesta una tirada. */
+function bldMove(u,q0,r0,ph){
+  if(!B||!B.map||!B.map.bd||u.kind==='inf'||u.kind==='bld'||!isAlive(u))return;
+  const seq=[{q:q0,r:r0},...ph.filter(h=>h.q!==q0||h.r!==r0)];
+  for(let i=1;i<seq.length&&isAlive(u);i++){
+    const pk=hk(seq[i-1].q,seq[i-1].r),ck=hk(seq[i].q,seq[i].r),pb=B.map.bd[pk]&&isBld(B.map.t[pk]),cb=B.map.bd[ck]&&isBld(B.map.t[ck]);
+    if(pb&&(!cb||pk!==ck))bldWall(u,pk,'sale del edificio');
+    if(cb&&pk!==ck&&isAlive(u)){
+      const bd=B.map.bd[ck],wt=u.d.t||0;
+      if(wt>bd.cf){blog(`${ln(u)} entra en un edificio que no soporta su peso (${wt} t, FC ${bd.cf}).`);bldCollapse(k_(ck),bd.cf);}
+      else bldWall(u,ck,'entra en el edificio');}
+  }
+}
+const k_=k=>k;
 const VT={front:{2:'F*',3:'R',4:'F',5:'F',6:'F',7:'F',8:'F',9:'F',10:'L',11:'T',12:'T'},
  left:{2:'L*',3:'F',4:'L',5:'L',6:'L',7:'L',8:'L',9:'L',10:'B',11:'T',12:'T'},
  right:{2:'R*',3:'F',4:'R',5:'R',6:'R',7:'R',8:'R',9:'R',10:'B',11:'T',12:'T'},

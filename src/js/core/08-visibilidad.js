@@ -32,6 +32,7 @@ function toHitW(a,t,wi,los){
   if(!okArc)return {ok:false,why:'Fuera de arco'};
   if(!a.kind&&(loc==='LL'||loc==='RL')&&wdepth(a.q,a.r)>=2)return {ok:false,why:'Bajo el agua'};
   if(!a.kind&&(loc==='LL'||loc==='RL')&&a.hd&&a.moved==='stand')return {ok:false,why:'Agachado'};
+  if(t.kind==='inf'&&BLD[B.map.t[hk(t.q,t.r)]]&&(a.q!==t.q||a.r!==t.r))return {ok:false,why:'Infantería dentro de un edificio: dispara al edificio'};
   los=los||losInfo(a,t);let sp=null;if(los.block){sp=indirectOK(w)?spotterFor(a,t):null;if(!sp)return {ok:false,why:'Sin línea de visión'};}
   if(critAny(a,'sens')>=2)return {ok:false,why:'Sensores destruidos'};
   if(w.art){const ap=artParts(a,t,w,los,sp),need=ap.parts.reduce((x,y)=>x+y[1],0);return {ok:need<=12,need,parts:ap.parts,band:0,hom:ap.hom,why:need>12?'Imposible':''};}
@@ -47,6 +48,7 @@ function toHitW(a,t,wi,los){
   if(typeof arHit==='function')arHit(a,t,parts,w);
   if(a.sens)parts.push(['Sensores dañados',1]);
   if(t.kind==='inf'){const tt=B.map.t[hk(t.q,t.r)];if(BLD[tt]||tt==='hw'||tt==='lw')parts.push(['Infantería a cubierto',1]);}
+  if(t.kind==='bld'){parts.push(['Edificio',-4]);if(hdist(a,t)<=1)parts.push(['Hex adyacente: impacto automático',-20]);}
   if(w.pl)parts.push(['Láser de pulsos',-2]);
   if(w.tb)parts.push(['Misiles de media distancia',w.tb]);
   const aim=aimOf(a,t,w);

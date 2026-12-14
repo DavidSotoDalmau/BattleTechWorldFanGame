@@ -8,6 +8,7 @@ function assignDuels(){
     e.duel=best?best.p.id:null;if(best)claimed.add(best.p.id);});
 }
 function resolveFire(){
+  bldSnap();
   if(B.zell&&!B.dezgra)assignDuels();
   aiFireSide('e');aiFireSide('p',u=>u.ai);aiFireSide('n',u=>!u.dormant);
   aiTag('e');aiTag('p');
