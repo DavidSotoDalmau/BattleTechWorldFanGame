@@ -23,6 +23,7 @@ function radarMod(a,t){
 function toHitW(a,t,wi,los){
   const [k,loc]=a.d.wp[wi],w=WPN[k],R0=hdistE(a,t),rb=radarMod(a,t),R=rb?Math.max(1,R0-rb):R0;
   if(!weaponOK(a,wi))return {ok:false,why:'Destruida'};
+  if(a.side==='p'&&!a.ai&&typeof vis==='function'&&!vis(t))return {ok:false,why:'No detectado'};
   if(w.am&&ammoIdx(a,k)<0)return {ok:false,why:'Sin munición'};
   if(typeof arBan==='function'&&arBan(a,w))return {ok:false,why:'Bajo la cascada'};
   if(R>w.r[2])return {ok:false,why:'Fuera de alcance'};

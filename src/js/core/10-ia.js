@@ -6,6 +6,7 @@ function ordAnchor(u){let b=null,bd=99;for(const x of B.units){if(x.side!=='p'||
 function shouldRetreat(u){return hpOf(u)<.33||!u.d.wp.some((x,i)=>weaponOK(u,i));}
 function aiMoveUnit(u){
   if(!canAct(u))return;
+  if(u.hid){if(B.units.some(f=>f.side!==u.side&&isAlive(f)&&!f.kind&&hdist(f,u)<=8))revealHid(u,'salta la emboscada');else{u.moved='stand';return;}}
   if(u.prone){standUp(u);return;}
   const foes=foesOf(u);if(!foes.length)return;
   const near=(q,r)=>Math.min(...foes.map(f=>hdist({q,r},f)));

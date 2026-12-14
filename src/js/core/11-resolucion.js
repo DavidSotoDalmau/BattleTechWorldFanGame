@@ -16,6 +16,7 @@ function resolveFire(){
   tagResolve();
   const plan=B.decl.map(d=>{const a=U(d.a),t=U(d.t);const los=losInfo(a,t);
     return {a,t,side:sideOf(a,t),items:d.ws.map(i=>({i,th:toHitW(a,t,i,los)}))};});
+  for(const p of plan)if(p.a.hid&&p.items.some(it=>it.th.ok))revealHid(p.a,'abre fuego');
   blogl(`<i>— Fuego, turno ${B.turn} —</i>`);
   for(const p of plan){
     for(const it of p.items){

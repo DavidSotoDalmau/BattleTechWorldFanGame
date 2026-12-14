@@ -138,3 +138,7 @@ Alcance (Compendium p.89 + Total Warfare "Cat and Mouse" p.259):
 ### 3e. Estado Fase 3 (v159)
 Hecho: Arrow IV (IS/Clan, con misil guiado si TAG designó al blanco), Thumper, Sniper, Long Tom como armas montadas (daño en el hex y adyacentes, TN base 9, dispersión 1D6 dirección/1D6 hexes, daño a cualquier unidad incluida la propia); fuego indirecto de LRM con observador aliado (+1; sin penalización si el blanco está marcado por TAG); catálogo con artillería real.
 Pendiente: artillería fuera del mapa (apoyo del jugador desde la órbita/base), corrección de fuego, munición Smoke/Illum/Mines/Flak, Arrow IV ADA. Siguiente: Fase 3b (niebla de guerra y unidades ocultas).
+
+### 3f. Estado Fase 3b (v160)
+Hecho: niebla de guerra (el jugador solo ve enemigos con línea de visión dentro de 20 hex o detectados por sonda; "?" en la última posición conocida; botón ☁ para activarla/desactivarla); unidades ocultas en emboscadas (≈50% del enemigo; se revelan al abrir fuego, al saltar la emboscada con un enemigo a ≤8 hex, si terminas adyacente o por sonda activa); sonda activa Beagle (radio 4 IS / 5 Clan, con LOS, bloqueada por ECM enemigo); no se puede apuntar a lo no detectado.
+Pendiente: alcance de sensores por clima/noche, unidades apagadas/camufladas fuera de las emboscadas, niebla también para la IA enemiga, indicador de detección en el registro.

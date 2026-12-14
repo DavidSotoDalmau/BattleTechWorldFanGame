@@ -14,6 +14,7 @@ function endMove(){
   for(const u of B.units.filter(x=>x.side==='p'&&x.ai&&isAlive(x)&&!x.done))aiMoveUnit(u);
   for(const u of B.units.filter(x=>x.side==='p'&&isAlive(x)&&!x.done)){u.moved='stand';}
   if(B.first==='p')aiMoveSide('e');
+  revealAdjacent();
   if(typeof arMoveNeutral==='function')arMoveNeutral();
   B.phase='fire';B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;
   blogl(`<i>— Fase de fuego —</i>`);

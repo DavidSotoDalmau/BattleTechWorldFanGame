@@ -32,6 +32,8 @@ function startBattle(ids,quick){
   if(!mt.urban&&BIOFORCE[map.biome]&&!cln)blog('El enemigo adapta su fuerza al terreno.');
   if(mt.urban){blog('Combate urbano: los edificios (con su factor de construcción, FC) bloquean la línea de visión y pueden destruirse a disparos; un mech que entra en un edificio lo daña y, si pesa más que su FC, lo derrumba sobre sí mismo. Toca un edificio en la fase de fuego para dispararle.');
     if(mt.obj==='dem'){const ks=Object.keys(map.bd).filter(k=>{const [qq,rr]=k.split(',').map(Number),o=toOff(qq,rr);return o.y>=3&&o.y<=8&&o.x>=3&&o.x<=11;});const cand=(ks.length?ks:Object.keys(map.bd)).sort((a,b)=>map.bd[b].cf-map.bd[a].cf);const tk=cand[rnd(Math.min(4,cand.length))];if(tk){map.bd[tk].obj=true;B.mission.tgt=tk;blog('Objetivo: derriba el edificio marcado con ★.');}}}
+  B.fog=window.FOG!==false;
+  if(mt.id==='amb'){for(const u of units)if(u.side==='e'&&!u.kind&&Math.random()<.5)u.hid=true;const nh=units.filter(u=>u.hid).length;if(nh)blog(`<b class="warn">Emboscada:</b> ${nh} unidad(es) enemiga(s) esperan ocultas. Se revelan al moverse, al abrir fuego, si terminas tu movimiento a su lado o si una sonda activa las detecta.`);}
   B.clanFoe=cln;B.zell=cln&&window.ZELL!==false;B.dezgra=false;B.clanCode=c.cl||null;
   if(cln){const ne=units.filter(u=>u.side==='e').length,st=Math.floor(ne/5),rest=ne%5;
     blog(`${FAC[c.cl]?FAC[c.cl].n:'Clan'}: ${st?st+' Estrella'+(st>1?'s':''):''}${st&&rest?' y ':''}${rest?rest+' punto'+(rest>1?'s':'')+' de refuerzo':''}${B.zell?'. Aceptas el zellbrigen: duelos uno a uno.':'. Sin honor: atacarán todos a la vez.'}`);}

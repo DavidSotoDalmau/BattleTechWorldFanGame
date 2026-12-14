@@ -121,6 +121,7 @@ function draw(){
     const [px,py]=toPx(u.q,u.r),X=px*SZ,Y=py*SZ;
     if(u.dead){cx.fillStyle=C('--ink2');cx.globalAlpha=.6;cx.font='bold 22px sans-serif';cx.textAlign='center';cx.fillText('✕',X,Y+8);cx.globalAlpha=1;continue;}
     if(u.retired)continue;
+    if(typeof vis==='function'&&!vis(u)){if(u.lk&&!u.hid){const [lx,ly]=toPx(u.lk.q,u.lk.r);cx.save();cx.globalAlpha=.35;cx.fillStyle=C('--enemy');cx.font='bold 20px sans-serif';cx.textAlign='center';cx.fillText('?',lx*SZ,ly*SZ+7);cx.restore();}continue;}
     cx.save();cx.translate(X,Y);
     const color=u.side==='p'?(u.ai?'#5fb3a0':C('--friend')):C('--enemy'),isSel=u.id===ui.sel;
     cx.globalAlpha=(u.shut||u.unc)?.6:1;
@@ -150,7 +151,7 @@ function tap(px,py){
 function tapHex(h){
   if(!B||B.phase==='over')return;
   if(!inMap(B.map,h.q,h.r))return;
-  const u=unitAt(h.q,h.r),ui=B.ui;
+  let u=unitAt(h.q,h.r);if(u&&typeof vis==='function'&&!vis(u))u=undefined;const ui=B.ui;
   if(B.phase==='move'){
     if(ui.reach&&ui.sel&&ui.reach.has(hk(h.q,h.r))&&!u){const me=U(ui.sel),st=ui.reach.get(hk(h.q,h.r));
       if(ui.mode==='jump'){applyMove(me,'jump',st);ui.reach=null;ui.mode=null;blog(`${ln(me)} salta.`);}
@@ -186,7 +187,7 @@ function updUI(){
   const ps=B.units.filter(u=>u.side==='p'&&!u.ai);
   if(B.phase==='over'){h=`<b>${{win:'Victoria',lose:'Derrota',retreat:'Retirada',timeout:'Tiempo agotado'}[B.over]}</b>`;}
   else{
-    h+=`<div class="pk">${ps.map(u=>`<button class="btn sm ${u.id===ui.sel?'on':''}" data-act="pick" data-id="${u.id}" ${!isAlive(u)?'disabled':''}>${esc(u.d.n)}${u.done&&B.phase==='move'?' ✓':''}${B.decl.some(d=>d.a===u.id)||B.pdecl.some(d=>d.a===u.id)?' ◎':''}</button>`).join('')}</div>`;
+    h+=`<div class="pk">${ps.map(u=>`<button class="btn sm ${u.id===ui.sel?'on':''}" data-act="pick" data-id="${u.id}" ${!isAlive(u)?'disabled':''}>${esc(u.d.n)}${u.done&&B.phase==='move'?' ✓':''}${B.decl.some(d=>d.a===u.id)||B.pdecl.some(d=>d.a===u.id)?' ◎':''}</button>`).join('')}<button class="btn sm ${B.fog?'on':''}" data-act="fogtog" title="${TX('Niebla de guerra','Fog of war','Kriegsnebel')}">☁</button></div>`;
     const info=ui.info&&U(ui.info);
     if(sel&&isAlive(sel)&&canAct(sel)&&!sel.kind)h+=torsoRow(sel);
     if(B.phase==='move'){

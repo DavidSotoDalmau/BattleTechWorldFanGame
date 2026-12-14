@@ -7320,6 +7320,10 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
   "Fuego indirecto guiado por TAG": [
    "TAG-guided indirect fire",
    "TAG-gelenktes indirektes Feuer"
+  ],
+  "No detectado": [
+   "Not detected",
+   "Nicht erfasst"
   ]
  },
  "p": [
@@ -10586,6 +10590,7 @@ function radarMod(a,t){
 function toHitW(a,t,wi,los){
   const [k,loc]=a.d.wp[wi],w=WPN[k],R0=hdistE(a,t),rb=radarMod(a,t),R=rb?Math.max(1,R0-rb):R0;
   if(!weaponOK(a,wi))return {ok:false,why:'Destruida'};
+  if(a.side==='p'&&!a.ai&&typeof vis==='function'&&!vis(t))return {ok:false,why:'No detectado'};
   if(w.am&&ammoIdx(a,k)<0)return {ok:false,why:'Sin munición'};
   if(typeof arBan==='function'&&arBan(a,w))return {ok:false,why:'Bajo la cascada'};
   if(R>w.r[2])return {ok:false,why:'Fuera de alcance'};
@@ -10733,6 +10738,36 @@ function artImpact(a,t,w,hit,hom){
   for(const u of hit2)if(isAlive(u))blog(`&nbsp;· ${ln(u)} (adyacente, ${w.adj}): ${pack(u,w.adj)}.`);
   if(!hit1.length&&!hit2.length)blog('&nbsp;· Sin unidades en la zona de impacto.');
 }
+/* ================= Fase 3b: niebla de guerra, unidades ocultas y sondas activas =================
+   Reglas: Compendium p.89 y Total Warfare «Cat and Mouse» (p.259). El jugador solo ve a los enemigos que alguna unidad suya detecta:
+   línea de visión dentro del alcance de sensores (FOG_R), o sonda activa (Beagle IS 4 / Clan 5 hex; no atraviesa la burbuja ECM enemiga).
+   Una unidad oculta (emboscada) solo se ve por sonda, o cuando se mueve, dispara o un enemigo termina su movimiento adyacente a ella. */
+const FOG_R=20;
+function probeR(s){
+  if(!hasEq(s)||!canAct(s))return 0;
+  for(let j=0;j<s.d.eq.length;j++)if(s.d.eq[j][0]==='BAPI'&&eqOK(s,'BAPI',j))return EQ.BAPI.rad[s.d.clan?'clan':'is'];
+  return 0;
+}
+/* ¿detecta la unidad s a u? (devuelve 'probe', 'sight' o '') */
+function detects(s,u){
+  const d=hdist(s,u),pr=probeR(s);
+  if(pr&&d<=pr&&u.kind!=='inf'&&!ecmOn(s)&&!losInfo(s,u).block)return 'probe';
+  if(u.hid)return '';
+  if(d<=FOG_R&&!losInfo(s,u).block)return 'sight';
+  return '';
+}
+function vis(u){
+  if(typeof B==='undefined'||!B||!B.fog||u.side!=='e'||u.dead||u.kind==='bld')return true;
+  for(const s of B.units){if(s.side!=='p'||!isAlive(s)||s.retired||s.kind==='bld')continue;if(detects(s,u)){u.lk={q:u.q,r:u.r};return true;}}
+  return false;
+}
+/* movimiento y fuego delatan a las unidades ocultas */
+function revealHid(u,why){if(!u.hid)return;u.hid=false;u.lk={q:u.q,r:u.r};blog(`<b class="warn">¡${ln(u)} sale de su escondite${why?' ('+why+')':''}!</b>`);}
+function revealAdjacent(){
+  for(const u of B.units){if(!u.hid||!isAlive(u))continue;
+    if(B.units.some(s=>s.side==='p'&&isAlive(s)&&!s.kind&&hdist(s,u)<=1))revealHid(u,'un enemigo termina su movimiento a su lado');
+    else if(B.units.some(s=>s.side==='p'&&isAlive(s)&&detects(s,u)==='probe'))revealHid(u,'detectada por la sonda activa');}
+}
 /* ================= movimiento ================= */
 function facePref(u,s){let best=null,bd=99;for(const t of B.units){if(t.side===u.side||!isAlive(t))continue;const d=hdist(s,t);if(d<bd){bd=d;best=t;}}return best?Math.abs(relAng(s,s.f,best)):0;}
 function reach(u,mp){
@@ -10814,6 +10849,7 @@ function ordAnchor(u){let b=null,bd=99;for(const x of B.units){if(x.side!=='p'||
 function shouldRetreat(u){return hpOf(u)<.33||!u.d.wp.some((x,i)=>weaponOK(u,i));}
 function aiMoveUnit(u){
   if(!canAct(u))return;
+  if(u.hid){if(B.units.some(f=>f.side!==u.side&&isAlive(f)&&!f.kind&&hdist(f,u)<=8))revealHid(u,'salta la emboscada');else{u.moved='stand';return;}}
   if(u.prone){standUp(u);return;}
   const foes=foesOf(u);if(!foes.length)return;
   const near=(q,r)=>Math.min(...foes.map(f=>hdist({q,r},f)));
@@ -10927,6 +10963,7 @@ function resolveFire(){
   tagResolve();
   const plan=B.decl.map(d=>{const a=U(d.a),t=U(d.t);const los=losInfo(a,t);
     return {a,t,side:sideOf(a,t),items:d.ws.map(i=>({i,th:toHitW(a,t,i,los)}))};});
+  for(const p of plan)if(p.a.hid&&p.items.some(it=>it.th.ok))revealHid(p.a,'abre fuego');
   blogl(`<i>— Fuego, turno ${B.turn} —</i>`);
   for(const p of plan){
     for(const it of p.items){
@@ -11073,6 +11110,7 @@ function endMove(){
   for(const u of B.units.filter(x=>x.side==='p'&&x.ai&&isAlive(x)&&!x.done))aiMoveUnit(u);
   for(const u of B.units.filter(x=>x.side==='p'&&isAlive(x)&&!x.done)){u.moved='stand';}
   if(B.first==='p')aiMoveSide('e');
+  revealAdjacent();
   if(typeof arMoveNeutral==='function')arMoveNeutral();
   B.phase='fire';B.ui.sel=null;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;
   blogl(`<i>— Fase de fuego —</i>`);
@@ -11682,6 +11720,8 @@ function startBattle(ids,quick){
   if(!mt.urban&&BIOFORCE[map.biome]&&!cln)blog('El enemigo adapta su fuerza al terreno.');
   if(mt.urban){blog('Combate urbano: los edificios (con su factor de construcción, FC) bloquean la línea de visión y pueden destruirse a disparos; un mech que entra en un edificio lo daña y, si pesa más que su FC, lo derrumba sobre sí mismo. Toca un edificio en la fase de fuego para dispararle.');
     if(mt.obj==='dem'){const ks=Object.keys(map.bd).filter(k=>{const [qq,rr]=k.split(',').map(Number),o=toOff(qq,rr);return o.y>=3&&o.y<=8&&o.x>=3&&o.x<=11;});const cand=(ks.length?ks:Object.keys(map.bd)).sort((a,b)=>map.bd[b].cf-map.bd[a].cf);const tk=cand[rnd(Math.min(4,cand.length))];if(tk){map.bd[tk].obj=true;B.mission.tgt=tk;blog('Objetivo: derriba el edificio marcado con ★.');}}}
+  B.fog=window.FOG!==false;
+  if(mt.id==='amb'){for(const u of units)if(u.side==='e'&&!u.kind&&Math.random()<.5)u.hid=true;const nh=units.filter(u=>u.hid).length;if(nh)blog(`<b class="warn">Emboscada:</b> ${nh} unidad(es) enemiga(s) esperan ocultas. Se revelan al moverse, al abrir fuego, si terminas tu movimiento a su lado o si una sonda activa las detecta.`);}
   B.clanFoe=cln;B.zell=cln&&window.ZELL!==false;B.dezgra=false;B.clanCode=c.cl||null;
   if(cln){const ne=units.filter(u=>u.side==='e').length,st=Math.floor(ne/5),rest=ne%5;
     blog(`${FAC[c.cl]?FAC[c.cl].n:'Clan'}: ${st?st+' Estrella'+(st>1?'s':''):''}${st&&rest?' y ':''}${rest?rest+' punto'+(rest>1?'s':'')+' de refuerzo':''}${B.zell?'. Aceptas el zellbrigen: duelos uno a uno.':'. Sin honor: atacarán todos a la vez.'}`);}
@@ -12311,6 +12351,7 @@ function draw(){
     const [px,py]=toPx(u.q,u.r),X=px*SZ,Y=py*SZ;
     if(u.dead){cx.fillStyle=C('--ink2');cx.globalAlpha=.6;cx.font='bold 22px sans-serif';cx.textAlign='center';cx.fillText('✕',X,Y+8);cx.globalAlpha=1;continue;}
     if(u.retired)continue;
+    if(typeof vis==='function'&&!vis(u)){if(u.lk&&!u.hid){const [lx,ly]=toPx(u.lk.q,u.lk.r);cx.save();cx.globalAlpha=.35;cx.fillStyle=C('--enemy');cx.font='bold 20px sans-serif';cx.textAlign='center';cx.fillText('?',lx*SZ,ly*SZ+7);cx.restore();}continue;}
     cx.save();cx.translate(X,Y);
     const color=u.side==='p'?(u.ai?'#5fb3a0':C('--friend')):C('--enemy'),isSel=u.id===ui.sel;
     cx.globalAlpha=(u.shut||u.unc)?.6:1;
@@ -12340,7 +12381,7 @@ function tap(px,py){
 function tapHex(h){
   if(!B||B.phase==='over')return;
   if(!inMap(B.map,h.q,h.r))return;
-  const u=unitAt(h.q,h.r),ui=B.ui;
+  let u=unitAt(h.q,h.r);if(u&&typeof vis==='function'&&!vis(u))u=undefined;const ui=B.ui;
   if(B.phase==='move'){
     if(ui.reach&&ui.sel&&ui.reach.has(hk(h.q,h.r))&&!u){const me=U(ui.sel),st=ui.reach.get(hk(h.q,h.r));
       if(ui.mode==='jump'){applyMove(me,'jump',st);ui.reach=null;ui.mode=null;blog(`${ln(me)} salta.`);}
@@ -12376,7 +12417,7 @@ function updUI(){
   const ps=B.units.filter(u=>u.side==='p'&&!u.ai);
   if(B.phase==='over'){h=`<b>${{win:'Victoria',lose:'Derrota',retreat:'Retirada',timeout:'Tiempo agotado'}[B.over]}</b>`;}
   else{
-    h+=`<div class="pk">${ps.map(u=>`<button class="btn sm ${u.id===ui.sel?'on':''}" data-act="pick" data-id="${u.id}" ${!isAlive(u)?'disabled':''}>${esc(u.d.n)}${u.done&&B.phase==='move'?' ✓':''}${B.decl.some(d=>d.a===u.id)||B.pdecl.some(d=>d.a===u.id)?' ◎':''}</button>`).join('')}</div>`;
+    h+=`<div class="pk">${ps.map(u=>`<button class="btn sm ${u.id===ui.sel?'on':''}" data-act="pick" data-id="${u.id}" ${!isAlive(u)?'disabled':''}>${esc(u.d.n)}${u.done&&B.phase==='move'?' ✓':''}${B.decl.some(d=>d.a===u.id)||B.pdecl.some(d=>d.a===u.id)?' ◎':''}</button>`).join('')}<button class="btn sm ${B.fog?'on':''}" data-act="fogtog" title="${TX('Niebla de guerra','Fog of war','Kriegsnebel')}">☁</button></div>`;
     const info=ui.info&&U(ui.info);
     if(sel&&isAlive(sel)&&canAct(sel)&&!sel.kind)h+=torsoRow(sel);
     if(B.phase==='move'){
@@ -12466,6 +12507,7 @@ const ACT={
   dep(d){const id=+d.id;const pm=pcMech();if(pm&&pm.id===id&&DEP.has(id))return toast('Tu comandante pilota este mech: no puede quedarse en reserva.');if(DEP.has(id))DEP.delete(id);else if(DEP.size<6)DEP.add(id);deployModal();},
   go(){if(!DEP.size)return;const ids=[...DEP];closeModal();startBattle(ids);},
   // batalla
+  fogtog(){if(!B)return;B.fog=!B.fog;window.FOG=B.fog;toast(B.fog?TX('Niebla de guerra activada','Fog of war on','Kriegsnebel an'):TX('Niebla de guerra desactivada','Fog of war off','Kriegsnebel aus'));updUI();draw();},
   pick(d){if(!B)return;const u=U(+d.id);B.ui.sel=u.id;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;B.ui.info=null;mvRefresh();centerOn(u);updUI();draw();},
   mode(d){const u=U(B.ui.sel);if(!u||u.done)return;if(d.m==='jump'&&B.ui.mode!=='jump'&&!(u.mv&&u.hexes>0)){u.mv=false;B.ui.mode='jump';}else B.ui.mode=null;mvRefresh();updUI();draw();},
   still(){const u=U(B.ui.sel);if(!u||u.done)return;finishMove(u);B.ui.reach=null;B.ui.mode=null;updUI();draw();},
@@ -15407,7 +15449,8 @@ const HEXFAN=(()=>{const pos=[0,0,0],idx=[];for(let i=0;i<6;i++){const a=Math.PI
 function syncU3(){
   const seen=new Set(),m=B.map,fr=cssv('--friend'),en=cssv('--enemy'),ui=B.ui;
   for(const u of B.units){
-    if(u.retired||(u.dead&&u.kind==='inf'))continue;seen.add(u.id);
+    if(u.retired||(u.dead&&u.kind==='inf'))continue;
+    if(typeof vis==='function'&&!vis(u))continue;seen.add(u.id);
     let e=R3.U.get(u.id);const base=u.side==='p'?fr:en,wreck=!!u.dead;
     const lost=u.is?Object.keys(u.is).filter(l=>u.is[l]<=0).sort().join(''):'';
     const key=[u.d.n,u.d.v,base,lost,u.prone?1:0,wreck?1:0,u.kind==='inf'?u.n:0,typeof mdLivKey==='function'?mdLivKey(u):''].join('|');

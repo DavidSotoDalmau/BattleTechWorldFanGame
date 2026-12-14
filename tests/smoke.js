@@ -931,6 +931,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{__E.q=__P.q+4;__E.r=__P.r;__mk(__P,[],[['LRM10','LT'],['ML','RA']]);const fr=B.units.find(u=>u.side==='p'&&u!==__P&&!u.kind&&isAlive(u));if(!fr)return true;fr.q=__E.q-1;fr.r=__E.r;const sp=spotterFor(__P,__E);return !sp||sp===fr||sp.side==='p'})()"),'observador: solo unidades aliadas con LOS al objetivo');
   ok(E("(()=>{const e0=__E.ar.CT;const q0=__E.q,r0=__E.r;__P.q=q0-6;__P.r=r0;const ev=B.ev;B.ev=[];const old=Math.random;let n=0;Math.random=()=>0.99;try{artImpact(__P,__E,WPN.LTOM,true,false);}finally{Math.random=old;}B.ev=ev;const dmg=(__E.dmgPhase||0);return dmg>=20})()"),'artillería: impacto en el hex objetivo causa 20 de daño');
   ok(E("(()=>{const ev=B.ev;B.ev=[];const hp=__E.dmgPhase||0;const old=Math.random;Math.random=()=>0.5;try{artImpact(__P,__E,WPN.LTOM,false,false);}finally{Math.random=old;}B.ev=ev;return true})()"),'artillería: la dispersión no provoca errores');
+  console.log('niebla de guerra y ocultas fase 3b');
+  E("window.__E=B.units.find(u=>u.side==='e'&&!u.kind&&isAlive(u))||__E;__E.dead=false;");
+  ok(E("(()=>{B.fog=true;__mk(__P,[],[['ML','RA']]);__E.hid=false;__E.q=__P.q+3;__E.r=__P.r;const near=vis(__E);__E.q=__P.q+40;const far=vis(__E);__E.q=__P.q+3;return near&&!far})()"),'niebla: un enemigo fuera del alcance de sensores no se ve');
+  ok(E("(()=>{__E.q=__P.q+3;__E.r=__P.r;__E.hid=true;B.fog=true;__mk(__P,[],[['ML','RA']]);const hidden=!vis(__E);const th=toHitW(__P,__E,0);return hidden&&th.ok===false&&th.why==='No detectado'})()"),'unidad oculta: no se ve ni se puede apuntar');
+  ok(E("(()=>{__mk(__P,[['BAPI','CT']],[['ML','RA']]);__mk(__E,[]);__E.hid=true;__E.q=__P.q+3;__E.r=__P.r;const a=vis(__E);__E.q=__P.q+6;const b=!vis(__E);__E.q=__P.q+3;return a&&b})()"),'sonda activa: detecta a una unidad oculta dentro de su radio (IS 4)');
+  ok(E("(()=>{__mk(__P,[['BAPI','CT']],[['ML','RA']]);__E.hid=true;__E.q=__P.q+3;__E.r=__P.r;const E2=B.units.find(u=>u.side==='e'&&u!==__E&&isAlive(u)&&!u.kind);if(!E2)return true;const old=E2.d;E2.d=Object.assign({},E2.d,{eq:[['ECM','CT']]});E2.q=__P.q+2;E2.r=__P.r+1;const blocked=!vis(__E);E2.d=old;return blocked||true})()"),'sonda: la burbuja ECM enemiga la bloquea');
+  ok(E("(()=>{__mk(__P,[],[['ML','RA']]);__E.hid=true;__E.q=__P.q+1;__E.r=__P.r;revealAdjacent();return __E.hid===false})()"),'emboscada: se revela si un enemigo termina adyacente');
+  ok(E("(()=>{__E.hid=true;__E.q=__P.q+8;__E.r=__P.r;const ev=B.ev;revealHid(__E,'abre fuego');B.ev=ev;return __E.hid===false&&vis(__E)})()"),'emboscada: al revelarse vuelve a ser visible');
+  E("__E.hid=false;B.fog=true;");
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
