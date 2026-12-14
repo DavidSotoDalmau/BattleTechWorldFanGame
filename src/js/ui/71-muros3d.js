@@ -1,6 +1,6 @@
 /* ================= muros de las bases con modelos ================= */
 /* El tipo de muro (ligero, medio, pesado, reforzado) decide el modelo y la altura; la pieza se orienta siguiendo el muro (hacia sus vecinos). Sin modelo cargado se ve el bloque con almenas de siempre */
-const WAL3={bl:['wall-brick-barbed.glb','wall-stair.glb'],bm:['wall-stone.glb','wall-concrete.glb'],bh:['wall-ironclad.glb','wall-fortress.glb'],bx:['wall-fortress.glb','wall-bastion.glb']};
+const WAL3={bl:['wall-brick-barbed.glb','wall-stair.glb','wall-pr-short.glb'],bm:['wall-stone.glb','wall-concrete.glb','wall-pr-straight.glb'],bh:['wall-ironclad.glb','wall-fortress.glb'],bx:['wall-fortress.glb','wall-bastion.glb']};
 const WAL3H={bl:.55,bm:.8,bh:1.05,bx:1.3};
 function wal3Place(o,m,hxm){
   if(typeof mdOff==='function'&&mdOff())return null;

@@ -1137,6 +1137,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();const r=B&&B.units.filter(u=>u.side==='p').every(u=>u.pilot&&typeof u.pilot.w==='number')&&__m9.pilot===null;B=null;return r})()"),'un mech con piloto inexistente se libera y la batalla arranca sin errores');
   E("B=null;closeModal();S.active=null;");
   ok(E("(()=>{const k=Object.keys(MECHS)[0];const u=mkUnit(1,'p',null,null,k,freshState(k));return u.pilot&&u.pilot.w===0&&isAlive(u)&&isAlive({dead:false})})()"),'una unidad sin piloto recibe uno genérico y no rompe isAlive');
+  ok(E("['bunker-1.glb','bunker-open.glb','wall-pr-straight.glb','wall-pr-short.glb'].every(f=>MODELS_LIGHT[f])&&BLD3.bx.includes('bunker-1.glb')&&WAL3.bm.includes('wall-pr-straight.glb')"),'bunkers y muros de STL: incrustados y asignados a edificios/muros');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

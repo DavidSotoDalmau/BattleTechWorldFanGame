@@ -11102,7 +11102,7 @@ Object.assign(VEHS,{
 });
 /* ================= edificios y ruinas del mapa 3D con modelos ================= */
 /* Sustituyen a los bloques con ventanas: el modelo se ajusta a la casilla y se estira en altura según el nivel del edificio (la altura que cuenta para la línea de visión no cambia) */
-const BLD3={bl:['bld-tenement-abandoned.glb'],bm:['bld-tenement-abandoned.glb','bld-brick-apartment.glb'],bh:['bld-brick-apartment.glb','bld-soviet-block.glb'],bx:['bld-soviet-block.glb'],ru:['bld-rust-ruins.glb']};
+const BLD3={bl:['bld-tenement-abandoned.glb'],bm:['bld-tenement-abandoned.glb','bld-brick-apartment.glb'],bh:['bld-brick-apartment.glb','bld-soviet-block.glb','bunker-open.glb'],bx:['bld-soviet-block.glb','bunker-1.glb'],ru:['bld-rust-ruins.glb']};
 const BLD3W={},BLD3D={};
 let BLD3T=0;
 /* varios modelos de decorado terminan de cargar casi a la vez: el mapa se reconstruye una sola vez, cuando ya no queda ninguno pendiente. El decorado usa siempre la versión ligera (se repite decenas de veces) */
@@ -11167,7 +11167,7 @@ function frs3Build(hexes,biome){
 }
 /* ================= muros de las bases con modelos ================= */
 /* El tipo de muro (ligero, medio, pesado, reforzado) decide el modelo y la altura; la pieza se orienta siguiendo el muro (hacia sus vecinos). Sin modelo cargado se ve el bloque con almenas de siempre */
-const WAL3={bl:['wall-brick-barbed.glb','wall-stair.glb'],bm:['wall-stone.glb','wall-concrete.glb'],bh:['wall-ironclad.glb','wall-fortress.glb'],bx:['wall-fortress.glb','wall-bastion.glb']};
+const WAL3={bl:['wall-brick-barbed.glb','wall-stair.glb','wall-pr-short.glb'],bm:['wall-stone.glb','wall-concrete.glb','wall-pr-straight.glb'],bh:['wall-ironclad.glb','wall-fortress.glb'],bx:['wall-fortress.glb','wall-bastion.glb']};
 const WAL3H={bl:.55,bm:.8,bh:1.05,bx:1.3};
 function wal3Place(o,m,hxm){
   if(typeof mdOff==='function'&&mdOff())return null;

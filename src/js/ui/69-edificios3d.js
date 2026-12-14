@@ -1,6 +1,6 @@
 /* ================= edificios y ruinas del mapa 3D con modelos ================= */
 /* Sustituyen a los bloques con ventanas: el modelo se ajusta a la casilla y se estira en altura según el nivel del edificio (la altura que cuenta para la línea de visión no cambia) */
-const BLD3={bl:['bld-tenement-abandoned.glb'],bm:['bld-tenement-abandoned.glb','bld-brick-apartment.glb'],bh:['bld-brick-apartment.glb','bld-soviet-block.glb'],bx:['bld-soviet-block.glb'],ru:['bld-rust-ruins.glb']};
+const BLD3={bl:['bld-tenement-abandoned.glb'],bm:['bld-tenement-abandoned.glb','bld-brick-apartment.glb'],bh:['bld-brick-apartment.glb','bld-soviet-block.glb','bunker-open.glb'],bx:['bld-soviet-block.glb','bunker-1.glb'],ru:['bld-rust-ruins.glb']};
 const BLD3W={},BLD3D={};
 let BLD3T=0;
 /* varios modelos de decorado terminan de cargar casi a la vez: el mapa se reconstruye una sola vez, cuando ya no queda ninguno pendiente. El decorado usa siempre la versión ligera (se repite decenas de veces) */
