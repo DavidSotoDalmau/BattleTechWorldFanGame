@@ -63,13 +63,16 @@ function destroyLoc(u,loc){
 }
 function applyDmg(u,loc,rear,dmg,opt={}){
   while(dmg>0&&!u.dead){
-    if(u.gone[loc]){const t=XFER[loc];if(!t)break;loc=t;continue;}
+    if(u.gone[loc]){const t=XFER[loc];if(!t||opt.cs)break;loc=t;continue;}
     const rr=rear&&(loc==='CT'||loc==='LT'||loc==='RT'),ak=rr?loc+'r':loc;
     if(!opt.pierce){const a=Math.min(u.ar[ak],dmg);u.ar[ak]-=a;dmg-=a;}
     if(dmg>0){
       const s=Math.min(u.is[loc],dmg);u.is[loc]-=s;dmg-=s;
       if(s>0&&u.is[loc]>0)critRoll(u,loc);
-      if(u.is[loc]<=0){destroyLoc(u,loc);const t=XFER[loc];if(!t)break;loc=t;}
+      if(u.is[loc]<=0){destroyLoc(u,loc);
+        if(opt.cs&&hasCase(u,loc)){   // CASE: el exceso se descarga por el blindaje trasero de la ubicación y el resto se disipa
+          const rk=(loc==='CT'||loc==='LT'||loc==='RT')?loc+'r':loc;if(u.ar[rk]!=null)u.ar[rk]=Math.max(0,u.ar[rk]-dmg);blog(`${ln(u)}: el CASE de ${LOCN[loc]} contiene la explosión.`);break;}
+        const t=XFER[loc];if(!t)break;loc=t;}
     }
   }
 }
@@ -82,13 +85,14 @@ function critRoll(u,loc){
 function ammoPer(k){const w=WPN[k];return w.ad;}
 function applyCrit(u,loc){
   const L=layout(u.key)[loc],done=u.crit[loc]||(u.crit[loc]=[]);
-  const cand=L.map((x,i)=>i).filter(i=>L[i].t!=='e'&&!done.includes(i));if(!cand.length)return;
+  const cand=L.map((x,i)=>i).filter(i=>L[i].t!=='e'&&!done.includes(i)&&!(L[i].t==='q'&&EQ[L[i].k]&&EQ[L[i].k].nocrit));if(!cand.length)return;
   const s=pick(cand),it=L[s];done.push(s);
   if(it.t==='w')blog(`${ln(u)}: crítico, ${WPN[u.d.wp[it.i][0]].n} destruida.`);
   else if(it.t==='a'){const [k,l2]=u.d.am[it.i],sh=u.ammo[it.i];blog(`${ln(u)}: ¡crítico en munición de ${WPN[k].n}!`);
-    if(sh>0){u.ammo[it.i]=0;pilotHit(u,2,'explosión de munición');applyDmg(u,l2,false,sh*ammoPer(k),{pierce:true});}}
+    if(sh>0){u.ammo[it.i]=0;const cs=hasCase(u,l2);if(!cs)pilotHit(u,2,'explosión de munición');applyDmg(u,l2,false,sh*ammoPer(k),{pierce:true,cs});}}
   else if(it.t==='eng'){const n=critAny(u,'eng');blog(`${ln(u)}: impacto en el motor (${n}/3).`);if(n>=3){u.dead=true;blog(`${ln(u)}: motor destruido.`);}}
   else if(it.t==='gyro'){const n=critAny(u,'gyro');blog(`${ln(u)}: impacto en el giroscopio.`);if(n>=2)fall(u,'giroscopio destruido');else psr(u,0,'giroscopio');}
+  else if(it.t==='q')blog(`${ln(u)}: crítico, ${EQ[it.k].n} destruido.`);
   else if(it.t==='cock'){u.pilot.w=6;blog(`${ln(u)}: cabina destruida, piloto muerto.`);}
   else if(it.t==='sens')blog(`${ln(u)}: sensores dañados.`);
   else if(it.t==='act')blog(`${ln(u)}: actuador dañado (${LOCN[loc]}).`);

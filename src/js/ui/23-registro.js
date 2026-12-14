@@ -31,7 +31,7 @@ function figSVG(u,f,kind){
 function recordSheet(u,live,noW){
   const f=freshState(u.key),d=MECHS[u.key],L=layout(u.key),gone=u.gone||{},crit=u.crit||{};
   const live_=live?`<div class="rsl"><span>Calor <b>${u.heat}</b></span>${u.shut?'<span class="bad">APAGADO</span>':''}${u.prone?'<span class="warn">CAÍDO</span>':''}${u.unc?'<span class="bad">INCONSCIENTE</span>':''}${u.tw?'<span>Torso girado</span>':''}<span>Piloto ${pipRow(u.pilot.w,6,'ar')}</span></div>${heatBar(u.heat)}`:'';
-  const crits=[];for(const l of LOCS)for(const s_ of crit[l]||[]){const it=L[l][s_];if(it.t!=='w'&&it.t!=='a')crits.push(`${LS[l]}: ${{eng:'motor',gyro:'giroscopio',sens:'sensores',cock:'cabina',life:'soporte vital',act:'actuador '+(it.k||'')}[it.t]}`);}
+  const crits=[];for(const l of LOCS)for(const s_ of crit[l]||[]){const it=L[l][s_];if(it.t!=='w'&&it.t!=='a')crits.push(`${LS[l]}: ${{q:(EQ[it.k]||{}).n||'equipo',eng:'motor',gyro:'giroscopio',sens:'sensores',cock:'cabina',life:'soporte vital',act:'actuador '+(it.k||'')}[it.t]}`);}
   const wl=d.wp.map(([k,loc],i)=>{const W=WPN[k];const bad=gone[loc]||(crit[loc]||[]).some(s_=>{const it=L[loc][s_];return it.t==='w'&&it.i===i;});
     const am=W.am?d.am.reduce((a,[ak],j)=>a+(ak===k?(u.ammo?u.ammo[j]:0):0),0):null;
     return `<tr class="${bad?'bad':''}"><td>${W.n}</td><td>${LS[loc]}</td><td>${W.cl?W.cl+'×'+W.dmg:W.dmg}</td><td>${W.heat*(W.ultra?2:1)}</td><td>${W.r.join('/')}${W.min?' (mín '+W.min+')':''}</td><td>${bad?'Dañada':am===null?'OK':'Mun. '+am}</td></tr>`;}).join('');

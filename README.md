@@ -351,3 +351,6 @@ Esperar: el botón «1 semana» se desactiva mientras tengas menos de 4 mechs o 
 - **Silencio en la estación**: estación orbital tomada por piratas; gravedad cero, informática, seguridad y demoliciones; negociar o pelear.
 - **La campeona retirada** (Solaris, `88-historias-mundo.js`): una ex campeona arruinada y un sindicato de apuestas; pagar, plantar cara, combate en arena o investigar y denunciar. Da fama de Solaris y experiencia.
 - **El pozo de la discordia** (en una colonia propia): mineros contra agricultores por el agua; mediar, buscar un acuífero o imponer; la lealtad de la colonia sube o baja según el desenlace.
+
+## Reglas oficiales: Fase 0 (Compendium) — `core/02c-compendium.js`
+Plan y estudio de gap en `docs/GAP-REGLAS.md`. Fase 0: valores corregidos frente al Compendium (láser pequeño 3 de daño; pulsos medios Clan y Streak SRM Clan a 4/8/12), campo `tech` (is/clan/both) en las armas, tabla `EQ` de equipo con pesos/ranuras/coste por tecnología, y **CASE** funcional (los Clan lo llevan gratis; en la Esfera Interior solo en torsos): una explosión de munición no se transmite y el exceso sale por el blindaje trasero. El taller añade motor XL, endo-acero, ranuras de blindaje/disipadores/saltos y la sección de equipo (solo lista lo ya implementado: `EQ[k].ev`).

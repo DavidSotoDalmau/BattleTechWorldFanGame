@@ -125,7 +125,7 @@ function heatPhase(){
       const need=ammoNeed(u.heat),rr=r2();chk(u,'Evitar explosión de munición (calor '+u.heat+')',need,LD.slice(),rr,'a salvo','¡explota!');
       if(rr<need){
         const bins=u.d.am.map((a,i)=>i).filter(i=>u.ammo[i]>0&&!u.gone[u.d.am[i][1]]);
-        if(bins.length){const i=pick(bins),[k,loc]=u.d.am[i],sh=u.ammo[i];u.ammo[i]=0;blog(`${ln(u)}: ¡explosión de munición por calor!`);pilotHit(u,2,'explosión');applyDmg(u,loc,false,sh*ammoPer(k),{pierce:true});}
+        if(bins.length){const i=pick(bins),[k,loc]=u.d.am[i],sh=u.ammo[i];u.ammo[i]=0;blog(`${ln(u)}: ¡explosión de munición por calor!`);const cs=hasCase(u,loc);if(!cs)pilotHit(u,2,'explosión');applyDmg(u,loc,false,sh*ammoPer(k),{pierce:true,cs});}
       }
     }
   }

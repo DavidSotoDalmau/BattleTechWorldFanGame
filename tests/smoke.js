@@ -891,6 +891,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("!stG().done.tregua&&stOk(STORY.tregua)"),'historias: «Cara a cara» vuelve con cada archienemigo nuevo');
   E("applyFx({nemend:1},S.warriors[0])");ok(E("S.nem.length===1&&S.nemDone.length>=1"),'historias: el pacto neutraliza al enemigo más peligroso');
   E("S.nem=[];S.nemQ=[];");
+  console.log('compendium fase 0');
+  ok(E("WPN.SL.dmg===3&&WPN.CMPL.r.join()==='4,8,12'&&WPN.CSSRM4.r.join()==='4,8,12'"),'compendium: láser pequeño 3, pulsos Clan y Streak Clan con sus alcances');
+  ok(E("Object.keys(WPN).filter(k=>!WPN[k].inf).every(k=>WPN[k].tech&&WPN[k].tn>0&&WPN[k].sl>0)"),'compendium: toda arma tiene tecnología, peso y ranuras');
+  ok(E("eqVal('BAPI','t',false,50)===1.5&&eqVal('BAPI','sl',true,50)===1&&eqVal('MASC','t',false,60)===3&&eqVal('MASC','t',true,75)===3&&eqVal('HATCH','t',false,50)===4&&eqAvail('TC',false)===false&&eqAvail('C3M',true)===false"),'compendium: tabla de equipo (pesos, ranuras, restricciones por tecnología)');
+  ok(E("(()=>{const D=emptyDesign();D.t=50;D.w=4;const a=dstats(D);D.xl=true;const b=dstats(D);D.xl=false;D.es=true;const c=dstats(D);return b.eng<a.eng&&Math.abs(b.eng-Math.ceil(a.eng)/2)<1e-9&&c.struct===2.5&&a.struct===5&&b.used.LT===3&&b.used.RT===3})()"),'taller: motor XL (mitad de peso, 3+3 ranuras) y endo-acero (mitad de estructura)');
+  ok(E("(()=>{const D=emptyDesign();D.t=50;D.w=4;D.hs=30;D.dh=true;D.es=true;D.ff=true;const a=dstats(D);return a.fl===14+14+Math.max(0,30-Math.floor(200/25))*3&&a.errs.some(e=>/ranuras/.test(e))})()"),'taller: estructura, blindaje especial y disipadores dobles consumen ranuras');
+  ok(E("(()=>{const D=emptyDesign();D.eq=[['CASE','LA']];const a=dstats(D);return a.errs.some(e=>/torsos/.test(e))})()"),'taller: el CASE de la Esfera Interior solo en torsos');
+  E("window.__M={...MECHS.SHD2H,eq:[['CASE','LT']],am:[['AC5','RT',1],['LRM5','LT',1],['SRM2','RT',1]]};MECHS.__TC=window.__M;LC.__TC&&delete LC.__TC;");
+  ok(E("layout('__TC').LT.some(x=>x.t==='q'&&x.k==='CASE')&&hasCase({d:MECHS.__TC},'LT')&&!hasCase({d:MECHS.__TC},'RT')&&hasCase({d:MECHS.TWP},'RA')"),'CASE: ranura en el mapa de críticos; los Clan lo llevan gratis');
+  ok(E("(()=>{const mk=(k)=>{const u=mkUnit?mkUnit(k,'p'):null;return u};try{const D=MECHS.__TC;const u={key:'__TC',d:D,ar:{LT:0,LTr:0,CT:20,CTr:5,RT:0,RTr:0,LA:5,RA:5,LL:5,RL:5,H:9},is:{LT:3,CT:20,RT:8,LA:6,RA:6,LL:6,RL:6,H:3},gone:{},crit:{},pilot:{g:4,p:5,w:1,hp:6},heat:0,dead:false,side:'p',prone:false};const sb=B;B={units:[],ev:null,log:[]};applyDmg(u,'LT',false,15,{pierce:true,cs:true});B=sb;return u.gone.LT&&u.is.CT===20&&!u.dead}catch(x){window.__cx=x.stack;return false}})()"),'CASE: una explosión que destruye el torso no se transmite al torso central');
+  E("delete MECHS.__TC;delete LC.__TC;");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
   ok(errs.length===0,'sin errores de página '+(errs[0]||''));
