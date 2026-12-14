@@ -11,10 +11,11 @@ function mkUnit(id,side,mech,pilot,key,st){
 /* color de los enemigos: su facción si se conoce (c.ef o clan); si no, la del dueño del planeta que atacas; si no, bandas */
 function efacOf(c,cln){if(c.ef)return c.ef;if(cln&&c.cl)return c.cl;try{const o=ownerAt(c.sys,dkey());if(o&&FAC[o]&&o!=='PIR'&&o!=='IND'&&(typeof balHolds!=='function'||balHolds(o)))return o;}catch(e){}return cln?c.cl:'IS';}
 function startBattle(ids,quick){
+  const badP=new Set(S.mechs.filter(m=>m.pilot&&!S.warriors.some(w=>w.id===m.pilot)).map(m=>m.id));fixPilots();
   const c=S.contracts.find(x=>x.id===S.active)||null;
   const mt=MTYPES.find(t=>t.id===c.types[c.done]);
   const map=mt.urban?genCity(15,17):/^ds/.test(mt.base||'')?genMap(31,35,bioFor(S.loc,mt)):mt.big?genMap(25,29,bioFor(S.loc,mt)):genMap(15,17,bioFor(S.loc,mt)),units=[];let uid=0;
-  const mine=S.mechs.filter(m=>ids.includes(m.id)&&!m.wreck);
+  const mine=S.mechs.filter(m=>ids.includes(m.id)&&!m.wreck&&!badP.has(m.id));
   mine.forEach(m=>units.push(mkUnit(++uid,'p',m,S.warriors.find(w=>w.id===m.pilot),m.key,m.st)));
   const sup=supUnits();sup.forEach(u=>{u.id=++uid;units.push(u);});
   const target=(mine.reduce((a,m)=>a+rating(m.key),0)+sup.reduce((a,u)=>a+kRating(u.d,u.kind),0))*DIFF[c.df].f*(mt.obj==='survive'?2:1)*(c.foe==='clan'?.5*(window.ZELL===false?1:.8):1);

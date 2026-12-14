@@ -1130,6 +1130,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{B.turn=0;newTurn();return B.units.filter(u=>u.side==='p'&&u.bk&&u.bk.length>0).length>=1})()"),'con muchas semanas sin revisión el mech tendrá averías en la misión');
   ok(E("(()=>{const u=B.units.find(x=>x.bk&&x.bk.length);const t=u.bk[0],c0=Object.values(u.crit).reduce((a,l)=>a+l.length,0),n0=u.bk.length;B.turn=t;breakdownApply();return u.bk.length<n0||u.dead})()"),'la avería se aplica en el turno sorteado');
   E("window.NOBK=true;S.mechs.forEach(m=>m.nm=0);B=null;closeModal();S.active=null;");
+  console.log('Despliegue con piloto inexistente');
+  E("closeModal();S.contracts[0].sys=S.loc;S.active=S.contracts[0].id;S.contracts[0].types=['raid'];S.contracts[0].done=0;S.contracts[0].foe='is';S.contracts[0].df=1;S.mechs[1].pilot=999999;window.__m9=S.mechs[1];");
+  ok(E("(()=>{startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();const r=B&&B.units.filter(u=>u.side==='p').every(u=>u.pilot&&typeof u.pilot.w==='number')&&__m9.pilot===null;B=null;return r})()"),'un mech con piloto inexistente se libera y la batalla arranca sin errores');
+  E("B=null;closeModal();S.active=null;");
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

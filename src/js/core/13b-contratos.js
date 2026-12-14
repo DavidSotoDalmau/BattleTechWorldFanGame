@@ -72,3 +72,5 @@ function breakdownApply(){
     const loc=pick(['CT','LT','RT','LA','RA','LL','RL']);u.bk=u.bk.filter(t=>t!==B.turn);
     blog(`${ln(u)}: avería por falta de mantenimiento en ${LOCN[loc]}.`);applyCrit(u,loc);});
 }
+/* un mech no puede apuntar a un piloto que ya no existe (muerto, despedido o de una historia): se libera antes de desplegar */
+function fixPilots(){if(!S)return;S.mechs.forEach(m=>{if(m.pilot&&!S.warriors.some(w=>w.id===m.pilot))m.pilot=null;});}

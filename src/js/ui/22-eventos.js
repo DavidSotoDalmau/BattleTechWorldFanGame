@@ -30,6 +30,7 @@ const ACT={
   cancelc(){const c=S.contracts.find(x=>x.id===S.active);S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);if(!S.contracts.length)genContracts();save();hubView();},
   newc(){genContracts();addDays(3);save();hubView();topBar();},
   deploy(){
+    fixPilots();
     const ready=S.mechs.filter(m=>m.pilot&&!m.wreck);if(!ready.length)return toast('Asigna pilotos a tus mechs primero.');
     {const pm=pcMech();if(!pm||!ready.includes(pm))return toast('Tu mech de comandante debe estar en este sistema y listo para combatir.');const o=[pm,...ready.filter(m=>m!==pm)];window.DEP=new Set(o.slice(0,4).map(m=>m.id));}deployModal();
   },
@@ -65,6 +66,7 @@ const ACT={
 function mechName(m){const d=MECHS[m.key];return d.n+' '+d.v;}
 function torsoRow(u){return `<div class="btns" style="margin:6px 0"><button class="btn sm" data-act="tors" data-d="-1" ${u.tw<0?'disabled':''}>⟲ Torso</button><button class="btn sm" data-act="tors" data-d="1" ${u.tw>0?'disabled':''}>Torso ⟳</button><button class="btn sm" data-act="tors" data-d="0" ${u.tw?'':'disabled'}>Centrar</button></div><div class="sub">Torso ${u.tw?(u.tw<0?'girado a la izquierda':'girado a la derecha'):'recto'} (gratis, un lado)</div>`;}
 function deployModal(){
+  fixPilots();
   const c=S.contracts.find(x=>x.id===S.active),mt=MTYPES.find(t=>t.id===c.types[c.done]);
   const mine=S.mechs.filter(m=>m.pilot&&m.sys===S.loc&&!m.wreck);
   modal(`<h3>Desplegar: ${mt.n}</h3><div class="sub">Elige hasta 6 mechs. El enemigo se ajusta a tu fuerza (${DIFF[c.df].n}).</div>
