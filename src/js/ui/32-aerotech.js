@@ -28,9 +28,14 @@ function aeroCond(a){
 }
 function aeroRepairCost(a){return Math.round(AFT[a.key].c*(1-aeroCond(a))*.35/1000)*1000;}
 function aeroMonthly(){return (S.aero||[]).reduce((s,a)=>s+AFT[a.key].t*60+(a.pil?2500:0),0)+(S.apool||[]).length*2000;}
+/* AT2: cuatro bandas de alcance (corto 6, medio 12, largo 20, extremo 25) con +0/+2/+4/+8; la banda máxima del arma se deduce de su alcance terrestre */
+const AT_BANDS=[6,12,20,25],AT_BMOD=[0,2,4,8];
+const atBandMax=k=>{const r=WPN[k].r[2];return r<=3?0:r<=10?1:r<=21?2:3;};
 function aeroWD(k,scale){
   const w=WPN[k];
-  return {k,dmg:w.cl?(w.st?w.cl*w.dmg:Math.round(w.cl*w.dmg*.65)):w.dmg,heat:w.heat,r:w.r.map(x=>x*scale)};
+  const o={k,dmg:w.cl?(w.st?w.cl*w.dmg:Math.round(w.cl*w.dmg*.65)):w.dmg,heat:w.heat,r:w.r.map(x=>x*scale)};
+  if(scale==='F'){const br=atBandMax(k),mx=AT_BANDS[br];o.br=br;o.r=[Math.min(6,mx),Math.min(12,mx),mx];o.grp=['lrm','srm','ssrm','mrm','atm'].includes(w.fam)?5:0;}
+  return o;
 }
 function aeroSum(d){
   const cnt={};d.wp.forEach(([k])=>{cnt[k]=(cnt[k]||0)+1;});
@@ -102,8 +107,8 @@ function atFighter(side,key,pil,x,y,f,st,gunMod){
   const d=AFT[key],h=fromOff(x,y);
   const e=atBase({side,kind:'ftr',key,short:d.n,name:d.n+(side==='p'?' · '+pil.name:''),q:h.q,r:h.r,f,gun:pil.g,pln:pil.p,w:pil.w||0,
     ar:{...d.ar},arMax:{...d.ar},si:d.si,siMax:d.si,tpS:d.ts,tpM:d.tm,hs:d.hs,fuel:d.fuel,fuelMax:d.fuel,bombs:d.bb,
-    wp:d.wp.map(([k,arc])=>{const w=aeroWD(k,2);return {...w,arc,ok:true,ammo:WPN[k].am?WPN[k].am:null};})});
-  if(st){e.ar={...st.ar};e.si=st.si;e.eng=st.eng||0;e.fc=st.fc||0;e.av=st.av||0;(st.wk||[]).forEach((ok,i)=>{if(e.wp[i]){e.wp[i].ok=ok;if(st.am&&st.am[i]!=null)e.wp[i].ammo=st.am[i];}});}
+    wp:d.wp.map(([k,arc])=>{const w=aeroWD(k,'F');return {...w,arc,ok:true,ammo:WPN[k].am?WPN[k].am:null};})});
+  if(st){e.ar={...st.ar};e.si=st.si;e.eng=st.eng||0;e.fc=st.fc||0;e.av=st.av||0;e.sens=st.sn||0;e.hs=Math.max(1,e.hs-(st.hl||0));e.hsl=st.hl||0;e.tpS=Math.max(0,e.tpS-2*e.eng);e.tpM=Math.floor(e.tpS*1.5);(st.wk||[]).forEach((ok,i)=>{if(e.wp[i]){e.wp[i].ok=ok;if(st.am&&st.am[i]!=null)e.wp[i].ammo=st.am[i];}});}
   e.vmax=Math.min(2*e.tpM,10);
   const sp=side==='p'?2:2;e.vq=DIRS[f][0]*sp;e.vr=DIRS[f][1]*sp;
   return e;
@@ -144,9 +149,10 @@ function atNewTurn(){
   AT.turn++;AT.phase='move';AT.decl=[];AT.ev=[];
   for(const x of AT.ents){if(!atAlive(x))continue;
     if(AT.turn>1&&x.kind==='ftr'){x.heat=Math.max(0,x.heat-x.hs);}
-    x.sd=x.kind==='ftr'&&x.heat>=30;
-    x.tp=(x.sd||x.lc||x.fuel<=0)?0:Math.max(0,x.tpS-x.eng);
-    const xl=(x.sd||x.lc||x.fuel<=0)?0:Math.max(0,x.tpM-x.tpS);
+    x.sd=x.kind==='ftr'&&(x.heat>=30||x.eng>=3);
+    x.tp=(x.sd||x.lc||x.uc||x.fuel<=0)?0:Math.max(0,x.tpS);
+    if(AT.turn>1&&x.kind==='ftr'&&x.eng)x.heat+=2*x.eng;
+    const xl=(x.sd||x.lc||x.uc||x.fuel<=0)?0:Math.max(0,x.tpM-x.tpS);
     x.plan={f:x.f,vq:x.vq,vr:x.vr,left:Math.min(x.tp,x.fuel),xl:Math.min(xl,Math.max(0,x.fuel-x.tp)),used:0,xu:0};
     x.lc=false;}
   AT.ui.tgt=null;AT.ui.asg=new Set();
@@ -159,23 +165,37 @@ function atSpend(x){const pl=x.plan;if(pl.left>0){pl.left--;pl.used++;return tru
 const atCanSpend=x=>x.plan.left+x.plan.xl>0;
 function atTurn(dir){const x=atSel();if(!x||!atCanSpend(x))return;atSpend(x);x.plan.f=(x.plan.f+dir+6)%6;}
 function atAccel(k){const x=atSel();if(!x||!atCanSpend(x))return;const pl=x.plan,nq=pl.vq+k*DIRS[pl.f][0],nr=pl.vr+k*DIRS[pl.f][1];if(atSpeed(nq,nr)>x.vmax)return;atSpend(x);pl.vq=nq;pl.vr=nr;}
-function atReset(){const x=atSel();if(!x)return;const tp=(x.sd||x.fuel<=0)?0:Math.max(0,x.tpS-x.eng),xl=(x.sd||x.fuel<=0)?0:Math.max(0,x.tpM-x.tpS);x.plan={f:x.f,vq:x.vq,vr:x.vr,left:Math.min(tp,x.fuel),xl:Math.min(xl,Math.max(0,x.fuel-tp)),used:0,xu:0};}
+function atReset(){const x=atSel();if(!x)return;const tp=(x.sd||x.uc||x.fuel<=0)?0:Math.max(0,x.tpS),xl=(x.sd||x.uc||x.fuel<=0)?0:Math.max(0,x.tpM-x.tpS);x.plan={f:x.f,vq:x.vq,vr:x.vr,left:Math.min(tp,x.fuel),xl:Math.min(xl,Math.max(0,x.fuel-tp)),used:0,xu:0};}
 function atPathOf(x){
   const n=Math.max(Math.abs(x.vq),Math.abs(x.vr),Math.abs(x.vq+x.vr)),out=[];
   for(let i=0;i<=n;i++){const t=n?i/n:0,q=x.q+x.vq*t,r=x.r+x.vr*t,h=cubeRound(q,-q-r,r);out.push({q:h.q,r:h.r});}
   return out;
 }
+/* ángulo de ataque (AT2): a popa +0, a proa +1, de costado +2 */
+function atAngle(a,t){if(t.kind!=='ftr'&&t.kind!=='ds')return 0;const ar=ARCMAP[arcOf(relAng(t,t.f,a))];return ar==='A'?0:ar==='N'?1:2;}
 function atBay(a,w,t){
   if(a.sd)return {ok:false,why:'Apagado por calor'};
+  if(a.uc)return {ok:false,why:'Piloto inconsciente'};
   if(!w.ok)return {ok:false,why:'Destruida'};
+  if((a.fc||0)>=3)return {ok:false,why:'Control de tiro destruido'};
   if(w.ammo!=null&&w.ammo<=0)return {ok:false,why:'Sin munición'};
   const d=hdist(a,t);if(d>w.r[2])return {ok:false,why:'Fuera de alcance'};
   if(w.arc!=='X'&&ARCMAP[arcOf(relAng(a,a.f,t))]!==w.arc)return {ok:false,why:'Fuera de arco'};
-  const parts=[['Artillero',a.gun],['Alcance',d<=w.r[0]?0:d<=w.r[1]?2:4]];
-  if(a.fc)parts.push(['Control de tiro dañado',a.fc]);
+  const fighter=w.br!=null;
+  const band=d<=6?0:d<=12?1:d<=20?2:3,parts=[['Artillero',a.gun],['Alcance',fighter?AT_BMOD[band]:(d<=w.r[0]?0:d<=w.r[1]?2:4)]];
+  if(fighter){
+    const ag=atAngle(a,t);if(ag)parts.push(['Ángulo de ataque ('+(ag===1?'a proa':'de costado')+')',ag]);
+    if(t.kind==='ftr'&&atSpeed(t.vq,t.vr)===0)parts.push(['Objetivo a velocidad 0',-2]);
+    const sec=AT.decl&&AT.decl.some(x=>x.a===a.id&&x.t!==t.id&&!x.bomb);if(sec)parts.push(['Objetivo secundario',1]);
+    if(a.plan&&a.plan.xu>0)parts.push(['Superó el empuje seguro',2]);
+    if(a.lc)parts.push(['Fuera de control',2]);
+    const K=WPN[w.k]||{};if(K.lbx)parts.push(['LB-X',-1]);if(K.pl)parts.push(['Láser de pulsos',-2]);const hv=/^C?H[LMS]L$/.test(w.k);if(hv||K.tb)parts.push([hv?'Láser pesado':'MRM',1]);
+    if(typeof a.tc!=='undefined'&&a.tc)parts.push(['Computadora de adquisición de blancos',-1]);
+  }else if(t.kind==='ftr'&&atSpeed(t.vq,t.vr)>=6)parts.push(['Objetivo veloz',1]);
+  if(a.fc)parts.push(['Control de tiro dañado',fighter?2*a.fc:a.fc]);
+  if(a.sens)parts.push(['Sensores dañados',a.sens>=3?5:a.sens]);
   const hm=atHeatMod(a.heat);if(hm)parts.push(['Calor',hm]);
   if(a.w)parts.push(['Piloto herido',a.w]);
-  if(t.kind==='ftr'&&atSpeed(t.vq,t.vr)>=6)parts.push(['Objetivo veloz',1]);
   const need=parts.reduce((x,y)=>x+y[1],0);
   return {ok:need<=12,need,parts,d,why:need>12?'Imposible':''};
 }
@@ -237,18 +257,52 @@ function atAuto(x){
   if(x.bombs>0){let best=null;for(const t of foes){const a=atBombAtk(x,t);if(a.ok){const sc=P2(a.need)*(2-t.si/t.siMax);if(!best||sc>best.sc)best={sc,t};}}
     for(let b=0;best&&b<x.bombs;b++)AT.decl.push({a:x.id,bomb:b+1,t:best.t.id});}
 }
+/* localización de impactos en cazas (AT2, p.17): [armazón/arco, crítico] por 2D6 y dirección del ataque */
+const AT_HL={
+ nose:{2:'N/wp',3:'N/sn',4:'R/hs',5:'R/wp',6:'N/av',7:'N/ct',8:'N/fc',9:'L/wp',10:'L/hs',11:'N/gr',12:'N/wp'},
+ aft:{2:'A/wp',3:'A/hs',4:'R/fu',5:'R/wp',6:'A/en',7:'A/ct',8:'A/en',9:'L/wp',10:'L/fu',11:'A/hs',12:'A/wp'},
+ side:{2:'N/wp',3:'W/gr',4:'N/sn',5:'N/cr',6:'W/wp',7:'W/av',8:'W/bo',9:'A/ct',10:'A/en',11:'W/gr',12:'A/wp'}};
+const AT_CN={wp:'Arma',sn:'Sensores',hs:'Disipador',fu:'Combustible',av:'Aviónica',ct:'Control',fc:'Control de tiro',gr:'Tren de aterrizaje',cr:'Tripulación',en:'Motor',bo:'Bomba'};
+function atDirOf(t,a){const ar=ARCMAP[arcOf(relAng(t,t.f,a))];return ar==='N'?'nose':ar==='A'?'aft':'side';}
+function atSideOf(t,a){return ARCMAP[arcOf(relAng(t,t.f,a))]==='R'?'R':'L';}
+/* un impacto de daño dmg a un caza: localización, blindaje, mitad del exceso al SI, umbral de daño y críticos */
+function atHitFtr(t,a,dmg,w){
+  const dir=atDirOf(t,a),side=atSideOf(t,a);
+  const groups=[];if(w&&w.grp&&dmg>w.grp){let r=dmg;while(r>0){groups.push(Math.min(w.grp,r));r-=w.grp;}}else groups.push(dmg);
+  for(const g of groups){
+    if(t.si<=0)break;
+    const roll=r2(),code=AT_HL[dir][roll],[fa,cr]=code.split('/'),arcK=fa==='W'?side:fa;
+    const a0=t.ar[arcK],s0=t.si,take=Math.min(a0,g),rem=g-take,thr=Math.ceil((t.arMax[arcK]||0)/10);
+    t.ar[arcK]=a0-take;let sd=0;if(rem>0){sd=Math.floor(rem/2);t.si=Math.max(0,t.si-sd);}
+    const pen=rem>0,over=g>thr;
+    AT.ev.push({k:'sdmg',u:t.name,us:t.side,arc:arcK,dmg:g,a0,a1:t.ar[arcK],s0,s1:t.si});
+    if(t.si<=0)break;
+    if(over||pen){const n=over&&pen?2:1;for(let i=0;i<n&&t.si>0;i++){const cr2=r2(),dice=LD.slice();let res='';
+      if(cr2>=8)res=atCrit(t,cr,arcK,side);
+      AT.ev.push({k:'scrit',u:t.name,us:t.side,dice,roll:cr2,res:res||'Sin efecto ('+AT_CN[cr]+')'});}}
+  }
+  if(t.si<=0)AT.ev.push({k:'txt',t:`<b class="${t.side}">${esc(t.name)}</b> queda destruido.`});
+}
+function atCrit(t,c,arcK,side){
+  switch(c){
+    case 'wp':{const ok=t.wp.filter(b=>b.ok&&(b.arc===arcK||b.arc==='X'));if(!ok.length)return 'Arma: sin armas en esa zona';const b=pick(ok);b.ok=false;return 'Arma destruida: '+WPN[b.k].n+' ('+AARC[b.arc]+')';}
+    case 'sn':t.sens=(t.sens||0)+1;return t.sens>=3?'Sensores destruidos (+5 para impactar)':'Sensores dañados (+1 para impactar)';
+    case 'hs':t.hs=Math.max(0,t.hs-1);t.hsl=(t.hsl||0)+1;return 'Disipador destruido (−1 de disipación)';
+    case 'fu':{const l=d6()+d6()+d6();t.fuel=Math.max(0,t.fuel-l);const x=r2();if(x>=10){t.si=0;return 'El depósito de combustible explota: caza destruido';}return 'Depósito perforado (−'+l+' de combustible)';}
+    case 'av':t.av++;return 'Aviónica dañada (+1 a las tiradas de control)';
+    case 'ct':{const need=t.pln+t.av,roll=r2();if(roll<need){t.lc=true;return 'Control dañado: pierde el control ('+roll+'/'+need+')';}return 'Control dañado: mantiene el control ('+roll+'/'+need+')';}
+    case 'fc':t.fc++;return t.fc>=3?'Control de tiro destruido: no puede disparar':'Control de tiro dañado (+2 para impactar)';
+    case 'gr':t.gear=true;return 'Tren de aterrizaje dañado';
+    case 'cr':{t.w++;if(t.w>=6){t.si=0;t.pdead=true;return 'El piloto muere y el caza se pierde';}
+      const T=[0,3,5,7,10,11][t.w],roll=r2();if(roll<T){t.uc=true;return 'Piloto herido ('+t.w+'): pierde el conocimiento ('+roll+'/'+T+')';}return 'Piloto herido ('+t.w+'): sigue consciente ('+roll+'/'+T+')';}
+    case 'en':{t.eng++;t.tpS=Math.max(0,t.tpS-2);t.tpM=Math.floor(t.tpS*1.5);t.heat+=2;if(t.eng>=3){t.sd=true;t.dead=true;t.tpS=0;t.tpM=0;return 'Motor destruido: apagado permanente';}return 'Motor dañado (−2 de empuje seguro, +2 de calor)';}
+    case 'bo':if(t.bombs>0){t.bombs--;return 'Se pierde una bomba';}return 'Bomba: ninguna a bordo';
+  }
+  return '';
+}
 function atDmg(t,arcK,dmg){
   const a0=t.ar[arcK],s0=t.si,take=Math.min(a0,dmg),rem=dmg-take;t.ar[arcK]=a0-take;if(rem>0)t.si=Math.max(0,t.si-rem);
   AT.ev.push({k:'sdmg',u:t.name,us:t.side,arc:arcK,dmg,a0,a1:t.ar[arcK],s0,s1:t.si});
-  if(rem>0&&t.si>0&&t.kind==='ftr'){const roll=r2(),dice=LD.slice();let res='';
-    if(roll>=9){const k=d6();
-      if(k===1){t.av++;res='Aviónica dañada (+1 a las tiradas de control)';}
-      else if(k===2){t.fc++;res='Control de tiro dañado (+1 para impactar)';}
-      else if(k===3){t.eng++;res='Motor dañado (−1 de empuje)';}
-      else if(k===4){const ok=t.wp.filter(b=>b.ok);if(ok.length){const b=pick(ok);b.ok=false;res='Arma destruida: '+WPN[b.k].n+' ('+AARC[b.arc]+')';}else{t.hs=Math.max(2,t.hs-2);res='Disipadores dañados';}}
-      else if(k===5){t.fuel=Math.max(0,t.fuel-20);res='Depósito perforado (−20 de combustible)';}
-      else{t.w++;res='Piloto herido';if(t.w>=3){t.si=0;t.pdead=true;res='El piloto muere y el caza se pierde';}}}
-    AT.ev.push({k:'scrit',u:t.name,us:t.side,dice,roll,res});}
   if(t.si<=0)AT.ev.push({k:'txt',t:`<b class="${t.side}">${esc(t.name)}</b> queda destruido.`});
 }
 function atFire(){
@@ -260,7 +314,7 @@ function atFire(){
     AT.ev.push({k:'atk',a:p.a.name,as:p.a.side,t:p.t.name,ts:p.t.side,w:p.bomb?'Bomba de alto explosivo':WPN[p.w.k].n+' ('+p.w.dmg+')',wl:'',need:p.att.need,parts:p.att.parts,dice,roll,hit});
     if(p.bomb)p.a.bombs--;else{p.a.heat+=p.w.heat;if(p.w.ammo!=null)p.w.ammo--;}
     if(hit){const arcK=p.t.kind==='ftr'||p.t.kind==='ds'||p.t.kind==='cnv'?ARCMAP[arcOf(relAng(p.t,p.t.f,p.a))]:'N',was=p.t.si>0;
-      atDmg(p.t,arcK,p.bomb?10:p.w.dmg);
+      if(p.t.kind==='ftr'&&!p.bomb)atHitFtr(p.t,p.a,p.w.dmg,p.w);else atDmg(p.t,arcK,p.bomb?10:p.w.dmg);
       if(was&&p.t.si<=0&&p.a.side==='p')p.a.kills++;}
   }
   AT.decl=[];AT.fired=true;atCheck();
@@ -292,7 +346,7 @@ function atEnd(res){
         else lines.push(`<b class="bad">${esc(a.pil.name)} muere y se pierde el ${AFT[a.key].n}.</b>`);}
       S.aero=S.aero.filter(z=>z!==a);
     }else{
-      a.st={ar:{...x.ar},si:x.si,eng:x.eng,fc:x.fc,av:x.av,wk:x.wp.map(w=>w.ok),am:x.wp.map(w=>w.ammo)};
+      a.st={ar:{...x.ar},si:x.si,eng:x.eng,fc:x.fc,av:x.av,sn:x.sens||0,hl:x.hsl||0,wk:x.wp.map(w=>w.ok),am:x.wp.map(w=>w.ammo)};
       a.m=(a.m||0)+1;const p=a.pil;p.m=(p.m||0)+1;p.k=(p.k||0)+x.kills;p.w=x.w;
       if(p.k>=3&&p.g>2&&!p.t1){p.g--;p.t1=1;lines.push(`${esc(p.name)} mejora su artillería (${p.g}).`);}
       if(p.m>=5&&p.p>2&&!p.t2){p.p--;p.t2=1;lines.push(`${esc(p.name)} mejora su pilotaje (${p.p}).`);}
@@ -387,7 +441,7 @@ function atUI(){
   const h1=$('#ah1'),h2=$('#ah2');if(h1)h1.textContent='Turno '+AT.turn+'/'+AT.maxT;if(h2)h2.textContent=AT.over?'Misión terminada':AT.phase==='move'?'Movimiento':'Fuego';
   let h=`<div class="sub">${atGoal()}</div><div class="pk" style="margin-top:6px">${own.map(x=>`<button class="btn sm ${x.id===AT.ui.sel?'on':''}" data-act="atsel" data-id="${x.id}" ${atAlive(x)?'':'disabled'}>${esc(x.short)} ${x.si>0&&!x.fled?x.si+'/'+x.siMax:x.fled?'retirado':'perdido'}</button>`).join('')}</div>`;
   if(!me||!atAlive(me)){const s0=$('#asheet');if(s0)s0.innerHTML=h;return;}
-  const crit=[me.eng?`<span> · motor −${me.eng}</span>`:'',me.fc?`<span> · tiro +${me.fc}</span>`:'',me.av?`<span> · aviónica +${me.av}</span>`:'',me.w?`<span> · ${me.w} herida(s)</span>`:'',me.sd?'<span> · apagado por calor</span>':''].join('');
+  const crit=[me.eng?`<span> · motor −${2*me.eng}</span>`:'',me.fc?`<span> · tiro +${2*me.fc}</span>`:'',me.sens?`<span> · sensores +${me.sens>=3?5:me.sens}</span>`:'',me.av?`<span> · aviónica +${me.av}</span>`:'',me.w?`<span> · ${me.w} herida(s)</span>`:'',me.sd?'<span> · apagado por calor</span>':''].join('');
   h+=`<div class="rowh" style="margin-top:6px"><div><b class="p">${esc(me.name)}</b><div class="sub">Estructura ${me.si}/${me.siMax} · calor ${me.heat} · combustible ${me.fuel}/${me.fuelMax} · bombas ${me.bombs}${crit}</div></div><span class="sub">Vel. ${atSpeed(me.vq,me.vr)} hex/turno</span></div>${atBars(me)}`;
   if(AT.phase==='move'&&!AT.over){
     const pl=me.plan,e=atPlanEnd(me),inside=sbIn(e.q,e.r),can=atCanSpend(me),over=pl.left<=0&&pl.xl>0;
