@@ -192,3 +192,10 @@ Aplazado: torretas atascables, emplazamientos con armas de infantería, tabla de
 ### C5 · Vehículos (v180) — HECHO (parcial)
 Nuevo tipo con ruedas (Swift Wind, Mula blindada): no cruzan rocoso/escombros/agua, penalizan en bosque y cuestan más en colinas; entran en las fuerzas enemigas de desierto y llanuras árticas. Crítico de CityTech «tripulación aturdida»: no actúa durante 2 turnos (sustituye al de sensores). Modelo 3D de reserva para tipos sin modelo propio.
 Aplazado: factor de suspensión del aerodeslizador, apilamiento vehículo + pieza, diseñador de vehículos, tabla completa de críticos de CityTech como alternativa.
+
+### A5 · Atmósfera (v181) — HECHO (parcial)
+En misiones con atmósfera (ataque a tierra): rozamiento de −1 de velocidad por turno, a velocidad 0 el caza entra en pérdida y baja un nivel de altitud (3 niveles; a 0 se estrella), volar a ≥3 recupera un nivel, y superar el doble del empuje seguro exige tirada de control. La IA evita quedarse por debajo de velocidad 2. La altitud se muestra en el panel.
+Aplazado: interfaz espacio/atmósfera y reentrada, subida/bajada por empuje, velocidad segura por altitud, aterrizaje y despegue.
+
+### Referencia de huellas de DropShips en tierra (aportada por el usuario)
+Imágenes en `docs/ref-dropships/huellas-1..3.png` (siluetas sobre malla hexagonal): Seeker/Intruder/Union = círculo (~3,5 hex de diámetro); Excalibur/Fortress/Overlord = elipse mayor; Fury/Condor/Gazelle = flecha/aeroplano; Triumph/Buccaneer = lanzadera alada; Achilles y Vengeance = cohetes alargados; Avenger y Leopard/Leopard CV = formas compactas; Mammoth y Behemoth = círculos muy grandes (Mammoth con 4 patas); Mule = círculo medio; Monarch = gota/cuña. Uso previsto: sustituir la huella circular actual de las bases (`B.dsf`, LEO/UNI/OVL) y los renders 2D/3D por la silueta real de cada clase (pendiente, ligado a A6/A7).

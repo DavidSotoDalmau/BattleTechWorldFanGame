@@ -145,11 +145,25 @@ function atStart(jid,ids){
   }
   AT.ui.sel=atOwn()[0].id;atNewTurn();atBuildView();
 }
+/* atmósfera (AT2 pp.28-31, simplificada): −1 de velocidad por turno (rozamiento), a velocidad 0 el caza pierde un nivel de altitud y a nivel 0 se estrella;
+   volar a ≥3 recupera un nivel (hasta 3); más del doble del empuje seguro exige tirada de control */
+function atAtmo(x){
+  if(x.alt==null)x.alt=3;
+  const n=atSpeed(x.vq,x.vr);
+  if(n>0){let bd=DIRS[0],bs=1e9;for(const D of DIRS){const s=atSpeed(x.vq-D[0],x.vr-D[1]);if(s<bs){bs=s;bd=D;}}x.vq-=bd[0];x.vr-=bd[1];}
+  const v=atSpeed(x.vq,x.vr);
+  if(v===0){x.alt--;AT.ev.push({k:'txt',t:`<b class="${x.side}">${esc(x.name)}</b> entra en pérdida y cae: altitud ${Math.max(0,x.alt)}.`});
+    if(x.alt<=0){x.si=0;x.crash=true;AT.ev.push({k:'txt',t:`<b class="bad">${esc(x.name)} se estrella contra el suelo.</b>`});return;}}
+  else if(v>=3&&x.alt<3)x.alt++;
+  if(v>2*Math.max(1,x.tpS)){const r=atControl(x,v-2*x.tpS,'velocidad excesiva en atmósfera');if(!r.ok){x.lc=true;x.rm=r.margin>=5;}}
+}
 function atNewTurn(){
   AT.turn++;AT.phase='move';AT.decl=[];AT.ev=[];
   for(const x of AT.ents){if(!atAlive(x))continue;
     x.sd=x.kind==='ftr'&&(!!x.sdown||x.eng>=3);
     x.lcS=!!x.lc;
+    if(AT.atm&&AT.turn>1&&x.kind==='ftr')atAtmo(x);
+    if(!atAlive(x))continue;
     x.tp=(x.sd||x.lc||x.uc||x.fuel<=0)?0:Math.max(0,x.tpS);
     const xl=(x.sd||x.lc||x.uc||x.fuel<=0)?0:Math.max(0,x.tpM-x.tpS);
     x.plan={f:x.f,vq:x.vq,vr:x.vr,left:Math.min(x.tp,x.fuel),xl:Math.min(xl,Math.max(0,x.fuel-x.tp)),used:0,xu:0,roll:0};}
@@ -244,6 +258,7 @@ function atAiMove(x){
           const wgt=t.kind==='cnv'?1.6:1;
           sc+=flee?(-theirs*1.5+d*4):(mine*wgt-theirs*.6-Math.abs(d-7)*.7);}
         sc-=Math.abs(k)*.1+c1*.1;}
+      if(AT.atm&&atSpeed(vq,vr)<2)sc-=60;
       if(!best||sc>best.sc)best={sc,f,vq,vr};}}
   if(best)x.plan={f:best.f,vq:best.vq,vr:best.vr,left:0,xl:0,used:0,xu:0};
 }
@@ -520,7 +535,7 @@ function atUI(){
   let h=`<div class="sub">${atGoal()}</div><div class="pk" style="margin-top:6px">${own.map(x=>`<button class="btn sm ${x.id===AT.ui.sel?'on':''}" data-act="atsel" data-id="${x.id}" ${atAlive(x)?'':'disabled'}>${esc(x.short)} ${x.si>0&&!x.fled?x.si+'/'+x.siMax:x.fled?'retirado':'perdido'}</button>`).join('')}</div>`;
   if(!me||!atAlive(me)){const s0=$('#asheet');if(s0)s0.innerHTML=h;return;}
   const crit=[me.eng?`<span> · motor −${2*me.eng}</span>`:'',me.fc?`<span> · tiro +${2*me.fc}</span>`:'',me.sens?`<span> · sensores +${me.sens>=3?5:me.sens}</span>`:'',me.av?`<span> · aviónica +${me.av}</span>`:'',me.w?`<span> · ${me.w} herida(s)</span>`:'',me.sd?'<span> · apagado por calor</span>':''].join('');
-  h+=`<div class="rowh" style="margin-top:6px"><div><b class="p">${esc(me.name)}</b><div class="sub">Estructura ${me.si}/${me.siMax} · calor ${me.heat} · combustible ${me.fuel}/${me.fuelMax} · bombas ${me.bombs}${crit}</div></div><span class="sub">Vel. ${atSpeed(me.vq,me.vr)} hex/turno</span></div>${atBars(me)}`;
+  h+=`<div class="rowh" style="margin-top:6px"><div><b class="p">${esc(me.name)}</b><div class="sub">Estructura ${me.si}/${me.siMax} · calor ${me.heat} · combustible ${me.fuel}/${me.fuelMax} · bombas ${me.bombs}${crit}</div></div><span class="sub">Vel. ${atSpeed(me.vq,me.vr)} hex/turno${AT.atm?' · altitud '+(me.alt==null?3:me.alt):''}</span></div>${atBars(me)}`;
   if(AT.phase==='move'&&!AT.over){
     const pl=me.plan,e=atPlanEnd(me),inside=sbIn(e.q,e.r),can=atCanSpend(me),over=pl.left<=0&&pl.xl>0;
     h+=`<div class="sub" style="margin-top:6px">Empuje seguro: <b>${pl.left}</b>/${Math.min(Math.max(0,me.tpS),me.fuel)}${pl.xl+pl.xu>0?` · sobreempuje disponible: <b>${pl.xl}</b>`:''} · velocidad prevista ${atSpeed(pl.vq,pl.vr)}/${me.vmax} hex/turno</div>
