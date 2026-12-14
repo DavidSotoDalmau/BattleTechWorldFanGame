@@ -184,3 +184,7 @@ Aplazado: niveles distintos dentro del mismo edificio (alcance = diferencia de n
 ### A4 · Apoyo a tierra (v178) — HECHO (parcial)
 Cuatro modos de pasada: ametrallado (3 hexes de la línea de vuelo, g+4), ataque puntual (1 hex, g+3, vuela bajo), bombardeo en picado (1 hex, hasta 2 bombas, g+2; fallo = dispersión 1D6 dirección × ½·1D6 hexes) y bombardeo a nivel (1 bomba por hex de la línea, g+3; fallo = hex vecino). Tipos de bomba: HE (10), racimo (5 al hex y a los 6 contiguos) e incendiaria (5 + fuego, C2). Fuego tierra-aire: cualquier unidad enemiga visible con armas (máx. 6) dispara a su mejor arma al caza, alcance largo +2 por nivel de altitud (1 en strike/picado, 2 en el resto), TN artillero+5. Pasadas máximas = empuje seguro/2 (2-4). Interfaz: selector de modo y de bomba.
 Aplazado: línea de ataque en 1-5 hexes, mapa de radar por zonas, bombas guiadas/minas/Arrow IV, vaciado de emergencia, coste de empuje por bombas.
+
+### C4 · Emplazamientos (v179) — HECHO (parcial)
+En las bases defendidas ~40 % de las torretas interiores se construyen dentro de un edificio (ligero a reforzado según dificultad): el edificio absorbe FC/10 del daño dirigido a la torreta (C1) y la sepulta si se derrumba.
+Aplazado: torretas atascables, emplazamientos con armas de infantería, tabla de daño de emplazamiento propia, mapa de pista de aterrizaje de hormigón con hangares y cráteres de DropShip (la nave ya ocupa una huella en las bases).

@@ -57,7 +57,7 @@ function baseSetup(){
   const place=(key,n,rmin,rmax)=>{for(let i=0;i<n;i++){const u=mk(key,rmin,rmax,true);if(u)objs.push({uid:u.id,t:VEHS[key].fix});}};
   if(k==='sab')place('GEN',1,0,1);else if(k==='rcm')place('COM',2+(df>=2?1:0),1,WR-1);else if(k==='dep'){place('DEP',3,1,WR-1);place('GEN',1,0,2);}else if(isDs){const u=mk('DSH',0,0,k==='dsa');if(u){u.off=false;u.dsc=DSC;u.fp=FPR[DSC];B.dsf=new Set();for(let x=0;x<B.map.W;x++)for(let y=0;y<B.map.H;y++){const h=fromOff(x,y);if(hdist(h,u)<=u.fp){const hh=hk(h.q,h.r);B.dsf.add(hh);if(B.map.t[hh]&&!['c','lw','hl'].includes(B.map.t[hh])&&!BLD[B.map.t[hh]])B.map.t[hh]='c';else if(BLD[B.map.t[hh]]){B.map.t[hh]='c';delete B.map.bd[hh];}}}u.name2=({LEO:'Leopard',UNI:'Union',OVL:'Overlord'})[u.dsc];const A=k==='dsa'?260+40*df:600,I=k==='dsa'?110+15*df:300;u.ar={F:A,L:A,R:A,B:A,T:0};u.is={F:I,L:I,R:I,B:I,T:0};u.fresh={ar:{...u.ar},is:{...u.is}};if(k==='dsa')objs.push({uid:u.id,t:'ds'});}if(k==='dsb')place('CRG',3+(df>=2?1:0)+(df>=3?1:0),1,WR);mt.turns=[16,14,13,12][df];}else place('TWR',1,0,1);
   const pool=['TMG','TAC5','TSRM'].concat(df>=1?['TLL','TLRM']:[]).concat(df>=2?['TPPC']:[]),nt=isDs?[2,3,4,6][df]:[4,6,8,10][df];
-  for(let i=0;i<nt;i++){const out=i%3===2,u=out?mkOut(pick(pool),WR+1,WR+3):mk(pick(pool),isDs?FPR[DSC]+1:1,WR-1,false);if(u)u.pw=k!=='rcm'&&!isDs;}
+  for(let i=0;i<nt;i++){const out=i%3===2,u=out?mkOut(pick(pool),WR+1,WR+3):mk(pick(pool),isDs?FPR[DSC]+1:1,WR-1,false);if(u){u.pw=k!=='rcm'&&!isDs;if(!out&&!isDs)baseEmplace(u,df);}}
   // la guarnición móvil se reduce y se coloca junto a la base
   const mob=B.units.filter(u=>u.side==='e'&&!u.d.fix);mob.sort((a,b)=>uRating(b)-uRating(a));
   let tot=mob.reduce((a,u)=>a+uRating(u),0),keep=tot*(isDs?.85:.6),acc=0;
@@ -69,6 +69,13 @@ function baseSetup(){
   blog(`<b>${esc(mt.n)}:</b> ${LT(pick(BRIEF[k]))}`);
   if(isDs){blog(LT(L3('Cuenta atrás: '+mt.turns+' turnos hasta el despegue. '+nT+' torretas y '+nM+' unidades protegen la nave (★). '+(k==='dsa'?'Destrúyela antes de que se vaya.':'Destruye los contenedores antes de que despegue.')+'','Countdown: '+mt.turns+' turns to liftoff. '+nT+' turrets and '+nM+' units guard the ship (★). Destroy it before it leaves.','Countdown: '+mt.turns+' Runden bis zum Start. '+nT+' Türme und '+nM+' Einheiten schützen das Schiff (★). Zerstöre es vor dem Abflug.')));return;}
   blog(LT(L3('Defensas: '+nT+' torretas'+(k==='rcm'?' autónomas':' alimentadas por la instalación')+' y '+nM+' unidades móviles. Hay muros de distinta resistencia con accesos y los objetivos están marcados con ★.','Defences: '+nT+' turrets'+(k==='rcm'?' (autonomous)':' powered by the facility')+' and '+nM+' mobile units. Walls of varying strength surround the compound, with gaps; objectives are marked ★.','Verteidigung: '+nT+' Türme'+(k==='rcm'?' (autonom)':' vom Werk gespeist')+' und '+nM+' mobile Einheiten. Mauern unterschiedlicher Stärke umgeben die Anlage, mit Durchlässen; Ziele sind mit ★ markiert.')));
+}
+/* Emplazamiento (CityTech p.39): una de cada tres torretas se construye dentro de un edificio (ligero/medio/pesado/reforzado según dificultad):
+   el edificio absorbe FC/10 del daño que iba a la torreta y si se derrumba la sepulta. */
+function baseEmplace(u,df){
+  if(Math.random()>.4||!B.map.bd)return;const h=hk(u.q,u.r),t0=B.map.t[h];if(t0!=='c')return;
+  const ty=['bl','bm','bh','bx'][Math.min(3,Math.floor(df/1.2)+(Math.random()<.3?1:0))];if(!BLD[ty])return;
+  B.map.t[h]=ty;B.map.bd[h]={cf:BLD[ty].cf,max:BLD[ty].cf};u.emp=true;
 }
 function baseShut(why){const ts=B.units.filter(u=>u.pw&&!u.dead);ts.forEach(u=>{u.off=true;u.pw=false;});if(ts.length)blog(`<b class="ok">${LT(L3(why+' '+ts.length+' torreta(s) quedan fuera de servicio.',why+' '+ts.length+' turret(s) go offline.',why+' '+ts.length+' Turm/Türme fallen aus.'))}</b>`);}
 function baseBlast(u){
