@@ -52,3 +52,23 @@ function breachContract(c){
 }
 /* retenciones sobre el pago de cada misión: 5 % de la comisión (MRBC) y 5 % de gastos, salvo derecho de remuneración */
 const retention=(c,pay)=>c&&c.cm?Math.round(pay*(c.rem?.05:.10)/1000)*1000:0;
+/* Mantenimiento por horas-hombre (Field Manual, p. 146-158): cada mech necesita 40 + t/5 h por semana y cada técnico da 40 h.
+   Los que se quedan sin revisión acumulan semanas (m.nm); en combate, 1D6 + semanas ≥ 9 provoca averías. */
+const maintNeed=m=>40+MECHS[m.key].t/5;
+function maintCover(){const need=S.mechs.reduce((a,m)=>a+maintNeed(m),0),have=S.techs*40;return {need,have,pct:need>0?Math.min(1,have/need):1};}
+function maintWeek(){
+  const mc=maintCover();let h=mc.have;
+  const L=S.mechs.slice().sort((a,b)=>(b.nm||0)-(a.nm||0));   // los más desatendidos se revisan primero
+  for(const m of L){const n=maintNeed(m);if(mc.pct>=1||h>=n){h-=n;m.nm=0;}else m.nm=(m.nm||0)+1;}
+}
+function breakdownRoll(){
+  if(!B||B.turn!==1||window.NOBK)return;
+  B.units.filter(u=>u.side==='p'&&!u.kind&&u.mech&&(u.mech.nm||0)>0).forEach(u=>{
+    const r=d6()+u.mech.nm;if(r>=9){u.bk=Array.from({length:r-8},()=>d6());blog(`${ln(u)}: sin mantenimiento ${u.mech.nm} semana(s); fallará ${u.bk.length} vez(es) durante la misión.`);}});
+}
+function breakdownApply(){
+  if(!B)return;
+  B.units.filter(u=>u.bk&&u.bk.includes(B.turn)&&!u.dead).forEach(u=>{
+    const loc=pick(['CT','LT','RT','LA','RA','LL','RL']);u.bk=u.bk.filter(t=>t!==B.turn);
+    blog(`${ln(u)}: avería por falta de mantenimiento en ${LOCN[loc]}.`);applyCrit(u,loc);});
+}
