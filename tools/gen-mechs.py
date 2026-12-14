@@ -32,6 +32,7 @@ def wkey(n,clan):
     m=re.search(r'\b(lrm|lrt|streak lrm|extended lrm|enhanced lrm|thunderbolt|mml)\s*-?(\d+)',l)
     if m:
         k=m.group(1);n_=int(m.group(2))
+        if k=='mml' and not clan:return 'MML%d'%({1:3,2:3,3:3,4:5,5:5,6:7,7:7,8:9,9:9}.get(n_,9))
         if k=='mml':n_=5 if n_<=5 else 10
         sz=_size(str(n_),[5,10,15,20])
         return ('CLRM%d' if clan else 'LRM%d')%sz
@@ -41,8 +42,8 @@ def wkey(n,clan):
     if 'rocket launcher' in l:
         n_=int(re.search(r'(\d+)',l).group(1));return ('CSRM4' if clan else 'SRM4') if n_<=10 else ('CSRM6' if clan else 'SRM6')
     # cañones
-    if 'rotary ac/2' in l:return 'UAC5'
-    if 'rotary ac/5' in l:return 'UAC10'
+    if 'rotary ac/2' in l:return 'RAC2'
+    if 'rotary ac/5' in l:return 'RAC5'
     if 'light gauss' in l:return 'LGAUSS'
     if 'heavy gauss' in l:return 'HGAUSS'
     if 'ap gauss' in l:return 'AC2'
@@ -66,7 +67,7 @@ def wkey(n,clan):
     # PPC y plasma
     if re.search(r'(blazer|bombast|hyper laser)',l) or 'heavy large laser' in l:return 'CHLL'
     if 'plasma cannon' in l:return 'CERPPC'
-    if 'plasma rifle' in l:return 'PPC'
+    if 'plasma rifle' in l:return 'PLASR'
     if 'light ppc' in l:return 'LPPC'
     if 'heavy ppc' in l:return 'HPPC'
     if 'er ppc' in l or 'enhanced ppc' in l:return 'CERPPC' if clan else 'IERPPC'
@@ -151,7 +152,7 @@ for ch,L in sorted(by.items()):
             if 'ammo' in x.lower() and 'empty' not in x.lower():
                 k=ammokey(x,clan)
                 if k and any(w[0]==k for w in wp):am[(k,lc)]=am.get((k,lc),0)+1
-    NEEDS={'MG','LMG','HMG','CMG','CLMG','CHMG','AC2','AC5','AC10','AC20','LRM5','LRM10','LRM15','LRM20','SRM2','SRM4','SRM6','CLRM5','CLRM10','CLRM15','CLRM20','CSRM2','CSRM4','CSRM6','CSSRM2','CSSRM4','CSSRM6','SSRM2','SSRM4','SSRM6','MRM10','MRM20','MRM30','MRM40','CATM3','CATM6','CATM9','CATM12','CUAC2','CUAC5','CUAC10','CUAC20','UAC2','UAC5','UAC10','UAC20','LB2X','LB5X','LB10X','LB20X','CLB2X','CLB5X','CLB10X','CLB20X','CGAUSS','GAUSS','LGAUSS','HGAUSS','NARC','CNARC','ARIV','CARIV','THUMP','SNIP','LTOM'}
+    NEEDS={'MG','LMG','HMG','CMG','CLMG','CHMG','AC2','AC5','AC10','AC20','LRM5','LRM10','LRM15','LRM20','SRM2','SRM4','SRM6','CLRM5','CLRM10','CLRM15','CLRM20','CSRM2','CSRM4','CSRM6','CSSRM2','CSSRM4','CSSRM6','SSRM2','SSRM4','SSRM6','MRM10','MRM20','MRM30','MRM40','CATM3','CATM6','CATM9','CATM12','CUAC2','CUAC5','CUAC10','CUAC20','UAC2','UAC5','UAC10','UAC20','LB2X','LB5X','LB10X','LB20X','CLB2X','CLB5X','CLB10X','CLB20X','CGAUSS','GAUSS','LGAUSS','HGAUSS','NARC','CNARC','ARIV','CARIV','THUMP','SNIP','LTOM','RAC2','RAC5','PLASR','MML3','MML5','MML7','MML9'}
     for sec,ls in d['_c'].items():
         lc=LOC.get(sec)
         for x in ls:

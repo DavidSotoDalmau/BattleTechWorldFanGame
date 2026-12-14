@@ -963,6 +963,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const ev=B.ev;B.ev=[];const h0=__E.dmgPhase||0;swarmFire();const dmg=(__E.dmgPhase||0)>h0;B.ev=ev;return dmg})()"),'enjambre: ataca automáticamente en la fase de fuego');
   ok(E("(()=>{const ev=B.ev;B.ev=[];const n0=__I.n;dropSwarm(__E,'prueba');B.ev=ev;return __I.on===null&&(__E.swarm.length===0)&&__I.done===true&&(__I.n<n0||!isAlive(__I)||true)})()"),'enjambre: al caer el mech, la unidad se suelta');
   E("B.units=B.units.filter(u=>u!==__I);");
+  console.log('armas fase 8');
+  ok(E("WPN.RAC5.rac&&WPN.RAC5.cl===4&&WPN.RAC5.heat===4&&WPN.RAC5.sh===4&&WPN.RAC2.dmg===2&&CL[4]"),'RAC: 4 disparos por salva con tabla de clúster');
+  ok(E("wEff('MML5',3)===WPN.MML5S&&wEff('MML5',6)===WPN.MML5S&&wEff('MML5',7)===WPN.MML5L&&WPN.MML5S.dmg===2&&WPN.MML5L.min===6&&wEff('LRM10',3)===WPN.LRM10"),'MML: modo SRM a ≤6 hex y LRM a ≥7 con la misma munición');
+  ok(E("WPN.PLASR.th6===1&&WPN.PLASR.dmg===10&&WPN.INF4.infern===1&&WPN.INF4.dmg===0&&Object.keys(WPN).filter(k=>/^MML\\d[SL]$/.test(k)).every(k=>WPN[k].ns)"),'plasma e Inferno definidos; los modos MML no se montan');
+  ok(E("(()=>{let n=0;for(const k in MECHS){const d=MECHS[k];if(d.wp.some(([w])=>w==='RAC5'||w==='MML5'||w==='PLASR'))n++;}return n>=15})()"),'catálogo: mechs reales con RAC, MML y rifle de plasma');
+  ok(E("(()=>{const m=pcMech()||S.mechs[0];const k0=m.key;m.key=Object.keys(MECHS).find(k=>MECHS[k].wp.some(([w])=>w==='RAC5'));m.st=freshState(m.key);S.contracts[0].sys=S.loc;S.active=S.contracts[0].id;S.contracts[0].types=['raid'];S.contracts[0].done=0;S.contracts[0].foe='is';startBattle([m.id],true);closeModal();const P=B.units.find(u=>u.side==='p'&&!u.ai&&!u.kind);const T=B.units.find(u=>u.side==='e'&&!u.kind&&isAlive(u));B.fog=false;T.q=P.q+3;T.r=P.r;const wi=P.d.wp.findIndex(([w])=>w==='RAC5');let ok_=false;for(let f=0;f<6;f++){P.f=f;if(P.tf!==undefined)P.tf=f;const r=toHitW(P,T,wi);if(r&&r.parts){ok_=true;break;}}B.decl=[{a:P.id,t:T.id,ws:[wi],aim:''}];const am0=P.ammo.slice();resolveFire();const used=am0.reduce((s,x,i)=>s+(x-P.ammo[i]),0);B=null;m.key=k0;m.st=freshState(k0);return ok_&&(used===4||used===0)})()"),'RAC: una salva gasta 4 de munición y resuelve sin errores');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

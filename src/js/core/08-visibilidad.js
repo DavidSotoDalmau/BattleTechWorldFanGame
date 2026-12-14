@@ -21,7 +21,7 @@ function radarMod(a,t){
   return 0;
 }
 function toHitW(a,t,wi,los){
-  const [k,loc]=a.d.wp[wi],w=WPN[k],R0=hdistE(a,t),rb=radarMod(a,t),R=rb?Math.max(1,R0-rb):R0;
+  const [k,loc]=a.d.wp[wi],R0=hdistE(a,t),w=wEff(k,R0),rb=radarMod(a,t),R=rb?Math.max(1,R0-rb):R0;
   if(!weaponOK(a,wi))return {ok:false,why:'Destruida'};
   if(a.side==='p'&&!a.ai&&typeof vis==='function'&&!vis(t))return {ok:false,why:'No detectado'};
   if(w.am&&ammoIdx(a,k)<0)return {ok:false,why:'Sin munición'};

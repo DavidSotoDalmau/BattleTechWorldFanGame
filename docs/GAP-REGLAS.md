@@ -162,3 +162,8 @@ Pendiente: apilamiento real, agitarse al saltar, agua profunda y fuego contra en
 - Traducciones: todo nombre de arma y equipo tiene entrada en inglés y alemán; textos nuevos de reglas traducidos.
 - Pruebas: 584 pruebas automáticas.
 Pendientes conocidos (fuera de las fases hechas): agua media/profunda, minas, mech agachado (hull-down), quirks, impulsores de salto, armadura especial, artillería fuera del mapa y munición especial (Inferno, Thunder, Swarm, Smoke), RAC/MML/plasma reales, niebla de guerra para la IA, apilamiento real de infantería sobre mechs, BV oficial.
+
+## 8. Ronda de mejoras (armas, artillería/equipo, terreno, IA)
+### 8a. Armas (v165)
+Hecho: AC rotativas RAC/2 y RAC/5 (4 disparos de clúster por salva, atasco con 2 natural), MML 3/5/7/9 reales (modo SRM a ≤6 hex, LRM a ≥7 con la misma munición), rifle de plasma (+1D6 de calor al blanco), SRM Inferno 2/4/6 (+2 de calor por misil, máx. 15); catálogo regenerado (RAC, MML y plasma reales).
+Pendiente: cañón de plasma Clan, Inferno como munición elegible en lanzadores normales, tasa de fuego RAC elegible.

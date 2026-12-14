@@ -7179,6 +7179,78 @@
   "Antimisiles Clan (munición)": [
    "Clan anti-missile system (ammo)",
    "Clan-Raketenabwehr (Munition)"
+  ],
+  "AC rotativa/2": [
+   "Rotary AC/2",
+   "Rotations-AK/2"
+  ],
+  "AC rotativa/5": [
+   "Rotary AC/5",
+   "Rotations-AK/5"
+  ],
+  "Rifle de plasma": [
+   "Plasma rifle",
+   "Plasmagewehr"
+  ],
+  "MML 3": [
+   "MML 3",
+   "MML 3"
+  ],
+  "MML 3 (SRM)": [
+   "MML 3 (SRM)",
+   "MML 3 (SRM)"
+  ],
+  "MML 3 (LRM)": [
+   "MML 3 (LRM)",
+   "MML 3 (LRM)"
+  ],
+  "MML 5": [
+   "MML 5",
+   "MML 5"
+  ],
+  "MML 5 (SRM)": [
+   "MML 5 (SRM)",
+   "MML 5 (SRM)"
+  ],
+  "MML 5 (LRM)": [
+   "MML 5 (LRM)",
+   "MML 5 (LRM)"
+  ],
+  "MML 7": [
+   "MML 7",
+   "MML 7"
+  ],
+  "MML 7 (SRM)": [
+   "MML 7 (SRM)",
+   "MML 7 (SRM)"
+  ],
+  "MML 7 (LRM)": [
+   "MML 7 (LRM)",
+   "MML 7 (LRM)"
+  ],
+  "MML 9": [
+   "MML 9",
+   "MML 9"
+  ],
+  "MML 9 (SRM)": [
+   "MML 9 (SRM)",
+   "MML 9 (SRM)"
+  ],
+  "MML 9 (LRM)": [
+   "MML 9 (LRM)",
+   "MML 9 (LRM)"
+  ],
+  "SRM 2 Inferno": [
+   "Inferno SRM 2",
+   "Inferno-SRM 2"
+  ],
+  "SRM 4 Inferno": [
+   "Inferno SRM 4",
+   "Inferno-SRM 4"
+  ],
+  "SRM 6 Inferno": [
+   "Inferno SRM 6",
+   "Inferno-SRM 6"
   ]
  },
  "p": [
