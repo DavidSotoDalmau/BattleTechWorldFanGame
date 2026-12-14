@@ -69,8 +69,8 @@ function bproxy(id){
   const bd=B.map.bd&&B.map.bd[k];if(!bd||!isBld(B.map.t[k]))p.dead=true;else p.d.n=BLD[B.map.t[k]].n+' (FC '+bd.cf+')';
   return p;
 }
-function bldCollapse(k,cf0){
-  const bd=B.map.bd&&B.map.bd[k];if(!bd)return;const bt=BLD[B.map.t[k]]||{h:1},c0=cf0!=null?cf0:(bd.cfp!=null?bd.cfp:bd.max),dmg=Math.max(1,Math.ceil(c0/10))*bt.h,[q,r]=k.split(',').map(Number);
+function bldCollapse(k,cf0,heavy){
+  const bd=B.map.bd&&B.map.bd[k];if(!bd)return;const base=heavy&&(bd.bs!=null?bd.bs:(bd.bs=Math.random()<.34)),bt=BLD[B.map.t[k]]||{h:1},c0=cf0!=null?cf0:(bd.cfp!=null?bd.cfp:bd.max),dmg=Math.max(1,Math.ceil(c0/10))*bt.h,[q,r]=k.split(',').map(Number);
   B.map.t[k]='ru';delete B.map.bd[k];if(B.bpx&&B.bpx['b:'+k])B.bpx['b:'+k].dead=true;
   if(typeof arBldGone==='function')arBldGone(k);
   evt({k:'bcol',dmg});blog('<b class="bad">¡El edificio se derrumba!</b>');
@@ -78,7 +78,17 @@ function bldCollapse(k,cf0){
     const d=u.kind==='inf'?dmg*3:dmg;
     blog(`${ln(u)} queda sepultado: ${d} de daño.`);let rem=d;
     while(rem>0&&isAlive(u)){const g=Math.min(5,rem);hitAt(u,'front',g,true);rem-=g;}
-    if(isAlive(u)&&!u.kind&&!u.prone)psr(u,0,'derrumbe');}
+    if(isAlive(u)&&!u.kind&&!u.prone)psr(u,0,'derrumbe');
+    if(isAlive(u)&&!u.kind&&base)bldBasement(u);}
+}
+/* Sótano (CityTech p.39): 1/3 de los edificios lo tienen; si el mech (más pesado que el FC) cae por el derrumbe, 2D6:
+   2-4 doble daño a las piernas; 5-9 daño = tonelaje/10; 10-12 aterriza de pie. */
+function bldBasement(u){
+  const roll=r2();blogl(`${ln(u)} cae al sótano: 2D6 ${roll}.`);
+  if(roll>=10){blog(`${ln(u)} aterriza de pie en el sótano.`);return;}
+  let dmg=Math.ceil((u.d.t||0)/10)*(roll<=4?2:1);blog(`<b class="bad">${ln(u)} cae al sótano: ${dmg} de daño a las piernas.</b>`);
+  while(dmg>0&&isAlive(u)){const g=Math.min(5,dmg);hitAt(u,Math.random()<.5?'left':'right',g,true);dmg-=g;}
+  if(isAlive(u)&&!u.prone)fall(u,'sótano');
 }
 function bldHit(t,dmg){
   const k=hk(t.q,t.r),bd=B.map.bd&&B.map.bd[k];if(!bd){t.dead=true;return 'Edificio';}
@@ -114,7 +124,7 @@ function bldMove(u,q0,r0,ph){
     if(pb&&(!cb||pk!==ck))bldWall(u,pk,'sale del edificio');
     if(cb&&pk!==ck&&isAlive(u)){
       const bd=B.map.bd[ck],wt=u.d.t||0;
-      if(wt>bd.cf){blog(`${ln(u)} entra en un edificio que no soporta su peso (${wt} t, FC ${bd.cf}).`);bldCollapse(k_(ck),bd.cf);}
+      if(wt>bd.cf){blog(`${ln(u)} entra en un edificio que no soporta su peso (${wt} t, FC ${bd.cf}).`);bldCollapse(k_(ck),bd.cf,true);}
       else bldWall(u,ck,'entra en el edificio');}
   }
 }

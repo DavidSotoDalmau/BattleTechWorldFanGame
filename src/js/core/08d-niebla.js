@@ -23,8 +23,19 @@ function vis(u){
 }
 /* movimiento y fuego delatan a las unidades ocultas */
 function revealHid(u,why){if(!u.hid)return;u.hid=false;u.lk={q:u.q,r:u.r};blog(`<b class="warn">¡${ln(u)} sale de su escondite${why?' ('+why+')':''}!</b>`);}
+/* CityTech p.40: unidad oculta dispara a quemarropa a quien pasa a su lado: TN 4 fijo, sin movimiento/terreno/alcance, sin físicos.
+   Solo armas de daño directo (no misiles ni de mínimo); una sola descarga antes de revelarse. */
+function pbShot(u,t){
+  if(!u.hid||!isAlive(u)||!isAlive(t)||u.kind||!u.d||!u.d.wp)return 0;let n=0;
+  blog(`<b class="warn">${ln(u)} dispara a quemarropa a ${ln(t)} desde su escondite.</b>`);
+  u.d.wp.forEach((w,i)=>{const k=Array.isArray(w)?w[0]:w,W=WPN[k];if(!W||W.cl||W.min>1||(u.wout&&u.wout.includes(i)))return;
+    const roll=r2(),ok=roll>=4;blogl(`${ln(u)} ${W.n}: ${roll} (necesita 4) ${ok?'impacta':'falla'}.`);
+    if(ok){hitAt(t,sideOf(u,t),W.dmg,false,k);n++;}});
+  return n;
+}
 function revealAdjacent(){
   for(const u of B.units){if(!u.hid||!isAlive(u))continue;
-    if(B.units.some(s=>s.side==='p'&&isAlive(s)&&!s.kind&&hdist(s,u)<=1))revealHid(u,'un enemigo termina su movimiento a su lado');
+    const adj=B.units.filter(s=>s.side==='p'&&isAlive(s)&&!s.kind&&hdist(s,u)<=1);
+    if(adj.length){pbShot(u,adj[0]);revealHid(u,'un enemigo termina su movimiento a su lado');}
     else if(B.units.some(s=>s.side==='p'&&isAlive(s)&&detects(s,u)==='probe'))revealHid(u,'detectada por la sonda activa');}
 }

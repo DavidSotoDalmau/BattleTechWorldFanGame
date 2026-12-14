@@ -176,3 +176,7 @@ Aplazado: colisión deliberada (embestida), maniobras especiales (bucle, Immelma
 
 ### A3 · Calor aeroespacial (v176) — HECHO
 Fase final de cada turno (`atHeatEnd`): motor dañado +2 calor/golpe, disipación y eventos con tirada de evitación contra el umbral más alto alcanzado: apagado (14/18/22/26 → 4+/6+/8+/10+, 30 automático; el reactor se reinicia con tirada al bajar), explosión de munición (19/23/28 → 4+/6+/8+; daño = daño por disparo × munición restante a la SI, vacía el arma, Gauss inmune, tripulación herida), daño al piloto (21/27 → 6+/9+) y movimiento aleatorio por fallo de navegación (5/10/15/20/25 → 5+…10+). La recuperación de control pasa a esta fase. La IA aeroespacial limita su calor neto (~8) salvo un arma. Simplificaciones: TN leídos de una hoja de registro con OCR parcial; CASE no modelado.
+
+### C3 · Sótanos y quemarropa (v177) — HECHO
+Sótano: 1/3 de los edificios lo tienen; si un mech más pesado que el FC lo hunde, cae a él (2D6: 2-4 doble daño a las piernas, 5-9 tonelaje/10, 10+ aterriza de pie; después cae al suelo). Disparo a quemarropa: la unidad oculta que ve terminar a un enemigo adyacente dispara una descarga (TN 4 fijo, sin movimiento/terreno/alcance, solo armas de daño directo) antes de revelarse.
+Aplazado: niveles distintos dentro del mismo edificio (alcance = diferencia de niveles, +3), sótano doble, vehículos atrapados.
