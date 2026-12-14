@@ -20,21 +20,23 @@ for(const k in WPN){const w=WPN[k];if(w.inf)continue;if(/^(SL|ML|LL|PPC|AC\d+|CE
 const EQ={
  CASE:{n:'CASE',t:{is:.5,clan:0},sl:{is:1,clan:0},c:50000,tech:'both',ev:1,loc:{is:'torso'},nocrit:1,
    d:'Almacenamiento celular de munición: una explosión de munición en esa ubicación no se transmite al resto del mech.'},
- BAPI:{n:'Sonda activa Beagle',t:{is:1.5,clan:1},sl:{is:2,clan:1},c:200000,tech:'both',ev:0,rad:{is:4,clan:5}},
- ECM:{n:'ECM Guardian',t:{is:1.5,clan:1},sl:{is:2,clan:1},c:200000,tech:'both',ev:0},
- TAG:{n:'TAG',t:{is:1,clan:1},sl:{is:1,clan:1},c:50000,tech:'both',ev:0,r:[5,9,15]},
- ART:{n:'Artemis IV FCS',t:{is:1,clan:1},sl:{is:1,clan:1},c:100000,tech:'both',ev:0},
- AMS:{n:'Sistema antimisiles',t:{is:.5,clan:.5},sl:{is:1,clan:1},c:100000,tech:'both',ev:0,heat:1,am:{is:12,clan:24},at:2000},
- TC:{n:'Computadora de adquisición de blancos',t:{clan:2},sl:{clan:7},c:20000,tech:'clan',ev:0},
- C3M:{n:'C3 (maestro)',t:{is:5},sl:{is:5},c:1500000,tech:'is',ev:0},
- C3S:{n:'C3 (esclavo)',t:{is:1},sl:{is:1},c:250000,tech:'is',ev:0},
- NARC:{n:'Baliza Narc',t:{is:3,clan:2},sl:{is:2,clan:1},c:100000,tech:'both',ev:0,heat:0,am:6,at:6000},
+ BAPI:{n:'Sonda activa Beagle',t:{is:1.5,clan:1},sl:{is:2,clan:1},c:200000,tech:'both',ev:1,rad:{is:4,clan:5}},
+ ECM:{n:'ECM Guardian',t:{is:1.5,clan:1},sl:{is:2,clan:1},c:200000,tech:'both',ev:1},
+ TAG:{n:'TAG',t:{is:1,clan:1},sl:{is:1,clan:1},c:50000,tech:'both',ev:1,r:[5,9,15]},
+ ART:{n:'Artemis IV FCS',t:{is:1,clan:1},sl:{is:1,clan:1},c:100000,tech:'both',ev:1},
+ AMS:{n:'Sistema antimisiles',t:{is:.5,clan:.5},sl:{is:1,clan:1},c:100000,tech:'both',ev:1,heat:1,am:{is:12,clan:24},at:2000},
+ TC:{n:'Computadora de adquisición de blancos',t:'tc',sl:'tc',c:'tc',tech:'both',ev:1},
+ C3M:{n:'C3 (maestro)',t:{is:5},sl:{is:5},c:1500000,tech:'is',ev:1},
+ C3S:{n:'C3 (esclavo)',t:{is:1},sl:{is:1},c:250000,tech:'is',ev:1},
  MASC:{n:'MASC',t:'masc',sl:'masc',c:'masc',tech:'both',ev:0},
  TSM:{n:'Miómero de triple fuerza',t:{is:0},sl:{is:6},c:0,tech:'is',ev:0},
  HATCH:{n:'Hacha',t:'hatch',sl:'hatch',c:'hatch',tech:'both',ev:0}
 };
 /* valor de EQ[k].f para la tecnología (clan o no) y el tonelaje t del mech */
-function eqVal(k,f,clan,tons,rating){const e=EQ[k],v=e[f];
+/* toneladas de armas de fuego directo de un diseño (para la computadora de adquisición de blancos: 1 t por cada 4 t IS / 5 t Clan, redondeando hacia arriba) */
+const dfTons=d=>d.wp.reduce((a,[k])=>a+(WPN[k].direct?WPN[k].tn:0),0);
+function eqVal(k,f,clan,tons,rating,dft){const e=EQ[k],v=e[f];
+  if(v==='tc'){const n=Math.max(1,Math.ceil((dft||0)/(clan?5:4)-1e-9));return f==='c'?n*10000:n;}
   if(v==='masc'){const n=Math.max(1,Math.round(tons/(clan?25:20)+1e-9));return f==='c'?(rating||0)*n*1000:n;}
   if(v==='hatch'){const n=Math.ceil(tons/15);return f==='c'?n*5000:n;}
   if(v&&typeof v==='object')return v[clan?'clan':'is']||0;return v||0;}

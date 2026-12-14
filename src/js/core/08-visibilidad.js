@@ -33,7 +33,7 @@ function toHitW(a,t,wi,los){
   if(critAny(a,'sens')>=2)return {ok:false,why:'Sensores destruidos'};
   const parts=[['Artillero',a.pilot.g],...moveMods(a,t)];
   if(a.prone)parts.push(['Atacante caído',2]);
-  parts.push(['Alcance',R<=w.r[0]?0:R<=w.r[1]?2:4]);
+  {const c3=c3Dist(a,t),Rb=c3!=null?Math.min(R,Math.max(1,c3)):R;parts.push([c3!=null&&Rb<R?'Alcance (red C3)':'Alcance',Rb<=w.r[0]?0:Rb<=w.r[1]?2:4]);}
   if(rb)parts.push(['Radar aliado (distancia −'+rb+')',0]);
   {const dd=B.decl&&B.decl.find(x=>x.a===a.id);if(dd&&dd.t!==t.id)parts.push(['Objetivo secundario',arc==='front'?1:2]);}
   if(w.min&&R0<=w.min)parts.push(['Alcance mínimo',w.min-R0+1]);
@@ -44,6 +44,8 @@ function toHitW(a,t,wi,los){
   if(t.kind==='inf'){const tt=B.map.t[hk(t.q,t.r)];if(BLD[tt]||tt==='hw'||tt==='lw')parts.push(['Infantería a cubierto',1]);}
   if(w.pl)parts.push(['Láser de pulsos',-2]);
   if(w.tb)parts.push(['Misiles de media distancia',w.tb]);
+  if(w.direct&&!lbxCl(w,t)&&hasEq(a)&&eqOK(a,'TC'))parts.push(['Computadora de adquisición de blancos',-1]);
+  if(w.fam==='lrm'&&t.tagTurn===(typeof B!=='undefined'&&B?B.turn:-1)&&a.side!==t.side){const mp=parts.find(x=>x[0]==='Movimiento del objetivo');if(mp&&mp[1]>0){const r=Math.min(2,mp[1]);mp[1]-=r;parts.push(['LRM semiguiado (TAG)',0]);}}
   if(lbxCl(w,t))parts.push(['Munición de clúster',-1]);
   if(critAny(a,'sens')===1)parts.push(['Sensores',2]);
   if(loc==='LA'||loc==='RA'){const ac=critItems(a,loc,'act');const sh=ac.filter(x=>x.k==='shoulder').length;const o=ac.filter(x=>x.k==='upper'||x.k==='lower').length;if(sh)parts.push(['Hombro dañado',4]);if(o)parts.push(['Actuador de brazo',o]);}

@@ -13,6 +13,7 @@ function resolveFire(){
   if(B.zell&&!B.dezgra){const cnt={};B.decl.filter(d=>U(d.a).side==='p'&&!U(d.a).ai).forEach(d=>{cnt[d.t]=(cnt[d.t]||0)+1;});
     if(Object.values(cnt).some(n=>n>=2)){B.dezgra=true;blog('<b class="bad">¡Has roto el zellbrigen!</b> Concentraste el fuego sobre un mismo enemigo: los Clanes te declaran <i>dezgra</i> y atacarán sin restricciones.');}}
   B.ev=[{k:'sec',t:'Fase de fuego · turno '+B.turn}];
+  tagResolve();
   const plan=B.decl.map(d=>{const a=U(d.a),t=U(d.t);const los=losInfo(a,t);
     return {a,t,side:sideOf(a,t),items:d.ws.map(i=>({i,th:toHitW(a,t,i,los)}))};});
   blogl(`<i>— Fuego, turno ${B.turn} —</i>`);
@@ -28,10 +29,18 @@ function resolveFire(){
         evt({k:'atk',a:p.a.d.n,as:p.a.side,t:p.t.d.n,ts:p.t.side,w:w.n+(w.ultra?' (disparo '+(sh+1)+')':''),wl:wloc,need:it.th.need,parts:it.th.parts,dice,roll,hit});
         if(!hit){blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: falla (${roll}/${it.th.need}).`);continue;}
         const out={};const add=(loc,d)=>{out[loc]=(out[loc]||0)+d;};
+        if(w.narc){if(!p.t.kind&&!p.t.narc){p.t.narc=1;blog(`${ln(p.a)}: ¡baliza Narc adherida a ${ln(p.t)}!`);}else blogl(`${ln(p.a)} Narc → ${ln(p.t)}: sin efecto.`);continue;}
         if(w.cl){
           let n;
           if(w.st){n=w.cl;evt({k:'cl',w:w.n,size:w.cl,st:1,n});}
-          else{const rr=r2();n=CL[w.cl][rr-2];evt({k:'cl',w:w.n,size:w.cl,dice:LD.slice(),roll:rr,n});}
+          else{
+            let md=0;const nt=[];
+            if(!ecmCuts(p.a,p.t)){
+              if(artFor(p.a,it.i)){md+=2;nt.push('Artemis IV +2');}
+              if(p.t.narc&&(w.fam==='lrm'||w.fam==='srm')){md+=2;nt.push('Narc +2');}
+            }else if(artFor(p.a,it.i)||p.t.narc)nt.push('ECM: sin bonificación');
+            if(amsDefend(p.t,w,true)){md-=2;nt.push('Antimisiles −2');}
+            const rr=r2(),ix=clamp(rr+md,2,12);n=CL[w.cl][ix-2];evt({k:'cl',w:w.n,size:w.cl,dice:LD.slice(),roll:rr,n,mod:md,note:nt.join(', ')});}
           if(w.grp||w.gpt){const pk=w.gpt||w.grp;let rem=n*w.dmg;while(rem>0){const g=Math.min(pk,rem);add(hitAt(p.t,p.side,g,false,w),g);rem-=g;}}
           else for(let m=0;m<n;m++)add(hitAt(p.t,p.side,w.dmg,false,w),w.dmg);
           blogl(`${ln(p.a)} ${w.n} → ${ln(p.t)}: ${n} misiles. ${Object.entries(out).map(([l,d])=>l+' '+d).join(', ')}.`);

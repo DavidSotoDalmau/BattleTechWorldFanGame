@@ -4,7 +4,7 @@ const FREE={H:1,CT:2,LT:12,RT:12,LA:8,RA:8,LL:2,RL:2};
 const ARK=[['H','Cabeza'],['CT','Torso central'],['CTr','TC atrás'],['LT','Torso izq.'],['LTr','TI atrás'],['RT','Torso der.'],['RTr','TD atrás'],['LA','Brazo izq.'],['RA','Brazo der.'],['LL','Pierna izq.'],['RL','Pierna der.']];
 const CLANW=['CERSL','CERML','CERLL','CERPPC','CMPL','CLRM10','CLRM15','CLRM20','CSSRM2','CSSRM4','CSSRM6','CUAC10','CGAUSS','CLB10X'];
 const ft=t=>(Math.round(t*10)/10).toString().replace('.',',');
-const weaponList=clan=>Object.keys(WPN).filter(k=>!WPN[k].inf&&(WPN[k].tech==='both'||(clan?WPN[k].tech==='clan':WPN[k].tech==='is')));
+const weaponList=clan=>Object.keys(WPN).filter(k=>!WPN[k].inf&&!WPN[k].ns&&(WPN[k].tech==='both'||(clan?WPN[k].tech==='clan':WPN[k].tech==='is')));
 const eqList=clan=>Object.keys(EQ).filter(k=>eqOn(k)&&eqAvail(k,clan));
 const maxWalk=t=>Math.min(12,Math.floor(400/t));
 const ENG=[[10,.5],[60,2],[100,3],[150,5.5],[200,8.5],[250,12.5],[300,19],[350,32.5],[400,52.5]];
@@ -25,9 +25,9 @@ function dstats(D){
   const apt=D.ff?(D.clan?19.2:17.92):16,arP=armorSum(D.ar),arT=Math.ceil(arP/apt*2)/2;
   let wep=0,heat=0,wc=0;D.wp.forEach(([k])=>{wep+=WPN[k].tn;heat+=WPN[k].heat*(WPN[k].ultra?2:1);wc+=WPN[k].c;});
   let amm=0;D.am.forEach(([k,l,t])=>{amm+=t;wc+=t*WPN[k].at;});
-  let eqT=0;(D.eq||[]).forEach(([k])=>{eqT+=eqVal(k,'t',D.clan,D.t,rat);wc+=eqVal(k,'c',D.clan,D.t,rat);});
+  let eqT=0;(D.eq||[]).forEach(([k])=>{eqT+=eqVal(k,'t',D.clan,D.t,rat,dfTons(D));wc+=eqVal(k,'c',D.clan,D.t,rat,dfTons(D));});
   const tot=eng+gyro+cock+struct+hsx+jj+arT+wep+amm+eqT;
-  const used={};LOCS.forEach(l=>used[l]=0);D.wp.forEach(([k,l])=>used[l]+=WPN[k].sl);D.am.forEach(([k,l,t])=>used[l]+=t);(D.eq||[]).forEach(([k,l])=>used[l]+=eqVal(k,'sl',D.clan,D.t,rat));
+  const used={};LOCS.forEach(l=>used[l]=0);D.wp.forEach(([k,l])=>used[l]+=WPN[k].sl);D.am.forEach(([k,l,t])=>used[l]+=t);(D.eq||[]).forEach(([k,l])=>used[l]+=eqVal(k,'sl',D.clan,D.t,rat,dfTons(D)));
   if(D.xl){const es=D.clan?2:3;used.LT+=es;used.RT+=es;}
   const hsSl=Math.max(0,D.hs-Math.floor(rat/25))*(D.dh||D.clan?slDHS(D.clan):1),fl=(D.es?slEndo(D.clan):0)+(D.ff?slFerro(D.clan):0)+hsSl+D.j,slfree=LOCS.reduce((a,l)=>a+FREE[l]-used[l],0);
   const base=D.t*400+200000+gyro*300000+(D.xl?2:1)*5000*rat*D.t/75+D.hs*(D.dh?6000:2000)+arT*(D.ff?20000:10000)+D.j*D.j*D.t*200+(D.es?D.t*1500:0);
@@ -64,7 +64,7 @@ function designEditor(){
   const opts=(arr,cur,f)=>arr.map(v=>`<option value="${v}" ${v==cur?'selected':''}>${f?f(v):v}</option>`).join('');
   const tons=Object.keys(IS_TAB).map(Number).filter(x=>x<=100),ws=Array.from({length:mw},(_,i)=>i+1),js=Array.from({length:D.w+1},(_,i)=>i),hss=Array.from({length:31},(_,i)=>i+10);
   const left=l=>FREE[l]-st.used[l];
-  const ammoKeys=[...new Set(D.wp.map(x=>x[0]).filter(k=>WPN[k].am))];
+  const ammoKeys=[...new Set([...D.wp.map(x=>x[0]).filter(k=>WPN[k].am),...((D.eq||[]).some(x=>x[0]==='AMS')?[D.clan?'CAMS':'AMS']:[])])];
   const ch=(f,v)=>`data-act="dset" data-f="${f}" data-chg="1"`;
   const W=(lbl,v)=>`<tr><td>${lbl}</td><td style="text-align:right">${ft(v)} t</td></tr>`;
   return `<h2>${D.id?'Editar diseño':'Nuevo diseño'}</h2>
@@ -88,8 +88,8 @@ function designEditor(){
   <div class="card"><h3>Armas</h3><div class="rowc" style="margin-bottom:8px">${LOCS.map(l=>`<span class="chip ${left(l)<0?'bad':''}">${LS[l]} ${st.used[l]}/${FREE[l]}</span>`).join('')}</div>
    ${D.wp.map(([k,l],i)=>`<div class="wr"><span></span><div>${WPN[k].n} <span class="sub">· ${LOCN[l]} · ${WPN[k].tn} t · ${WPN[k].sl} ranuras · calor ${WPN[k].heat*(WPN[k].ultra?2:1)}</span></div><button class="btn sm dan" data-act="dwdel" data-i="${i}">✕</button></div>`).join('')||'<div class="sub">Sin armas.</div>'}
    <div class="rowc" style="margin-top:10px"><select id="dw">${wl.map(k=>`<option value="${k}">${WPN[k].n} · ${WPN[k].tn} t · ${WPN[k].sl} r.</option>`).join('')}</select><select id="dl">${LOCS.map(l=>`<option value="${l}">${LOCN[l]} (${left(l)} libres)</option>`).join('')}</select><button class="btn sm pri" data-act="dwadd">Añadir</button></div></div>
-  ${eqList(D.clan).length?`<div class="card"><h3>Equipo</h3>${(D.eq||[]).map(([k,l],i)=>`<div class="wr"><span></span><div>${EQ[k].n} <span class="sub">· ${LOCN[l]} · ${ft(eqVal(k,'t',D.clan,D.t,st.rat))} t · ${eqVal(k,'sl',D.clan,D.t,st.rat)} ranuras</span></div><button class="btn sm dan" data-act="deldel" data-i="${i}">✕</button></div>`).join('')||'<div class="sub">Sin equipo.</div>'}
-   <div class="rowc" style="margin-top:10px"><select id="de">${eqList(D.clan).map(k=>`<option value="${k}">${EQ[k].n} · ${ft(eqVal(k,'t',D.clan,D.t,st.rat))} t · ${eqVal(k,'sl',D.clan,D.t,st.rat)} r.</option>`).join('')}</select><select id="del">${LOCS.map(l=>`<option value="${l}">${LOCN[l]} (${left(l)} libres)</option>`).join('')}</select><button class="btn sm pri" data-act="deadd">Añadir</button></div></div>`:''}
+  ${eqList(D.clan).length?`<div class="card"><h3>Equipo</h3>${(D.eq||[]).map(([k,l],i)=>`<div class="wr"><span></span><div>${EQ[k].n} <span class="sub">· ${LOCN[l]} · ${ft(eqVal(k,'t',D.clan,D.t,st.rat,dfTons(D)))} t · ${eqVal(k,'sl',D.clan,D.t,st.rat,dfTons(D))} ranuras</span></div><button class="btn sm dan" data-act="deldel" data-i="${i}">✕</button></div>`).join('')||'<div class="sub">Sin equipo.</div>'}
+   <div class="rowc" style="margin-top:10px"><select id="de">${eqList(D.clan).map(k=>`<option value="${k}">${EQ[k].n} · ${ft(eqVal(k,'t',D.clan,D.t,st.rat,dfTons(D)))} t · ${eqVal(k,'sl',D.clan,D.t,st.rat,dfTons(D))} r.</option>`).join('')}</select><select id="del">${LOCS.map(l=>`<option value="${l}">${LOCN[l]} (${left(l)} libres)</option>`).join('')}</select><button class="btn sm pri" data-act="deadd">Añadir</button></div></div>`:''}
   <div class="card"><h3>Munición</h3>${D.am.map(([k,l,t],i)=>`<div class="wr"><span></span><div>${WPN[k].n} <span class="sub">· ${LOCN[l]} · ${t} t (${t*WPN[k].am} disparos)</span></div><button class="btn sm dan" data-act="dadel" data-i="${i}">−1 t</button></div>`).join('')||'<div class="sub">Sin munición.</div>'}
    ${ammoKeys.length?`<div class="rowc" style="margin-top:10px"><select id="da">${ammoKeys.map(k=>`<option value="${k}">${WPN[k].n}</option>`).join('')}</select><select id="dal">${LOCS.map(l=>`<option value="${l}">${LOCN[l]} (${left(l)} libres)</option>`).join('')}</select><button class="btn sm pri" data-act="daadd">+1 t</button></div>`:'<div class="sub" style="margin-top:6px">Añade un arma con munición para poder cargarla.</div>'}</div>
   <div class="btns"><button class="btn" data-act="dcancel">Volver al taller</button></div>`;
@@ -112,7 +112,7 @@ Object.assign(ACT,{
   dwdel(d){DES.wp.splice(+d.i,1);dRender();},
   daadd(){const D=DES,k=$('#da').value,l=$('#dal').value,st=dstats(D);if(st.used[l]+1>FREE[l])return toast('No quedan ranuras libres en '+LOCN[l]+'.');
     const b=D.am.find(x=>x[0]===k&&x[1]===l);if(b)b[2]++;else D.am.push([k,l,1]);dRender();},
-  deadd(){const D=DES,k=$('#de').value,l=$('#del').value,st=dstats(D),n=eqVal(k,'sl',D.clan,D.t,st.rat);if(st.used[l]+n>FREE[l])return toast('No caben '+n+' ranuras en '+LOCN[l]+'.');
+  deadd(){const D=DES,k=$('#de').value,l=$('#del').value,st=dstats(D),n=eqVal(k,'sl',D.clan,D.t,st.rat,dfTons(D));if(st.used[l]+n>FREE[l])return toast('No caben '+n+' ranuras en '+LOCN[l]+'.');
     if(!D.clan&&EQ[k].loc&&EQ[k].loc.is==='torso'&&!['CT','LT','RT'].includes(l))return toast(EQ[k].n+': la Esfera Interior solo puede montarlo en los torsos.');
     D.eq=D.eq||[];if(EQ[k].nocrit&&D.eq.some(x=>x[0]===k&&x[1]===l))return toast('Ya hay uno en esa ubicación.');D.eq.push([k,l]);dRender();},
   deldel(d){DES.eq.splice(+d.i,1);dRender();},

@@ -122,3 +122,7 @@ Discrepancias ya detectadas en datos existentes (verificar tras OCR, pueden ser 
 2. Orden de prioridad de las fases (propuesta: 0 → 1 → 2 → 3).
 3. ¿Quirks y construcción por slots/tonelaje (Fase 0/5/7) entran en alcance, o solo reglas de juego?
 4. ¿Nivel de fidelidad: reglas estándar (Total Warfare) o también avanzadas/opcionales (Tactical Operations)?
+
+### 3d. Estado Fase 2 (v158)
+Hecho: Beagle (definido), ECM (burbuja 6 hex: anula Artemis/Narc/sonda), TAG (LRM semiguiado), Artemis IV, Narc, AMS (−2 clúster, 1 munición/turno), C3 maestro/esclavo (alcance por el miembro más cercano), computadora de adquisición de blancos (−1 fuego directo).
+Pendiente (pasa a Fase 3/5): unidades ocultas + detección con sonda activa (Cat and Mouse, TW p.259).

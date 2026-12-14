@@ -58,6 +58,11 @@
  csrm(2,2,.5,10000,50);csrm(4,3,1,60000,25);csrm(6,4,1.5,80000,15);
  const atm=(s,h,t,sl,c,am)=>W('CATM'+s,{n:'ATM '+s,dmg:2,cl:s,gpt:5,heat:h,r:[5,10,15],min:4,tn:t,sl:sl,c:c,am:am,at:15000,ad:s*2,fam:'atm',tech:'clan'});
  atm(3,2,1.5,2,50000,20);atm(6,4,3.5,3,125000,10);atm(9,6,5,4,225000,7);atm(12,8,7,5,350000,5);
+ /* ---- electrónica con munición ---- */
+ W('NARC',{n:'Baliza Narc',dmg:0,heat:0,r:[3,6,9],tn:3,sl:2,c:100000,am:6,at:6000,ad:2,tech:'is',narc:1});
+ W('CNARC',{n:'Baliza Narc (Clan)',dmg:0,heat:0,r:[4,8,12],tn:2,sl:1,c:100000,am:6,at:6000,ad:2,tech:'clan',narc:1});
+ W('AMS',{n:'Antimisiles (munición)',dmg:0,heat:1,r:[0,0,0],tn:0,sl:0,c:0,am:12,at:2000,ad:2,tech:'is',ns:1});
+ W('CAMS',{n:'Antimisiles Clan (munición)',dmg:0,heat:1,r:[0,0,0],tn:0,sl:0,c:0,am:24,at:2000,ad:2,tech:'clan',ns:1});
  /* tecnología de las armas que ya existían y que ahora tienen versión Clan propia */
  for(const k of ['MG','SRM2','SRM4','SRM6'])WPN[k].tech='is';
 }
