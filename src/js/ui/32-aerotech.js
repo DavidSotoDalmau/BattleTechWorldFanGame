@@ -150,11 +150,12 @@ function atNewTurn(){
   for(const x of AT.ents){if(!atAlive(x))continue;
     if(AT.turn>1&&x.kind==='ftr'){x.heat=Math.max(0,x.heat-x.hs);}
     x.sd=x.kind==='ftr'&&(x.heat>=30||x.eng>=3);
+    if(x.kind==='ftr'&&x.lc&&AT.turn>1&&!x.sd){const r=atControl(x,0,'Recuperar el control');if(r.ok){x.lc=false;x.rm=false;}}
+    x.lcS=!!x.lc;
     x.tp=(x.sd||x.lc||x.uc||x.fuel<=0)?0:Math.max(0,x.tpS);
     if(AT.turn>1&&x.kind==='ftr'&&x.eng)x.heat+=2*x.eng;
     const xl=(x.sd||x.lc||x.uc||x.fuel<=0)?0:Math.max(0,x.tpM-x.tpS);
-    x.plan={f:x.f,vq:x.vq,vr:x.vr,left:Math.min(x.tp,x.fuel),xl:Math.min(xl,Math.max(0,x.fuel-x.tp)),used:0,xu:0};
-    x.lc=false;}
+    x.plan={f:x.f,vq:x.vq,vr:x.vr,left:Math.min(x.tp,x.fuel),xl:Math.min(xl,Math.max(0,x.fuel-x.tp)),used:0,xu:0,roll:0};}
   AT.ui.tgt=null;AT.ui.asg=new Set();
   const sel=AT.ui.sel&&atEnt(AT.ui.sel);if(!sel||!atAlive(sel)){const o=atOwn().filter(atAlive)[0];if(o)AT.ui.sel=o.id;}
 }
@@ -163,9 +164,34 @@ const atSpeed=(vq,vr)=>hdist({q:0,r:0},{q:vq,r:vr});
 const atPlanEnd=x=>({q:x.q+x.plan.vq,r:x.r+x.plan.vr});
 function atSpend(x){const pl=x.plan;if(pl.left>0){pl.left--;pl.used++;return true;}if(pl.xl>0){pl.xl--;pl.used++;pl.xu++;return true;}return false;}
 const atCanSpend=x=>x.plan.left+x.plan.xl>0;
+/* AT2 p.8: «roll» (1 de empuje) invierte babor y estribor; el segundo del mismo turno exige tirada de control */
+function atRoll(){const x=atSel();if(!x||!atCanSpend(x))return;atSpend(x);x.plan.roll=(x.plan.roll||0)+1;}
+const atRArc=(x,arc)=>x.rolled?(arc==='L'?'R':arc==='R'?'L':arc):arc;
+/* tirada de control (AT2 pp.8-10): 2D6 ≥ pilotaje +1 por casilla de piloto y de aviónica dañada (+mod); registra la tirada */
+function atControl(x,mod,title){
+  const need=x.pln+(x.w||0)+(x.av||0)+(AT.atm?2:0)+(mod||0),roll=r2(),dice=LD.slice(),ok=roll>=need;
+  AT.ev.push({k:'chk',n:x.name,side:x.side,title:'Control: '+title,need,dice,roll,ok,okT:'Control mantenido',failT:'Pérdida de control'});
+  return {ok,margin:need-roll,need,roll};
+}
+/* movimiento aleatorio (AT2 p.10): por cada punto de velocidad, 1D6: avanza 1 hex y gira 2I/1I/0/0/1D/2D */
+function atRandomMove(x){
+  const n=atSpeed(x.vq,x.vr);let f=x.f,q=x.q,r=x.r;const path=[{q,r}];
+  for(let i=0;i<n;i++){const t=d6();q+=DIRS[f][0];r+=DIRS[f][1];path.push({q,r});f=(f+({1:-2,2:-1,3:0,4:0,5:1,6:2})[t]+6)%6;}
+  x.f=f;x.vq=DIRS[f][0]*n;x.vr=DIRS[f][1]*n;x.path=path;x.q=q;x.r=r;
+  AT.ev.push({k:'txt',t:`<b class="${x.side}">${esc(x.name)}</b> sufre movimiento aleatorio (${n} punto(s) de velocidad).`});
+}
+/* colisión accidental (AT2 p.20): masa/10 × velocidad neta, 1D6 de 6 = roce (mitad) */
+const atMass=x=>x.kind==='ftr'?(AFT[x.key]?AFT[x.key].t:50):100;
+function atCollide(a,o){
+  const net=Math.max(1,atSpeed(a.vq-o.vq,a.vr-o.vr)),half=d6()===6,k=half?.5:1;
+  const dA=Math.max(1,Math.floor(atMass(o)/10*net*k)),dO=Math.max(1,Math.floor(atMass(a)/10*net*k));
+  AT.ev.push({k:'txt',t:`<b class="bad">¡Colisión!</b> ${esc(a.name)} y ${esc(o.name)} chocan${half?' de refilón':''} (velocidad neta ${net}): ${dA} y ${dO} puntos de daño.`});
+  if(a.kind==='ftr')atHitFtr(a,o,dA,null,{dir:'nose',side:'L',lethal:true});else atDmg(a,'N',dA);
+  if(o.kind==='ftr')atHitFtr(o,a,dO,null,{dir:atDirOf(o,a),side:atSideOf(o,a),lethal:true});else atDmg(o,'N',dO);
+}
 function atTurn(dir){const x=atSel();if(!x||!atCanSpend(x))return;atSpend(x);x.plan.f=(x.plan.f+dir+6)%6;}
 function atAccel(k){const x=atSel();if(!x||!atCanSpend(x))return;const pl=x.plan,nq=pl.vq+k*DIRS[pl.f][0],nr=pl.vr+k*DIRS[pl.f][1];if(atSpeed(nq,nr)>x.vmax)return;atSpend(x);pl.vq=nq;pl.vr=nr;}
-function atReset(){const x=atSel();if(!x)return;const tp=(x.sd||x.uc||x.fuel<=0)?0:Math.max(0,x.tpS),xl=(x.sd||x.uc||x.fuel<=0)?0:Math.max(0,x.tpM-x.tpS);x.plan={f:x.f,vq:x.vq,vr:x.vr,left:Math.min(tp,x.fuel),xl:Math.min(xl,Math.max(0,x.fuel-tp)),used:0,xu:0};}
+function atReset(){const x=atSel();if(!x)return;const tp=(x.sd||x.uc||x.fuel<=0)?0:Math.max(0,x.tpS),xl=(x.sd||x.uc||x.fuel<=0)?0:Math.max(0,x.tpM-x.tpS);x.plan={f:x.f,vq:x.vq,vr:x.vr,left:Math.min(tp,x.fuel),xl:Math.min(xl,Math.max(0,x.fuel-tp)),used:0,xu:0,roll:0};}
 function atPathOf(x){
   const n=Math.max(Math.abs(x.vq),Math.abs(x.vr),Math.abs(x.vq+x.vr)),out=[];
   for(let i=0;i<=n;i++){const t=n?i/n:0,q=x.q+x.vq*t,r=x.r+x.vr*t,h=cubeRound(q,-q-r,r);out.push({q:h.q,r:h.r});}
@@ -180,7 +206,7 @@ function atBay(a,w,t){
   if((a.fc||0)>=3)return {ok:false,why:'Control de tiro destruido'};
   if(w.ammo!=null&&w.ammo<=0)return {ok:false,why:'Sin munición'};
   const d=hdist(a,t);if(d>w.r[2])return {ok:false,why:'Fuera de alcance'};
-  if(w.arc!=='X'&&ARCMAP[arcOf(relAng(a,a.f,t))]!==w.arc)return {ok:false,why:'Fuera de arco'};
+  if(w.arc!=='X'&&ARCMAP[arcOf(relAng(a,a.f,t))]!==atRArc(a,w.arc))return {ok:false,why:'Fuera de arco'};
   const fighter=w.br!=null;
   const band=d<=6?0:d<=12?1:d<=20?2:3,parts=[['Artillero',a.gun],['Alcance',fighter?AT_BMOD[band]:(d<=w.r[0]?0:d<=w.r[1]?2:4)]];
   if(fighter){
@@ -232,13 +258,30 @@ function atApplyMove(){
     if(x.kind==='cnv'){x.vq=2;x.vr=-1;}
     else if(x.kind==='ftr'){
       x.fuel=Math.max(0,x.fuel-(pl.used||0));
-      if(x.side==='p'&&pl.xu>0){const need=x.pln+pl.xu+x.av,roll=r2(),dice=LD.slice(),ok=roll>=need;
-        AT.ev.push({k:'chk',n:x.name,side:x.side,title:'Control de sobreempuje ('+pl.xu+' punto(s) sobre el empuje seguro)',need,dice,roll,ok,okT:'Control mantenido',failT:'Pérdida de control'});
-        if(!ok){x.lc=true;pl.f=(pl.f+(d6()<=3?-1:1)+6)%6;}}
-      x.f=pl.f;x.vq=pl.vq;x.vr=pl.vr;
+      if(x.lc){if(x.rm){atRandomMove(x);x.moved_=true;}}
+      else{
+        if((pl.roll||0)&1)x.rolled=!x.rolled;
+        let lost=false,rm=false;
+        const chk_=(title,mod)=>{const r=atControl(x,mod,title);if(!r.ok){lost=true;if(r.margin>=5)rm=true;}return r;};
+        if((pl.roll||0)>=2)chk_('segundo «roll» del turno',0);
+        if(pl.used>x.si){const ex=pl.used-x.si,r=atControl(x,ex,'alta G ('+pl.used+' de empuje contra SI '+x.si+')');if(!r.ok){x.si=Math.max(0,x.si-1);AT.ev.push({k:'txt',t:`La maniobra daña la estructura de ${esc(x.name)}: SI ${x.si+1}→${x.si}.`});}}
+        const lim=2*Math.max(0,6-(x.w||0));
+        if(pl.used>lim){const need=2+2*(x.w||0)+(pl.used-lim),roll=r2(),dice=LD.slice(),ok=roll>=need;AT.ev.push({k:'chk',n:x.name,side:x.side,title:'Alta G: daño al piloto ('+pl.used+' de empuje)',need,dice,roll,ok,okT:'Piloto ileso',failT:'Piloto herido'});
+          if(!ok){const res=atCrit(x,'cr','N','L');AT.ev.push({k:'txt',t:`${esc(x.name)}: ${res}.`});}}
+        if(pl.xu>0)chk_('sobreempuje',1);
+        if(lost){x.lc=true;x.rm=rm;}
+      }
+      if(!x.moved_){x.f=pl.f;x.vq=pl.vq;x.vr=pl.vr;}
     }else{x.vq=0;x.vr=0;}
-    x.path=atPathOf(x);x.q+=x.vq;x.r+=x.vr;
+    if(x.moved_){x.moved_=false;}else{x.path=atPathOf(x);x.q+=x.vq;x.r+=x.vr;}
     if(!sbIn(x.q,x.r)){x.fled=true;AT.ev.push({k:'txt',t:`<b class="${x.side}">${esc(x.name)}</b> sale del mapa.`});}
+  }
+  for(const x of AT.ents.filter(y=>y.kind==='ftr'&&y.lcS&&atAlive(y))){
+    for(const o of AT.ents.filter(y=>y!==x&&atAlive(y)&&(y.kind==='ftr'||y.kind==='cnv'))){
+      if(!(x.path||[]).some(h=>h.q===o.q&&h.r===o.r))continue;
+      const roll=r2();AT.ev.push({k:'txt',t:`${esc(x.name)} fuera de control cruza el hex de ${esc(o.name)}: ${roll} (colisiona con 10+).`});
+      if(roll>=10){atCollide(x,o);break;}
+    }
   }
   AT.phase='fire';AT.decl=[];AT.ui.tgt=null;AT.ui.asg=new Set();
   atCheck();if(AT.over)return;
@@ -266,12 +309,13 @@ const AT_CN={wp:'Arma',sn:'Sensores',hs:'Disipador',fu:'Combustible',av:'Avióni
 function atDirOf(t,a){const ar=ARCMAP[arcOf(relAng(t,t.f,a))];return ar==='N'?'nose':ar==='A'?'aft':'side';}
 function atSideOf(t,a){return ARCMAP[arcOf(relAng(t,t.f,a))]==='R'?'R':'L';}
 /* un impacto de daño dmg a un caza: localización, blindaje, mitad del exceso al SI, umbral de daño y críticos */
-function atHitFtr(t,a,dmg,w){
-  const dir=atDirOf(t,a),side=atSideOf(t,a);
+function atHitFtr(t,a,dmg,w,ov){
+  const dir=ov?ov.dir:atDirOf(t,a),side=ov?ov.side:atSideOf(t,a);
   const groups=[];if(w&&w.grp&&dmg>w.grp){let r=dmg;while(r>0){groups.push(Math.min(w.grp,r));r-=w.grp;}}else groups.push(dmg);
   for(const g of groups){
     if(t.si<=0)break;
-    const roll=r2(),code=AT_HL[dir][roll],[fa,cr]=code.split('/'),arcK=fa==='W'?side:fa;
+    const roll=r2(),code=AT_HL[dir][roll],[fa,cr]=code.split('/'),arc0=fa==='W'?side:fa,arcK=atRArc(t,arc0);
+    if(ov&&ov.lethal&&g>2*(t.arMax[arcK]||0)){t.si=0;AT.ev.push({k:'txt',t:`El impacto destruye ${esc(t.name)}.`});break;}
     const a0=t.ar[arcK],s0=t.si,take=Math.min(a0,g),rem=g-take,thr=Math.ceil((t.arMax[arcK]||0)/10);
     t.ar[arcK]=a0-take;let sd=0;if(rem>0){sd=Math.floor(rem/2);t.si=Math.max(0,t.si-sd);}
     const pen=rem>0,over=g>thr;
@@ -290,7 +334,7 @@ function atCrit(t,c,arcK,side){
     case 'hs':t.hs=Math.max(0,t.hs-1);t.hsl=(t.hsl||0)+1;return 'Disipador destruido (−1 de disipación)';
     case 'fu':{const l=d6()+d6()+d6();t.fuel=Math.max(0,t.fuel-l);const x=r2();if(x>=10){t.si=0;return 'El depósito de combustible explota: caza destruido';}return 'Depósito perforado (−'+l+' de combustible)';}
     case 'av':t.av++;return 'Aviónica dañada (+1 a las tiradas de control)';
-    case 'ct':{const need=t.pln+t.av,roll=r2();if(roll<need){t.lc=true;return 'Control dañado: pierde el control ('+roll+'/'+need+')';}return 'Control dañado: mantiene el control ('+roll+'/'+need+')';}
+    case 'ct':{const need=t.pln+(t.w||0)+t.av,roll=r2();if(roll<need){t.lc=true;if(need-roll>=5)t.rm=true;return 'Control dañado: pierde el control ('+roll+'/'+need+')';}return 'Control dañado: mantiene el control ('+roll+'/'+need+')';}
     case 'fc':t.fc++;return t.fc>=3?'Control de tiro destruido: no puede disparar':'Control de tiro dañado (+2 para impactar)';
     case 'gr':t.gear=true;return 'Tren de aterrizaje dañado';
     case 'cr':{t.w++;if(t.w>=6){t.si=0;t.pdead=true;return 'El piloto muere y el caza se pierde';}
@@ -445,9 +489,9 @@ function atUI(){
   h+=`<div class="rowh" style="margin-top:6px"><div><b class="p">${esc(me.name)}</b><div class="sub">Estructura ${me.si}/${me.siMax} · calor ${me.heat} · combustible ${me.fuel}/${me.fuelMax} · bombas ${me.bombs}${crit}</div></div><span class="sub">Vel. ${atSpeed(me.vq,me.vr)} hex/turno</span></div>${atBars(me)}`;
   if(AT.phase==='move'&&!AT.over){
     const pl=me.plan,e=atPlanEnd(me),inside=sbIn(e.q,e.r),can=atCanSpend(me),over=pl.left<=0&&pl.xl>0;
-    h+=`<div class="sub" style="margin-top:6px">Empuje seguro: <b>${pl.left}</b>/${Math.min(Math.max(0,me.tpS-me.eng),me.fuel)}${pl.xl+pl.xu>0?` · sobreempuje disponible: <b>${pl.xl}</b>`:''} · velocidad prevista ${atSpeed(pl.vq,pl.vr)}/${me.vmax} hex/turno</div>
+    h+=`<div class="sub" style="margin-top:6px">Empuje seguro: <b>${pl.left}</b>/${Math.min(Math.max(0,me.tpS),me.fuel)}${pl.xl+pl.xu>0?` · sobreempuje disponible: <b>${pl.xl}</b>`:''} · velocidad prevista ${atSpeed(pl.vq,pl.vr)}/${me.vmax} hex/turno</div>
     <div class="sub ${inside?'':'warn'}">${inside?(pl.xu>0?'⚠ Has gastado '+pl.xu+' punto(s) de sobreempuje: habrá tirada de control.':'Tu caza seguirá su inercia (línea dorada) hasta el hexágono marcado.'):'⚠ Con este plan saldrás del mapa y abandonarás el combate.'}</div>
-    <div class="btns"><button class="btn" data-act="atturn" data-d="-1" ${can?'':'disabled'}>⟲ Girar</button><button class="btn" data-act="atturn" data-d="1" ${can?'':'disabled'}>Girar ⟳</button><button class="btn" data-act="atacc" data-k="1" ${can?'':'disabled'}>Acelerar</button><button class="btn" data-act="atacc" data-k="-1" ${can?'':'disabled'}>Frenar</button><button class="btn" data-act="atreset">Reiniciar</button></div>
+    <div class="btns"><button class="btn" data-act="atturn" data-d="-1" ${can?'':'disabled'}>⟲ Girar</button><button class="btn" data-act="atturn" data-d="1" ${can?'':'disabled'}>Girar ⟳</button><button class="btn" data-act="atacc" data-k="1" ${can?'':'disabled'}>Acelerar</button><button class="btn" data-act="atacc" data-k="-1" ${can?'':'disabled'}>Frenar</button><button class="btn" data-act="atroll" ${can?'':'disabled'}>Roll ⇄</button><button class="btn" data-act="atreset">Reiniciar</button></div>
     <div class="sub">Girar, acelerar o frenar cuestan 1 punto de empuje (y 1 de combustible)${over?'; ahora estás gastando sobreempuje':''}. Un caza no puede detenerse en seco: mantiene su velocidad.</div>
     <div class="btns last"><button class="btn pri" data-act="atgo">Confirmar movimiento (toda la escuadrilla) ▶</button></div>`;
   }else if(AT.phase==='fire'&&!AT.over){
@@ -489,6 +533,7 @@ Object.assign(ACT,{
   atsel(d){AT.ui.sel=+d.id;AT.ui.tgt=null;AT.ui.asg=new Set();atUI();atDraw();},
   atturn(d){atTurn(+d.d);atUI();atDraw();},
   atacc(d){atAccel(+d.k);atUI();atDraw();},
+  atroll(){atRoll();atUI();atDraw();},
   atreset(){atReset();atUI();atDraw();},
   atgo(){atApplyMove();atUI();atDraw();atReport();},
   atpick(d){AT.ui.tgt=+d.id;const me=atSel();AT.ui.asg=new Set(AT.decl.filter(x=>x.a===me.id&&x.t===+d.id).map(x=>x.bomb?'b'+x.bomb:x.w));atUI();atDraw();},
