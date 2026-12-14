@@ -8,7 +8,7 @@ const CAMP=+arg('camp',10),NC=+arg('contratos',30),SEED=+arg('seed',1),JS=!!arg(
   const camps=[];
   for(let c=0;c<CAMP;c++){
     const hist=[];let stop='';
-    E(`__seed(${SEED*1000+c});closeModal();ACT.new({k:'bal'});ACT.ccgo();closeModal();`);
+    E(`window.NOBK=${process.env.NOBK?'true':'false'};__seed(${SEED*1000+c});closeModal();ACT.new({k:'bal'});ACT.ccgo();closeModal();`);
     const start=JSON.parse(E("JSON.stringify({cb:S.cb,mechs:S.mechs.length,war:S.warriors.length,techs:S.techs,day:S.day})"));
     for(let n=0;n<NC&&!stop;n++){
       let o;
@@ -24,9 +24,9 @@ const CAMP=+arg('camp',10),NC=+arg('contratos',30),SEED=+arg('seed',1),JS=!!arg(
         const alive=()=>S.mechs.filter(m=>S.warriors.some(w=>w.id===m.pilot)||true);
         while(S.active===c.id&&missions<nm+1){
           missions++;
-          const ready=S.mechs.filter(m=>m.pilot&&S.warriors.some(w=>w.id===m.pilot&&w.w<5));
+          const ready=S.mechs.filter(m=>m.pilot&&!m.wreck&&S.warriors.some(w=>w.id===m.pilot&&w.w<5));
           S.warriors.forEach(w=>{if(!S.mechs.some(m=>m.pilot===w.id)){const m=S.mechs.find(x=>!x.pilot);if(m)m.pilot=w.id;}});
-          const lance=S.mechs.filter(m=>m.pilot&&S.warriors.some(w=>w.id===m.pilot&&w.w<5)).slice(0,4);
+          const lance=S.mechs.filter(m=>m.pilot&&!m.wreck&&S.warriors.some(w=>w.id===m.pilot&&w.w<5)).slice(0,4);
           if(!lance.length){res='sin lanza';S.active=null;break;}
           window.ZELL=false;startBattle(lance.map(m=>m.id),false);closeModal();closeModal();
           B.units.filter(u=>u.side==='p').forEach(u=>u.ai=true);
