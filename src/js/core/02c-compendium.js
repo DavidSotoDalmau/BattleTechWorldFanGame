@@ -28,9 +28,9 @@ const EQ={
  TC:{n:'Computadora de adquisición de blancos',t:'tc',sl:'tc',c:'tc',tech:'both',ev:1},
  C3M:{n:'C3 (maestro)',t:{is:5},sl:{is:5},c:1500000,tech:'is',ev:1},
  C3S:{n:'C3 (esclavo)',t:{is:1},sl:{is:1},c:250000,tech:'is',ev:1},
- MASC:{n:'MASC',t:'masc',sl:'masc',c:'masc',tech:'both',ev:0},
- TSM:{n:'Miómero de triple fuerza',t:{is:0},sl:{is:6},c:0,tech:'is',ev:0},
- HATCH:{n:'Hacha',t:'hatch',sl:'hatch',c:'hatch',tech:'both',ev:0}
+ MASC:{n:'MASC',t:'masc',sl:'masc',c:'masc',tech:'both',ev:1},
+ TSM:{n:'Miómero de triple fuerza',t:{is:0},sl:{is:6},c:0,tech:'is',ev:1},
+ HATCH:{n:'Hacha',t:'hatch',sl:'hatch',c:'hatch',tech:'both',ev:1}
 };
 /* valor de EQ[k].f para la tecnología (clan o no) y el tonelaje t del mech */
 /* toneladas de armas de fuego directo de un diseño (para la computadora de adquisición de blancos: 1 t por cada 4 t IS / 5 t Clan, redondeando hacia arriba) */

@@ -196,6 +196,7 @@ function updUI(){
         if(sel.prone&&!sel.done)h+=`<div class="btns"><button class="btn pri" data-act="stand">Levantarse</button></div>`;
         else if(!sel.done){
           const mb=mvBudget(sel),wl=Math.max(0,walkMP(sel)-(sel.mv?sel.mpUsed:0)),moved=sel.mv&&sel.hexes>0;
+          if(hasMasc(sel))h+=`<div class="btns"><button class="btn ${sel.mascOn?'on':''}" data-act="masc" ${sel.mv?'disabled':''}>MASC ${sel.mascOn?'activado':'desactivado'} (umbral ${mascNeed(sel)})</button></div>`;
           h+=`<div class="btns"><button class="btn" data-act="rot" data-d="-1" ${mb>0&&ui.mode!=='jump'?'':'disabled'}>⟲ Girar</button><button class="btn" data-act="rot" data-d="1" ${mb>0&&ui.mode!=='jump'?'':'disabled'}>Girar ⟳</button>${jumpMP(sel)?`<button class="btn ${ui.mode==='jump'?'on':''}" data-act="mode" data-m="jump" ${moved?'disabled':''}>Saltar</button>`:''}<button class="btn pri" data-act="still">✓ Listo</button>${isEdge(B.map,sel.q,sel.r)?`<button class="btn dan" data-act="retire">Retirarse</button>`:''}</div><div class="sub">${ui.mode==='jump'?'Toca una casilla para saltar.':`PM: <b>${mb}</b> (<b style="color:#4ade80">verde</b> andar ${wl} · <b style="color:#4aa8ff">azul</b> correr). Toca una casilla para moverte; puedes seguir moviendo y girando mientras queden PM. Girar cuesta 1 PM por cada 60°. Al acabar se decide si has andado o corrido.`}</div>`;
         }else h+=`<div class="btns"><button class="btn" data-act="rot" data-d="-1" ${sel.mpLeft>0?'':'disabled'}>⟲ Girar</button><button class="btn" data-act="rot" data-d="1" ${sel.mpLeft>0?'':'disabled'}>Girar ⟳</button>${isEdge(B.map,sel.q,sel.r)?`<button class="btn dan" data-act="retire">Retirarse</button>`:''}</div><div class="sub">Ya ha movido. Girar cuesta 1 PM.</div>`;
       }else h+=`<div class="sub">Selecciona uno de tus mechs en el mapa o en la lista.</div>`;
@@ -225,7 +226,7 @@ function updUI(){
       if(sel&&isAlive(sel)){
         h+=unitInfo(sel,true,true,'head');const t=ui.tgt&&U(ui.tgt);
         if(t){h+=`<div class="sub">Objetivo: <b class="e">${esc(uname(t))}</b></div><div class="btns">`;
-          for(const type of ['punch','kick','push','charge','dfa']){const th=toHitPhys(sel,t,type);if(!th.ok&&(th.why==='No aplicable'||((type==='charge'||type==='dfa')&&sel.moved!==(type==='dfa'?'jump':'run'))))continue;h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${{punch:'Puñetazo',kick:'Patada',push:'Empujón',charge:'Carga',dfa:'Muerte desde el cielo'}[type]} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
+          for(const type of ['punch','kick','push','charge','dfa','hatchet']){const th=toHitPhys(sel,t,type);if(!th.ok&&(th.why==='No aplicable'||((type==='charge'||type==='dfa')&&sel.moved!==(type==='dfa'?'jump':'run'))))continue;h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${{punch:'Puñetazo',kick:'Patada',push:'Empujón',charge:'Carga',dfa:'Muerte desde el cielo',hatchet:'Hacha'}[type]} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
           h+=`<button class="btn" data-act="undecl">Quitar</button></div>`;}
         else h+=`<div class="sub">Toca un enemigo adyacente.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo adyacente.</div>`;

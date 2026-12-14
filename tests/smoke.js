@@ -940,6 +940,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{__mk(__P,[],[['ML','RA']]);__E.hid=true;__E.q=__P.q+1;__E.r=__P.r;revealAdjacent();return __E.hid===false})()"),'emboscada: se revela si un enemigo termina adyacente');
   ok(E("(()=>{__E.hid=true;__E.q=__P.q+8;__E.r=__P.r;const ev=B.ev;revealHid(__E,'abre fuego');B.ev=ev;return __E.hid===false&&vis(__E)})()"),'emboscada: al revelarse vuelve a ser visible');
   E("__E.hid=false;B.fog=true;");
+  console.log('movilidad fase 4');
+  E("window.__E=B.units.find(u=>u.side==='e'&&!u.kind&&isAlive(u))||__E;");
+  ok(E("(()=>{__mk(__P,[['MASC','CT']]);__P.heat=0;__P.mascOn=false;const w=walkMP(__P),r1=runMP(__P);__P.mascOn=true;const r2_=runMP(__P);__P.mascOn=false;return hasMasc(__P)&&r1===Math.ceil(w*1.5)&&r2_===w*2})()"),'MASC: correr a 2× los ODs de andar');
+  ok(E("(()=>{__P.mascN=0;const a=mascNeed(__P);__P.mascN=1;const b=mascNeed(__P);__P.mascN=9;const c=mascNeed(__P);__P.mascN=0;return a===3&&b===4&&c===13})()"),'MASC: el umbral sube con el uso consecutivo');
+  ok(E("(()=>{__mk(__P,[['TSM','LT']]);__P.heat=0;const w0=walkMP(__P),x0=tsmX(__P);__P.heat=9;const w9=walkMP(__P),x9=tsmX(__P);__P.heat=0;__mk(__P,[]);__P.heat=9;const wn=walkMP(__P);__P.heat=0;return x0===1&&x9===2&&w9===w0+1+0&&wn<w0})()"),'TSM: con calor ≥9 +1 OD (ignora el −1 de calor) y daño físico ×2');
+  ok(E("(()=>{__mk(__P,[['HATCH','RA']]);const ar=hatchArm(__P);__E.q=__P.q+1;__E.r=__P.r;__P.moved='stand';const th=toHitPhys(__P,__E,'hatchet');__mk(__P,[]);const th2=toHitPhys(__P,__E,'hatchet');return ar==='RA'&&th.parts&&th.parts.some(p=>p[0]==='Hacha')&&th2.ok===false})()"),'hacha: solo con hacha montada en un brazo; −1 al impacto');
+  ok(E("(()=>{__mk(__P,[['MASC','CT']]);__P.mascN=2;__P.mascUsed=false;__P.mascOn=false;mascNewTurn();const dec=__P.mascN===1;__P.mascUsed=true;mascNewTurn();return dec&&__P.mascN===1})()"),'MASC: el umbral baja un nivel por turno sin usarlo');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

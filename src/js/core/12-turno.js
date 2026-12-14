@@ -1,6 +1,7 @@
 /* ================= bucle de turno ================= */
 function newTurn(){
   B.turn++;B.decl=[];B.pdecl=[];
+  if(typeof mascNewTurn==='function')mascNewTurn();
   for(const u of B.units){u.tw=0;u.done=false;u.mv=false;u.mpUsed=0;u.moved='stand';u.hexes=0;u.mpLeft=0;u.turnHeat=0;u.dmgPhase=0;}
   const tries=[],ib=initBonus();let pa,pb;
   do{const a=[d6(),d6()],b=[d6(),d6()];tries.push([a,b]);pa=a[0]+a[1]+ib+(typeof arInitMod==='function'?arInitMod('p'):0);pb=b[0]+b[1]+(typeof arInitMod==='function'?arInitMod('e'):0);}while(pa===pb);

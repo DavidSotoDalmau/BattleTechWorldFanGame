@@ -58,6 +58,7 @@ function finishMove(u){
   if(u.moved!=='stand'&&!u.kind)u.turnHeat+=u.moved==='walk'?1:2;
   if(u.moved!=='stand')blog(`${ln(u)} ${u.moved==='walk'?'camina':'corre'}.`);
   iceSlip(u);
+  if(typeof mascCheck==='function')mascCheck(u);
 }
 function rotate(u,dir){
   if(!u.done){mvBegin(u);if(u.mpLeft<=0)return;u.f=(u.f+dir+6)%6;u.mpLeft--;u.mpUsed++;if(u.mpLeft<=0)finishMove(u);return;}

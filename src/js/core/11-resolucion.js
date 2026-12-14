@@ -69,14 +69,21 @@ function resolvePhys(){
     if(p.type==='charge'||p.type==='dfa'||p.type==='push'){physSpecial(p,atk);continue;}
     if(p.type==='kick'){
       if(!atk(p,'Patada')){blogl(`${ln(p.a)} patada → ${ln(p.t)}: falla.`);if(isAlive(p.a))psr(p.a,0,'patada fallida');continue;}
-      const d=Math.ceil(p.a.d.t/5),die=d6(),loc=die<=3?'RL':'LL';
+      const d=Math.ceil(p.a.d.t/5)*tsmX(p.a),die=d6(),loc=die<=3?'RL':'LL';
       evt({k:'loc1',table:'Patada',die,loc,dmg:d,u:p.t.d.n,us:p.t.side});
       if(p.t.kind==='veh'){hitAt(p.t,sideOf(p.a,p.t),d,true);blogl(`${ln(p.a)} patada → ${ln(p.t)}: impacto (${d}).`);}else{applyDmgTracked(p.t,loc,false,d);blogl(`${ln(p.a)} patada → ${ln(p.t)}: ${LOCN[loc]} (${d}).`);}
       if(isAlive(p.t)&&!p.t.prone&&!p.t.kind)psr(p.t,0,'patada');
+    }else if(p.type==='hatchet'){
+      const d=Math.ceil(p.a.d.t/5)*tsmX(p.a);
+      if(!atk(p,'Hacha')){blogl(`${ln(p.a)} hacha → ${ln(p.t)}: falla.`);continue;}
+      const die=d6(),loc=PUNCH[die];evt({k:'loc1',table:'Puñetazo',die,loc,dmg:d,u:p.t.d.n,us:p.t.side});
+      if(p.t.kind==='veh'){hitAt(p.t,sideOf(p.a,p.t),d,true);blogl(`${ln(p.a)} hacha → ${ln(p.t)}: impacto (${d}).`);continue;}
+      applyDmgTracked(p.t,loc,false,d);if(loc==='H'&&isAlive(p.t))pilotHit(p.t,1,'hachazo en la cabeza');
+      blogl(`${ln(p.a)} hacha → ${ln(p.t)}: ${LOCN[loc]} (${d}).`);
     }else{
-      const d=Math.ceil(p.a.d.t/10);
+      const d=Math.ceil(p.a.d.t/10)*tsmX(p.a);
       for(const arm of ['LA','RA']){
-        if(p.a.gone[arm]||critItems(p.a,arm,'act').some(x=>x.k==='shoulder'))continue;
+        if(arm===hatchArm(p.a)||p.a.gone[arm]||critItems(p.a,arm,'act').some(x=>x.k==='shoulder'))continue;
         if(!atk(p,'Puñetazo '+(arm==='LA'?'izq.':'der.'))){blogl(`${ln(p.a)} puñetazo → ${ln(p.t)}: falla.`);continue;}
         const die=d6(),loc=PUNCH[die];
         evt({k:'loc1',table:'Puñetazo',die,loc,dmg:d,u:p.t.d.n,us:p.t.side});

@@ -364,3 +364,5 @@ El catálogo (`tools/gen-mechs.py`) usa ahora el equipo real de cada chasis (ant
 Fase 2: TC, Artemis IV, Narc, AMS, ECM, C3, TAG. Fase 3: artillería montada (Arrow IV, Thumper, Sniper, Long Tom) con dispersión y daño de área, LRM indirecto con observador. Ver `docs/GAP-REGLAS.md`.
 
 Fase 3b: niebla de guerra, unidades ocultas (emboscadas) y sonda activa Beagle.
+
+Fase 4: MASC, TSM y hacha.

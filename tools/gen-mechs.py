@@ -158,7 +158,7 @@ for ch,L in sorted(by.items()):
             if re.search(r'ams ammo',x.lower()):am[('CAMS' if clan else 'AMS',lc)]=am.get(('CAMS' if clan else 'AMS',lc),0)+1
     for k_,l_ in wp:
         if k_ in NEEDS and not any(a_[0]==k_ for a_ in am):am[(k_,'CT' if l_ in('H','CT') else l_)]=1
-    EQN=[('case','CASE'),('targeting computer','TC'),('masc','MASC'),('hatchet','HATCH'),('ecmsuite','ECM'),('artemis','ART'),('beagleactiveprobe','BAPI'),('clactiveprobe','BAPI'),('c3mastercomputer','C3M'),('c3masterunit','C3M'),('c3slaveunit','C3S'),('antimissilesystem','AMS')]
+    EQN=[('case','CASE'),('targeting computer','TC'),('masc','MASC'),('triplestrengthmyomer','TSM'),('hatchet','HATCH'),('ecmsuite','ECM'),('artemis','ART'),('beagleactiveprobe','BAPI'),('clactiveprobe','BAPI'),('c3mastercomputer','C3M'),('c3masterunit','C3M'),('c3slaveunit','C3S'),('antimissilesystem','AMS')]
     eqc=collections.OrderedDict()
     for sec,ls in d['_c'].items():
         lc=LOC.get(sec)

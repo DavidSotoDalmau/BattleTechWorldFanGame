@@ -9,6 +9,7 @@ function aiMoveUnit(u){
   if(u.hid){if(B.units.some(f=>f.side!==u.side&&isAlive(f)&&!f.kind&&hdist(f,u)<=8))revealHid(u,'salta la emboscada');else{u.moved='stand';return;}}
   if(u.prone){standUp(u);return;}
   const foes=foesOf(u);if(!foes.length)return;
+  if(!u.mv&&typeof hasMasc==='function'&&hasMasc(u)){u.mascOn=(u.mascN||0)<2&&Math.min(...foes.map(f=>hdist(u,f)))>7;}
   const near=(q,r)=>Math.min(...foes.map(f=>hdist({q,r},f)));
   const nearest=()=>foes.reduce((a,b)=>hdist(u,a)<=hdist(u,b)?a:b);
   const ord=u.side==='p'&&u.ai?(u.ord||'agg'):null,anc=ord?ordAnchor(u):null;
@@ -95,8 +96,8 @@ function aiPhysSide(side,f){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.prone&&(!f||f(x)))){
     let best=null;
     for(const t of foesOf(u)){
-      for(const type of ['punch','kick','charge','dfa']){if(u.side==='p'&&u.ord==='def'&&(type==='charge'||type==='dfa'))continue;const th=toHitPhys(u,t,type);if(!th.ok)continue;
-        const dm=type==='kick'?Math.ceil(u.d.t/5):type==='charge'?Math.ceil(u.d.t/10)*Math.max(1,u.hexes||1)-Math.ceil(t.d.t/10)*.7:type==='dfa'?Math.ceil(u.d.t/10)*3-Math.ceil(u.d.t/5)*.8:Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
+      for(const type of ['punch','kick','charge','dfa','hatchet']){if(u.side==='p'&&u.ord==='def'&&(type==='charge'||type==='dfa'))continue;const th=toHitPhys(u,t,type);if(!th.ok)continue;
+        const dm=type==='kick'?Math.ceil(u.d.t/5)*tsmX(u):type==='hatchet'?Math.ceil(u.d.t/5)*tsmX(u):type==='charge'?Math.ceil(u.d.t/10)*Math.max(1,u.hexes||1)-Math.ceil(t.d.t/10)*.7:type==='dfa'?Math.ceil(u.d.t/10)*3-Math.ceil(u.d.t/5)*.8:Math.ceil(u.d.t/10)*2;const sc=P2(th.need)*dm;if(sc>=2&&(!best||sc>best.sc))best={sc,t,type};}
     }
     if(best)B.pdecl=B.pdecl.filter(d=>d.a!==u.id).concat({a:u.id,t:best.t.id,type:best.type});
   }

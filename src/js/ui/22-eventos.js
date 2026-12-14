@@ -37,6 +37,7 @@ const ACT={
   go(){if(!DEP.size)return;const ids=[...DEP];closeModal();startBattle(ids);},
   // batalla
   fogtog(){if(!B)return;B.fog=!B.fog;window.FOG=B.fog;toast(B.fog?TX('Niebla de guerra activada','Fog of war on','Kriegsnebel an'):TX('Niebla de guerra desactivada','Fog of war off','Kriegsnebel aus'));updUI();draw();},
+  masc(){if(!B||!B.ui.sel)return;const u=U(B.ui.sel);if(!u||u.mv||u.done||!hasMasc(u))return;u.mascOn=!u.mascOn;mvRefresh();updUI();draw();},
   pick(d){if(!B)return;const u=U(+d.id);B.ui.sel=u.id;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;B.ui.info=null;mvRefresh();centerOn(u);updUI();draw();},
   mode(d){const u=U(B.ui.sel);if(!u||u.done)return;if(d.m==='jump'&&B.ui.mode!=='jump'&&!(u.mv&&u.hexes>0)){u.mv=false;B.ui.mode='jump';}else B.ui.mode=null;mvRefresh();updUI();draw();},
   still(){const u=U(B.ui.sel);if(!u||u.done)return;finishMove(u);B.ui.reach=null;B.ui.mode=null;updUI();draw();},

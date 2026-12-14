@@ -11,9 +11,10 @@ function walkMP(u){
   if(u.kind){if(!canAct(u))return 0;let w=u.d.w;if(u.kind==='veh')w=u.mot>=3?0:u.mot===2?Math.ceil(w/2):u.mot===1?w-1:w;return Math.max(0,w);}
   if(!canAct(u)||gyroDead(u))return 0;const lg=legsGone(u);if(lg===2)return 0;
   let w=u.d.w;if(lg===1)w=1;else w=Math.max(1,w-critItems(u,'LL','act').length-critItems(u,'RL','act').length);
+  if(typeof tsmOn==='function'&&tsmOn(u))return Math.max(0,w+1-Math.max(0,Math.floor(u.heat/5)-1));
   return Math.max(0,w-Math.floor(u.heat/5));
 }
-const runMP=u=>u.kind==='inf'?walkMP(u):Math.ceil(walkMP(u)*1.5);
+const runMP=u=>u.kind==='inf'?walkMP(u):Math.ceil(walkMP(u)*(u.mascOn?2:1.5));
 const jumpMP=u=>(!canAct(u)||legsGone(u)||u.prone)?0:(u.d.j||0);
 const psrMod=u=>critAny(u,'gyro')*3+legsGone(u)*5+critItems(u,'LL','act').length+critItems(u,'RL','act').length;
 const heatMod=h=>h>=24?4:h>=17?3:h>=13?2:h>=8?1:0;
