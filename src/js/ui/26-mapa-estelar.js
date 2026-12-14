@@ -196,7 +196,7 @@ Object.assign(ACT,{
   deploy(){const c=S.contracts.find(x=>x.id===S.active);if(!c)return;
     if(S.loc!==c.sys)return toast(`El contrato está en ${SYS[c.sys].n}. Viaja hasta allí desde el mapa.`);
     if(S.day>c.due){S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);save();hubView();return toast('El plazo del contrato ha vencido y se rescinde.');}
-    const ready=S.mechs.filter(m=>m.pilot&&m.sys===S.loc);if(!ready.length)return toast('Necesitas mechs con piloto en este sistema.');
+    const ready=S.mechs.filter(m=>m.pilot&&m.sys===S.loc&&!m.wreck);if(!ready.length)return toast('Necesitas mechs con piloto en este sistema.');
     {const pm=pcMech();if(!pm||!ready.includes(pm))return toast('Tu mech de comandante debe estar en este sistema y listo para combatir.');const o=[pm,...ready.filter(m=>m!==pm)];window.DEP=new Set(o.slice(0,4).map(m=>m.id));}window.ZELL=true;supInit();deployModal();},
   msel(d,el){S.sel=el.value;refreshMap();},
   mzin(){mapZoom(1.3);},mzout(){mapZoom(.77);},mctr(){centerMap(S.loc);},
@@ -232,7 +232,7 @@ Object.assign(ACT,{
   deploy(){const c=S.contracts.find(x=>x.id===S.active);if(!c)return;
     if(S.loc!==c.sys)return toast(`El contrato está en ${SYS[c.sys].n}. Viaja hasta allí desde el mapa.`);
     if(S.day>c.due){S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);S.mrb.bad++;mrbSync();save();hubView();return toast('El plazo del contrato ha vencido: se rescinde y la Junta retiene tu fianza.');}
-    const ready=S.mechs.filter(m=>m.pilot&&m.sys===S.loc);if(!ready.length)return toast('Necesitas mechs con piloto en este sistema.');
+    const ready=S.mechs.filter(m=>m.pilot&&m.sys===S.loc&&!m.wreck);if(!ready.length)return toast('Necesitas mechs con piloto en este sistema.');
     {const pm=pcMech();if(!pm||!ready.includes(pm))return toast('Tu mech de comandante debe estar en este sistema y listo para combatir.');const o=[pm,...ready.filter(m=>m!==pm)];window.DEP=new Set(o.slice(0,4).map(m=>m.id));}window.ZELL=true;supInit();deployModal();},
   mzin(){mapZoom(1.35);},mzout(){mapZoom(.74);},
   mctr(){MV.s=Math.max(MV.s,1.3);centerMap(S.loc);},

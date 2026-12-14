@@ -10,7 +10,9 @@ function showResult(res){
     if(u.tmp)continue;
     if(u.kind){supAfter(u,lines);continue;}
     const w=u.pilot;const mech=u.mech;
-    if(u.dead){S.mechs=S.mechs.filter(m=>m!==mech);lines.push(`<span class="bad">Perdido:</span> ${esc(uname(u))}.`);
+    if(u.dead&&!u.gone.CT&&mech&&!u.tmp){mech.st={ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo};mech.wreck=true;u.wreckKept=true;lines.push(`<span class="bad">Inutilizado:</span> ${esc(uname(u))}. El torso central sigue entero: los técnicos pueden repararlo en el hangar (más caro que un daño normal).`);
+      if(w.pc){w.w=5;lines.push(`${esc(w.name)} sobrevive al derribo, gravemente herido${w.call?' («'+esc(w.call)+'»)':''}.`);}else if(w.w<6){if(r2()>=7){w.w=Math.min(5,w.w+1);lines.push(`${esc(w.name)} logró eyectarse.`);}else{w.w=6;lines.push(`${esc(w.name)} murió con su mech.`);}}}
+    else if(u.dead){S.mechs=S.mechs.filter(m=>m!==mech);lines.push(`<span class="bad">Perdido:</span> ${esc(uname(u))}.`);
       if(w.pc){w.w=5;lines.push(`${esc(w.name)} sobrevive al derribo, gravemente herido${w.call?' («'+esc(w.call)+'»)':''}.`);}else if(w.w<6){if(r2()>=7){w.w=Math.min(5,w.w+1);lines.push(`${esc(w.name)} logró eyectarse.`);}else{w.w=6;lines.push(`${esc(w.name)} murió con su mech.`);}}}
     else{mech.st={ar:u.ar,is:u.is,gone:u.gone,crit:u.crit,ammo:u.ammo};}
     w.m++;if(res==='win')w.xp+=10;else w.xp+=3;
@@ -33,7 +35,7 @@ function showResult(res){
     es.filter(u=>u.dead&&!u.kind).forEach(u=>addP(salvageEnemy(u,sp,lines)));
     es.filter(u=>u.dead&&u.kind==='veh').forEach(u=>addP(salvageVeh(u,sp,lines)));
     es.filter(u=>u.kind==='inf'&&(u.dead||u.n<=0)).forEach(u=>addP(salvageInf(u,sp)));
-    ps.filter(u=>u.dead&&!u.kind).forEach(u=>{const k0=lines.length;addP(salvageEnemy(u,sp+10,lines));if(lines.length>k0)lines[lines.length-1]=lines[lines.length-1].replace(/^Recuperado:/,'Recuperas el pecio de tu').replace(/^Chasis recuperado:/,'Chasis propio recuperado:');});
+    ps.filter(u=>u.dead&&!u.kind&&!u.wreckKept).forEach(u=>{const k0=lines.length;addP(salvageEnemy(u,sp+10,lines));if(lines.length>k0)lines[lines.length-1]=lines[lines.length-1].replace(/^Recuperado:/,'Recuperas el pecio de tu').replace(/^Chasis recuperado:/,'Chasis propio recuperado:');});
     {const txt=partsText(tot);if(txt){const sold=whAdd(tot);lines.push(`<span>Piezas recuperadas al almacén:</span> ${partsHTML(tot)}.`);if(sold)lines.push(`El almacén está lleno: vendes el excedente por ${fmt(sold)} C.`);}else whTrim();}
     const sc=es.filter(u=>u.dead).reduce((a,u)=>a+(u.kind?(u.d.c||0):MECHS[u.key].c)*.05,0)*(c.salv/100+.3);S.cb+=Math.round(sc);if(scrap)lines.push(`Chatarra vendida: ${fmt(sc)} C.`);
     if(!B.mission.gdu)c.done++;S.rep=Math.min(100,S.rep+3);

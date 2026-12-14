@@ -1079,6 +1079,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const [a,t]=__atMk();a.heat=10;a.hs=10;a.eng=1;const old=Math.random;Math.random=()=>0.99;try{atHeatEnd();}finally{Math.random=old;}return a.heat===2})()"),'AT2: cada golpe de motor suma 2 de calor antes de disipar');
   ok(E("(()=>{const [a,t]=__atMk();a.heat=0;a.hs=10;const L=[];a.wp.forEach((w,i)=>L.push({a:a.id,w:i,t:t.id,sc:w.dmg/Math.max(1,w.heat)}));const out=atBudget(a,L);const h=out.reduce((x,d)=>x+a.wp[d.w].heat,0);return out.length>=1&&h<=Math.max(8+10,a.wp[out[0].w].heat+10)})()"),'IA aeroespacial: no supera el presupuesto de calor');
   E("AT=window.__ATsv;");
+  console.log('Economía: mech inutilizado');
+  E("closeModal();S.contracts[0].sys=S.loc;S.active=S.contracts[0].id;S.contracts[0].types=['raid','raid'];S.contracts[0].done=0;S.contracts[0].foe='is';S.contracts[0].df=1;S.mechs.slice(0,2).forEach((m,i)=>{if(!m.pilot)m.pilot=S.warriors[i].id;});startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();");
+  E("window.__n0=S.mechs.length;const ps=B.units.filter(u=>u.side==='p'&&!u.kind);window.__m1=ps[0].mech;window.__m2=ps[1].mech;ps[0].dead=true;ps[0].gone.LA=true;ps[1].dead=true;ps[1].gone.CT=true;B.units.filter(u=>u.side==='e').forEach(u=>u.dead=true);showResult('win')");
+  ok(E("S.mechs.includes(__m1)&&__m1.wreck===true"),'mech caído sin perder el torso central: inutilizado y conservado');
+  ok(E("!S.mechs.includes(__m2)"),'mech con el torso central destruido: perdido');
+  ok(E("(()=>{const q=repairQuote(__m1),w=__m1.wreck;__m1.wreck=false;const q0=repairQuote(__m1);__m1.wreck=w;return q.work>=q0.work+40&&q.cost>q0.cost})()"),'el inutilizado tiene recargo de reparación');
+  E("closeModal();__m1.pilot=S.warriors[0].id;");
+  ok(E("(()=>{const r=S.mechs.filter(m=>m.pilot&&m.sys===S.loc&&!m.wreck);return !r.includes(__m1)})()"),'el inutilizado no se puede desplegar');
+  E("S.cb=9e6;S.techs=Math.max(1,S.techs);doRepair([__m1.id]);");
+  ok(E("__m1.wreck===false&&repairQuote(__m1).work===0"),'reparar lo devuelve al servicio');
+  E("B=null;closeModal();");
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

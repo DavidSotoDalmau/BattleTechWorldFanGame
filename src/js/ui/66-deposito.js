@@ -148,7 +148,7 @@ Object.assign(ACT,{
   cchexp(){
     const k=S.cache;if(!cacheOn()||!k.site||S.loc!==k.chain[k.step])return;
     if(S.active)return toast(TX('Termina o rescinde antes tu contrato activo.','Finish or cancel your active contract first.','Beende oder kündige zuerst deinen aktiven Vertrag.'));
-    const ready=S.mechs.filter(m=>m.pilot&&m.sys===S.loc);if(!ready.length)return toast(TX('Necesitas mechs con piloto en este sistema.','You need piloted mechs in this system.','Du brauchst Mechs mit Piloten hier.'));
+    const ready=S.mechs.filter(m=>m.pilot&&m.sys===S.loc&&!m.wreck);if(!ready.length)return toast(TX('Necesitas mechs con piloto en este sistema.','You need piloted mechs in this system.','Du brauchst Mechs mit Piloten hier.'));
     const pm=pcMech();if(!pm||!ready.includes(pm))return toast(TX('Tu mech de comandante debe estar aquí y listo.','Your commander mech must be here and ready.','Dein Kommandanten-Mech muss hier bereit sein.'));
     const o=[pm,...ready.filter(m=>m!==pm)];window.DEP=new Set(o.slice(0,4).map(m=>m.id));window.CCH=true;deployModal();},
   cchno(){window.CCH=false;closeModal();},

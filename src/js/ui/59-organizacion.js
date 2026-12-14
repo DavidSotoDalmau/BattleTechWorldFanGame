@@ -133,7 +133,7 @@ function oBuild(){
 }
 /* ---- fuerza de despliegue desde un grupo ---- */
 function oDeploySets(n){
-  const pm=pcMech(),ready=oColl(n,'m').map(r=>oObj('m',r.id)).filter(m=>m&&m.pilot&&m.sys===S.loc);
+  const pm=pcMech(),ready=oColl(n,'m').map(r=>oObj('m',r.id)).filter(m=>m&&m.pilot&&!m.wreck&&m.sys===S.loc);
   ready.sort((a,b)=>((b===pm)-(a===pm))*1e6+(MECHS[b.key].t*stHp(b.st,b.key)-MECHS[a.key].t*stHp(a.st,a.key)));
   const ids=ready.map(m=>m.id);if(pm&&!ids.includes(pm.id))ids.unshift(pm.id);
   const sup=oColl(n,'s').map(r=>oObj('s',r.id)).filter(s=>s&&supCond(s)>.1).slice(0,4).map(s=>s.id);

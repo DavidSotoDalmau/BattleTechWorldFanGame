@@ -53,7 +53,8 @@ function repairPlan(m,stk){
   d.am.forEach(([k,,t],i)=>{const miss=t*WPN[k].am-st.ammo[i];cost+=Math.max(0,miss)*WPN[k].at/WPN[k].am;});
   const ua=Math.min(ar,stk.arm),ui=Math.min(is,stk.isp),ul=Math.min(gone,stk.loc);stk.arm-=ua;stk.isp-=ui;stk.loc-=ul;use.arm=ua;use.isp=ui;use.loc=ul;
   cost+=(ar-ua)*120+(is-ui)*500+(gone-ul)*50000;saved+=ua*120+ui*500+ul*50000;
-  const work=ar+3*is+15*crits+60*gone,miss=d.am.some(([k,,t],i)=>st.ammo[i]<t*WPN[k].am),disc=techDisc();
+  if(m.wreck){cost+=Math.round(d.c*.08);}
+  const work=ar+3*is+15*crits+60*gone+(m.wreck?40:0),miss=d.am.some(([k,,t],i)=>st.ammo[i]<t*WPN[k].am),disc=techDisc();
   return {cost:Math.round(cost*disc),saved:Math.round(saved*disc),use,work:work+(miss?5:0),days:work||miss?Math.max(1,Math.ceil((work+5)/(Math.max(1,S.techs)*80))):0};
 }
 function repairQuote(m){return repairPlan(m,whStock());}
@@ -63,7 +64,7 @@ function doRepair(ids){
   if(cost>S.cb){toast('Fondos insuficientes.');return;}
   if(!work)return;
   const w=wh();w.arm=stk.arm;w.isp=stk.isp;w.loc=stk.loc;w.wep=stk.wep;w.cmp=stk.cmp;
-  S.cb-=cost;ms.forEach(m=>m.st=freshState(m.key));const days=Math.max(1,Math.ceil(work/(S.techs*80)));addDays(days);
+  S.cb-=cost;ms.forEach(m=>{m.st=freshState(m.key);m.wreck=false;});const days=Math.max(1,Math.ceil(work/(S.techs*80)));addDays(days);
   jlog(`Reparaciones: ${ms.length} mech(s), ${fmt(cost)} C y ${days} día(s)${saved?' (el almacén aporta '+fmt(saved)+' C en piezas)':''}.`);save();show();
 }
 /* chasis (hulks) */

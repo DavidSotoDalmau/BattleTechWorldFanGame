@@ -30,7 +30,7 @@ const ACT={
   cancelc(){const c=S.contracts.find(x=>x.id===S.active);S.contracts=S.contracts.filter(x=>x!==c);S.active=null;S.rep=Math.max(0,S.rep-5);if(!S.contracts.length)genContracts();save();hubView();},
   newc(){genContracts();addDays(3);save();hubView();topBar();},
   deploy(){
-    const ready=S.mechs.filter(m=>m.pilot);if(!ready.length)return toast('Asigna pilotos a tus mechs primero.');
+    const ready=S.mechs.filter(m=>m.pilot&&!m.wreck);if(!ready.length)return toast('Asigna pilotos a tus mechs primero.');
     {const pm=pcMech();if(!pm||!ready.includes(pm))return toast('Tu mech de comandante debe estar en este sistema y listo para combatir.');const o=[pm,...ready.filter(m=>m!==pm)];window.DEP=new Set(o.slice(0,4).map(m=>m.id));}deployModal();
   },
   dep(d){const id=+d.id;const pm=pcMech();if(pm&&pm.id===id&&DEP.has(id))return toast('Tu comandante pilota este mech: no puede quedarse en reserva.');if(DEP.has(id))DEP.delete(id);else if(DEP.size<6)DEP.add(id);deployModal();},
@@ -66,7 +66,7 @@ function mechName(m){const d=MECHS[m.key];return d.n+' '+d.v;}
 function torsoRow(u){return `<div class="btns" style="margin:6px 0"><button class="btn sm" data-act="tors" data-d="-1" ${u.tw<0?'disabled':''}>⟲ Torso</button><button class="btn sm" data-act="tors" data-d="1" ${u.tw>0?'disabled':''}>Torso ⟳</button><button class="btn sm" data-act="tors" data-d="0" ${u.tw?'':'disabled'}>Centrar</button></div><div class="sub">Torso ${u.tw?(u.tw<0?'girado a la izquierda':'girado a la derecha'):'recto'} (gratis, un lado)</div>`;}
 function deployModal(){
   const c=S.contracts.find(x=>x.id===S.active),mt=MTYPES.find(t=>t.id===c.types[c.done]);
-  const mine=S.mechs.filter(m=>m.pilot&&m.sys===S.loc);
+  const mine=S.mechs.filter(m=>m.pilot&&m.sys===S.loc&&!m.wreck);
   modal(`<h3>Desplegar: ${mt.n}</h3><div class="sub">Elige hasta 6 mechs. El enemigo se ajusta a tu fuerza (${DIFF[c.df].n}).</div>
   ${mine.map(m=>{const w=S.warriors.find(x=>x.id===m.pilot),on=DEP.has(m.id);return `<div class="card rowh"><div><b>${mechName(m)}</b><div class="sub">${esc(w.name)} · ${pct(stHp(m.st,m.key))}${w.w?' · '+w.w+' her.':''}</div></div><button class="btn sm ${on?'pri':''}" data-act="dep" data-id="${m.id}">${on?'Desplegado':'Reserva'}</button></div>`;}).join('')}
   <div class="btns"><button class="btn pri" data-act="go">Comenzar misión</button><button class="btn" data-act="close">Cancelar</button></div>`);
