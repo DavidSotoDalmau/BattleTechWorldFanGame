@@ -38,6 +38,7 @@ const ACT={
   // batalla
   fogtog(){if(!B)return;B.fog=!B.fog;window.FOG=B.fog;toast(B.fog?TX('Niebla de guerra activada','Fog of war on','Kriegsnebel an'):TX('Niebla de guerra desactivada','Fog of war off','Kriegsnebel aus'));updUI();draw();},
   aimcyc(){if(!B)return;const i=AIMLOCS.indexOf(B.ui.aim||'');B.ui.aim=AIMLOCS[(i+1)%AIMLOCS.length];updUI();draw();},
+  hd(){if(!B||!B.ui.sel)return;const u=U(B.ui.sel);if(!u)return;if(u.hd){u.hd=false;}else if(canHullDown(u)){u.hd=true;blogl(`${ln(u)} se agacha tras el terreno.`);}updUI();draw();},
   masc(){if(!B||!B.ui.sel)return;const u=U(B.ui.sel);if(!u||u.mv||u.done||!hasMasc(u))return;u.mascOn=!u.mascOn;mvRefresh();updUI();draw();},
   pick(d){if(!B)return;const u=U(+d.id);B.ui.sel=u.id;B.ui.reach=null;B.ui.mode=null;B.ui.tgt=null;B.ui.info=null;mvRefresh();centerOn(u);updUI();draw();},
   mode(d){const u=U(B.ui.sel);if(!u||u.done)return;if(d.m==='jump'&&B.ui.mode!=='jump'&&!(u.mv&&u.hexes>0)){u.mv=false;B.ui.mode='jump';}else B.ui.mode=null;mvRefresh();updUI();draw();},

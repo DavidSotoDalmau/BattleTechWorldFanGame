@@ -56,6 +56,7 @@ function finishMove(u){
   if(u.done)return;
   const used=u.mv?u.mpUsed:0;
   u.moved=u.hexes>0?(used<=walkMP(u)?'walk':'run'):'stand';
+  if(u.moved!=='stand'&&u.hd){u.hd=false;blogl(`${ln(u)} abandona su posición agachada.`);}
   u.done=true;u.mpLeft=0;u.mv=false;
   if(u.moved!=='stand'&&!u.kind)u.turnHeat+=u.moved==='walk'?1:2;
   if(u.moved!=='stand')blog(`${ln(u)} ${u.moved==='walk'?'camina':'corre'}.`);

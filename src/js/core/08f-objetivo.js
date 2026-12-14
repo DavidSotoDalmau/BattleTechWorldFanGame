@@ -12,6 +12,7 @@ function aimOf(a,t,w){
 function coverOf(a,t){
   if(t.kind||typeof B==='undefined'||!B||!B.map)return false;
   if(typeof wdepth==='function'&&wdepth(t.q,t.r)>=2)return true;
+  if(t.hd&&t.moved==='stand')return true;
   const hl=hexLine(a,t);if(!hl.length)return false;const h=hl[hl.length-1];
   const lt=lvlAt(B.map,t.q,t.r),la=lvlAt(B.map,a.q,a.r),lh=lvlAt(B.map,h.q,h.r);
   return lh===lt+1&&la<=lt;

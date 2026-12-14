@@ -40,7 +40,7 @@ function pilotHit(u,n,why){
   if(rr<need&&!u.unc){u.unc=true;blogl(`${ln(u)}: el piloto pierde el conocimiento.`);}
 }
 function fall(u,why){
-  if(u.prone||u.dead)return;u.prone=true;blog(`${ln(u)} cae (${why}).`);
+  if(u.prone||u.dead)return;u.prone=true;u.hd=false;blog(`${ln(u)} cae (${why}).`);
   if(u.swarm&&u.swarm.length)dropSwarm(u,'el mech cae');
   let dmg=Math.ceil(Math.ceil(u.d.t/10)*(u.fm||1))+(typeof arFallX==='function'?arFallX(u):0);u.fm=1;const side=pick(['front','left','right','rear']);
   while(dmg>0){const g=Math.min(5,dmg);hitAt(u,side,g,true);dmg-=g;}

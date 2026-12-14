@@ -51,3 +51,7 @@ function eartFire(){
     let rem=dm,n=0;const sd=sideOf(pseudo,t);while(rem>0&&isAlive(t)){const g=Math.min(5,rem);hitAt(t,sd,g,true);rem-=g;n+=g;}
     blog(`&nbsp;· ${ln(t)}: ${n} puntos de daño.`);}
 }
+
+/* Agachado (hull-down): el mech que no se ha movido en un hex elevado (nivel ≥1) se oculta tras el terreno: +1 al impacto para quien le dispara,
+   impactos en piernas perdidos, y sus propias armas de piernas no disparan. Moverse lo anula. */
+function canHullDown(u){return !!B&&!u.kind&&!u.prone&&!u.dead&&isAlive(u)&&u.hexes===0&&!u.mv&&!u.done&&lvlAt(B.map,u.q,u.r)>=1&&B.phase==='move';}
