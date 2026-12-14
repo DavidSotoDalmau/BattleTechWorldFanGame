@@ -188,3 +188,7 @@ Aplazado: línea de ataque en 1-5 hexes, mapa de radar por zonas, bombas guiadas
 ### C4 · Emplazamientos (v179) — HECHO (parcial)
 En las bases defendidas ~40 % de las torretas interiores se construyen dentro de un edificio (ligero a reforzado según dificultad): el edificio absorbe FC/10 del daño dirigido a la torreta (C1) y la sepulta si se derrumba.
 Aplazado: torretas atascables, emplazamientos con armas de infantería, tabla de daño de emplazamiento propia, mapa de pista de aterrizaje de hormigón con hangares y cráteres de DropShip (la nave ya ocupa una huella en las bases).
+
+### C5 · Vehículos (v180) — HECHO (parcial)
+Nuevo tipo con ruedas (Swift Wind, Mula blindada): no cruzan rocoso/escombros/agua, penalizan en bosque y cuestan más en colinas; entran en las fuerzas enemigas de desierto y llanuras árticas. Crítico de CityTech «tripulación aturdida»: no actúa durante 2 turnos (sustituye al de sensores). Modelo 3D de reserva para tipos sin modelo propio.
+Aplazado: factor de suspensión del aerodeslizador, apilamiento vehículo + pieza, diseñador de vehículos, tabla completa de críticos de CityTech como alternativa.

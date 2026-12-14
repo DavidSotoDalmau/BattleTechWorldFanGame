@@ -18,7 +18,8 @@ function mdFallback(kind,key,d){
     for(const [k,f] of Object.entries(M.mechs||{})){const m=MECHS[k];if(m&&mdWClass(m.t)===cls)pool.push(f);}
     if(!pool.length){let best=1e9;for(const [k,f] of Object.entries(M.mechs||{})){const m=MECHS[k];if(!m)continue;const dd=Math.abs(m.t-d.t);if(dd<best){best=dd;pool=[f];}else if(dd===best)pool.push(f);}}
   }else{
-    const cand=Object.entries(M.vehicles||{}).filter(([k])=>VEHS[k]&&VEHS[k].mv===d.mv&&!VEHS[k].fix&&!VEHS[k].radar);
+    let cand=Object.entries(M.vehicles||{}).filter(([k])=>VEHS[k]&&VEHS[k].mv===d.mv&&!VEHS[k].fix&&!VEHS[k].radar);
+    if(!cand.length)cand=Object.entries(M.vehicles||{}).filter(([k])=>VEHS[k]&&VEHS[k].mv==='tr'&&!VEHS[k].fix&&!VEHS[k].radar);
     const best=Math.min(...cand.map(([k])=>Math.abs(VEHS[k].t-d.t)));
     pool=cand.filter(([k])=>Math.abs(VEHS[k].t-d.t)<=best+15).map(([,f])=>f);
   }

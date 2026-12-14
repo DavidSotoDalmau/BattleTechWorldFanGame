@@ -16,6 +16,8 @@ const VEHS={
  COND:{n:'Condor',v:'Aerodeslizador',t:50,mv:'hv',w:7,hs:0,j:0,ar:{F:32,L:24,R:24,B:16,T:18},is:{F:5,L:5,R:5,B:5,T:5},wp:[['ML','T'],['ML','T'],['SRM4','F']],am:[['SRM4','F',2]],c:1800000},
  VEDT:{n:'Vedette',v:'Tanque medio',t:50,mv:'tr',w:4,hs:0,j:0,ar:{F:36,L:28,R:28,B:20,T:24},is:{F:5,L:5,R:5,B:5,T:5},wp:[['AC10','T'],['MG','F']],am:[['AC10','T',3],['MG','F',1]],c:1700000},
  MANT:{n:'Manticore',v:'Tanque pesado',t:60,mv:'tr',w:4,hs:0,j:0,ar:{F:40,L:32,R:32,B:22,T:28},is:{F:6,L:6,R:6,B:6,T:6},wp:[['PPC','T'],['SRM6','T'],['ML','F']],am:[['SRM6','T',2]],c:2700000},
+ SWFT:{n:'Swift Wind',v:'Coche explorador (ruedas)',t:20,mv:'wh',w:7,hs:0,j:0,ar:{F:16,L:12,R:12,B:8,T:8},is:{F:3,L:3,R:3,B:3,T:3},wp:[['MG','F'],['SRM2','T']],am:[['MG','F',1],['SRM2','T',2]],c:600000},
+ MULE:{n:'Mula blindada',v:'Camión de apoyo (ruedas)',t:40,mv:'wh',w:5,hs:0,j:0,ar:{F:26,L:20,R:20,B:14,T:16},is:{F:5,L:5,R:5,B:5,T:5},wp:[['LRM10','T'],['MG','F']],am:[['LRM10','T',2],['MG','F',1]],c:1100000},
  SRMC:{n:'Transporte de SRM',v:'Tanque de apoyo',t:60,mv:'tr',w:4,hs:0,j:0,ar:{F:30,L:24,R:24,B:16,T:20},is:{F:6,L:6,R:6,B:6,T:6},wp:[['SRM6','T'],['SRM6','T'],['SRM6','T'],['MG','F']],am:[['SRM6','T',4],['MG','F',1]],c:2200000},
  LRMC:{n:'Transporte de LRM',v:'Tanque de apoyo',t:60,mv:'tr',w:3,hs:0,j:0,ar:{F:30,L:24,R:24,B:16,T:20},is:{F:6,L:6,R:6,B:6,T:6},wp:[['LRM20','T'],['LRM20','T'],['MG','F']],am:[['LRM20','T',3],['MG','F',1]],c:2400000},
  DEMO:{n:'Demolisher',v:'Tanque de asalto',t:80,mv:'tr',w:3,hs:0,j:0,ar:{F:56,L:44,R:44,B:30,T:40},is:{F:8,L:8,R:8,B:8,T:8},wp:[['AC20','T'],['AC20','T']],am:[['AC20','T',4]],c:3600000}};
@@ -135,7 +137,7 @@ const VT={front:{2:'F*',3:'R',4:'F',5:'F',6:'F',7:'F',8:'F',9:'F',10:'L',11:'T',
  rear:{2:'B*',3:'L',4:'B',5:'B',6:'B',7:'B',8:'B',9:'B',10:'R',11:'T',12:'T'}};
 function vehCrit(t,ev){
   const die=d6();let res='';
-  if(die===1){t.sens=1;res='sensores dañados (+1 para impactar)';}
+  if(die===1){t.stun=3;res='tripulación aturdida (no actúa 2 turnos)';}
   else if(die===2||die===5&&!t.d.am.length){const ok=t.d.wp.map((w,i)=>i).filter(i=>!t.wout.includes(i));if(ok.length){const i=pick(ok);t.wout.push(i);res='arma destruida: '+WPN[t.d.wp[i][0]].n;}else res='sin efecto';}
   else if(die===3){t.mot=Math.min(3,Math.max(t.mot,1)+(t.mot>=1?1:0));res='avería en el sistema de movimiento';}
   else if(die===4){t.pilot.w++;res='tripulación herida';if(t.pilot.w>=6){t.dead=true;res='tripulación muerta: vehículo destruido';}}

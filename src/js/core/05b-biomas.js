@@ -55,7 +55,7 @@ function genMap(W=15,H=17,bio='tem'){
   return M;
 }
 /* el enemigo adapta su fuerza al terreno: aerodeslizadores en desierto y pantano, infantería en las montañas */
-const BIOFORCE={des:{mech:.6,inf:.25,mv:['hv','hv','hv','tr']},pan:{mech:.65,inf:.4,mv:['hv']},arc:{mech:.6,inf:.35,mv:['tr']},alt:{mech:.55,inf:.7,mv:['tr']}};
+const BIOFORCE={des:{mech:.6,inf:.25,mv:['hv','hv','hv','tr','wh']},pan:{mech:.65,inf:.4,mv:['hv']},arc:{mech:.6,inf:.35,mv:['tr','wh']},alt:{mech:.55,inf:.7,mv:['tr']}};
 function bioForce(target,bio,cln,cl,ef){
   const cf=BIOFORCE[bio];
   if(cln)return clanForce(target,cl,ef);
