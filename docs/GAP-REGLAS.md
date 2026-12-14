@@ -155,3 +155,10 @@ Pendiente (aplazado): agua media/profunda, minas, mech agachado (hull-down), qui
 Hecho: ataques de infantería anti-mech y armadura de combate (Elementales y pelotones motorizados/de salto): ataque a las piernas (TN por tropas activas, 4 de daño y críticos) y enjambre (se agarra, ataca automáticamente cada fase de fuego con la tabla de localización de enjambre; el mech se sacude con sus brazos +4, falla = se golpea; al caer la suelta con 11 de daño). La IA los usa. Adaptación: se declaran desde un hex adyacente en lugar del mismo hex. TN de enjambre aproximados (OCR ilegible): 7 / 10.
 Revisado y sin cambios: críticos y daño motriz de vehículos (ya siguen la tabla de CityTech).
 Pendiente: apilamiento real, agitarse al saltar, agua profunda y fuego contra enjambradores.
+
+### 3j. Estado Fase 7 (v164): auditoría final
+- Integridad: 738 mechs sin referencias rotas a armas, munición ni equipo; los 738 generan su plantilla de críticos; 318 mechs con armas nuevas pasan 4 rondas de fuego sin errores.
+- Simulación IA contra IA (60 batallas con mechs aleatorios del catálogo, incursión/emboscada/defensa, IS y Clan, tres dificultades): 0 excepciones; resultados 32 victorias / 15 derrotas / 13 empates a 30 turnos, frente a 36 / 12 / 12 con la versión anterior a las fases (sin regresión de equilibrio; los empates son mechs sin armas útiles o con un superviviente por bando que no se alcanza, comportamiento ya existente).
+- Traducciones: todo nombre de arma y equipo tiene entrada en inglés y alemán; textos nuevos de reglas traducidos.
+- Pruebas: 584 pruebas automáticas.
+Pendientes conocidos (fuera de las fases hechas): agua media/profunda, minas, mech agachado (hull-down), quirks, impulsores de salto, armadura especial, artillería fuera del mapa y munición especial (Inferno, Thunder, Swarm, Smoke), RAC/MML/plasma reales, niebla de guerra para la IA, apilamiento real de infantería sobre mechs, BV oficial.

@@ -370,3 +370,6 @@ Fase 4: MASC, TSM y hacha.
 Fase 5: disparos apuntados y cobertura parcial.
 
 Fase 6: ataque a las piernas y enjambre de infantería/Battle Armor.
+
+## Reglas oficiales: resumen del pase (Fases 0-7)
+Base: BattleTech Compendium (+ Total Warfare para equipo posterior). Hecho: modelo de datos con tecnología IS/Clan, ~45 armas nuevas y artillería, tabla de clúster completa, construcción con ranuras (XL, endo-acero, ferro), CASE, electrónica (TC, Artemis IV, Narc, AMS, ECM, C3, TAG, sonda Beagle), fuego indirecto y artillería, niebla de guerra y unidades ocultas, MASC, TSM, hacha, disparos apuntados, cobertura parcial y ataques de infantería a las piernas/enjambre. Estado y pendientes: `docs/GAP-REGLAS.md`.
