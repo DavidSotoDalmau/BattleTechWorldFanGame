@@ -148,12 +148,9 @@ function atStart(jid,ids){
 function atNewTurn(){
   AT.turn++;AT.phase='move';AT.decl=[];AT.ev=[];
   for(const x of AT.ents){if(!atAlive(x))continue;
-    if(AT.turn>1&&x.kind==='ftr'){x.heat=Math.max(0,x.heat-x.hs);}
-    x.sd=x.kind==='ftr'&&(x.heat>=30||x.eng>=3);
-    if(x.kind==='ftr'&&x.lc&&AT.turn>1&&!x.sd){const r=atControl(x,0,'Recuperar el control');if(r.ok){x.lc=false;x.rm=false;}}
+    x.sd=x.kind==='ftr'&&(!!x.sdown||x.eng>=3);
     x.lcS=!!x.lc;
     x.tp=(x.sd||x.lc||x.uc||x.fuel<=0)?0:Math.max(0,x.tpS);
-    if(AT.turn>1&&x.kind==='ftr'&&x.eng)x.heat+=2*x.eng;
     const xl=(x.sd||x.lc||x.uc||x.fuel<=0)?0:Math.max(0,x.tpM-x.tpS);
     x.plan={f:x.f,vq:x.vq,vr:x.vr,left:Math.min(x.tp,x.fuel),xl:Math.min(xl,Math.max(0,x.fuel-x.tp)),used:0,xu:0,roll:0};}
   AT.ui.tgt=null;AT.ui.asg=new Set();
@@ -287,16 +284,26 @@ function atApplyMove(){
   atCheck();if(AT.over)return;
   atAiFire();
 }
+/* presupuesto de calor: no pasar de 8 de calor neto (sin penalización a impactar ni riesgo de apagado) salvo que quede una sola arma */
+function atBudget(x,list){
+  if(x.kind!=='ftr')return list;let h=x.heat-x.hs+(x.eng?2*x.eng:0);const out=[];
+  for(const d of list.sort((p,q)=>q.sc-p.sc)){const w=x.wp[d.w];if(h+w.heat>8&&out.length)continue;h+=w.heat;out.push(d);}
+  return out;
+}
 function atAiFire(){
   for(const x of AT.ents.filter(y=>y.side==='e'&&atAlive(y))){
+    const L=[];
     x.wp.forEach((w,i)=>{let best=null;for(const t of AT.ents.filter(y=>y.side==='p'&&atAlive(y))){const a=atBay(x,w,t);if(a.ok){const sc=w.dmg*P2(a.need)*(2-t.si/t.siMax)*(t.kind==='cnv'?1.5:1);if(!best||sc>best.sc)best={sc,t};}}
-      if(best)AT.decl.push({a:x.id,w:i,t:best.t.id});});}
+      if(best)L.push({a:x.id,w:i,t:best.t.id,sc:best.sc/Math.max(1,w.heat)});});
+    for(const d of atBudget(x,L))AT.decl.push({a:d.a,w:d.w,t:d.t});}
 }
 function atAuto(x){
   AT.decl=AT.decl.filter(d=>d.a!==x.id);
   const foes=atFoes().filter(atAlive);
+  const L=[];
   x.wp.forEach((w,i)=>{let best=null;for(const t of foes){const a=atBay(x,w,t);if(a.ok){const sc=w.dmg*P2(a.need)*(2-t.si/t.siMax)*(t.kind==='ftr'?1.2:1);if(!best||sc>best.sc)best={sc,t};}}
-    if(best)AT.decl.push({a:x.id,w:i,t:best.t.id});});
+    if(best)L.push({a:x.id,w:i,t:best.t.id,sc:best.sc/Math.max(1,w.heat)});});
+  for(const d of atBudget(x,L))AT.decl.push({a:d.a,w:d.w,t:d.t});
   if(x.bombs>0){let best=null;for(const t of foes){const a=atBombAtk(x,t);if(a.ok){const sc=P2(a.need)*(2-t.si/t.siMax);if(!best||sc>best.sc)best={sc,t};}}
     for(let b=0;best&&b<x.bombs;b++)AT.decl.push({a:x.id,bomb:b+1,t:best.t.id});}
 }
@@ -349,6 +356,33 @@ function atDmg(t,arcK,dmg){
   AT.ev.push({k:'sdmg',u:t.name,us:t.side,arc:arcK,dmg,a0,a1:t.ar[arcK],s0,s1:t.si});
   if(t.si<=0)AT.ev.push({k:'txt',t:`<b class="${t.side}">${esc(t.name)}</b> queda destruido.`});
 }
+/* fase final (AT2 pp.12-13): disipación y eventos de calor con tirada de evitación contra el umbral más alto alcanzado */
+const AT_HEAT={sd:[[14,4],[18,6],[22,8],[26,10],[30,99]],am:[[19,4],[23,6],[28,8]],pd:[[21,6],[27,9]],rm:[[5,5],[10,6],[15,7],[20,8],[25,10]]};
+const atTh=(tab,h)=>{let r=null;for(const t of tab)if(h>=t[0])r=t;return r;};
+function atAvoid(x,title,tn){const roll=r2(),dice=LD.slice(),ok=roll>=tn;AT.ev.push({k:'chk',n:x.name,side:x.side,title,need:tn,dice,roll,ok,okT:'Evitado',failT:'Efecto sufrido'});return ok;}
+function atHeatEnd(){
+  for(const x of AT.ents.filter(y=>y.kind==='ftr'&&atAlive(y))){
+    if(x.lc&&x.lcS&&!x.sdown){const r=atControl(x,0,'recuperar el control');if(r.ok){x.lc=false;x.rm=false;}}
+    if(x.eng)x.heat+=2*x.eng;
+    x.heat=Math.max(0,x.heat-x.hs);const h=x.heat;
+    if(h>0)AT.ev.push({k:'txt',t:`<b class="${x.side}">${esc(x.name)}</b>: calor ${h}.`});
+    const sd=atTh(AT_HEAT.sd,h);
+    if(x.sdown){if(!sd||(sd[1]<99&&atAvoid(x,'Calor '+h+': reiniciar el reactor',sd[1]))){x.sdown=false;AT.ev.push({k:'txt',t:`${esc(x.name)} reinicia el reactor.`});}}
+    else if(sd&&(sd[1]>=99||!atAvoid(x,'Calor '+h+': evitar el apagado',sd[1]))){x.sdown=true;AT.ev.push({k:'txt',t:`<b class="bad">${esc(x.name)} se apaga por exceso de calor.</b>`});}
+    const am=atTh(AT_HEAT.am,h);
+    if(am&&!atAvoid(x,'Calor '+h+': evitar explosión de munición',am[1])){
+      const c=x.wp.filter(w=>w.ammo>0&&!/GAUSS/.test(w.k));
+      if(c.length){const dmg1=w=>WPN[w.k].dmg*(WPN[w.k].cl||1),b=c.sort((p,q)=>dmg1(q)*q.ammo-dmg1(p)*p.ammo)[0],d=dmg1(b)*b.ammo;b.ammo=0;b.ok=false;
+        x.si=Math.max(0,x.si-d);AT.ev.push({k:'txt',t:`<b class="bad">¡Explota la munición de ${esc(WPN[b.k].n)} en ${esc(x.name)}!</b> ${d} puntos de daño a la estructura.`});
+        if(x.si>0){const res=atCrit(x,'cr','N','L');AT.ev.push({k:'txt',t:`${esc(x.name)}: ${res}.`});}}}
+    if(x.si<=0)continue;
+    const pd=atTh(AT_HEAT.pd,h);
+    if(pd&&!atAvoid(x,'Calor '+h+': evitar daño al piloto',pd[1])){const res=atCrit(x,'cr','N','L');AT.ev.push({k:'txt',t:`${esc(x.name)}: ${res}.`});}
+    if(x.si<=0)continue;
+    const rm=atTh(AT_HEAT.rm,h);
+    if(rm&&!atAvoid(x,'Calor '+h+': evitar movimiento aleatorio',rm[1])){x.lc=true;x.rm=true;AT.ev.push({k:'txt',t:`${esc(x.name)} sufre un fallo de navegación: fuera de control y movimiento aleatorio.`});}
+  }
+}
 function atFire(){
   AT.ev=[{k:'sec',t:'Fuego · turno '+AT.turn}];
   const plan=AT.decl.map(d=>{const a=atEnt(d.a),t=atEnt(d.t);if(d.bomb)return {a,t,bomb:1,att:atBombAtk(a,t)};const w=a.wp[d.w];return {a,t,w,att:atBay(a,w,t)};});
@@ -361,7 +395,7 @@ function atFire(){
       if(p.t.kind==='ftr'&&!p.bomb)atHitFtr(p.t,p.a,p.w.dmg,p.w);else atDmg(p.t,arcK,p.bomb?10:p.w.dmg);
       if(was&&p.t.si<=0&&p.a.side==='p')p.a.kills++;}
   }
-  AT.decl=[];AT.fired=true;atCheck();
+  AT.decl=[];AT.fired=true;atHeatEnd();atCheck();
 }
 function atCheck(){
   const P=atOwn(),pl=P.filter(atAlive),en=atFoes(),eAl=en.filter(atAlive),m=AT.mis.k;
