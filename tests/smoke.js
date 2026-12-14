@@ -1059,6 +1059,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("AT=window.__ATsv;");
   console.log('CityTech: infantería');
   ok(E("(()=>{const i=mkInf(9994,'e','IRFP',{name:'x',g:4,p:5,w:0});B.units.push(i);const P=B.units.find(u=>u.side==='p'&&!u.kind&&isAlive(u));i.q=P.q+2;i.r=P.r;const k=hk(i.q,i.r),sv=B.map.t[k],bd=B.map.bd&&B.map.bd[k];B.map.t[k]='c';const n0=i.n;infHit(i,4);const open=n0-i.n;i.n=n0;i.dead=false;B.map.t[k]='hw';infHit(i,4);const cov=n0-i.n;B.map.t[k]=sv;B.units=B.units.filter(x=>x!==i);return open===4&&cov===1})()"),'infantería: el daño se duplica a cielo abierto y se reduce con cobertura');
+  console.log('AeroTech 2: línea de ataque');
+  ok(E("(()=>{const P=B.units.find(u=>u.side==='p'&&!u.kind&&isAlive(u));B.ui=B.ui||{};let ok=true;for(const n of [1,2,3,4,5]){B.ui.airL=n;const s=airStrip({q:P.q,r:P.r},0,n);if(s.length>n||s.length<1)ok=false;}B.ui.airL=5;const c=airStrip({q:P.q,r:P.r},0).length;B.ui.airL=3;return ok&&c<=5&&c>=3})()"),'apoyo aéreo: la línea de ataque admite de 1 a 5 hexágonos');
   console.log('AeroTech 2: atmósfera');
   E("window.__ATsv=typeof AT==='undefined'?null:AT;");
   ok(E("(()=>{const [a,t]=__atMk();AT.atm=true;a.vq=2;a.vr=0;a.f=0;a.alt=3;AT.turn=3;atAtmo(a);return atSpeed(a.vq,a.vr)===1&&a.alt===3})()"),'atmósfera: el rozamiento resta 1 de velocidad por turno');

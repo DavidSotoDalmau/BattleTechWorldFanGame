@@ -208,3 +208,10 @@ Aplazado: tabla escalonada de reducción de potencia de fuego, 1 PM por nivel de
 - BattleTech Field Manual: ComStar (189 págs., escaneado sin texto; requiere OCR/lectura de imágenes).
 - Mercenaries Rulebook (1.ª edición).
 Pendiente de estudiar en un gap específico (contratos, pago, reputación, reparaciones, ComStar).
+
+### A6 · Cazas sobre el mapa BattleTech (v183) — HECHO (mínimo)
+El apoyo aéreo ya actúa sobre el mapa táctico; se añade la **línea de ataque de 1 a 5 hexes** (ametrallado y bombardeo a nivel) con selector en la interfaz y marcado en el mapa. Un caza todavía no es una unidad que se mueva por el mapa: sigue siendo una pasada por turno.
+Aplazado: caza como unidad sobre el mapa con movimiento vectorial, línea de vuelo desde el borde, combate aire-aire abstracto, mapas grandes.
+
+### Manual aportado: Maximum Tech (revisado)
+Pendiente de estudio: equipo y armas avanzadas (relevante para A7 y las reglas de tecnología).
