@@ -119,6 +119,7 @@ function viewContracts(){
     h+=`<div class="card"><div class="rowh"><h3>${esc(a.emp)}</h3><span class="chip">${esc(SYS[a.sys].n)}</span></div>
     <div class="sub">Misión ${a.done+1} de ${a.types.length}: <b>${mt.n}</b> · ${DIFF[a.df].n}${a.foe==='clan'?' · Enemigo: Clan':''}</div><p>${mt.d}</p>
     <div class="sub">Pago estimado ${fmt(a.est)} C · salvamento ${a.salv}% · transporte pagado ${a.trans}%${a.bond?' · fianza retenida '+fmt(a.bond)+' C':''}</div>
+    ${a.cm?`<div class="sub">Apoyo del contratante ${a.sup} % del mantenimiento · compensación de pérdidas ${a.bl} %</div>`:''}
     <div class="sub ${S.day>a.due?'bad':''}">${a.due>S.day?'Plazo: quedan '+(a.due-S.day)+' días':'Plazo vencido'}</div>
     ${here?'<div class="sub ok">Estás en el sistema del contrato.</div>':P?`<div class="sub warn">Estás en ${esc(SYS[S.loc].n)}: viaje de ~${P.days} días y ${fmt(P.cost)} C.</div>`:'<div class="sub bad">Sin ruta de salto hasta el destino.</div>'}
     <div class="btns">${here?'<button class="btn pri" data-act="deploy">Desplegar</button>':`<button class="btn pri" data-act="mgoto" data-s="${a.sys}">Planificar viaje</button>`}<button class="btn dan" data-act="cancelc">Rescindir</button></div></div>`;}
@@ -134,6 +135,8 @@ function viewMrb(){
   const m=S.mrb,L=relLetter(m.rel),ex=expLevel(),hubk=HUB(),here=S.loc===hubk;
   const pending=m.rel<S.rep||m.exp<ex,held=S.contracts.filter(c=>c.id===S.active&&c.bond).reduce((a,c)=>a+c.bond,0);
   return `<h2>La Junta</h2><p class="sub">${mrbName()} · sede en ${esc(SYS[hubk].n)}.</p>
+  ${(()=>{const d=dgRating(),p=d.parts;return `<div class="card"><h3>Dragoons Rating</h3><div class="rowh"><div><div style="font:800 44px 'Big Shoulders Display','Arial Narrow',sans-serif;line-height:1;color:var(--brass)">${d.l}</div><div class="sub">${d.pts} puntos · multiplicador de pago ×${d.mul}</div></div><div class="sub" style="text-align:right">salarios de combate ${fmt(salariesMonthly())} C/mes</div></div>
+  <div class="sub">Calidad ${p.q} · mando ${p.cmd} · historial ${p.rec} · transporte ${p.tr} · tecnología ${p.tec} · apoyo técnico ${p.sup}. Cada contrato paga salarios × ${d.mul} × (empleador + misión) por los meses que dura. Más técnicos, naves propias y victorias suben el rating.</div></div>`;})()}
   <div class="card"><h3>Calificación oficial</h3><div class="rowh"><div><div style="font:800 44px 'Big Shoulders Display','Arial Narrow',sans-serif;line-height:1;color:var(--brass)">${L}</div><div class="sub">fiabilidad ${m.rel}/100</div></div><div style="text-align:right"><div style="font:800 28px 'Big Shoulders Display','Arial Narrow',sans-serif;line-height:1.1">${EXPN[m.exp]}</div><div class="sub">experiencia</div></div></div>${bar(m.rel/100)}
   <div class="sub">Contratos cumplidos: <b>${m.ok}</b> · incumplidos: <b>${m.bad}</b> · última revisión: ${m.rev?'hace '+(S.day-m.rev)+' días':'al fundarse la compañía'}.</div>
   ${held?`<div class="sub">Fianza retenida ahora: <b>${fmt(held)} C</b>.</div>`:''}

@@ -106,7 +106,7 @@ function genContracts(){
   const wars=[];for(const id of SYSK){const w=warOf(id,K);if(w&&POP(id)>0)wars.push({id,w});}
   const choose=list=>{for(let t=0;t<90;t++){const k=pick(list);if(used.has(k))continue;if(Math.random()<Math.exp(-hyp(S.loc,k)/220)||t>80){used.add(k);return k;}}return pick(list);};
   const nWar=Math.min(wars.length,Math.random()<.7?3:2);
-  const mk=(sys,w)=>{const df=DIFF[Math.min(3,rnd(4))],n=1+rnd(3),urb=Math.random()<urbP(sys),types=Array.from({length:n},()=>pick(MTYPES.filter(t=>!!t.urban===urb&&(!t.req||t.req()))).id);
+  let mk=(sys,w)=>{const df=DIFF[Math.min(3,rnd(4))],n=1+rnd(3),urb=Math.random()<urbP(sys),types=Array.from({length:n},()=>pick(MTYPES.filter(t=>!!t.urban===urb&&(!t.req||t.req()))).id);
     let own=OWN(sys),foe='is',cl=null,ctx='',emp,ef='PIR';
     if(w){const nm=a=>FAC[a]?FAC[a].n:a;
       if(w.clan){foe='clan';cl=w.clan;ef=w.clan;const is=isClan(w.prev)?w.nw:w.prev;emp=empOf(is);
@@ -114,6 +114,7 @@ function genContracts(){
       else{const att=w.nw,def=w.prev,side=Math.random()<.5?def:att;emp=empOf(side);ef=side===att?def:att;ctx=(warName(K)||'Conflicto')+': '+nm(def)+' y '+nm(att)+' se disputan el sistema';}}
     else emp=empOf(own);
     return {id:newId(),sys,emp,df:DIFF.indexOf(df),types,done:0,salv:pick([20,30,40,50,60]),foe,cl,ef,ctx,trans:pick([100,100,100,100,75,75,50]),tv2:1,est:Math.round(ref*df.f*1200*df.p*repMul()*(foe==='clan'?1.25:1)/1000)*1000};};
+  const mk0=mk;mk=(sys,w)=>{const c=mk0(sys,w);c.dg=dgRating();c.sup=pick([0,50,50,75,100]);c.bl=pick([0,10,25,25,50]);c.est=contractEst(c,DIFF[c.df].p);c.cm=c.est;return c;};
   const picks=wars.slice().sort(()=>Math.random()-.5);
   for(const x of picks){if(S.contracts.length>=nWar)break;if(used.has(x.id))continue;used.add(x.id);S.contracts.push(mk(x.id,x.w));}
   while(S.contracts.length<5)S.contracts.push(mk(choose(pool),null));
@@ -123,7 +124,7 @@ function genContracts(){
 function addDays(n){
   for(let i=0;i<n;i++){S.day++;tlTick();
     if(S.day%7===0){S.warriors.forEach(w=>{if(w.w>0)w.w--;if(w.w>1&&medLvl()>=3)w.w--;});(S.aero||[]).forEach(a=>{if(a.pil&&a.pil.w>0)a.pil.w--;});(S.apool||[]).forEach(q=>{if(q.w>0)q.w--;});}
-    if(S.day%30===0){S.warriors.forEach(w=>{if(w.edge==null)w.edge=edgeMax(w);if(w.edge<edgeMax(w))w.edge++;if((w.tr||[]).includes('deuda'))S.cb-=2000;});const car=S.career&&!S.career.indep,cost=(car?S.warriors.filter(w=>!w.loan).length*1500+Math.max(0,S.techs-2)*1000+S.mechs.filter(m=>!m.loan).reduce((a,m)=>a+MECHS[m.key].t*250,0):S.warriors.length*1500+S.techs*1000+S.mechs.reduce((a,m)=>a+MECHS[m.key].t*250,0))+(car?0:shipMonthly())+supMonthly()+(typeof aeroMonthly==='function'?aeroMonthly():0)+(typeof wsMonthly==='function'?wsMonthly():0);S.cb-=cost;if(car&&typeof careerPay==='function')careerPay();if(typeof solMonth==='function')solMonth();jlog(`Nómina y mantenimiento mensuales: -${fmt(cost)} C.`);}
+    if(S.day%30===0){S.warriors.forEach(w=>{if(w.edge==null)w.edge=edgeMax(w);if(w.edge<edgeMax(w))w.edge++;if((w.tr||[]).includes('deuda'))S.cb-=2000;});const car=S.career&&!S.career.indep,cost=(car?S.warriors.filter(w=>!w.loan).length*1500+Math.max(0,S.techs-2)*1000+S.mechs.filter(m=>!m.loan).reduce((a,m)=>a+MECHS[m.key].t*250,0):salariesMonthly()+S.techs*1000+S.mechs.reduce((a,m)=>a+MECHS[m.key].t*250,0))+(car?0:shipMonthly())+supMonthly()+(typeof aeroMonthly==='function'?aeroMonthly():0)+(typeof wsMonthly==='function'?wsMonthly():0);S.cb-=cost;if(car&&typeof careerPay==='function')careerPay();if(typeof solMonth==='function')solMonth();jlog(`Nómina y mantenimiento mensuales: -${fmt(cost)} C.`);}
   }
   if(S.day-S.mday>=30)genMarket();
   HOOK.emit('days',n);

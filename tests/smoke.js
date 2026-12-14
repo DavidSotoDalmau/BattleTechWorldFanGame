@@ -1090,6 +1090,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("S.cb=9e6;S.techs=Math.max(1,S.techs);doRepair([__m1.id]);");
   ok(E("__m1.wreck===false&&repairQuote(__m1).work===0"),'reparar lo devuelve al servicio');
   E("B=null;closeModal();");
+  console.log('Economía: contratos canónicos');
+  ok(E("(()=>{const d=dgRating();return /^[ABCDF]$/.test(d.l)&&d.mul===DGM[d.l]&&d.pts===d.parts.tot})()"),'Dragoons Rating calculado con sus seis partes');
+  ok(E("(()=>{const a=dgRating().pts;S.mrb.ok+=3;const b=dgRating().pts;S.mrb.ok-=3;S.techs+=6;const c=dgRating().pts;S.techs-=6;return b===a+15&&c>=a})()"),'cada contrato cumplido suma 5 puntos y más técnicos suben el apoyo');
+  E("genContracts()");
+  ok(E("S.contracts.filter(c=>!c.special&&!c.story).every(c=>c.cm>0&&c.est>0&&[0,50,75,100].includes(c.sup)&&[0,10,25,50].includes(c.bl))"),'las ofertas nuevas llevan pago canónico, apoyo y compensación');
+  ok(E("(()=>{const c=S.contracts.find(x=>x.cm);const a=missionPay(c,c.types[0],c.df);c.est*=2;const b=missionPay(c,c.types[0],c.df);c.est/=2;return a>0&&Math.abs(b-2*a)<=2000})()"),'el pago de misión respeta los ajustes posteriores a la oferta');
+  ok(E("(()=>{const c=S.contracts.find(x=>x.cm);c.foe='is';const a=missionTerm(c,'raid');c.foe='clan';const b=missionTerm(c,'raid');c.foe='is';return b>a})()"),'contra los Clanes el multiplicador sube 0,5');
+  ok(E("(()=>{const c=S.contracts.find(x=>x.cm);c.sup=100;const a=missionSupport(c,'def');c.sup=50;const b=missionSupport(c,'def');return a>0&&Math.abs(a-2*b)<=2000})()"),'el apoyo es proporcional al porcentaje pactado');
+  E("closeModal();{const c=S.contracts.find(x=>x.cm&&!x.special);S.active=c.id;c.sys=S.loc;c.types=['raid','raid'];c.done=0;c.foe='is';c.df=1;c.sup=100;c.bl=50;window.__c=c;}S.mechs.slice(0,2).forEach((m,i)=>{if(!m.pilot)m.pilot=S.warriors[i].id;});startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();");
+  E("window.__cbp=S.cb;window.__exp=missionPay(__c,'raid',__c.df)+missionSupport(__c,'raid');B.units.filter(u=>u.side==='p'&&!u.kind)[0].ar.LT=0;B.units.filter(u=>u.side==='e').forEach(u=>u.dead=true);showResult('win')");
+  ok(E("S.cb-__cbp>=__exp&&document.getElementById('mroot').textContent.match(/Apoyo del contratante|Employer support/)"),'al ganar cobras el pago canónico más el apoyo');
+  E("closeModal();B=null;S.active=null;");
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

@@ -29,6 +29,7 @@
     "js/core/11-resolucion.js",
     "js/core/12-turno.js",
     "js/core/13-universo.js",
+    "js/core/13b-contratos.js",
     "js/core/14-mechwarrior-rpg.js",
     "js/core/14b-pruebas.js",
     "js/core/14c-almacen.js",
