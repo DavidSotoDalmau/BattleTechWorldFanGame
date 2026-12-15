@@ -1698,9 +1698,11 @@ function foesOf(u){return B.units.filter(x=>x.side!==u.side&&isAlive(x)&&!x.on);
 /* Objetivo sin tropas enemigas: en Demolición los mechs automáticos del jugador atacan el edificio marcado */
 function aiGoal(u){const m=B&&B.mission;if(!m||m.obj!=='dem'||!m.tgt||u.side!=='p'||!u.ai)return null;const bd=B.map.bd&&B.map.bd[m.tgt];if(!bd||!isBld(B.map.t[m.tgt]))return null;return bproxy('b:'+m.tgt);}
 /* Asalto a base: si no hay ningún enemigo a tiro, los automáticos baten el muro más cercano para abrir paso */
-function aiBreach(u){if(u.side!=='p'||!u.ai||u.kind||!B.mission||B.mission.obj!=='base'||!B.map.bd)return;let wb=null,wd=99;
-  for(const k in B.map.bd){const bd=B.map.bd[k];if(!bd||!bd.wall||!isBld(B.map.t[k]))continue;const [q,r]=k.split(',').map(Number),d=hdist(u,{q,r});if(d<wd){wd=d;wb=k;}}
-  if(wb&&wd<=6){const px=bproxy('b:'+wb),pl=planFire(u,px,12);if(pl.sel.length)setDecl(u,px,pl.sel);}}
+function aiBreach(u){if(u.side!=='p'||!u.ai||u.kind||!B.mission||B.mission.obj!=='base'||!B.map.bd)return;
+  const foes=foesOf(u);if(!foes.length)return;let wb=null,ws=1e9;
+  for(const k in B.map.bd){const bd=B.map.bd[k];if(!bd||!bd.wall||!isBld(B.map.t[k]))continue;const [q,r]=k.split(',').map(Number),h={q,r},d=hdist(u,h);if(d>9||losInfo({q:u.q,r:u.r},h).block)continue;
+    const sc=Math.min(...foes.map(f=>hdist(h,f)))*2+d*.5+bd.cf/20;if(sc<ws){ws=sc;wb=k;}}
+  if(wb){const px=bproxy('b:'+wb),pl=planFire(u,px,12);if(pl.sel.length)setDecl(u,px,pl.sel);}}
 function idealRange(u){let s=0,w=0;u.d.wp.forEach(([k],i)=>{if(!weaponOK(u,i))return;const W=WPN[k],e=W.dmg*(W.cl||1)*.7+1;s+=W.r[1]*e;w+=e;});return w?clamp(Math.round(s/w)-1,2,8):1;}
 /* órdenes de comportamiento de las unidades autónomas del jugador: agg (agresivo), def (defensivo), sup (apoyo), ret (retirada) */
 function ordAnchor(u){let b=null,bd=99;for(const x of B.units){if(x.side!=='p'||x.ai||!isAlive(x)||x===u)continue;const d=hdist(u,x);if(d<bd){bd=d;b=x;}}return b;}
@@ -1717,10 +1719,13 @@ function aiMoveUnit(u){
   const ancFoe=anc&&foes.length?foes.reduce((a,b)=>hdist(anc,a)<=hdist(anc,b)?a:b):null;
   const retreat=(u.side==='e'&&shouldRetreat(u))||(ord==='ret')||(ord&&ord!=='agg'&&shouldRetreat(u))||(ord==='agg'&&!u.d.wp.some((x,i)=>weaponOK(u,i)));
   if(retreat&&isEdge(B.map,u.q,u.r)){retire(u);return;}
-  const ideal=retreat?99:idealRange(u),modes=['walk'];
+  let ideal=retreat?99:idealRange(u);const modes=['walk'];
   if(runMP(u)>walkMP(u))modes.push('run');if(jumpMP(u))modes.push('jump');
   let best=null;
   const tgtF=nearest(),maxR=u.d.wp.reduce((m,[w],i)=>weaponOK(u,i)?Math.max(m,WPN[w].r[1]):m,0),inRange0=hdist(u,tgtF)<=maxR;
+  /* sin línea de visión (muros) ni alcance sobre ningún enemigo: el automático del jugador no se queda a distancia ideal, avanza y busca ángulo de tiro */
+  const blind=!retreat&&u.side==='p'&&u.ai&&foes.every(f=>f.kind==='bld'||hdist(u,f)>maxR||losInfo({q:u.q,r:u.r},f).block);
+  if(blind)ideal=1;
   for(const mode of modes){
     const cells=reachFor(u,mode);cells.set(hk(u.q,u.r),{q:u.q,r:u.r,f:u.f,c:0,hx:0,prev:null});
     for(const [k,s] of cells){
@@ -1731,6 +1736,7 @@ function aiMoveUnit(u){
         if(d<=1&&ideal>2)sc-=3;
         const t=B.map.t[k]||'c';if(u.side==='e'&&B.map.mines&&B.map.mines[k])sc-=40;if(typeof fireAt==='function'&&fireAt(s.q,s.r))sc-=u.kind?3:25;sc+=t==='lw'?1:t==='hw'?1.5:t==='wa'?-1:t==='hl'?1:t==='mt'?1.5:t==='la'?-4:t==='ic'||t==='sw'?-.5:BLD[t]?(u.kind==='inf'?2.5:.4):0;
         if(d<=u.d.wp.reduce((m,[w])=>Math.max(m,WPN[w].r[1]),0)&&!losInfo({q:s.q,r:s.r},tgtF).block)sc+=1.5;
+        if(blind&&d<=maxR&&!losInfo({q:s.q,r:s.r},tgtF).block)sc+=6;
         sc+=.1*tmm(s.hx||0);
         if(s.c===0&&s.hx===0&&mode==='walk'&&d<=maxR)sc+=1.2;
         if(ord==='def'&&anc)sc=sc*.5-Math.max(0,hdist(s,anc)-3)*2.5;
@@ -9598,13 +9604,14 @@ function bSnap(){
     const o={};for(const k of Object.keys(B))if(!BDROP.includes(k))o[k]=B[k];
     o.units=B.units.map(u=>{const c={...u};c.mech=u.mech?u.mech.id:null;c.pilot=S.warriors.includes(u.pilot)?{__w:u.pilot.id}:u.pilot;delete c.d;return c;});
     o.air=(B.air||[]).map(f=>({...f,a:f.a?f.a.id:null,d:undefined,pil:undefined}));
-    return JSON.stringify(o);
+    return JSON.stringify(o,(k,v)=>v instanceof Set?{__set:[...v]}:v);   // los Set (huella de la nave, humo) no sobreviven a JSON: se guardan como lista
   }catch(e){return null;}
 }
 function bRestore(){
   const raw=S&&S.bsave;if(!raw)return false;
   try{
-    const o=JSON.parse(raw);
+    const o=JSON.parse(raw,(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);
+    o.smoke=null;if(o.dsf&&!(o.dsf instanceof Set))o.dsf=new Set();   // guardados antiguos: el humo se recalcula; sin huella de nave
     if(!S.contracts.some(c=>c.id===o.mission.contract)||S.active!==o.mission.contract)throw new Error('contrato');
     for(const u of o.units){
       if(u.mech!=null){u.mech=S.mechs.find(m=>m.id===u.mech)||null;if(!u.mech)throw new Error('mech');}else u.mech=null;

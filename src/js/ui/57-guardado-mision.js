@@ -6,13 +6,14 @@ function bSnap(){
     const o={};for(const k of Object.keys(B))if(!BDROP.includes(k))o[k]=B[k];
     o.units=B.units.map(u=>{const c={...u};c.mech=u.mech?u.mech.id:null;c.pilot=S.warriors.includes(u.pilot)?{__w:u.pilot.id}:u.pilot;delete c.d;return c;});
     o.air=(B.air||[]).map(f=>({...f,a:f.a?f.a.id:null,d:undefined,pil:undefined}));
-    return JSON.stringify(o);
+    return JSON.stringify(o,(k,v)=>v instanceof Set?{__set:[...v]}:v);   // los Set (huella de la nave, humo) no sobreviven a JSON: se guardan como lista
   }catch(e){return null;}
 }
 function bRestore(){
   const raw=S&&S.bsave;if(!raw)return false;
   try{
-    const o=JSON.parse(raw);
+    const o=JSON.parse(raw,(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);
+    o.smoke=null;if(o.dsf&&!(o.dsf instanceof Set))o.dsf=new Set();   // guardados antiguos: el humo se recalcula; sin huella de nave
     if(!S.contracts.some(c=>c.id===o.mission.contract)||S.active!==o.mission.contract)throw new Error('contrato');
     for(const u of o.units){
       if(u.mech!=null){u.mech=S.mechs.find(m=>m.id===u.mech)||null;if(!u.mech)throw new Error('mech');}else u.mech=null;
