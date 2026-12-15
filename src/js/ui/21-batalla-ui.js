@@ -166,6 +166,7 @@ function tapHex(h){
     else if(u){ui.info=u.id;}
   }else if(B.phase==='fire'||B.phase==='phys'){
     if(u&&u.side==='p'&&!u.ai){ui.sel=u.id;ui.tgt=null;ui.ws=new Set();ui.info=null;}
+    else if(u&&ui.sel&&ui.tgt===u.id&&B.phase==='fire'&&BLD[B.map.t[hk(u.q,u.r)]]&&B.map.bd&&B.map.bd[hk(u.q,u.r)]){ACT.tgtbld();}   // segundo toque sobre una unidad dentro de un edificio: el objetivo pasa a ser el edificio
     else if(u&&ui.sel){ui.tgt=u.id;ui.info=u.id;ui.aim='';const a=U(ui.sel);
       const ex=B.decl.find(d=>d.a===a.id&&d.t===u.id);
       ui.ws=new Set(ex?ex.ws:planFire(a,u,12).sel.filter(i=>!B.decl.some(d=>d.a===a.id&&d.t!==u.id&&d.ws.includes(i))));}
@@ -220,6 +221,9 @@ function updUI(){
           if(dl.length)h+=`<div class="sub">${TX('Objetivos fijados','Targets set','Gesetzte Ziele')}: ${dl.map((d,ix)=>{const tt=U(d.t);return `<b class="e">${esc(tt?uname(tt):'?')}</b> (${ix===0?TX('principal','primary','primär'):TX('secundario','secondary','sekundär')}, ${d.ws.length} ${TX('arma(s)','weapon(s)','Waffe(n)')}) <button class="btn sm" data-act="undecl1" data-id="${d.t}">✕</button>`;}).join(' · ')}</div>`;
           if(dl.length&&dl[0].t!==t.id)h+=`<div class="sub warn">${TX('Objetivo secundario: +1 a impactar si está al frente, +2 si no. Cada arma solo dispara a un objetivo.','Secondary target: +1 to hit if in front, +2 otherwise. Each weapon fires at one target only.','Sekundärziel: +1 auf Treffer im Frontbereich, sonst +2. Jede Waffe schießt nur auf ein Ziel.')}</div>`;
           h+=`<div class="sub">Objetivo: <b class="e">${esc(uname(t))}</b> a ${hdist(sel,t)} hex. · ${sideOf(sel,t)==='front'?'frente':sideOf(sel,t)==='rear'?'espalda':'flanco'}</div>`;
+          {const k=hk(t.q,t.r),onB=BLD[B.map.t[k]]&&B.map.bd&&B.map.bd[k];
+            if(onB&&t.kind!=='bld')h+=`<div class="btns"><button class="btn sm" data-act="tgtbld">🏢 ${TX('Disparar al edificio','Fire at the building','Auf das Gebäude schießen')}</button></div>`;
+            else if(onB&&t.kind==='bld'&&B.units.some(x=>isAlive(x)&&!x.on&&x.side!==sel.side&&x.q===t.q&&x.r===t.r))h+=`<div class="btns"><button class="btn sm" data-act="tgtunit">${TX('Disparar a la unidad del interior','Fire at the unit inside','Auf die Einheit im Inneren schießen')}</button></div>`;}
           sel.d.wp.forEach(([k,loc],i)=>{const th=toHitW(sel,t,i,los),on=ui.ws.has(i);
             if(th.ok&&on){heat+=WPN[k].heat*(WPN[k].ultra?2:1);tot+=expDmg(k,P2(th.need),sel);}
             const ob=usedBy[i]!=null&&!on&&U(usedBy[i]);

@@ -53,6 +53,9 @@ const ACT={
   endmove(){endMove();updUI();draw();},
   tw(d,el){const i=+d.i;if(el.checked)B.ui.ws.add(i);else B.ui.ws.delete(i);updUI();},
   decl(){const a=U(B.ui.sel),t=U(B.ui.tgt);addDecl(a,t,[...B.ui.ws],B.ui.aim);B.ui.aim='';B.ui.tgt=null;updUI();draw();},
+  tgtbld(){const ui=B.ui,t=ui.tgt!=null&&U(ui.tgt),a=U(ui.sel);if(!t||!a)return;const k=hk(t.q,t.r);if(!(BLD[B.map.t[k]]&&B.map.bd&&B.map.bd[k]))return;const px=bproxy('b:'+k);ui.tgtU=t.kind==='bld'?ui.tgtU:t.id;ui.tgt=px.id;ui.info=null;
+    const ex=B.decl.find(d=>d.a===a.id&&d.t===px.id);ui.ws=new Set(ex?ex.ws:planFire(a,px,12).sel.filter(i=>!B.decl.some(d=>d.a===a.id&&d.t!==px.id&&d.ws.includes(i))));updUI();draw();},
+  tgtunit(){const ui=B.ui,a=U(ui.sel),t=ui.tgtU!=null&&U(ui.tgtU);if(!a||!t||!isAlive(t))return;ui.tgt=t.id;ui.info=t.id;const ex=B.decl.find(d=>d.a===a.id&&d.t===t.id);ui.ws=new Set(ex?ex.ws:planFire(a,t,12).sel.filter(i=>!B.decl.some(d=>d.a===a.id&&d.t!==t.id&&d.ws.includes(i))));updUI();draw();},
   undecl1(d){const a=U(B.ui.sel),id=/^\d+$/.test(d.id)?+d.id:d.id;if(a){B.decl=B.decl.filter(x=>!(x.a===a.id&&x.t===id));}B.ui.tgt=null;updUI();draw();},
   undecl(){B.decl=B.decl.filter(d=>d.a!==B.ui.sel);B.pdecl=B.pdecl.filter(d=>d.a!==B.ui.sel);B.ui.tgt=null;updUI();draw();},
   autofire(){aiFireSide('p');updUI();draw();},
