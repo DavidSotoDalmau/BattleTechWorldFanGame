@@ -6846,8 +6846,8 @@ const CKIND={
   mil:'Milicia planetaria: mech viejo y misiones más tranquilas. Sueldo bajo, pago por misión razonable.'};
 let CAR=null;
 const cr=()=>S&&S.career&&!S.career.indep?S.career:null;
-/* una vez Teniente (o más) no se baja de Teniente por perder combates ni mechs: los puntos tienen suelo */
-function crPts(k,v){k.top=Math.max(k.top||0,crRank(k));return Math.max(k.top>=2?CRANK[2][1]:0,v);}
+/* un rango alcanzado no se pierde por perder combates, mechs o contratos (los puntos tienen suelo): solo un consejo de guerra puede degradar */
+function crPts(k,v){k.top=Math.max(k.top||0,crRank(k));return Math.max(CRANK[k.top][1],v);}
 function crRank(c){let r=0;CRANK.forEach((x,i)=>{if(c.pts>=x[1])r=i;});return r;}
 function careerSal(c){return Math.round(c.sal*(1+.2*crRank(c))/100)*100;}
 function careerPay(){const c=cr();if(!c)return;const s=careerSal(c);S.cb+=s;jlog(`Sueldo de ${c.emp}: +${fmt(s)} C.`);}
@@ -6886,6 +6886,9 @@ function careerAfter(res,ct,lines,ps){
   if(res==='win'){k.pts+=1;k.wins=(k.wins||0)+1;if(!S.contracts.includes(ct))k.pts+=2;}else k.pts=crPts(k,k.pts-2);
   ps.filter(u=>u.dead&&!u.kind&&u.mech&&u.mech.loan).forEach(u=>{const f=Math.round(MECHS[u.key].c*.03/1000)*1000;S.cb-=f;k.pts=crPts(k,k.pts-3);S.rep=Math.max(0,S.rep-4);lines.push(`<span class="bad">Mech de la unidad perdido: ${esc(MECHS[u.key].n)}. ${esc(k.emp)} te descuenta ${fmt(f)} C y anota el incidente.</span>`);});
   if(!pcMech()&&S.pcId){k.spare=1;lines.push(`${esc(k.emp)} te deja elegir un mech de reserva según tu rango (hasta ${spareCap(k)} t). Lo eliges al volver a la base.`);}
+  if(res!=='win'&&r0>=1){const lz=ps.filter(u=>!u.kind),lost=lz.filter(u=>u.dead).length;
+    if(lz.length>=2&&lost>=Math.ceil(lz.length*2/3)){k.court={sev:Math.max(0,1+(lost>=lz.length?1:0)-(ct&&ct.df>=2?1:0)),lost,of:lz.length,rank:crRank(k),day:S.day,m:ct?ct.emp:k.emp};
+      lines.push(`<span class="bad">${LT(L3('Desastre total: el mando convoca un consejo de guerra. Podrás defenderte a tu regreso a la base.','Total disaster: command convenes a court-martial. You will be able to defend yourself back at base.','Totale Katastrophe: Das Kommando beruft ein Kriegsgericht ein. Du kannst dich nach der Rückkehr verteidigen.'))}</span>`);}}
   const r1=crRank(k);k.top=Math.max(k.top||0,r1);if(r1>r0){S.rep=Math.min(100,S.rep+3);lines.push(`<span class="ok">Ascenso. Ahora eres ${CRANK[r1][0]}. Tu sueldo sube.</span>`);}
 }
 const _crGC=genContracts;
@@ -6924,6 +6927,38 @@ ACT.sparenow=function(){spareModal();};
 ACT.sparepick=function(d){const k=cr();if(!k||!k.spare||pcMech()||!MECHS[d.k]||MECHS[d.k].t>spareCap(k))return;
   const m=mkMech(d.k,true);m.loan=true;m.pilot=S.pcId;m.sys=S.loc;S.mechs.push(m);k.spare=0;jlog(`${k.emp} te asigna un mech de reserva: ${MECHS[d.k].n}.`);save();closeModal();TAB='co';show();};
 {const _h2=ACT.home;ACT.home=function(d,el){_h2(d,el);setTimeout(()=>{if(S&&!B&&!$('#mroot').firstChild)spareModal();},120);};}
+
+/* ===== consejo de guerra: solo tras un desastre total; tres jueces votan y tú eliges cómo defenderte (Táctica, Liderazgo o echar la culpa al mando) ===== */
+function courtModal(){const k=cr();if(!k||!k.court)return;const c=k.court,w=pcW();if(!w)return;
+  const ck=sk=>{const d=sk==='neg'?1:0,x=rpgCheck(w,sk,d);return Math.round(x.p*100);};
+  modal(`<h3>${LT(L3('Consejo de guerra','Court-martial','Kriegsgericht'))}</h3>
+  <p class="sub">${LT(L3(`Se te acusa de negligencia en el mando: perdiste ${c.lost} de ${c.of} mechs en la última misión para ${esc(c.m)}. Tres oficiales decidirán por mayoría. Si te declaran culpable por unanimidad, perderás un rango; si es por mayoría simple, solo recibirás una amonestación.`,`You are charged with negligent command: you lost ${c.lost} of ${c.of} mechs in your last mission for ${esc(c.m)}. Three officers decide by majority. A unanimous guilty verdict costs you a rank; a simple majority only means a reprimand.`,`Dir wird Führungsversagen vorgeworfen: Du hast ${c.lost} von ${c.of} Mechs im letzten Einsatz für ${esc(c.m)} verloren. Drei Offiziere entscheiden per Mehrheit. Ein einstimmiges Schuldig kostet dich einen Rang; eine einfache Mehrheit nur einen Verweis.`))}</p>
+  <p class="sub">${LT(L3('Tu defensa:','Your defence:','Deine Verteidigung:'))} ${esc(w.name)}</p>
+  <div class="btns" style="flex-direction:column;align-items:stretch">
+   <button class="btn pri" data-act="courtdef" data-t="tac">${LT(L3('Presentar el informe táctico','Present the tactical report','Taktikbericht vorlegen'))} · ${ck('tac')} %</button>
+   <button class="btn" data-act="courtdef" data-t="ldr">${LT(L3('Apelar a tu hoja de servicios y tus tropas','Appeal to your service record and troops','Auf Dienstakte und Truppe verweisen'))} · ${ck('ldr')} %</button>
+   <button class="btn" data-act="courtdef" data-t="neg">${LT(L3('Culpar a órdenes confusas del mando (arriesgado)','Blame confusing orders from command (risky)','Verworrene Befehle des Kommandos verantwortlich machen (riskant)'))} · ${ck('neg')} %</button>
+   <button class="btn" data-act="courtdef" data-t="none">${LT(L3('Aceptar el juicio sin defenderte','Accept judgment without defending','Urteil ohne Verteidigung hinnehmen'))}</button>
+  </div>`);}
+ACT.courtdef=function(d){const k=cr(),w=pcW();if(!k||!k.court||!w)return;const c=k.court,t=d.t;
+  let bonus=0,defL='',r=null;
+  if(t==='none'){bonus=-2;defL=LT(L3('No presentas defensa.','You offer no defence.','Du bietest keine Verteidigung an.'));}
+  else{const chk=rpgCheck(w,t,t==='neg'?1:0);r=rpgRoll(w,chk);const mg=r.roll-r.need;
+    if(t==='neg')bonus=r.ok?3:-2;else bonus=r.ok?1+Math.min(3,Math.floor(mg/2)):-1;
+    defL=`${LT(L3('Defensa','Defence','Verteidigung'))} (${r.skill}): ${r.dice.join('+')} = ${r.roll} / ${r.need} → <b class="${r.ok?'ok':'bad'}">${r.ok?LT(L3('convincente','convincing','überzeugend')):LT(L3('fallida','failed','gescheitert'))}</b>`;}
+  const rec=Math.min(3,Math.floor((k.wins||0)/3))+(S.rep>=70?1:0)-(S.rep<30?1:0);
+  const judges=[[LT(L3('Presidente','Chair','Vorsitz')),0],[LT(L3('Fiscal militar','Military prosecutor','Militärstaatsanwalt')),-1],[LT(L3('Vocal','Member','Beisitzer')),1]];
+  let acq=0;const jl=judges.map(([n,b])=>{const a=r2(),dice=LD.slice(),tot=a+bonus+rec+b,ok=tot>=7+c.sev;if(ok)acq++;return `${n}: ${dice.join('+')} ${bonus+rec+b>=0?'+':''}${bonus+rec+b} = ${tot} (${LT(L3('exige','needs','nötig'))} ${7+c.sev}) → <b class="${ok?'ok':'bad'}">${ok?LT(L3('absuelve','acquits','Freispruch')):LT(L3('culpable','guilty','schuldig'))}</b>`;});
+  const gu=3-acq;let res;
+  if(gu<=1){S.rep=Math.min(100,S.rep+2);res=`<span class="ok">${LT(L3('Absuelto. Conservas tu rango y el mando reconoce tu actuación.','Acquitted. You keep your rank and command recognises your conduct.','Freispruch. Du behältst deinen Rang und das Kommando erkennt dein Verhalten an.'))}</span>`;}
+  else if(gu===2){S.rep=Math.max(0,S.rep-3);res=`<span class="bad">${LT(L3('Amonestación por mayoría. Conservas tu rango, pero queda en tu expediente (−3 de reputación).','Reprimand by majority. You keep your rank but it goes on your record (−3 reputation).','Verweis per Mehrheit. Du behältst den Rang, es kommt in die Akte (−3 Ruf).'))}</span>`;}
+  else{const r0=crRank(k);if(r0>=1){k.top=r0-1;k.pts=CRANK[r0-1][1];}S.rep=Math.max(0,S.rep-5);res=`<span class="bad">${LT(L3('Culpable por unanimidad. Pierdes un rango: ahora eres ','Guilty unanimously. You lose a rank: you are now ','Einstimmig schuldig. Du verlierst einen Rang: Du bist jetzt '))}<b>${CRANK[crRank(k)][0]}</b>. (−5 ${LT(L3('reputación','reputation','Ruf'))})</span>`;}
+  jlog(`${LT(L3('Consejo de guerra','Court-martial','Kriegsgericht'))}: ${gu<=1?LT(L3('absuelto','acquitted','freigesprochen')):gu===2?LT(L3('amonestado','reprimanded','verwarnt')):LT(L3('degradado','demoted','degradiert'))}.`);
+  k.court=null;save();
+  modal(`<h3>${LT(L3('Veredicto','Verdict','Urteil'))}</h3><p class="sub">${defL}</p>${jl.map(x=>`<p class="sub">${x}</p>`).join('')}<p>${res}</p><div class="btns"><button class="btn pri" data-act="close">OK</button></div>`);};
+{const _h3=ACT.home;ACT.home=function(d,el){_h3(d,el);setTimeout(()=>{const k=cr();if(S&&!B&&k&&k.court&&!$('#mroot').firstChild)courtModal();},260);};}
+HOOK.on('view:company',h=>{const k=cr();if(!k||!k.court)return h;return h.replace('<h3 class="bayh">',`<div class="card"><div class="rowh"><h3>${LT(L3('Consejo de guerra pendiente','Court-martial pending','Kriegsgericht ausstehend'))}</h3><button class="btn pri" data-act="courtopen">${LT(L3('Comparecer','Appear','Erscheinen'))}</button></div></div><h3 class="bayh">`);});
+ACT.courtopen=function(){courtModal();};
 HOOK.on('view:company',h=>{
   const k=cr();if(!k)return h;
   if(k.spare&&!pcMech())h=`<div class="card"><div class="rowh"><h3>${LT(L3('Sin mech','No mech','Kein Mech'))}</h3><button class="btn pri" data-act="sparenow">${LT(L3('Elegir mech de reserva','Choose reserve mech','Reserve-Mech wählen'))}</button></div></div>`+h;
