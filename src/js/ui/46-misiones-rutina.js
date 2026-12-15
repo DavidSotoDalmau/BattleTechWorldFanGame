@@ -80,7 +80,7 @@ function drawWps(){for(const w of B.mission.wps){const [px,py]=toPx(w.q,w.r),X=p
    .replace(/<button class="btn sm" data-act="cneg"[^>]*>[^<]*<\/button>/g,'').replace(/<div class="btns"><button class="btn" data-act="newc">[^<]*<\/button><\/div>/,'')
    .replace('>Aceptar<','>'+LT(L3('Cumplir la orden','Carry out the order','Befehl ausführen'))+'<').replace('>Rescindir<','>'+LT(L3('Desobedecer (−reputación)','Disobey (−reputation)','Ungehorsam (−Ansehen)'))+'<');
   return h;};}
-{const _cc=ACT.cancelc;ACT.cancelc=function(d,el){const k=cr();if(k)k.pts=Math.max(0,k.pts-3);return _cc(d,el);};}
+{const _cc=ACT.cancelc;ACT.cancelc=function(d,el){const k=cr();if(k)k.pts=crPts(k,k.pts-3);return _cc(d,el);};}
 /* puntos de control también en la vista 3D */
 if(typeof ovl3==='function'){const _o3=ovl3;ovl3=function(){_o3();
   if(!B||!B.mission||!B.mission.wps||!R3||!R3.ovl)return;

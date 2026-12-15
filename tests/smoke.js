@@ -1150,6 +1150,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   /* infantería dentro de un edificio: se puede elegir el edificio como objetivo y volver a la unidad */
   E("S.cb=1e7;const c=S.contracts[0];S.active=c.id;c.sys=S.loc;c.types=['raid'];c.done=0;c.foe='is';c.df=1;S.mechs.slice(0,2).forEach((m,i)=>{m.pilot=S.warriors[i].id;m.sys=S.loc;m.wreck=false;});startBattle(S.mechs.slice(0,2).map(m=>m.id),false);closeModal();");
   ok(E("(()=>{if(!B)return false;B.phase='fire';const a=B.units.find(u=>u.side==='p'&&!u.kind&&isAlive(u)),t=B.units.find(u=>u.side==='e'&&!u.kind&&isAlive(u));const k=hk(t.q,t.r);B.map.t[k]='bm';B.map.bd=B.map.bd||{};B.map.bd[k]={cf:40,max:40,cfp:40};B.ui.sel=a.id;B.ui.tgt=t.id;ACT.tgtbld();const ok1=B.ui.tgt==='b:'+k&&B.ui.tgtU===t.id;ACT.tgtunit();return ok1&&B.ui.tgt===t.id;})()"),'edificio con unidad dentro: alternar objetivo edificio/unidad');
+  ok(E("(()=>{const k={pts:16,emp:'X'};const a=crPts(k,k.pts-2);const b=crPts(k,a-30);const k2={pts:7};const c=crPts(k2,k2.pts-20);return a===16&&b===16&&k.top===2&&c===0;})()"),'carrera: de Teniente en adelante no se baja de Teniente al perder');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

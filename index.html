@@ -6846,6 +6846,8 @@ const CKIND={
   mil:'Milicia planetaria: mech viejo y misiones más tranquilas. Sueldo bajo, pago por misión razonable.'};
 let CAR=null;
 const cr=()=>S&&S.career&&!S.career.indep?S.career:null;
+/* una vez Teniente (o más) no se baja de Teniente por perder combates ni mechs: los puntos tienen suelo */
+function crPts(k,v){k.top=Math.max(k.top||0,crRank(k));return Math.max(k.top>=2?CRANK[2][1]:0,v);}
 function crRank(c){let r=0;CRANK.forEach((x,i)=>{if(c.pts>=x[1])r=i;});return r;}
 function careerSal(c){return Math.round(c.sal*(1+.2*crRank(c))/100)*100;}
 function careerPay(){const c=cr();if(!c)return;const s=careerSal(c);S.cb+=s;jlog(`Sueldo de ${c.emp}: +${fmt(s)} C.`);}
@@ -6881,10 +6883,10 @@ function startCareer(i){
 }
 function careerAfter(res,ct,lines,ps){
   const k=cr();if(!k)return;const r0=crRank(k);
-  if(res==='win'){k.pts+=1;k.wins=(k.wins||0)+1;if(!S.contracts.includes(ct))k.pts+=2;}else k.pts=Math.max(0,k.pts-2);
-  ps.filter(u=>u.dead&&!u.kind&&u.mech&&u.mech.loan).forEach(u=>{const f=Math.round(MECHS[u.key].c*.03/1000)*1000;S.cb-=f;k.pts=Math.max(0,k.pts-3);S.rep=Math.max(0,S.rep-4);lines.push(`<span class="bad">Mech de la unidad perdido: ${esc(MECHS[u.key].n)}. ${esc(k.emp)} te descuenta ${fmt(f)} C y anota el incidente.</span>`);});
+  if(res==='win'){k.pts+=1;k.wins=(k.wins||0)+1;if(!S.contracts.includes(ct))k.pts+=2;}else k.pts=crPts(k,k.pts-2);
+  ps.filter(u=>u.dead&&!u.kind&&u.mech&&u.mech.loan).forEach(u=>{const f=Math.round(MECHS[u.key].c*.03/1000)*1000;S.cb-=f;k.pts=crPts(k,k.pts-3);S.rep=Math.max(0,S.rep-4);lines.push(`<span class="bad">Mech de la unidad perdido: ${esc(MECHS[u.key].n)}. ${esc(k.emp)} te descuenta ${fmt(f)} C y anota el incidente.</span>`);});
   if(!pcMech()&&S.pcId){k.spare=1;lines.push(`${esc(k.emp)} te deja elegir un mech de reserva según tu rango (hasta ${spareCap(k)} t). Lo eliges al volver a la base.`);}
-  const r1=crRank(k);if(r1>r0){S.rep=Math.min(100,S.rep+3);lines.push(`<span class="ok">Ascenso. Ahora eres ${CRANK[r1][0]}. Tu sueldo sube.</span>`);}
+  const r1=crRank(k);k.top=Math.max(k.top||0,r1);if(r1>r0){S.rep=Math.min(100,S.rep+3);lines.push(`<span class="ok">Ascenso. Ahora eres ${CRANK[r1][0]}. Tu sueldo sube.</span>`);}
 }
 const _crGC=genContracts;
 genContracts=function(){_crGC();const k=cr();if(k)S.contracts.forEach(c=>{if(c.special||c.story)return;c.emp=k.emp;c.noreq=1;c.trans=100;c.est=Math.round(c.est*k.share/1000)*1000;});};
@@ -8637,7 +8639,7 @@ function drawWps(){for(const w of B.mission.wps){const [px,py]=toPx(w.q,w.r),X=p
    .replace(/<button class="btn sm" data-act="cneg"[^>]*>[^<]*<\/button>/g,'').replace(/<div class="btns"><button class="btn" data-act="newc">[^<]*<\/button><\/div>/,'')
    .replace('>Aceptar<','>'+LT(L3('Cumplir la orden','Carry out the order','Befehl ausführen'))+'<').replace('>Rescindir<','>'+LT(L3('Desobedecer (−reputación)','Disobey (−reputation)','Ungehorsam (−Ansehen)'))+'<');
   return h;};}
-{const _cc=ACT.cancelc;ACT.cancelc=function(d,el){const k=cr();if(k)k.pts=Math.max(0,k.pts-3);return _cc(d,el);};}
+{const _cc=ACT.cancelc;ACT.cancelc=function(d,el){const k=cr();if(k)k.pts=crPts(k,k.pts-3);return _cc(d,el);};}
 /* puntos de control también en la vista 3D */
 if(typeof ovl3==='function'){const _o3=ovl3;ovl3=function(){_o3();
   if(!B||!B.mission||!B.mission.wps||!R3||!R3.ovl)return;
