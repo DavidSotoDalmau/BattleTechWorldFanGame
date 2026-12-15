@@ -5,6 +5,14 @@ const GDU_ALARM=[L3('Suena la sirena del perímetro: fuerzas enemigas se acercan
  L3('Un enlace llega corriendo desde el puesto avanzado: «¡Contacto! Vienen por el camino norte».','A runner arrives from the outpost: “Contact! They are coming along the north road.”','Ein Melder kommt vom Vorposten gerannt: „Kontakt! Sie kommen auf der Nordstraße.“'),
  L3('El radar parpadea en rojo. Alguien ha cruzado el cordón sin avisar.','The radar blinks red. Someone crossed the cordon without warning.','Das Radar blinkt rot. Jemand hat den Kordon ohne Vorwarnung überquert.')];
 const gduOn=()=>!!(S&&S.gdu);
+/* textos de una sola franja del día (el paso de los días lo marca el contador, no la narración) */
+const GQS=[
+ [L3('Turno de guardia de mañana: café frío y revisión de sistemas. El radar no detecta nada más grande que una bandada de aves.','Morning guard shift: cold coffee and systems checks. The radar picks up nothing bigger than a flock of birds.','Wachschicht am Morgen: kalter Kaffee und Systemchecks. Das Radar erfasst nichts Größeres als einen Vogelschwarm.'),
+  L3('Una mañana tranquila. Los técnicos aprovechan para engrasar articulaciones a la sombra de los mechs.','A quiet morning. Techs grease joints in the shadow of the mechs.','Ein ruhiger Morgen. Die Techniker fetten Gelenke im Schatten der Mechs.')],
+ [L3('La tarde pasa en calma. Un par de falsas alarmas y un tendero que quiere venderte pasteles.','The afternoon passes calmly. A couple of false alarms and a shopkeeper trying to sell you pastries.','Der Nachmittag verläuft ruhig. Ein paar Fehlalarme und ein Händler, der dir Gebäck verkaufen will.'),
+  L3('Los pilotos juegan a las cartas mientras el sol cae. Ningún enemigo asoma la nariz.','Pilots play cards while the sun sets. No enemy shows his face.','Die Piloten spielen Karten, während die Sonne sinkt. Kein Feind lässt sich blicken.')],
+ [L3('Guardia de noche: frío y silencio. Los rumores hablan de incursiones en otro sector, pero aquí no se mueve nadie.','Night guard: cold and silence. Rumours speak of raids in another sector, but nobody moves here.','Nachtwache: Kälte und Stille. Gerüchte sprechen von Überfällen in einem anderen Sektor, aber hier rührt sich niemand.'),
+  L3('Una noche larga bajo las estrellas. El perímetro permanece en calma hasta el amanecer.','A long night under the stars. The perimeter stays calm until dawn.','Eine lange Nacht unter den Sternen. Der Perimeter bleibt bis zum Morgengrauen ruhig.')]];
 function gduPChance(slot){
   const c=S.contracts.find(x=>x.id===S.gdu.cid),df=c?c.df:1;let p=.09+.035*df;if(slot===2)p*=1.4;if(S.nem&&S.nem.length)p+=.03;return Math.min(.5,p);
 }
@@ -59,8 +67,8 @@ function gduFinish(){
 Object.assign(ACT,{
   gdumap(){gduMap();},
   gduday(){if(S.out)S.out.slot=3;gduDay();},
-  gduguard(){const o=S.out,g=S.gdu;if(!o||!g||o.slot>=3)return;o.slot++;g.quiet++;S.warriors.forEach(w=>{w.xp=(w.xp||0)+1;});save();
-    modal(`<h3>${LT(L3('Guardia','Guard duty','Wachdienst'))}</h3><p>${esc(LT(pick(GQ)))}</p><div class="sub">${LT(L3('Sin novedad. Los pilotos ganan algo de experiencia.','All quiet. Pilots gain a little experience.','Ohne besondere Vorkommnisse. Die Piloten gewinnen etwas Erfahrung.'))}</div><div class="btns last"><button class="btn pri" data-act="gdumap">${LT(L3('Continuar','Continue','Weiter'))}</button></div>`,true);}
+  gduguard(){const o=S.out,g=S.gdu;if(!o||!g||o.slot>=3)return;const sl=o.slot;o.slot++;g.quiet++;S.warriors.forEach(w=>{w.xp=(w.xp||0)+1;});save();
+    modal(`<h3>${LT(L3('Guardia','Guard duty','Wachdienst'))}</h3><p>${esc(LT(pick(GQS[sl])))}</p><div class="sub">${LT(L3('Franja','Slot','Phase'))} ${sl+1}/3 · ${LT(L3('día','day','Tag'))} ${g.d+1}/${g.N}. ${LT(L3('Sin novedad. Los pilotos ganan algo de experiencia.','All quiet. Pilots gain a little experience.','Ohne besondere Vorkommnisse. Die Piloten gewinnen etwas Erfahrung.'))}</div><div class="btns last"><button class="btn pri" data-act="gdumap">${LT(L3('Continuar','Continue','Weiter'))}</button></div>`,true);}
 });
 function gduCard(){
   if(!gduOn()||B)return '';const g=S.gdu;
