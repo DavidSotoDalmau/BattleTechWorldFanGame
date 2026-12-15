@@ -29,6 +29,9 @@ function afterFire(){
   const any=B.units.some(a=>isAlive(a)&&((!a.kind)||infCan(a))&&B.units.some(t=>t.side!==a.side&&isAlive(t)&&!t.kind&&!t.on&&hdist(a,t)===1))||B.units.some(t=>t.swarm&&t.swarm.length&&isAlive(t));
   B.phase='phys';B.ui.sel=null;B.ui.tgt=null;
   if(!any)afterPhys();
+  else{blogl('<i>— Fase de cuerpo a cuerpo: elige tu mech, toca un enemigo adyacente y pulsa el ataque —</i>');
+    const am=B.units.find(a=>a.side==='p'&&!a.ai&&!a.kind&&isAlive(a)&&B.units.some(t=>t.side!==a.side&&isAlive(t)&&!t.kind&&!t.on&&hdist(a,t)===1));
+    if(am){B.ui.sel=am.id;const en=B.units.find(t=>t.side!==am.side&&isAlive(t)&&!t.kind&&!t.on&&hdist(am,t)===1);if(en){B.ui.tgt=en.id;B.ui.info=en.id;}}}
 }
 function afterPhys(){
   const r=checkEnd();if(r)return endBattle(r);
