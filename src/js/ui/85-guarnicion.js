@@ -19,7 +19,7 @@ function gduPChance(slot){
 function gduStart(c,mt){
   if(S.gdu&&S.gdu.cid===c.id){gduMap();return;}
   const df=c.df,N=14+7*Math.min(2,rnd(2)+(df>=2?1:0));
-  S.gdu={cid:c.id,N,d:0,sys:S.loc,fights:0,quiet:0};S.out={day:S.day,slot:0,live:true,vis:[],rolled:-1};S.cityDay=S.day;save();
+  S.gdu={cid:c.id,N,d:0,sys:S.loc,fights:0,quiet:0};c.due=Math.max(c.due||0,S.day+N+1);/* el plazo es la propia guarnición: no puede vencer mientras dura */S.out={day:S.day,slot:0,live:true,vis:[],rolled:-1};S.cityDay=S.day;save();
   modal(`<h2>${LT(L3('Servicio de guarnición','Garrison duty','Garnisonsdienst'))}</h2><p>${esc(LT(L3(`Te toca mantener la posición ${N/7} semanas (${N} días). Cada día recorres la ciudad: mañana, tarde y noche. En cada franja puede sonar la alarma; si no, aprovecha para hacer cosas.`,`You must hold the position for ${N/7} weeks (${N} days). Each day you move through the city: morning, afternoon, night. The alarm may sound in any slot; if it does not, use the time.`,`Du musst die Stellung ${N/7} Wochen (${N} Tage) halten. Jeden Tag bewegst du dich durch die Stadt: Morgen, Nachmittag, Nacht. In jeder Phase kann der Alarm losgehen; wenn nicht, nutze die Zeit.`)))}</p><div class="btns last"><button class="btn pri" data-act="gdumap">${LT(L3('Empezar el servicio','Start duty','Dienst antreten'))}</button></div>`,true);
 }
 function gduCtr(){return S.contracts.find(x=>x.id===S.gdu.cid);}
