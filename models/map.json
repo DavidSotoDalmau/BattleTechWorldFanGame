@@ -75,7 +75,16 @@
   "STINGERIIC": "stinger-iic.glb",
   "COMMANDOIIC": "commando-iic.glb",
   "COPPERCPK19SEC": "copper.glb",
-  "CRIMSONHAWK": "crimson-hawk.glb"
+  "CRIMSONHAWK": "crimson-hawk.glb",
+  "AXMANAXM1X": "axman.glb",
+  "DARTDRT3S": "dart.glb",
+  "DUANGUNGD9G9": "duan-gung.glb",
+  "EAGLEEGL2M": "eagle.glb",
+  "EBONYMEB9": "ebony.glb",
+  "FIREFALCONC": "fire-falcon.glb",
+  "GAMBITGBT1L": "gambit.glb",
+  "HATCHETMANHCT3": "hatchetman.glb",
+  "HEAVYFORESTERH": "forestry-mech.glb"
  },
  "vehicles": {
   "SCRP": "Meshy_AI_Desert_Sentinel_20260131_texture.glb",
