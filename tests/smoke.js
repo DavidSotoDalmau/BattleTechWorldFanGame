@@ -1155,6 +1155,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("GQS.length===3&&GQS.every(a=>a.length>=2&&a.every(x=>!/d[ií]as|semana|días/i.test(LT(x))))"),'guarnición: los textos de una franja no hablan de días ni semanas');
   ok(E("(()=>{const c=S.contracts.find(x=>x.id===S.active);if(!c)return true;const d0=c.due;const mt={id:'x',gar:true};try{S.gdu=null;gduStart(c,mt);}catch(e){return false}const r=S.gdu&&c.due>=S.day+S.gdu.N;S.gdu=null;S.out=null;closeModal();c.due=d0;return !!r;})()"),'guarnición: el plazo cubre toda la duración');
   ok(E("typeof fx3Make==='function'&&FX3.fire.concat(FX3.smoke).every(f=>typeof MODELS_LIGHT!=='undefined'&&!!MODELS_LIGHT[f])"),'fuego/humo 3D: modelos incrustados');
+  ok(E("/obj!=='cache'&&B\.turn>=/.test(String(afterPhys))"),'depósito de la Liga: sin límite de turnos');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
