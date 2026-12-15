@@ -77,6 +77,8 @@ function genCanyon(W=17,H=33){
 }
 {const _gm=genMap;genMap=function(W,H,bio){return window.CANY?genCanyon():_gm(W,H,bio);};}
 /* --------- batalla --------- */
+/* termina la batalla y muestra el resultado (sin informe de dados pendiente nadie más lo abriría) */
+function cacheEnd(res){endBattle(res);if(B&&!B.reported&&B.over){B.reported=true;showResult(B.over);}}
 const cdoor=()=>B.units.find(u=>u.d&&u.d.fix==='door');
 const cdoorHp=d=>d?d.ar.F+d.is.F:0;
 function cacheSetup(){
@@ -130,7 +132,7 @@ function cacheTick(){
 {const _u=updUI;updUI=function(){_u();
   const m=B&&B.mission;if(!m||!m.cs)return;
   /* la victoria se comprueba también al mover o al romper la puerta, no solo al final de la fase: si la puerta está abierta y hay un mech junto a ella, termina la misión */
-  if(B.phase!=='over'&&!m.winning){let r=null;try{r=checkEnd();}catch(e){}if(r==='win'){m.winning=true;setTimeout(()=>{if(B&&B.mission===m&&B.phase!=='over')endBattle('win');},60);}}
+  if(B.phase!=='over'&&!m.winning){let r=null;try{r=checkEnd();}catch(e){}if(r==='win'){m.winning=true;setTimeout(()=>{if(B&&B.mission===m&&B.phase!=='over')cacheEnd('win');},60);}}
   const d=cdoor(),e=$('#h2');if(e&&B.phase!=='over')e.textContent+=m.open?' · 🚪 '+TX('abierta','open','offen'):d?` · 🚪 ${Math.round(100*cdoorHp(d)/m.cs.hpMax)} %`:'';
   const ui=B.ui,sel=ui.sel?U(ui.sel):null,sh=$('#sheet');
   if(sh&&B.phase==='move'&&!m.open&&d&&!d.dead&&sel&&!sel.kind&&isAlive(sel)&&canAct(sel)&&hdist(sel,m.door)<=1&&sel.pilot){
@@ -145,7 +147,7 @@ Object.assign(ACT,{
     blog(testLine({w:sel.pilot,sk:'tec',r,ok:r.ok}));
     if(r.ok){sel.pilot.xp=(sel.pilot.xp||0)+3;m.open=true;const d=cdoor();if(d){B.units=B.units.filter(x=>x!==d);}blog(`<b class="ok">${TX('¡Clic! La cerradura cede y la compuerta se abre.','Click! The lock gives and the door opens.','Klick! Das Schloss gibt nach, das Tor öffnet sich.')}</b>`);}
     else{blog(`<b class="bad">${TX('La cerradura se bloquea.','The lock jams.','Das Schloss klemmt.')}</b>`);cacheAlarm(TX('El intento de apertura dispara la seguridad.','The attempt trips the security system.','Der Versuch löst die Sicherung aus.'));}
-    const res=checkEnd();if(res){endBattle(res);return;}
+    const res=checkEnd();if(res){cacheEnd(res);return;}
     updUI();draw();},
   cchexp(){
     const k=S.cache;if(!cacheOn()||!k.site||S.loc!==k.chain[k.step])return;

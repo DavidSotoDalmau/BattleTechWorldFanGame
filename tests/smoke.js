@@ -813,7 +813,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("checkEnd()!=='win'"),'depósito: no se gana sin abrir la puerta');
   E("B.units.filter(u=>u.side==='e').forEach(u=>{if(u.d.fix!=='door')u.dead=true})");
   ok(E("checkEnd()!=='win'"),'depósito: eliminar las defensas no basta');
-  ok(E("(()=>{const m=B.units.find(u=>u.side==='p'&&!u.kind),d=cdoor();const c=B.map.door;B.ui.sel=m.id;m.q=c.q;m.r=c.r+1;B.phase='move';m.done=false;const old=rpgRoll;rpgRoll=(w,cc)=>({k:'rpg',n:w.name,skill:'t',tn:8,mod:0,need:2,dice:[6,6],roll:12,ok:true});ACT.cchpick();rpgRoll=old;return B.mission.open===true&&!cdoor()})()"),'depósito: tirada de Técnico con éxito abre la puerta');
+  ok(E("(()=>{const m=B.units.find(u=>u.side==='p'&&!u.kind),d=cdoor();const c=B.map.door;B.ui.sel=m.id;m.q=c.q;m.r=c.r+1;B.phase='move';m.done=false;const old=rpgRoll;rpgRoll=(w,cc)=>({k:'rpg',n:w.name,skill:'t',tn:8,mod:0,need:2,dice:[6,6],roll:12,ok:true});B.reported=true;ACT.cchpick();rpgRoll=old;return B.mission.open===true&&!cdoor()})()"),'depósito: tirada de Técnico con éxito abre la puerta');
   ok(E("B.over==='win'||checkEnd()==='win'"),'depósito: con la puerta abierta y un mech junto a ella se gana');
   E("B=null;");
   E("closeModal();B=null;S.contracts=[];S.active=null;S.cache=null;cacheStart([]);S.cache.real=true;S.cache.site=true;S.cache.step=S.cache.chain.length-1;S.cache.df=1;S.loc=S.cache.chain[S.cache.step];S.mechs.forEach(m=>{m.sys=S.loc;});S.cb=9e7;ACT.cchexp();ACT.cchgo();closeModal();");
@@ -1157,6 +1157,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof fx3Make==='function'&&FX3.fire.concat(FX3.smoke).every(f=>typeof MODELS_LIGHT!=='undefined'&&!!MODELS_LIGHT[f])"),'fuego/humo 3D: modelos incrustados');
   ok(E("/obj!=='cache'&&B\.turn>=/.test(String(afterPhys))"),'depósito de la Liga: sin límite de turnos');
   ok(E("/m\.winning/.test(String(updUI))"),'depósito: la victoria se comprueba al actualizar la interfaz');
+  ok(E("(()=>{closeModal();B=null;S.contracts=[];S.active=null;S.cache=null;cacheStart([]);S.cache.real=true;S.cache.site=true;S.cache.step=S.cache.chain.length-1;S.cache.df=1;S.loc=S.cache.chain[S.cache.step];S.mechs.forEach(m=>{m.sys=S.loc;});S.cb=9e7;ACT.cchexp();ACT.cchgo();closeModal();const m=B.units.find(u=>u.side==='p'&&!u.kind);B.ui.sel=m.id;m.q=B.map.door.q;m.r=B.map.door.r+1;B.phase='move';m.done=false;const old=rpgRoll;rpgRoll=(w,cc)=>({k:'rpg',n:w.name,skill:'t',tn:8,mod:0,need:2,dice:[6,6],roll:12,ok:true});ACT.cchpick();rpgRoll=old;const sv=JSON.stringify(S),r=B.over==='win'&&B.reported===true&&document.getElementById('mroot').textContent.length>50;closeModal();B=null;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,JSON.parse(sv));return r})()"),'depósito: al abrir la cerradura aparece el resultado de la misión');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
