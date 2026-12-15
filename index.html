@@ -1695,6 +1695,12 @@ function retire(u){u.retired=true;u.done=true;blog(`${ln(u)} abandona el mapa.`)
 
 /* ================= IA ================= */
 function foesOf(u){return B.units.filter(x=>x.side!==u.side&&isAlive(x)&&!x.on);}
+/* Objetivo sin tropas enemigas: en Demolición los mechs automáticos del jugador atacan el edificio marcado */
+function aiGoal(u){const m=B&&B.mission;if(!m||m.obj!=='dem'||!m.tgt||u.side!=='p'||!u.ai)return null;const bd=B.map.bd&&B.map.bd[m.tgt];if(!bd||!isBld(B.map.t[m.tgt]))return null;return bproxy('b:'+m.tgt);}
+/* Asalto a base: si no hay ningún enemigo a tiro, los automáticos baten el muro más cercano para abrir paso */
+function aiBreach(u){if(u.side!=='p'||!u.ai||u.kind||!B.mission||B.mission.obj!=='base'||!B.map.bd)return;let wb=null,wd=99;
+  for(const k in B.map.bd){const bd=B.map.bd[k];if(!bd||!bd.wall||!isBld(B.map.t[k]))continue;const [q,r]=k.split(',').map(Number),d=hdist(u,{q,r});if(d<wd){wd=d;wb=k;}}
+  if(wb&&wd<=6){const px=bproxy('b:'+wb),pl=planFire(u,px,12);if(pl.sel.length)setDecl(u,px,pl.sel);}}
 function idealRange(u){let s=0,w=0;u.d.wp.forEach(([k],i)=>{if(!weaponOK(u,i))return;const W=WPN[k],e=W.dmg*(W.cl||1)*.7+1;s+=W.r[1]*e;w+=e;});return w?clamp(Math.round(s/w)-1,2,8):1;}
 /* órdenes de comportamiento de las unidades autónomas del jugador: agg (agresivo), def (defensivo), sup (apoyo), ret (retirada) */
 function ordAnchor(u){let b=null,bd=99;for(const x of B.units){if(x.side!=='p'||x.ai||!isAlive(x)||x===u)continue;const d=hdist(u,x);if(d<bd){bd=d;b=x;}}return b;}
@@ -1703,7 +1709,7 @@ function aiMoveUnit(u){
   if(!canAct(u)||u.on)return;
   if(u.hid){if(B.units.some(f=>f.side!==u.side&&isAlive(f)&&!f.kind&&hdist(f,u)<=8))revealHid(u,'salta la emboscada');else{u.moved='stand';return;}}
   if(u.prone){standUp(u);return;}
-  const foes=foesOf(u);if(!foes.length)return;
+  let foes=foesOf(u);if(!foes.length){const g=aiGoal(u);if(g)foes=[g];}if(!foes.length)return;
   if(!u.mv&&typeof hasMasc==='function'&&hasMasc(u)){u.mascOn=(u.mascN||0)<2&&Math.min(...foes.map(f=>hdist(u,f)))>7;}
   const near=(q,r)=>Math.min(...foes.map(f=>hdist({q,r},f)));
   const nearest=()=>foes.reduce((a,b)=>hdist(u,a)<=hdist(u,b)?a:b);
@@ -1759,10 +1765,11 @@ function aiFireSide(side,f){
   for(const u of B.units.filter(x=>x.side===side&&canAct(x)&&!x.on&&(!f||f(x)))){
     let best=null,ancF=null;const tw0=u.tw||0;
     for(const tw of (u.kind?[0]:[0,-1,1])){u.tw=tw;
-      for(const t of foesOf(u)){if(hdist(u,t)>24)continue;if(B.zell&&!B.dezgra&&u.side==='e'&&t.id!==u.duel)continue;const pl=planFire(u,t,12);if(!pl.sel.length)continue;
+      let fl=foesOf(u);if(!fl.length){const g=aiGoal(u);if(g)fl=[g];}
+      for(const t of fl){if(hdist(u,t)>24)continue;if(B.zell&&!B.dezgra&&u.side==='e'&&t.id!==u.duel)continue;const pl=planFire(u,t,12);if(!pl.sel.length)continue;
         const sc=pl.e*(1+(1-hpOf(t))*.6)+(t.prone||immobile(t)?1:0)-(tw?.01:0)+(u.side==='p'&&u.ai&&u.ord==='sup'&&(ancF||(ancF=ordAnchor(u)))&&hdist(t,ancF)<=5?1.2:0);if(!best||sc>best.sc)best={sc,t,sel:pl.sel,tw};}}
     u.tw=best?best.tw:tw0;
-    if(best){setDecl(u,best.t,best.sel);aiSplit(u,best);}
+    if(best){setDecl(u,best.t,best.sel);aiSplit(u,best);}else aiBreach(u);
   }
 }
 /* la IA tambien reparte armas sobrantes entre otros objetivos (los Clanes en zellbrigen y las unidades no mech no lo hacen) */
