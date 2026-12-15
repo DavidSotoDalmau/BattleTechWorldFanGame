@@ -120,7 +120,7 @@ function cacheTick(){
   const roll=r2(),dice=LD.slice(),a0=t.ar.F;t.dmgPhase+=dmg;
   const ab=Math.min(a0,dmg);t.ar.F-=ab;const rem=dmg-ab;if(rem>0)t.is.F=Math.max(0,t.is.F-rem);
   evt({k:'vloc',side,dice,roll,loc:'F',star:false,dmg,u:t.d.n,us:t.side,note:`blindaje ${a0}→${t.ar.F}`+(rem>0?` · estructura → ${t.is.F}`:''),crit:null,mot:null});
-  if(t.is.F<=0){t.dead=true;blog(`<b class="ok">${TX('¡La compuerta del depósito cede!','The vault door gives way!','Das Tor gibt nach!')}</b>`);return 'F';}
+  if(t.is.F<=0){t.dead=true;blog(`<b class="ok">${TX('¡La compuerta del depósito cede!','The vault door gives way!','Das Tor gibt nach!')}</b> ${TX('Lleva un mech junto a ella para entrar.','Move a mech next to it to go in.','Bringe einen Mech daneben, um einzutreten.')}`);if(B&&B.mission)B.mission.open=true;return 'F';}
   return 'F';};}
 {const _ce=checkEnd;checkEnd=function(){
   const m=B&&B.mission;if(!m||!m.cs)return _ce();
@@ -129,6 +129,8 @@ function cacheTick(){
   const r=_ce();return r==='win'?null:r;};}
 {const _u=updUI;updUI=function(){_u();
   const m=B&&B.mission;if(!m||!m.cs)return;
+  /* la victoria se comprueba también al mover o al romper la puerta, no solo al final de la fase: si la puerta está abierta y hay un mech junto a ella, termina la misión */
+  if(B.phase!=='over'&&!m.winning){let r=null;try{r=checkEnd();}catch(e){}if(r==='win'){m.winning=true;setTimeout(()=>{if(B&&B.mission===m&&B.phase!=='over')endBattle('win');},60);}}
   const d=cdoor(),e=$('#h2');if(e&&B.phase!=='over')e.textContent+=m.open?' · 🚪 '+TX('abierta','open','offen'):d?` · 🚪 ${Math.round(100*cdoorHp(d)/m.cs.hpMax)} %`:'';
   const ui=B.ui,sel=ui.sel?U(ui.sel):null,sh=$('#sheet');
   if(sh&&B.phase==='move'&&!m.open&&d&&!d.dead&&sel&&!sel.kind&&isAlive(sel)&&canAct(sel)&&hdist(sel,m.door)<=1&&sel.pilot){
