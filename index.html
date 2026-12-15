@@ -6636,8 +6636,10 @@ function ovl3(){
     o.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.scale.set(.04,L,.04);R3.ovl.add(o);}
   if(B.airFx&&B.phase==='fire')for(const a of B.airFx){if(!inMap(m,a.q,a.r))continue;const [x,z]=toPx(a.q,a.r),hx=new THREE.Mesh(drapeFan(a.q,a.r,.95),ovm('#ff5a2a',{opacity:.45}));hx.position.set(x,tile(a.q,a.r)+.06,z);R3.ovl.add(hx);}
   try{
-    if(typeof fireOnB==='function'&&fireOnB()){for(const k of smokeSet()){const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.95),ovm('#444',{opacity:.3}));hx.position.set(x,tile(q,r)+.2,z);R3.ovl.add(hx);}
-      for(const k in B.fx){const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.9),ovm('#ff6a1a',{opacity:.6}));hx.position.set(x,tile(q,r)+.12,z);R3.ovl.add(hx);}}
+    if(typeof fireOnB==='function'&&fireOnB()){for(const k of smokeSet()){const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.95),ovm('#444',{opacity:.3}));hx.position.set(x,tile(q,r)+.2,z);R3.ovl.add(hx);
+        const sg=fx3Make('smoke',q,r);if(sg){sg.position.set(x,tile(q,r)+.75,z);R3.ovl.add(sg);}}
+      for(const k in B.fx){const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.9),ovm('#ff6a1a',{opacity:.6}));hx.position.set(x,tile(q,r)+.12,z);R3.ovl.add(hx);
+        const fg=fx3Make('fire',q,r);if(fg){fg.position.set(x,tile(q,r)+.1,z);R3.ovl.add(fg);}}}
     if(m.wd)for(const k in m.wd){if(m.wd[k]<2)continue;const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.97),ovm('#0a2a6a',{opacity:.38}));hx.position.set(x,tile(q,r)+.05,z);R3.ovl.add(hx);}
     if(m.mines)for(const k in m.mines){if(!m.mines[k].known)continue;const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.6),ovm('#d22',{opacity:.55}));hx.position.set(x,tile(q,r)+.06,z);R3.ovl.add(hx);}
   }catch(e){}
@@ -11246,6 +11248,22 @@ function wal3Place(o,m,hxm){
   const vy=clamp(WAL3H[o.t]/(d.y*sc),.6,1.8),c=t.clone(true);c.scale.set(sc,sc*vy,sc);c.traverse(x=>{if(x.isMesh){x.castShadow=x.receiveShadow=true;}});
   const w=new THREE.Group();w.add(c);w.rotation.y=-ang+(longX?0:Math.PI/2);
   const g=new THREE.Group();g.add(w);g.position.set(o.px,R3.hf?R3.hf.hAt(o,0,0):o.h,o.pz);R3.lastWal=[o.px,o.pz];return g;
+}
+/* ================= fuego y humo del mapa 3D con modelos (árbol en llamas, nubes de humo) ================= */
+const FX3={fire:['tree-fire.glb'],smoke:['smoke-inferno.glb','smoke-thunder.glb']};
+/* devuelve un grupo con el modelo ajustado a la casilla (o null si aún no ha cargado: se usa entonces el hexágono de color) */
+function fx3Make(kind,q,r){
+  if(typeof mdOff==='function'&&mdOff())return null;
+  const list=FX3[kind],f=list[Math.floor(hash2(q,r,41)*list.length)%list.length],t=bld3Tpl(f);if(!t)return null;
+  let d=BLD3D[f];if(!d){t.updateMatrixWorld(true);const s=new THREE.Box3().setFromObject(t).getSize(new THREE.Vector3());d=BLD3D[f]={x:s.x,y:s.y,z:s.z};}
+  const c=t.clone(true),fire=kind==='fire',tw=fire?1.0:1.5,th=fire?1.35:1.0,k=Math.min(tw/Math.max(d.x,d.z),th/d.y);
+  c.scale.setScalar(k*(.9+.2*hash2(q,r,43)));
+  c.traverse(x=>{if(!x.isMesh)return;x.castShadow=false;x.receiveShadow=false;
+    const ms=(Array.isArray(x.material)?x.material:[x.material]).map(m=>{const n=m.clone();
+      if(fire){n.emissive=new THREE.Color('#ff6a1a');n.emissiveIntensity=.55;}
+      else{n.transparent=true;n.opacity=.62;n.depthWrite=false;}return n;});
+    x.material=Array.isArray(x.material)?ms:ms[0];});
+  const g=new THREE.Group();g.add(c);g.rotation.y=hash2(q,r,47)*Math.PI*2;return g;
 }
 /* ================= carreteras del mapa 3D: una pieza por casilla, como las losetas de hexágonos ================= */
 /* Cada casilla dibuja sobre su suelo una loseta (asfalto, aceras y raya discontinua) según los bordes por los que llega carretera.

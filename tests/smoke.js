@@ -1154,6 +1154,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{S.career=S.career||{emp:'X',k:'house',sal:7500,share:.22,pts:20,wins:5};const k=S.career;k.pts=20;k.top=2;k.court={sev:1,lost:2,of:3,rank:2,day:1,m:'X'};const r0=crRank(k);let seen=false;for(let i=0;i<20&&!seen;i++){k.court={sev:1,lost:2,of:3,rank:2,day:1,m:'X'};k.pts=20;k.top=2;ACT.courtdef({t:'none'});seen=!k.court;}closeModal();return seen&&r0===2&&crRank(k)>=1;})()"),'consejo de guerra: resuelve el veredicto y limpia la acusación');
   ok(E("GQS.length===3&&GQS.every(a=>a.length>=2&&a.every(x=>!/d[ií]as|semana|días/i.test(LT(x))))"),'guarnición: los textos de una franja no hablan de días ni semanas');
   ok(E("(()=>{const c=S.contracts.find(x=>x.id===S.active);if(!c)return true;const d0=c.due;const mt={id:'x',gar:true};try{S.gdu=null;gduStart(c,mt);}catch(e){return false}const r=S.gdu&&c.due>=S.day+S.gdu.N;S.gdu=null;S.out=null;closeModal();c.due=d0;return !!r;})()"),'guarnición: el plazo cubre toda la duración');
+  ok(E("typeof fx3Make==='function'&&FX3.fire.concat(FX3.smoke).every(f=>typeof MODELS_LIGHT!=='undefined'&&!!MODELS_LIGHT[f])"),'fuego/humo 3D: modelos incrustados');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

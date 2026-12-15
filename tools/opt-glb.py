@@ -74,13 +74,16 @@ def main():
     nanu=np.isnan(uv).any(1);uv[nanu]=0
     if ftris:   # versión completa decimada (para modelos de millones de triángulos: edificios, instalaciones)
         P0=np.ascontiguousarray(pos,dtype=np.float32);A0=np.ascontiguousarray(uv,dtype=np.float32);i0=np.ascontiguousarray(idx,dtype=np.uint32)
-        nf=simplify(i0,P0,A0,[0.6,0.6],ftris*3,0.3);uf,invf=np.unique(nf,return_inverse=True)
+        nf=simplify(i0,P0,A0,[0.6,0.6],ftris*3,0.3);e=1.0
+        while len(nf)>ftris*3*1.3 and e<64:nf=simplify(nf,P0,A0,[0.6,0.6],ftris*3,e);e*=2
+        uf,invf=np.unique(nf,return_inverse=True)
         write(fo,P0[uf],A0[uf],None,invf.astype(np.uint32),jpeg(img,ftex,88),1.0,1.0)
     else:write(fo,pos,uv,nor,idx,jpeg(img,1536,88),1.0,1.0)
     # light: decimar con UV
     n0=len(idx)//3
     P=np.ascontiguousarray(pos,dtype=np.float32);A=np.ascontiguousarray(uv,dtype=np.float32);idx=np.ascontiguousarray(idx,dtype=np.uint32)
-    ni=simplify(idx,P,A,[0.6,0.6],tris*3,0.5);n=len(ni)
+    ni=simplify(idx,P,A,[0.6,0.6],tris*3,0.5);n=len(ni);e=1.0
+    while n>tris*3*1.3 and e<64:ni=simplify(ni,P,A,[0.6,0.6],tris*3,e);n=len(ni);e*=2
     u,inv=np.unique(ni,return_inverse=True)
     write(lo,P[u],A[u],None,inv.astype(np.uint32),jpeg(img,ltex,82),0.7,0.0,quant=bool(Q))
     print(f'{src.split("/")[-1][:26]:26s} {n0} -> {n//3} tris; light verts {len(u)}')

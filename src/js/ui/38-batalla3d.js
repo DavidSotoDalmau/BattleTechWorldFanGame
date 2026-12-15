@@ -236,8 +236,10 @@ function ovl3(){
     o.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.scale.set(.04,L,.04);R3.ovl.add(o);}
   if(B.airFx&&B.phase==='fire')for(const a of B.airFx){if(!inMap(m,a.q,a.r))continue;const [x,z]=toPx(a.q,a.r),hx=new THREE.Mesh(drapeFan(a.q,a.r,.95),ovm('#ff5a2a',{opacity:.45}));hx.position.set(x,tile(a.q,a.r)+.06,z);R3.ovl.add(hx);}
   try{
-    if(typeof fireOnB==='function'&&fireOnB()){for(const k of smokeSet()){const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.95),ovm('#444',{opacity:.3}));hx.position.set(x,tile(q,r)+.2,z);R3.ovl.add(hx);}
-      for(const k in B.fx){const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.9),ovm('#ff6a1a',{opacity:.6}));hx.position.set(x,tile(q,r)+.12,z);R3.ovl.add(hx);}}
+    if(typeof fireOnB==='function'&&fireOnB()){for(const k of smokeSet()){const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.95),ovm('#444',{opacity:.3}));hx.position.set(x,tile(q,r)+.2,z);R3.ovl.add(hx);
+        const sg=fx3Make('smoke',q,r);if(sg){sg.position.set(x,tile(q,r)+.75,z);R3.ovl.add(sg);}}
+      for(const k in B.fx){const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.9),ovm('#ff6a1a',{opacity:.6}));hx.position.set(x,tile(q,r)+.12,z);R3.ovl.add(hx);
+        const fg=fx3Make('fire',q,r);if(fg){fg.position.set(x,tile(q,r)+.1,z);R3.ovl.add(fg);}}}
     if(m.wd)for(const k in m.wd){if(m.wd[k]<2)continue;const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.97),ovm('#0a2a6a',{opacity:.38}));hx.position.set(x,tile(q,r)+.05,z);R3.ovl.add(hx);}
     if(m.mines)for(const k in m.mines){if(!m.mines[k].known)continue;const [q,r]=k.split(',').map(Number),[x,z]=toPx(q,r),hx=new THREE.Mesh(drapeFan(q,r,.6),ovm('#d22',{opacity:.55}));hx.position.set(x,tile(q,r)+.06,z);R3.ovl.add(hx);}
   }catch(e){}
