@@ -57,8 +57,8 @@ function br3Init(){
     const r=new THREE.WebGLRenderer({antialias:true});if(!r.getContext())throw 0;
     r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.domElement.className='br3cv';r.domElement.setAttribute('aria-label','Puente de mando en 3D');
     if(THREE.SRGBColorSpace)r.outputColorSpace=THREE.SRGBColorSpace;
-    BR3.r=r;BR3.cv=r.domElement;BR3.sc=new THREE.Scene();BR3.cam=new THREE.PerspectiveCamera(70,1.6,.05,400);BR3.cam.position.set(0,1.62,2.6);
-    br3Bind(BR3.cv);br3Build();BR3.ok=true;return true;
+    BR3.r=r;BR3.cv=r.domElement;BR3.sc=new THREE.Scene();GFX3.tone(r,1.0);BR3.cam=new THREE.PerspectiveCamera(70,1.6,.05,400);BR3.cam.position.set(0,1.62,2.6);
+    br3Bind(BR3.cv);br3Build();GFX3.env(r,BR3.sc,'bridge');GFX3.mats(BR3.sc,r,.5);BR3.ok=true;return true;
   }catch(e){BR3.ok=false;BR3.r=null;return false;}
 }
 function br3Build(){
@@ -67,8 +67,8 @@ function br3Build(){
   const glow=(col,k)=>new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:k==null?1:k});
   const wallM=()=>M('#ffffff',{map:br3Metal(3,2,'#243342')}),floorM=M('#ffffff',{map:br3Metal(5,6,'#1b2733'),roughness:.8,metalness:.35}),ceilM=M('#ffffff',{map:br3Metal(5,6,'#15202b'),roughness:.8});
   sc.background=new THREE.Color('#02060b');sc.fog=new THREE.Fog('#02060b',14,34);
-  sc.add(new THREE.HemisphereLight(0x6fa4c8,0x2a3c4c,1.5));
-  sc.add(new THREE.AmbientLight(0x6a8aa6,.8));const sun=new THREE.DirectionalLight(0xffeedd,1.1);sun.position.set(-6,8,-10);sc.add(sun);BR3.sun=sun;
+  sc.add(new THREE.HemisphereLight(0x6fa4c8,0x2a3c4c,.9));
+  sc.add(new THREE.AmbientLight(0x6a8aa6,.35));const sun=new THREE.DirectionalLight(0xffeedd,1.1);sun.position.set(-6,8,-10);sc.add(sun);BR3.sun=sun;
   const pl=(col,i,d,x,y,z)=>{const l=new THREE.PointLight(col,i,d,1.6);l.position.set(x,y,z);sc.add(l);return l;};
   pl(0x3cd8ff,2.2,9,0,2.9,-3);pl(0xffb23d,1.6,8,4.3,2.5,-3.5);pl(0xffb23d,1.4,8,-4.6,2.4,-2.5);pl(0xff5a42,1.4,7,0,2.6,3.8);pl(0x3cd8ff,1.1,8,-4.4,2.5,2);pl(0x4dffa0,1.1,8,4.4,2.5,2);
   /* suelo, techo y cuatro muros (el frontal con ventanal) */

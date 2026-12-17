@@ -27,7 +27,7 @@ function plgInit(){
     const cv=r.domElement;cv.setAttribute('aria-label','Planeta en 3D');cv.style.cssText='width:100%;height:100%;display:block;cursor:grab;touch-action:none';
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,50),grp=new THREE.Group();
     sc.add(new THREE.AmbientLight(0xffffff,.55));const dl=new THREE.DirectionalLight(0xfff4e2,1.35);dl.position.set(-2.2,2.4,3.2);sc.add(dl);sc.add(grp);
-    Object.assign(PG,{r,cv,sc,cam,grp,ray:new THREE.Raycaster(),ok:true});plgBind(cv);return true;
+    GFX3.tone(r,1);Object.assign(PG,{r,cv,sc,cam,grp,ray:new THREE.Raycaster(),ok:true});plgBind(cv);return true;
   }catch(e){PG.ok=false;PG.r=null;return false;}
 }
 function plgBind(cv){
@@ -86,7 +86,7 @@ function plgBuild(P){
   const bc=document.createElement('canvas');bc.width=W;bc.height=H;const bxx=bc.getContext('2d'),bi=bxx.createImageData(W,H);
   for(let i=0;i<NN;i++){bi.data[i*4]=bi.data[i*4+1]=bi.data[i*4+2]=bump[i];bi.data[i*4+3]=255;}bxx.putImageData(bi,0,0);
   const srgb=t=>{if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
-  const tex=srgb(new THREE.CanvasTexture(tc)),bumpT=new THREE.CanvasTexture(bc),cloudT=srgb(new THREE.CanvasTexture(cc));
+  const tex=srgb(new THREE.CanvasTexture(tc)),bumpT=(t=>{t.encoding=THREE.LinearEncoding;return t;})(new THREE.CanvasTexture(bc)),cloudT=srgb(new THREE.CanvasTexture(cc));
   const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshStandardMaterial({map:tex,bumpMap:bumpT,bumpScale:.35,roughness:.92,metalness:0}));
   const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.018,64,48),new THREE.MeshStandardMaterial({map:cloudT,transparent:true,depthWrite:false,roughness:1,opacity:.5}));
   const atm=new THREE.Mesh(new THREE.SphereGeometry(1.09,64,48),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(B.atm)}},

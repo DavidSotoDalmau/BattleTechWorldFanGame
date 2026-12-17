@@ -1165,6 +1165,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const m=S.mechs[0];ACT.mech({id:m.id});document.getElementById('byw').value='LL';document.getElementById('bywl').value='RT';ACT.bywadd();ACT.bywadd();ACT.bywadd();const e=byCheck().errs.length>0;ACT.byreset();return e&&!byChanged()})()"),'bahía: el refit rechaza sobrepeso y se puede descartar');
   ok(E("(()=>{const m=S.mechs[0];m.st.ar.CT=0;ACT.mech({id:m.id});const w=byWhy();m.st=freshState(m.key);return w.length>0})()"),'bahía: un mech dañado no se modifica');
   ok(E("(()=>{const m=S.mechs[0];S.contracts[0].sys=S.loc;S.active=S.contracts[0].id;S.contracts[0].types=['raid'];S.contracts[0].done=0;S.contracts[0].foe='is';startBattle([m.id],true);closeModal();const r=!!B&&B.units.some(u=>u.side==='p'&&!u.kind);B=null;return r})()"),'bahía: el mech modificado entra en batalla');
+  ok(E("typeof GFX3==='object'&&typeof GFX3.setup==='function'&&typeof GFX3.env==='function'"),'calidad 3D: utilidades comunes cargadas');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

@@ -122,9 +122,9 @@ function bay3Init(){
     r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;if(THREE.SRGBColorSpace)r.outputColorSpace=THREE.SRGBColorSpace;r.domElement.className='baycv';r.domElement.setAttribute('aria-label','Mech en la bahía');
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1.6,.1,80);sc.background=new THREE.Color('#04090e');sc.fog=new THREE.Fog('#04090e',16,34);
     const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.5},o||{})),bx=(w,h,d,mt,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;return q;};
-    sc.add(new THREE.HemisphereLight(0x8fb4d0,0x1a232c,.55));
-    const key=new THREE.SpotLight(0xfff0d8,55,30,.5,.45,1.6);key.position.set(3.5,12,5);key.target.position.set(0,2,0);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;sc.add(key,key.target);
-    const rim=new THREE.PointLight(0x3cd8ff,9,16,1.8);rim.position.set(-6,4.5,-4);sc.add(rim);const warm=new THREE.PointLight(0xffb23d,7,14,1.8);warm.position.set(6,3.5,-3);sc.add(warm);
+    sc.add(new THREE.HemisphereLight(0x8fb4d0,0x1a232c,.25));
+    const key=new THREE.SpotLight(0xfff0d8,20,30,.5,.5,1.6);key.position.set(3.5,12,5);key.target.position.set(0,2,0);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;sc.add(key,key.target);
+    const rim=new THREE.PointLight(0x3cd8ff,4,16,1.8);rim.position.set(-6,4.5,-4);sc.add(rim);const warm=new THREE.PointLight(0xffb23d,3,14,1.8);warm.position.set(6,3.5,-3);sc.add(warm);
     const fl=new THREE.Mesh(new THREE.CircleGeometry(20,48),M('#18232d',{roughness:.85,metalness:.3}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
     const pad=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.5,.16,48),M('#0f1820',{metalness:.7}));pad.position.y=.08;pad.receiveShadow=true;sc.add(pad);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(3.25,.05,8,72),new THREE.MeshBasicMaterial({color:0xffb23d}));ring.rotation.x=Math.PI/2;ring.position.y=.17;sc.add(ring);
@@ -134,7 +134,7 @@ function bay3Init(){
     for(const sx of [-1,1]){const g=new THREE.Group();g.position.set(sx*5.6,0,-1.5);g.add(bx(.35,8,.35,M('#243342'),0,4,0),bx(.2,.2,3.2,M('#243342'),0,6.8,1.5),bx(1.1,.22,1.6,M('#1a2733'),0,3.3,1),bx(.08,.08,2.8,new THREE.MeshBasicMaterial({color:sx<0?0x3cd8ff:0xffb23d}),0,7,1.4));sc.add(g);}
     sc.add(bx(18,9,.4,M('#16222d'),0,4.5,-8));for(let i=-3;i<=3;i++)sc.add(bx(.12,8,.1,new THREE.MeshBasicMaterial({color:0x1e3d52}),i*2.4,4.5,-7.75));
     sc.add(bx(18,.12,.12,new THREE.MeshBasicMaterial({color:0x3cd8ff}),0,1.2,-7.7),bx(18,.12,.12,new THREE.MeshBasicMaterial({color:0xffb23d}),0,8,-7.7));
-    BAY3.ctr=new THREE.Vector3(0,1.7,0);BAY3.r=r;BAY3.sc=sc;BAY3.cam=cam;BAY3.cv=r.domElement;BAY3.ring2=ring2;bay3Bind(BAY3.cv);BAY3.ok=true;return true;
+    GFX3.tone(r,.78);GFX3.env(r,sc,'bay');GFX3.mats(sc,r,.6);BAY3.ctr=new THREE.Vector3(0,1.7,0);BAY3.r=r;BAY3.sc=sc;BAY3.cam=cam;BAY3.cv=r.domElement;BAY3.ring2=ring2;bay3Bind(BAY3.cv);BAY3.ok=true;return true;
   }catch(e){BAY3.ok=false;BAY3.r=null;return false;}
 }
 function bay3Bind(cv){
@@ -157,7 +157,7 @@ function bay3Model(){
   if(!g&&pending){if(!BAY3.fb){BAY3.fb=bay3Fallback();BAY3.sc.add(BAY3.fb);}return;}  /* se reintenta cuando termina de cargar */
   if(BAY3.mdl)BAY3.sc.remove(BAY3.mdl);if(BAY3.fb){BAY3.sc.remove(BAY3.fb);BAY3.fb=null;}
   if(!g)g=bay3Fallback();
-  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});GFX3.mats(g,BAY3.r,.35);
   const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
   g.position.y+=.17-bb.min.y;g.position.x-=(bb.min.x+bb.max.x)/2;g.position.z-=(bb.min.z+bb.max.z)/2;
   const grp=new THREE.Group();grp.add(g);BAY3.sc.add(grp);BAY3.mdl=grp;BAY3.mkey=key;BAY3.ctr.set(0,Math.max(1.5,sz.y*.5+.17),0);BAY3.hgt=sz.y;BAY3.dist=Math.max(7,sz.y*2.5);

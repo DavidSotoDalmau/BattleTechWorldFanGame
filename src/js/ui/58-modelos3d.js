@@ -48,7 +48,7 @@ function glbParse(buf){
   const texs={},texList=[];
   const tex=i=>{if(i==null)return null;if(texs[i])return texs[i];const t=J.textures[i],im=J.images[t.source],bv=J.bufferViews[im.bufferView];
     const blob=new Blob([BIN.slice(bv.byteOffset||0,(bv.byteOffset||0)+bv.byteLength)],{type:im.mimeType||'image/jpeg'});
-    const img=new Image();const tx=new THREE.Texture(img);tx.flipY=false;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.anisotropy=4;
+    const img=new Image();const tx=new THREE.Texture(img);tx.encoding=THREE.sRGBEncoding;tx.flipY=false;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.anisotropy=4;
     img.onload=()=>{tx.needsUpdate=true;if(typeof MD3!=='undefined'){MD3.redraw();if(MD3.onTex)MD3.onTex();}};img.src=URL.createObjectURL(blob);(texList.push(tx));return(texs[i]=tx);};
   const mats={};
   const mat=i=>{const k=i==null?-1:i;if(mats[k])return mats[k];const m=i==null?{}:J.materials[i],p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1];
@@ -110,7 +110,7 @@ function mdInst(u,ud){
   const s=ud.s||1,target=m.c==='mechs'?ud.h:m.c==='turrets'?1.2*s:1.5*s;
   const c=t.clone(true);mdLiveryApply(c,livOf(u));if(m.c!=='ships')c.scale.setScalar(target);
   if(m.c==='vehicles'&&(u.d.mv==='hv'||u.mv==='hv'))c.position.y+=.28*s;   // aerodeslizador: flota sobre el suelo
-  const g=new THREE.Group();g.add(c);g.userData={s,h:m.c==='mechs'?ud.h:m.c==='ships'?(t.userData.dim||4):Math.max(ud.h*.5,target*.5),torso:null,model:1};return g;
+  if(typeof GFX3==='object'&&R3&&R3.r)GFX3.mats(c,R3.r);const g=new THREE.Group();g.add(c);g.userData={s,h:m.c==='mechs'?ud.h:m.c==='ships'?(t.userData.dim||4):Math.max(ud.h*.5,target*.5),torso:null,model:1};return g;
 }
 /* restos: los mechs y vehículos destruidos se pintan como montones de chatarra (modelos a partir de los STL «Knee Deep in the Dead Mechs») */
 function mdWreckInst(u,ud){
@@ -192,7 +192,7 @@ function mdSnap(file,cat,liv,size,view){
   const ck=[k,liv?liv.pat+liv.c1+liv.c2:'',size,view].join('|');if(MDSNAP.cache.has(ck))return MDSNAP.cache.get(ck);
   try{
     if(!MDSNAP.r){MDSNAP.r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});}
-    const r=MDSNAP.r;r.setSize(size,size,false);r.setClearColor(0x000000,0);
+    const r=MDSNAP.r;r.setSize(size,size,false);r.setClearColor(0x000000,0);GFX3.tone(r,1);
     const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x667080,1.15));const dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(2,5,3);sc.add(dl);
     const c=t.clone(true);mdLiveryApply(c,liv);sc.add(c);
     let cam;
