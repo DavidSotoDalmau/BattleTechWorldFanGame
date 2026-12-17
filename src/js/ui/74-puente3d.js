@@ -1,6 +1,6 @@
 /* ====== PUENTE DE MANDO 3D (estilo Wing Commander): una cabina real por la que se mira con el dedo/ratón.
    Cada puerta o consola es un acceso: hangar, tripulación, mercado, esclusa a la ciudad, navegación, comunicaciones… ====== */
-const BR3={ok:null,r:null,sc:null,cam:null,cv:null,raf:0,yaw:0,pitch:-.1,vy:0,vp:0,hs:{},pick:[],hov:null,go:null,built:false,planet:null,atm:null,sun:null,stars:null,holo:null,t0:0,drag:null,key:''};
+const BR3={ok:null,r:null,sc:null,cam:null,cv:null,raf:0,yaw:0,pitch:-.1,vy:0,vp:0,hs:{},pick:[],hov:null,go:null,cx:0,cz:2.6,built:false,planet:null,atm:null,sun:null,stars:null,holo:null,t0:0,drag:null,key:''};
 const BR3_IDS=['nav','com','hangar','crew','market','lock','shop','board','chron','diary'];
 /* destinos: etiqueta, color y acción */
 function br3Def(){return {
@@ -27,6 +27,21 @@ function br3Hazard(){const t=br3Tex(128,128,(g,w,h)=>{g.fillStyle='#10161c';g.fi
 function br3Sign(txt,col){return br3Tex(512,128,(g,w,h)=>{g.fillStyle='rgba(2,9,14,.92)';g.fillRect(0,0,w,h);g.strokeStyle=col;g.lineWidth=5;g.strokeRect(5,5,w-10,h-10);
   g.fillStyle=col;g.fillRect(5,5,22,h-10);g.font='700 56px "Big Shoulders Display","Arial Narrow",Rajdhani,sans-serif';g.textBaseline='middle';g.textAlign='center';
   g.shadowColor=col;g.shadowBlur=14;g.fillStyle='#f2fcff';let s=txt.toUpperCase();while(g.measureText(s).width>w-90&&g.font.indexOf('px')>0){const n=parseInt(g.font.match(/(\d+)px/)[1])-3;g.font=g.font.replace(/\d+px/,n+'px');if(n<24)break;}g.fillText(s,w/2+12,h/2+3);});}
+function br3Back(kind,col){return br3Tex(256,384,(g,w,h)=>{const rg=GFX.rng(kind.length*131+9);
+  const sky=g.createLinearGradient(0,0,0,h);
+  if(kind==='lock'){sky.addColorStop(0,'#18305a');sky.addColorStop(.55,'#d88a52');sky.addColorStop(1,'#3a2a36');g.fillStyle=sky;g.fillRect(0,0,w,h);
+    g.fillStyle='#fff';g.globalAlpha=.8;for(let i=0;i<25;i++)g.fillRect(rg()*w,rg()*h*.4,1.5,1.5);g.globalAlpha=1;
+    for(let L=0;L<3;L++){let x=-10;const base=h*(.62+L*.07),c=['#2a2f48','#1b1f33','#0e1020'][L];while(x<w){const bw=18+rg()*34,bh=40+rg()*(120-L*25);g.fillStyle=c;g.fillRect(x,base-bh,bw,bh+h);
+      if(L>0){g.fillStyle='#ffd27a';for(let wy=base-bh+6;wy<base-4;wy+=9)for(let wx=x+4;wx<x+bw-4;wx+=7)if(rg()<.45)g.fillRect(wx,wy,3,4);}x+=bw+2;}}
+    g.fillStyle='#10131f';g.fillRect(0,h*.9,w,h*.1);g.fillStyle='#ffb23d';for(let x=6;x<w;x+=34)g.fillRect(x,h*.945,16,3);}
+  else if(kind==='hangar'){sky.addColorStop(0,'#10202e');sky.addColorStop(1,'#23323f');g.fillStyle=sky;g.fillRect(0,0,w,h);
+    const sp=g.createRadialGradient(w/2,h*.15,5,w/2,h*.5,w);sp.addColorStop(0,'rgba(255,240,200,.85)');sp.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=sp;g.fillRect(0,0,w,h);
+    g.fillStyle='#05090d';g.beginPath();g.moveTo(70,h*.82);g.lineTo(70,h*.52);g.lineTo(100,h*.45);g.lineTo(100,h*.38);g.lineTo(156,h*.38);g.lineTo(156,h*.45);g.lineTo(186,h*.52);g.lineTo(186,h*.82);g.lineTo(166,h*.82);g.lineTo(166,h*.6);g.lineTo(90,h*.6);g.lineTo(90,h*.82);g.fill();
+    g.fillStyle=col;g.fillRect(0,h*.83,w,4);g.fillStyle='#0c141b';g.fillRect(0,h*.84,w,h);}
+  else{sky.addColorStop(0,'#0e1a26');sky.addColorStop(1,'#1d2d3b');g.fillStyle=sky;g.fillRect(0,0,w,h);
+    g.strokeStyle=col;g.globalAlpha=.55;g.lineWidth=3;for(let i=1;i<6;i++){g.strokeRect(w/2-i*20,h*.1+i*18,i*40,h*.6-i*30);}g.globalAlpha=1;
+    const gl=g.createRadialGradient(w/2,h*.4,4,w/2,h*.4,w*.8);gl.addColorStop(0,col+'aa');gl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gl;g.fillRect(0,0,w,h);g.fillStyle='#0b131a';g.fillRect(0,h*.82,w,h);}
+});}
 function br3Screen(kind,col){return br3Tex(512,256,(g,w,h)=>{g.fillStyle='#02090e';g.fillRect(0,0,w,h);g.globalAlpha=.22;g.strokeStyle=col;for(let x=0;x<=w;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}for(let y=0;y<=h;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}g.globalAlpha=1;
   const rg=GFX.rng(kind.length*97+5);g.fillStyle=col;g.strokeStyle=col;g.lineWidth=2;
   if(kind==='nav'){for(let i=0;i<70;i++){g.globalAlpha=.4+rg()*.6;g.fillRect(rg()*w,rg()*h,2+rg()*2,2+rg()*2);}g.globalAlpha=1;g.beginPath();g.arc(120,150,46,0,7);g.stroke();g.beginPath();g.moveTo(120,150);g.quadraticCurveTo(250,40,410,110);g.setLineDash([8,8]);g.stroke();g.setLineDash([]);g.beginPath();g.arc(410,110,9,0,7);g.fill();}
@@ -59,7 +74,10 @@ function br3Build(){
   /* suelo, techo y cuatro muros (el frontal con ventanal) */
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(11,12),floorM);fl.rotation.x=-Math.PI/2;fl.position.set(0,0,-1);sc.add(fl);
   const ce=new THREE.Mesh(new THREE.PlaneGeometry(11,12),ceilM);ce.rotation.x=Math.PI/2;ce.position.set(0,3.6,-1);sc.add(ce);
-  sc.add(box(.4,3.6,12,wallM(),-5.5,1.8,-1),box(.4,3.6,12,wallM(),5.5,1.8,-1),box(11,3.6,.4,wallM(),0,1.8,5));
+  /* muros con huecos para las puertas: tramos llenos y dinteles, de modo que detrás de cada puerta se vea un exterior */
+  const wallRun=(alongX,fixed,lo,hi,holes)=>{let c=lo;const seg=(a,b,y0,y1)=>{if(b-a<.01)return;const L=b-a,H=y1-y0,m=(a+b)/2,y=(y0+y1)/2;sc.add(alongX?box(L,H,.4,wallM(),m,y,fixed):box(.4,H,L,wallM(),fixed,y,m));};
+    holes.sort((x,y)=>x[0]-y[0]).forEach(([a,b,h])=>{seg(c,a,0,3.6);seg(a,b,h,3.6);c=b;});seg(c,hi,0,3.6);};
+  wallRun(false,-5.5,-7,5,[[-3.55,-1.65,2.5],[1.15,2.45,2.4]]);wallRun(false,5.5,-7,5,[[1.15,2.45,2.4]]);wallRun(true,5,-5.5,5.5,[[-3.85,-2.75,2.3],[-.8,.8,2.5]]);
   sc.add(box(11,.95,.4,wallM(),0,.475,-7),box(11,.65,.4,wallM(),0,3.275,-7),box(1.7,2,.4,wallM(),-4.65,1.95,-7),box(1.7,2,.4,wallM(),4.65,1.95,-7));
   sc.add(box(.14,2.1,.2,M('#0e1620'),0,1.95,-6.9)); /* parteluz central */
   const trim=(x,y,z,w,h,d,col)=>sc.add(box(w,h,d,glow(col),x,y,z));
@@ -79,7 +97,7 @@ function br3Build(){
   const door=(id,x,z,ry,w,h,col)=>{
     const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;const hz=br3Hazard(),fm=M('#ffffff',{map:hz,roughness:.7,metalness:.3});
     g.add(box(.2,h+.2,.34,fm,-w/2-.1,(h+.2)/2,.05),box(.2,h+.2,.34,fm,w/2+.1,(h+.2)/2,.05),box(w+.4,.2,.34,fm,0,h+.1,.05));
-    g.add(box(w,h,.08,new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(.28)}),0,h/2,-.1));
+    g.add(box(w,h,.08,new THREE.MeshBasicMaterial({map:br3Back(id,col)}),0,h/2,-.34));
     const dm=M('#1d2b38',{map:br3Metal(1,2,'#26384a')}),dl=box(w/2,h,.1,dm,-w/4,h/2,0),dr=box(w/2,h,.1,dm,w/4,h/2,0);g.add(dl,dr);
     const gl=glow(col,.9);g.add(box(w+.1,.06,.06,gl,0,h+.22,.2),box(.06,h,.06,gl,-w/2-.1,h/2,.24),box(.06,h,.06,gl,w/2+.1,h/2,.24));
     const sm=new THREE.MeshBasicMaterial({map:br3Sign('..',col),transparent:true});const sg_=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.43),sm);sg_.position.set(0,h+.62,.2);g.add(sg_);
@@ -146,8 +164,11 @@ function br3Ray(cx,cy){
   const hit=ray.intersectObjects(BR3.pick,false)[0];return hit?hit.object.userData.hs:null;
 }
 function br3Go(id){
-  if(BR3.go)return;const h=BR3.hs[id];if(!h)return;BR3.go=id;h.tgt=1;
-  setTimeout(()=>{BR3.go=null;if(h)h.tgt=0;const d=br3Def()[id];if(d&&typeof S==='object'&&S&&!B)d.a();},id==='lock'||id==='hangar'||id==='crew'||id==='market'||id==='shop'?340:160);
+  if(BR3.go)return;const h=BR3.hs[id];if(!h)return;BR3.go=id;
+  const p=new THREE.Vector3();h.g.getWorldPosition(p);const ry=h.g.rotation.y,isD=h.doors.length>0,dist=isD?1.1:1.5;
+  br3Look(id);BR3.cx=p.x+Math.sin(ry)*dist;BR3.cz=p.z+Math.cos(ry)*dist;
+  setTimeout(()=>{h.tgt=1;},isD?650:0);
+  setTimeout(()=>{BR3.go=null;h.tgt=0;BR3.cx=0;BR3.cz=2.6;const d=br3Def()[id];if(d&&typeof S==='object'&&S&&!B)d.a();},isD?1350:900);
 }
 /* gira hasta mirar a una puerta (botones del pie) */
 function br3Look(id){
@@ -160,6 +181,7 @@ function br3Loop(){
   if(cv.clientWidth&&(cv.width!==Math.round(cv.clientWidth*BR3.r.getPixelRatio())||cv.height!==Math.round(cv.clientHeight*BR3.r.getPixelRatio()))){BR3.r.setSize(cv.clientWidth,cv.clientHeight,false);br3Fov();}
   if(BR3.look!=null){BR3.yaw+=(BR3.look-BR3.yaw)*.14;if(Math.abs(BR3.look-BR3.yaw)<.004)BR3.look=null;}
   BR3.yaw+=BR3.vy;BR3.vy*=.93;
+  BR3.cam.position.x+=(BR3.cx-BR3.cam.position.x)*.07;BR3.cam.position.z+=(BR3.cz-BR3.cam.position.z)*.07;
   const cam=BR3.cam;cam.rotation.order='YXZ';cam.rotation.y=-BR3.yaw+Math.sin(t*.35)*.012;cam.rotation.x=BR3.pitch+Math.sin(t*.5)*.006;cam.position.y=1.62+Math.sin(t*.8)*.012;
   if(BR3.planet){BR3.planet.rotation.y=t*.012;}if(BR3.holo){BR3.holo.rotation.y=t*.7;BR3.holo.rotation.x=t*.3;}if(BR3.stn)BR3.stn.rotation.y=t*.2;
   for(const id in BR3.hs){const h=BR3.hs[id],hot=BR3.hov===id||BR3.go===id;
@@ -192,4 +214,4 @@ function br3Mount(){
 }
 HOOK.on('hub:after',()=>{if(typeof TAB!=='undefined'&&TAB==='co')br3Mount();});
 ACT.br3turn=d=>{BR3.look=null;BR3.look=BR3.yaw+(+d.d)*Math.PI/3;};
-ACT.br3dest=d=>{const id=d.id;br3Look(id);setTimeout(()=>br3Go(id),520);};
+ACT.br3dest=d=>br3Go(d.id);
