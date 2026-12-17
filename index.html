@@ -485,6 +485,22 @@ body{background:#03060a}
 }
 @media (min-width:900px){.bridge{max-width:none}.bwin{height:clamp(240px,34vw,380px)}.bro b{font-size:18px}.bro.bl{left:calc(34% + 30px)}}
 .ct3stage{border-radius:0;outline:1px solid var(--edge);outline-offset:-1px;box-shadow:0 0 22px -8px rgba(60,216,255,.35);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+
+/* ---------- ventanas emergentes centradas y adaptadas a la ventana ---------- */
+.modal{align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top,0px)) 10px max(10px,env(safe-area-inset-bottom,0px))}
+.modal>div{width:min(100%,780px);max-width:none;max-height:calc(100dvh - 20px);border-radius:0;padding:26px clamp(14px,3vw,26px) 16px;
+  clip-path:polygon(0 18px,18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px));
+  box-shadow:none;border:0;animation:mpop .18s ease-out;overscroll-behavior:contain}
+.modal>div::before{left:18px;right:18px}
+.modal>div::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--edge),transparent);opacity:.7}
+/* contenido ancho: ciudad, mapas, hojas de registro, tablas grandes */
+.modal>div:has(.ct3stage,.cmap,.mapw){width:min(100%,1120px)}
+.modal .ct3stage{height:clamp(280px,calc(100dvh - 330px),780px);min-height:0}
+.modal .cmap{max-height:calc(100dvh - 300px);width:auto;max-width:100%;margin:0 auto}
+.modal .btns.last{position:sticky;bottom:-16px;margin-left:calc(-1 * clamp(14px,3vw,26px));margin-right:calc(-1 * clamp(14px,3vw,26px));padding:10px clamp(14px,3vw,26px) 6px}
+@media (max-width:560px){.modal{padding:6px}.modal>div{max-height:calc(100dvh - 12px);padding-top:24px}}
+@media (min-width:900px) and (min-height:760px){.modal>div{width:min(100%,860px)}.modal>div:has(.ct3stage,.cmap,.mapw){width:min(100%,1240px)}}
+.modal.mc>div{width:min(420px,100%)}
 </style>
 </head>
 <body>
