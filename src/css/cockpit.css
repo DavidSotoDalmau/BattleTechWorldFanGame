@@ -298,3 +298,25 @@ body{background:#03060a}
 .br3bar .btn.sm::before{background:var(--c,var(--edge))}
 .br3wait{display:flex;gap:6px;margin-left:auto}
 @media (prefers-reduced-motion:reduce){.br3tip{animation:none;opacity:.9}}
+
+/* ======================================================================
+   CONTRATOS: tarjetas con emblema de facción
+   ====================================================================== */
+.card.ct{--fc:#ffb23d;position:relative;padding:14px 16px 14px 20px;overflow:hidden;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--fc) 16%,#07111a) 0,#07111a 46%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 9px);
+  border:1px solid color-mix(in srgb,var(--fc) 38%,#1b2c3a);
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));transition:transform .15s,border-color .15s}
+.card.ct::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--fc);box-shadow:0 0 16px var(--fc)}
+.card.ct::after{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--fc) 20%,transparent),transparent 68%);pointer-events:none}
+.card.ct:hover{transform:translateY(-2px);border-color:var(--fc)}
+.ct-head{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.ct-head .emb{flex:none;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--fc) 55%,transparent))}
+.ct-t{flex:1;min-width:0}.ct-t h3{margin:0 0 2px;font:700 22px/1.1 var(--disp,'Big Shoulders Display','Arial Narrow',sans-serif);letter-spacing:.04em;text-transform:uppercase;color:#f1fbff}
+.ct-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.ct-r small{font:600 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--fc)}
+.ct-df{display:flex;gap:3px}.ct-df i{width:13px;height:7px;background:#1c2c39;transform:skewX(-22deg)}.ct-df i.on{background:var(--fc);box-shadow:0 0 7px var(--fc)}
+.ct-clan{background:rgba(255,90,40,.18)!important;border-color:#ff5a28!important;color:#ffb08a!important}
+.ct-pay{position:relative;z-index:1;display:flex;align-items:baseline;gap:10px;margin:10px 0 4px}
+.ct-pay b{font:800 30px/1 var(--disp,'Big Shoulders Display','Arial Narrow',sans-serif);color:var(--brass);text-shadow:0 0 14px rgba(255,178,61,.45);letter-spacing:.02em}
+.ct-pay small{font:600 12px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:#8fb3c4}
+.card.ct>.sub,.card.ct>.btns,.card.ct>p{position:relative;z-index:1}
+@media (max-width:520px){.ct-t h3{font-size:18px}.ct-head{gap:10px}.ct-head .emb{width:52px;height:52px}}
