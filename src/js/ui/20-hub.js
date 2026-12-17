@@ -109,7 +109,7 @@ function mechBay(){
     ${q.work?`<div class="sub">Reparación: ${fmt(q.cost)} C · ${q.days} d${q.saved?` <span>· el almacén aporta ${fmt(q.saved)} C</span>`:''}</div><div class="btns"><button class="btn sm" data-act="repair" data-id="${m.id}">Reparar</button></div>`:'<div class="sub ok">Operativo</div>'}`:'<div class="sub">Guardado en el hangar; no viaja contigo.</div>'}${here?`<div class="btns"><button class="btn sm dan" data-act="sell" data-id="${m.id}">Vender · ${fmt(d.c*.5*Math.max(.4,hp))} C</button></div>`:''}</div>`;}).join('')||'<div class="card">No tienes mechs. Compra uno en el mercado.</div>'}`;
 }
 function viewCompany(){
-  return `<h2>Sala de control</h2>${bridgeView()}<h3 class="bayh">${TX('Mi unidad','My unit','Meine Einheit')} <small>${S.mechs.length} mechs · ${S.warriors.length} ${TX('pilotos','pilots','Piloten')} · ${S.techs} ${TX('técnicos','technicians','Techniker')}</small></h3>${unitSummary()}${whCard()}`;
+  return `<h2>Sala de control</h2>${bridge3View()}<h3 class="bayh">${TX('Mi unidad','My unit','Meine Einheit')} <small>${S.mechs.length} mechs · ${S.warriors.length} ${TX('pilotos','pilots','Piloten')} · ${S.techs} ${TX('técnicos','technicians','Techniker')}</small></h3>${unitSummary()}${whCard()}`;
 }
 function reqOk(c){if(c.noreq)return '';const r=reqOf(c.df),m=S.mrb;if(m.exp<r.exp)return `La Junta exige experiencia ${EXPN[r.exp]} o superior`;if(m.rel<r.rel)return `La Junta exige fiabilidad ${relLetter(r.rel)} o mejor`;return '';}
 const reqTxt=c=>{const r=reqOf(c.df);return `${EXPN[r.exp]}+ · fiabilidad ${r.rel?relLetter(r.rel)+'+':'sin mínimo'}`;};
