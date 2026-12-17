@@ -36,9 +36,9 @@ function recordSheet(u,live,noW){
     const am=W.am?d.am.reduce((a,[ak],j)=>a+(ak===k?(u.ammo?u.ammo[j]:0):0),0):null;
     return `<tr class="${bad?'bad':''}"><td>${W.n}</td><td>${LS[loc]}</td><td>${W.cl?W.cl+'×'+W.dmg:W.dmg}</td><td>${W.heat*(W.ultra?2:1)}</td><td>${W.r.join('/')}${W.min?' (mín '+W.min+')':''}</td><td>${bad?'Dañada':am===null?'OK':'Mun. '+am}</td></tr>`;}).join('');
   return `<div class="rs">${live_}<div class="rsl"><span><i class="pip ar"></i>blindaje</span><span><i class="pip is"></i>estructura interna</span><span><i class="pip ar x"></i>dañado</span></div>
-  <div class="fgt">Blindaje</div>${figSVG(u,f,'ar')}
-  <div class="fgt">Blindaje trasero</div>${figSVG(u,f,'rear')}
-  <div class="fgt">Estructura interna</div>${figSVG(u,f,'is')}
+  <div class="fgp"><div class="fgt">Blindaje</div>${figSVG(u,f,'ar')}</div>
+  <div class="fgp"><div class="fgt">Blindaje trasero</div>${figSVG(u,f,'rear')}</div>
+  <div class="fgp"><div class="fgt">Estructura interna</div>${figSVG(u,f,'is')}</div>
   ${noW?'':`<table style="margin-top:8px"><tr><th>Arma</th><th>Loc.</th><th>Daño</th><th>Calor</th><th>Alcance</th><th></th></tr>${wl}</table>`}
   ${crits.length?`<p class="warn" style="margin:6px 0 0">Críticos: ${crits.join('; ')}</p>`:''}</div>`;
 }

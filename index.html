@@ -501,6 +501,37 @@ body{background:#03060a}
 @media (max-width:560px){.modal{padding:6px}.modal>div{max-height:calc(100dvh - 12px);padding-top:24px}}
 @media (min-width:900px) and (min-height:760px){.modal>div{width:min(100%,860px)}.modal>div:has(.ct3stage,.cmap,.mapw){width:min(100%,1240px)}}
 .modal.mc>div{width:min(420px,100%)}
+
+/* ---------- «Más»: cuadrícula de consola ---------- */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.tiles .bk{min-height:92px;padding-left:50px}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:360px){.tiles{grid-template-columns:1fr}}
+
+/* ---------- hangar: fichas de mech ---------- */
+.card.mech .who .mpt{width:76px;height:76px}
+.card.mech h3{font-size:22px}
+.card.mech .who{gap:14px}
+
+/* ---------- mapa estelar: pantalla táctica ---------- */
+.mapw{position:relative}
+.mapw::before{content:"";position:absolute;inset:8px;z-index:3;pointer-events:none;
+  background:
+   linear-gradient(var(--brass),var(--brass)) 0 0/18px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 0/2px 18px no-repeat,
+   linear-gradient(var(--brass),var(--brass)) 100% 0/18px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 0/2px 18px no-repeat,
+   linear-gradient(var(--brass),var(--brass)) 0 100%/18px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 100%/2px 18px no-repeat,
+   linear-gradient(var(--brass),var(--brass)) 100% 100%/18px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/2px 18px no-repeat;opacity:.75}
+.mapw::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(2,8,14,.55) 100%),repeating-linear-gradient(0deg,rgba(60,216,255,.04) 0 1px,transparent 1px 4px)}
+.zoom button{border-radius:0!important;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);background:rgba(8,22,34,.92)!important;border-color:var(--edge)!important;color:var(--cy)!important}
+
+/* ---------- ficha de registro del mech: tres columnas en ventanas anchas ---------- */
+@media (min-width:900px){
+  .modal .rs:has(.fgp){display:grid;grid-template-columns:repeat(3,1fr);column-gap:22px;align-items:start}
+  .modal .rs:has(.fgp)>*{grid-column:1/-1}
+  .modal .rs:has(.fgp)>.fgp{grid-column:auto}
+  .modal>div:has(.fgp){width:min(100%,1060px)}
+}
 </style>
 </head>
 <body>
@@ -3331,7 +3362,7 @@ function hubView(){
   else if(TAB==='ma')v.innerHTML=HOOK.filter('view:market',viewMarket());
   else if(TAB==='ta')v.innerHTML=viewWorkshop();
   else if(TAB==='di')v.innerHTML=`<h2>Diario</h2><div class="card lg">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')||'<div>Sin entradas.</div>'}</div>`;
-  else v.innerHTML=`<h2>Más</h2><div class="card">${LANGH()}</div><div class="field"><button class="btn" data-act="tab" data-k="ta" style="text-align:left"><b>Taller de diseño</b><br><span class="sub">Crea tus propios mechs.</span></button><button class="btn" data-act="tab" data-k="di" style="text-align:left"><b>Diario</b><br><span class="sub">Historial de la compañía.</span></button><button class="btn" data-act="tab" data-k="cr" style="text-align:left"><b>Crónica</b><br><span class="sub">Historia de la época y noticias.</span></button><button class="btn" data-act="tab" data-k="mrb" style="text-align:left"><b>La Junta (MRB)</b><br><span class="sub">Calificación, fianzas y revisión.</span></button><button class="btn" data-act="credits" style="text-align:left"><b>Créditos y licencias</b><br><span class="sub">Origen de los datos del mapa.</span></button><button class="btn" data-act="menu" style="text-align:left"><b>Menú principal</b><br><span class="sub">Tu progreso se guarda solo.</span></button></div>`;
+  else v.innerHTML=`<h2>Más</h2><div class="card">${LANGH()}</div><div class="tiles"><button class="bk" data-act="tab" data-k="ta"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><b>Taller de diseño</b><span>Crea tus propios mechs.</span></button><button class="bk" data-act="tab" data-k="di"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12"/></svg><b>Diario</b><span>Historial de la compañía.</span></button><button class="bk" data-act="tab" data-k="cr"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 100 16a8 8 0 000-16zM12 8v4l3 2"/></svg><b>Crónica</b><span>Historia de la época y noticias.</span></button><button class="bk" data-act="tab" data-k="mrb"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><b>La Junta (MRB)</b><span>Calificación, fianzas y revisión.</span></button><button class="bk" data-act="credits"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 100 16a8 8 0 000-16zM12 11v5M12 8h.01"/></svg><b>Créditos y licencias</b><span>Origen de los datos del mapa.</span></button><button class="bk" data-act="menu"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b>Menú principal</b><span>Tu progreso se guarda solo.</span></button></div>`;
   HOOK.emit('hub:after');
 }
 /* sala de control de la nave de descenso: ventana al planeta y consola de mandos */
@@ -3377,7 +3408,7 @@ function mechBay(){
   ${(()=>{const mc=maintCover();return `<div class="sub ${mc.pct<1?'warn':'ok'}">${TX('Mantenimiento semanal: '+Math.round(mc.have)+' de '+Math.round(mc.need)+' horas-hombre ('+Math.round(mc.pct*100)+' %). '+(mc.pct<1?'Los mechs sin revisión pueden averiarse en combate: contrata más técnicos.':'Todos tus mechs están al día.'),'Weekly maintenance: '+Math.round(mc.have)+' of '+Math.round(mc.need)+' man-hours ('+Math.round(mc.pct*100)+' %). '+(mc.pct<1?'Unserviced mechs can break down in combat: hire more technicians.':'All your mechs are up to date.'),'Wöchentliche Wartung: '+Math.round(mc.have)+' von '+Math.round(mc.need)+' Mannstunden ('+Math.round(mc.pct*100)+' %). '+(mc.pct<1?'Ungewartete Mechs können im Gefecht ausfallen: stell mehr Techniker ein.':'Alle deine Mechs sind auf dem neuesten Stand.'))}</div>`;})()}
   ${S.mechs.map(m=>{const d=MECHS[m.key],here=m.sys===S.loc,q=repairQuote(m),hp=stHp(m.st,m.key);
     const free=S.warriors.slice();
-    return `<div class="card"><div class="rowh"><div class="who">${mechImg(m.key,60)}<div><h3>${esc(d.n)} <small>${esc(d.v)}</small></h3>${m.nm>0?'<div class="sub warn">'+TX('Sin revisión técnica: '+m.nm+' semana(s)','Not serviced: '+m.nm+' week(s)','Nicht gewartet: '+m.nm+' Woche(n)')+'</div>':''}${m.wreck?'<div class="sub bad"><b>Inutilizado</b> · no puede desplegarse hasta repararlo</div>':''}<div class="sub">${d.t} t · mov ${d.w}/${Math.ceil(d.w*1.5)}${d.j?'/'+d.j:''}${here?'':' · <b class="warn">en '+esc(SYS[m.sys]?SYS[m.sys].n:'?')+'</b>'}</div></div></div><button class="btn sm" data-act="mech" data-id="${m.id}">Detalle</button></div>${bar(hp)}
+    return `<div class="card mech"><div class="rowh"><div class="who">${mechImg(m.key,60)}<div><h3>${esc(d.n)} <small>${esc(d.v)}</small></h3>${m.nm>0?'<div class="sub warn">'+TX('Sin revisión técnica: '+m.nm+' semana(s)','Not serviced: '+m.nm+' week(s)','Nicht gewartet: '+m.nm+' Woche(n)')+'</div>':''}${m.wreck?'<div class="sub bad"><b>Inutilizado</b> · no puede desplegarse hasta repararlo</div>':''}<div class="sub">${d.t} t · mov ${d.w}/${Math.ceil(d.w*1.5)}${d.j?'/'+d.j:''}${here?'':' · <b class="warn">en '+esc(SYS[m.sys]?SYS[m.sys].n:'?')+'</b>'}</div></div></div><button class="btn sm" data-act="mech" data-id="${m.id}">Detalle</button></div>${bar(hp)}
     ${here?`<label class="l">Piloto <select data-act="assign" data-id="${m.id}"><option value="">— sin piloto —</option>${free.map(w=>`<option value="${w.id}" ${m.pilot===w.id?'selected':''}>${esc(w.name)}${w.pc?' ★':''} (${w.g}/${w.p}${w.w?' · '+w.w+' her.':''})${(()=>{const o=S.mechs.find(x=>x!==m&&x.pilot===w.id);return o?' · en '+esc(MECHS[o.key].n)+' (se intercambian)':'';})()}</option>`).join('')}</select></label>
     ${q.work?`<div class="sub">Reparación: ${fmt(q.cost)} C · ${q.days} d${q.saved?` <span>· el almacén aporta ${fmt(q.saved)} C</span>`:''}</div><div class="btns"><button class="btn sm" data-act="repair" data-id="${m.id}">Reparar</button></div>`:'<div class="sub ok">Operativo</div>'}`:'<div class="sub">Guardado en el hangar; no viaja contigo.</div>'}${here?`<div class="btns"><button class="btn sm dan" data-act="sell" data-id="${m.id}">Vender · ${fmt(d.c*.5*Math.max(.4,hp))} C</button></div>`:''}</div>`;}).join('')||'<div class="card">No tienes mechs. Compra uno en el mercado.</div>'}`;
 }
@@ -3832,9 +3863,9 @@ function recordSheet(u,live,noW){
     const am=W.am?d.am.reduce((a,[ak],j)=>a+(ak===k?(u.ammo?u.ammo[j]:0):0),0):null;
     return `<tr class="${bad?'bad':''}"><td>${W.n}</td><td>${LS[loc]}</td><td>${W.cl?W.cl+'×'+W.dmg:W.dmg}</td><td>${W.heat*(W.ultra?2:1)}</td><td>${W.r.join('/')}${W.min?' (mín '+W.min+')':''}</td><td>${bad?'Dañada':am===null?'OK':'Mun. '+am}</td></tr>`;}).join('');
   return `<div class="rs">${live_}<div class="rsl"><span><i class="pip ar"></i>blindaje</span><span><i class="pip is"></i>estructura interna</span><span><i class="pip ar x"></i>dañado</span></div>
-  <div class="fgt">Blindaje</div>${figSVG(u,f,'ar')}
-  <div class="fgt">Blindaje trasero</div>${figSVG(u,f,'rear')}
-  <div class="fgt">Estructura interna</div>${figSVG(u,f,'is')}
+  <div class="fgp"><div class="fgt">Blindaje</div>${figSVG(u,f,'ar')}</div>
+  <div class="fgp"><div class="fgt">Blindaje trasero</div>${figSVG(u,f,'rear')}</div>
+  <div class="fgp"><div class="fgt">Estructura interna</div>${figSVG(u,f,'is')}</div>
   ${noW?'':`<table style="margin-top:8px"><tr><th>Arma</th><th>Loc.</th><th>Daño</th><th>Calor</th><th>Alcance</th><th></th></tr>${wl}</table>`}
   ${crits.length?`<p class="warn" style="margin:6px 0 0">Críticos: ${crits.join('; ')}</p>`:''}</div>`;
 }
@@ -10820,7 +10851,7 @@ ACT.repall=function(){
   const html=_mb.apply(this,arguments).replace(REPCARD,'');if(html==null)return '';
   return mbGroup(html);};}
 function mbGroup(html){
-  const MK='<div class="card"><div class="rowh"><div class="who">',parts=html.split(MK),head=parts[0],cards=parts.slice(1).map(x=>MK+x),u=mbUI();
+  const MK='<div class="card mech"><div class="rowh"><div class="who">',parts=html.split(MK),head=parts[0],cards=parts.slice(1).map(x=>MK+x),u=mbUI();
   if(cards.length!==S.mechs.length||S.mechs.length<2)return html;
   const small=S.mechs.length<=12,cl={};
   S.mechs.forEach((m,i)=>{const d=MECHS[m.key],c=mbCls(d.t),id='c'+c[0],md='m'+m.key;((cl[id]=cl[id]||{n:c[1],o:c[0],ms:{}}).ms[md]=cl[id].ms[md]||{n:d.n+' '+d.v,L:[]}).L.push({m,html:cards[i]});});

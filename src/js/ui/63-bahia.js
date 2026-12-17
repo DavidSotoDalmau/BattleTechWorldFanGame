@@ -28,7 +28,7 @@ ACT.repall=function(){
   const html=_mb.apply(this,arguments).replace(REPCARD,'');if(html==null)return '';
   return mbGroup(html);};}
 function mbGroup(html){
-  const MK='<div class="card"><div class="rowh"><div class="who">',parts=html.split(MK),head=parts[0],cards=parts.slice(1).map(x=>MK+x),u=mbUI();
+  const MK='<div class="card mech"><div class="rowh"><div class="who">',parts=html.split(MK),head=parts[0],cards=parts.slice(1).map(x=>MK+x),u=mbUI();
   if(cards.length!==S.mechs.length||S.mechs.length<2)return html;
   const small=S.mechs.length<=12,cl={};
   S.mechs.forEach((m,i)=>{const d=MECHS[m.key],c=mbCls(d.t),id='c'+c[0],md='m'+m.key;((cl[id]=cl[id]||{n:c[1],o:c[0],ms:{}}).ms[md]=cl[id].ms[md]||{n:d.n+' '+d.v,L:[]}).L.push({m,html:cards[i]});});

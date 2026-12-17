@@ -237,3 +237,34 @@ body{background:#03060a}
 @media (max-width:560px){.modal{padding:6px}.modal>div{max-height:calc(100dvh - 12px);padding-top:24px}}
 @media (min-width:900px) and (min-height:760px){.modal>div{width:min(100%,860px)}.modal>div:has(.ct3stage,.cmap,.mapw){width:min(100%,1240px)}}
 .modal.mc>div{width:min(420px,100%)}
+
+/* ---------- «Más»: cuadrícula de consola ---------- */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.tiles .bk{min-height:92px;padding-left:50px}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:360px){.tiles{grid-template-columns:1fr}}
+
+/* ---------- hangar: fichas de mech ---------- */
+.card.mech .who .mpt{width:76px;height:76px}
+.card.mech h3{font-size:22px}
+.card.mech .who{gap:14px}
+
+/* ---------- mapa estelar: pantalla táctica ---------- */
+.mapw{position:relative}
+.mapw::before{content:"";position:absolute;inset:8px;z-index:3;pointer-events:none;
+  background:
+   linear-gradient(var(--brass),var(--brass)) 0 0/18px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 0/2px 18px no-repeat,
+   linear-gradient(var(--brass),var(--brass)) 100% 0/18px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 0/2px 18px no-repeat,
+   linear-gradient(var(--brass),var(--brass)) 0 100%/18px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 100%/2px 18px no-repeat,
+   linear-gradient(var(--brass),var(--brass)) 100% 100%/18px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/2px 18px no-repeat;opacity:.75}
+.mapw::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(2,8,14,.55) 100%),repeating-linear-gradient(0deg,rgba(60,216,255,.04) 0 1px,transparent 1px 4px)}
+.zoom button{border-radius:0!important;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);background:rgba(8,22,34,.92)!important;border-color:var(--edge)!important;color:var(--cy)!important}
+
+/* ---------- ficha de registro del mech: tres columnas en ventanas anchas ---------- */
+@media (min-width:900px){
+  .modal .rs:has(.fgp){display:grid;grid-template-columns:repeat(3,1fr);column-gap:22px;align-items:start}
+  .modal .rs:has(.fgp)>*{grid-column:1/-1}
+  .modal .rs:has(.fgp)>.fgp{grid-column:auto}
+  .modal>div:has(.fgp){width:min(100%,1060px)}
+}
