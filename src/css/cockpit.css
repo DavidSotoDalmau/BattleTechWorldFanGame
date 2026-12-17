@@ -320,3 +320,38 @@ body{background:#03060a}
 .ct-pay small{font:600 12px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:#8fb3c4}
 .card.ct>.sub,.card.ct>.btns,.card.ct>p{position:relative;z-index:1}
 @media (max-width:520px){.ct-t h3{font-size:18px}.ct-head{gap:10px}.ct-head .emb{width:52px;height:52px}}
+
+/* ======================================================================
+   BAHÍA · DETALLE (mech en 3D, ranuras, refit)
+   ====================================================================== */
+.modal>div:has(.bayd){width:min(100%,1060px)}
+.bayd .rowh h3{margin:0;font:700 24px/1.1 'Big Shoulders Display','Arial Narrow',sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.bayrow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(210px,1fr);gap:12px;margin:10px 0}
+@media (max-width:760px){.bayrow{grid-template-columns:1fr}}
+.baystage{position:relative;height:clamp(260px,46dvh,460px);background:#04090e;overflow:hidden;border:1px solid #223746;
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+.baycv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}.baycv:active{cursor:grabbing}
+.baystage.nogl::before{content:"3D no disponible";position:absolute;inset:0;display:grid;place-items:center;color:#7fa0b4;font:600 14px var(--ui)}
+.bay-tag{position:absolute;z-index:2;left:14px;top:12px;font:700 15px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--brass);text-shadow:0 0 8px rgba(255,178,61,.5);pointer-events:none}
+.bay-hint{position:absolute;z-index:2;left:14px;bottom:10px;font:600 11.5px var(--ui);letter-spacing:.08em;color:#7fa0b4;pointer-events:none}
+.bayside{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.bst{padding:8px 10px;background:linear-gradient(180deg,#0b1822,#07111a);border-left:3px solid var(--brass);clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}
+.bst small{display:block;font:600 10px var(--ui);letter-spacing:.16em;text-transform:uppercase;color:#7fa0b4}.bst b{font:400 17px var(--mono);color:#e8fbff}
+.bayh2{margin:14px 0 6px;font:700 15px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--cy)}.bayh2 small{display:block;margin-top:2px;font:500 11.5px var(--ui);letter-spacing:.02em;text-transform:none;color:#7fa0b4}
+.smap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:". . h . ." "la lt ct rt ra" ". ll . rl .";gap:6px 5px;align-items:start}
+.sc-H{grid-area:h}.sc-LA{grid-area:la}.sc-LT{grid-area:lt}.sc-CT{grid-area:ct}.sc-RT{grid-area:rt}.sc-RA{grid-area:ra}.sc-LL{grid-area:ll}.sc-RL{grid-area:rl}
+.sc b{display:block;text-align:center;font:700 11px var(--ui);letter-spacing:.14em;color:#7fa0b4;margin-bottom:2px}
+.sk{display:flex;flex-direction:column;gap:2px}
+.sl{display:flex;align-items:center;justify-content:center;min-height:17px;padding:0 3px;border:1px solid #1f3342;background:#0a141c;color:#7f98a8;font:600 10px/1.05 var(--ui);text-align:center;overflow:hidden;position:relative}
+.sl span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
+.sl.w{background:rgba(255,200,60,.2);border-color:#e0a82a;color:#ffe9a8}
+.sl.a{background:rgba(255,120,40,.2);border-color:#e0702a;color:#ffc9a0}
+.sl.q{background:rgba(60,216,255,.16);border-color:#2aa6c8;color:#bdf1ff}
+.sl.c{background:#142029;border-color:#33495a;color:#a9bccb}
+.sl.x{opacity:.8}.sl.e{background:repeating-linear-gradient(135deg,#0a141c 0 4px,#0d1a24 4px 8px);border-style:dashed;border-color:#1b2e3c}
+.sl.nw{outline:2px solid #4dffa0;outline-offset:-2px;box-shadow:0 0 10px rgba(77,255,160,.45)}
+.sl.dm{background:rgba(255,70,50,.3)!important;border-color:#ff4a3a!important;color:#ffd0c8}
+.bwl{margin:8px 0 6px}.bwl .wr{display:grid;grid-template-columns:4px 1fr auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #15262f}.bwl .wr>span:first-child{width:4px;height:100%;background:var(--brass)}
+.bayd .rowc{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.bayd .rowc select{flex:1 1 150px;min-width:0}
+.bsum{margin:10px 0;padding:10px 12px;background:linear-gradient(100deg,rgba(60,216,255,.1),transparent 70%),#07111a;border-left:4px solid var(--cy)}.bsum.bad{border-left-color:#ff5a42}
+@media (max-width:520px){.smap{gap:6px 3px}.sl{font-size:9px;padding:0 1px}}

@@ -112,6 +112,7 @@
     "js/ui/87-historias-nuevas.js",
     "js/ui/88-historias-mundo.js",
     "js/ui/89-negociacion.js",
+    "js/ui/87b-bahia-detalle.js",
     "js/ui/99-i18n-engine.js"
   ]
 }
