@@ -24,7 +24,7 @@ const modelsTag=()=>{const js=models();if(!js)return '';
   const f=path.join(path.dirname(outPath),'models-light.js');fs.writeFileSync(f,js);console.log('OK',f,(js.length/1024).toFixed(0)+' KB');
   return '<script src="models-light.js"></script>\n';};
 const html=rd('index.template.html')
-  .replace('{{CSS}}',()=>rd('css/main.css'))
+  .replace('{{CSS}}',()=>rd('css/main.css')+rd('css/cockpit.css'))
   .replace('{{I18N}}',()=>jsonTag('i18n','data/i18n.json'))
   .replace('{{SYSDATA}}',()=>jsonTag('sysdata','data/sysdata.json'))
   .replace('{{THREE}}',()=>rd('vendor/three.min.js'))
