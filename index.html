@@ -263,6 +263,17 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
 .fc3stage,.ct3stage{position:relative;width:100%;height:min(56vh,560px);min-height:300px;border-radius:8px;overflow:hidden;background:#1b1f24;touch-action:none;margin:0 auto}
 .fc3cv,.ct3cv{display:block;width:100%;height:100%;touch-action:none}
 
+/* combate de mechs en pantalla grande: ficha aliada a la izquierda, enemiga a la derecha, comandos abajo */
+.bmain{flex:1;min-height:0;display:flex}
+.bmain .cvw{flex:1;min-width:0}
+.bside{display:none}
+@media (min-width:1000px) and (min-height:520px){
+  .bside{display:block;flex:none;width:clamp(250px,24vw,340px);overflow:auto;background:var(--panel);padding:10px 12px;font-size:13px}
+  .bside.bl{border-right:2px solid var(--brass)}
+  .bside.br{border-left:2px solid #ff5a42}
+  .sheet{max-height:40%}
+}
+
 /* =====================================================================
    TEMA COCKPIT · todas las pantallas fuera de combate
    Referencias: HUD ámbar/cian de MechWarrior 2-3, consolas de Wing Commander y X-Wing.
@@ -3573,13 +3584,14 @@ function show(){if(!S)return menuView();migrate();regCustoms();if(B||SB||(typeof
 const SZ=34;let cv,cx,CS;
 function buildBattle(){
   $('#top').style.display='none';$('#nav').style.display='none';const v=$('#view');v.className='bt';
-  v.innerHTML=`<div class="battle"><div class="hud"><b id="h1"></b><span id="h2"></span><button class="btn sm" data-act="rlast">Tiradas</button><button class="btn sm" data-act="bord">Órdenes</button><button class="btn sm" data-act="bmenu">Menú</button></div><div class="cvw" id="cvw"><canvas id="cv"></canvas><div class="zoom"><button data-act="zin" aria-label="Acercar">+</button><button data-act="zout" aria-label="Alejar">−</button><button data-act="ctr" aria-label="Centrar">◎</button></div></div><div class="sheet" id="sheet"></div></div>`;
+  v.innerHTML=`<div class="battle"><div class="hud"><b id="h1"></b><span id="h2"></span><button class="btn sm" data-act="rlast">Tiradas</button><button class="btn sm" data-act="bord">Órdenes</button><button class="btn sm" data-act="bmenu">Menú</button></div><div class="bmain"><aside class="bside bl" id="bpl" aria-label="Ficha aliada"></aside><div class="cvw" id="cvw"><canvas id="cv"></canvas><div class="zoom"><button data-act="zin" aria-label="Acercar">+</button><button data-act="zout" aria-label="Alejar">−</button><button data-act="ctr" aria-label="Centrar">◎</button></div></div><aside class="bside br" id="bpr" aria-label="Ficha enemiga"></aside></div><div class="sheet" id="sheet"></div></div>`;
   cv=$('#cv');cx=cv.getContext('2d');bindCanvas(cv);
   window.onresize=resizeCv;
   if(window.ResizeObserver)new ResizeObserver(()=>resizeCv()).observe($('#cvw'));
   requestAnimationFrame(()=>{if(!B)return;resizeCv();fitView();updUI();draw();});
 }
-function resizeCv(){if(!B||!cv)return;const p=cv.parentElement,w=p.clientWidth,h=p.clientHeight,dpr=window.devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';B.dpr=dpr;B.cw=w;B.ch=h;draw();}
+const bWide=()=>window.innerWidth>=1000&&window.innerHeight>=520;
+function resizeCv(){if(!B||!cv)return;if(B.wide!==undefined&&B.wide!==bWide()&&typeof updUI==='function')updUI();const p=cv.parentElement,w=p.clientWidth,h=p.clientHeight,dpr=window.devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';B.dpr=dpr;B.cw=w;B.ch=h;draw();}
 function fitView(){
   const mw=(1.5*(B.map.W-1)+2)*SZ,s=clamp((B.cw||360)/mw,.35,1.6);B.v.s=s;
   const ps=B.units.filter(u=>u.side==='p'),ax=ps.reduce((a,u)=>a+toPx(u.q,u.r)[0]*SZ,0)/ps.length,ay=ps.reduce((a,u)=>a+toPx(u.q,u.r)[1]*SZ,0)/ps.length;
@@ -3761,7 +3773,7 @@ function updUI(){
   if(!B)return;const ui=B.ui,sel=ui.sel?U(ui.sel):null;
   const PH={move:'Movimiento',fire:'Fuego',phys:'Cuerpo a cuerpo',over:'Fin'};
   $('#h1').textContent=`Turno ${B.turn}`+(B.init&&B.phase!=='over'?` · Ini ${B.init.p}–${B.init.e}`:'');$('#h2').textContent=B.phase==='over'?'Misión terminada':`${PH[B.phase]} · ${B.mission.n}${B.mission.obj==='survive'||B.mission.obj==='dem'?` (${B.turn}/${B.mission.turns})`:''}`;
-  let h='';
+  let h='';const W=bWide();B.wide=W;let L='',R='';const A=x=>{if(W)L+=x;else h+=x;};
   const ps=B.units.filter(u=>u.side==='p'&&!u.ai);
   if(B.phase==='over'){h=`<b>${{win:'Victoria',lose:'Derrota',retreat:'Retirada',timeout:'Tiempo agotado'}[B.over]}</b>`;}
   else{
@@ -3770,7 +3782,7 @@ function updUI(){
     if(sel&&isAlive(sel)&&canAct(sel)&&!sel.kind)h+=torsoRow(sel);
     if(B.phase==='move'){
       if(sel&&isAlive(sel)){
-        h+=unitInfo(sel,true,false,'head');
+        A(unitInfo(sel,true,false,'head'));
         if(sel.prone&&!sel.done)h+=`<div class="btns"><button class="btn pri" data-act="stand">Levantarse</button></div>`;
         else if(!sel.done){
           const mb=mvBudget(sel),wl=Math.max(0,walkMP(sel)-(sel.mv?sel.mpUsed:0)),moved=sel.mv&&sel.hexes>0;
@@ -3780,10 +3792,10 @@ function updUI(){
         }else h+=`<div class="btns"><button class="btn" data-act="rot" data-d="-1" ${sel.mpLeft>0?'':'disabled'}>⟲ Girar</button><button class="btn" data-act="rot" data-d="1" ${sel.mpLeft>0?'':'disabled'}>Girar ⟳</button>${isEdge(B.map,sel.q,sel.r)?`<button class="btn dan" data-act="retire">Retirarse</button>`:''}</div><div class="sub">Ya ha movido. Girar cuesta 1 PM.</div>`;
       }else h+=`<div class="sub">Selecciona uno de tus mechs en el mapa o en la lista.</div>`;
       h+=`<div class="btns last"><button class="btn pri" data-act="endmove">Terminar movimiento ▶</button></div>`;
-      if(sel&&isAlive(sel))h+=unitInfo(sel,true,false,'body');
+      if(sel&&isAlive(sel))A(unitInfo(sel,true,false,'body'));
     }else if(B.phase==='fire'){
       if(sel&&isAlive(sel)){
-        h+=unitInfo(sel,true,true,'head');
+        A(unitInfo(sel,true,true,'head'));
         const t=ui.tgt&&U(ui.tgt);
         if(t&&isAlive(t)){
           const los=losInfo(sel,t);let heat=sel.heat+sel.turnHeat-dissip(sel),tot=0;
@@ -3804,23 +3816,26 @@ function updUI(){
         }else h+=`<div class="sub">Toca un enemigo para elegir objetivo.</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo.</div>`;
       h+=`<div class="btns last"><button class="btn" data-act="autofire">Fuego automático</button><button class="btn pri" data-act="resfire">Resolver fuego ▶</button></div>`;
-      if(sel&&isAlive(sel))h+=unitInfo(sel,true,true,'body');
+      if(sel&&isAlive(sel))A(unitInfo(sel,true,true,'body'));
     }else if(B.phase==='phys'){
       if(sel&&isAlive(sel)){
-        h+=unitInfo(sel,true,true,'head');const t=ui.tgt&&U(ui.tgt);
+        A(unitInfo(sel,true,true,'head'));const t=ui.tgt&&U(ui.tgt);
         if(t){h+=`<div class="sub">Objetivo: <b class="e">${esc(uname(t))}</b></div><div class="btns">`;
           for(const type of ['punch','kick','push','charge','dfa','hatchet','leg','swarm']){const th=toHitPhys(sel,t,type);if(!th.ok&&(th.why==='No aplicable'||((type==='charge'||type==='dfa')&&sel.moved!==(type==='dfa'?'jump':'run'))))continue;h+=`<button class="btn ${B.pdecl.some(d=>d.a===sel.id&&d.type===type)?'on':''}" data-act="pdecl" data-t="${type}" ${th.ok?'':'disabled'}>${{punch:'Puñetazo',kick:'Patada',push:'Empujón',charge:'Carga',dfa:'Muerte desde el cielo',hatchet:'Hacha',leg:'Ataque a las piernas',swarm:'Enjambre'}[type]} ${th.ok?pct(P2(th.need)):th.why}</button>`;}
           h+=`<button class="btn" data-act="undecl">Quitar</button></div>`;}
         else h+=`<div class="sub">Toca un enemigo adyacente (puñetazo, patada, empujón, carga, hacha…). Luego pulsa «Resolver cuerpo a cuerpo».</div>`;
       }else h+=`<div class="sub">Selecciona un mech y toca un enemigo adyacente para declarar el ataque cuerpo a cuerpo.</div>`;
       h+=`<div class="btns last"><button class="btn pri" data-act="resphys">Resolver cuerpo a cuerpo ▶</button></div>`;
-      if(sel&&isAlive(sel))h+=unitInfo(sel,true,true,'body');
+      if(sel&&isAlive(sel))A(unitInfo(sel,true,true,'body'));
     }
-    if(info&&isAlive(info)&&info.side==='e'&&B.phase!=='fire')h+=`<hr style="border:0;border-top:1px solid var(--line)">${unitInfo(info,true,true)}`;
-    else if(info&&isAlive(info)&&info.side==='e'&&B.phase==='fire')h+=`<hr style="border:0;border-top:1px solid var(--line)">${unitInfo(info,true,true)}`;
+    const ie=info&&isAlive(info)&&info.side==='e';
+    if(W)R=ie?unitInfo(info,true,true):`<div class="sub">${TX('Toca un enemigo en el mapa para ver su ficha.','Tap an enemy on the map to see its sheet.','Tippe auf einen Gegner, um sein Blatt zu sehen.')}</div>`;
+    else if(ie)h+=`<hr style="border:0;border-top:1px solid var(--line)">${unitInfo(info,true,true)}`;
+    if(W&&!sel)L=`<div class="sub">${TX('Selecciona uno de tus mechs.','Select one of your mechs.','Wähle einen deiner Mechs.')}</div>`;
   }
   h+=`<details style="margin-top:8px"><summary class="sub">Registro de combate</summary><div class="lg">${B.log.slice(0,25).map(l=>`<div>${l}</div>`).join('')}</div></details>`;
   const sh=$('#sheet');if(sh)sh.innerHTML=h;
+  const pl=$('#bpl'),pr=$('#bpr');if(pl)pl.innerHTML=W?L:'';if(pr)pr.innerHTML=W?R:'';
 }
 
 /* ================= eventos ================= */

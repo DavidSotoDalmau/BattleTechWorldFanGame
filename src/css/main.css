@@ -252,3 +252,14 @@ h2::after{content:'';position:absolute;left:0;bottom:0;width:52px;height:4px;bac
 .fcg2.tm.dn{color:#7be09a}
 .fc3stage,.ct3stage{position:relative;width:100%;height:min(56vh,560px);min-height:300px;border-radius:8px;overflow:hidden;background:#1b1f24;touch-action:none;margin:0 auto}
 .fc3cv,.ct3cv{display:block;width:100%;height:100%;touch-action:none}
+
+/* combate de mechs en pantalla grande: ficha aliada a la izquierda, enemiga a la derecha, comandos abajo */
+.bmain{flex:1;min-height:0;display:flex}
+.bmain .cvw{flex:1;min-width:0}
+.bside{display:none}
+@media (min-width:1000px) and (min-height:520px){
+  .bside{display:block;flex:none;width:clamp(250px,24vw,340px);overflow:auto;background:var(--panel);padding:10px 12px;font-size:13px}
+  .bside.bl{border-right:2px solid var(--brass)}
+  .bside.br{border-left:2px solid #ff5a42}
+  .sheet{max-height:40%}
+}
