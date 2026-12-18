@@ -137,13 +137,15 @@ Object.assign(ACT,{
   eshot(d){if(ES.go||MGX)return;es3Tap(d.id);},
   esrun(d){const sc=ES_SC[ES.of.op];if(sc&&sc.run)sc.run(+d.i);},
   esback(){const sc=ES_SC[ES.of.op];if(sc&&sc.back)sc.back();},
-  esskip(){if(!ES.on)return;es3Close();ENC.i=ES.ph;const st=encOp(ENC.of.op).st[ENC.i];ENC.actor=encActor(st.o[0],st.o[0][2]+ENC.of.df).id;ENC.pend=null;encStageView();},
-  esnext(){ES.ph++;ENC.i=ES.ph;if(ES.ph>=3||ES.stop){es3Close();encFinish();return;}ES_SC[ES.of.op].phase(ES.ph);}
+  esskip(){if(!ES.on)return;if(isHouse()){es3Close();ENC=null;cityBack();return;}es3Close();ENC.i=ES.ph;const st=encOp(ENC.of.op).st[ENC.i];ENC.actor=encActor(st.o[0],st.o[0][2]+ENC.of.df).id;ENC.pend=null;encStageView();},
+  esnext(){ES.ph++;ENC.i=ES.ph;if(ES.ph>=3||ES.stop){if(isHouse()){houseFinish();return;}es3Close();encFinish();return;}ES_SC[ES.of.op].phase(ES.ph);}
 });
 /* ====== SALA DE SUBASTAS ====== */
 const SUB_LOTS=[[L3('cajas de actuadores y un giróscopo de reserva','crates of actuators and a spare gyro','Kisten mit Aktuatoren und einem Ersatzgyro'),L3('Actuadores y giróscopo','Actuators and gyro','Aktuatoren und Gyro')],[L3('palés de blindaje ferrofibroso','pallets of ferro-fibrous armor','Paletten mit Ferrofibrit-Panzerung'),L3('Blindaje ferrofibroso','Ferro-fibrous armor','Ferrofibrit-Panzerung')],[L3('un cañón automático desmontado con munición','a dismantled autocannon with ammo','eine zerlegte Autokanone mit Munition'),L3('Cañón y munición','Cannon and ammo','Kanone und Munition')],[L3('bobinas de miómero y cableado de mech','myomer bundles and mech wiring','Myomer-Bündel und Mech-Verkabelung'),L3('Miómero y cableado','Myomer and wiring','Myomer und Kabel')],[L3('un motor de fusión reacondicionado','a refurbished fusion engine','ein überholter Fusionsreaktor'),L3('Motor de fusión','Fusion engine','Fusionsreaktor')]];
 const SUB_FLAVOR={hi:['Material de primera: trazabilidad y poco uso.','Se nota que alguien lo mantuvo con cariño.','Piezas con sellos de fábrica intactos.'],mid:['Servible, con desgaste normal.','Nada del otro mundo, pero funciona.','Habrá que revisar un par de piezas.'],lo:['Mucho óxido; yo no pagaría mucho.','Parece canibalizado de varios chasis.','Tiene mala pinta: juntas resecas y soldaduras dudosas.']};
+const isHouse=()=>!!(ES.d&&ES.d.house);
 function subInit(e){
+  if(e.house)return houseInit(e);
   const rnd=Math.random,mul=[.55,.9,1.5].sort(()=>rnd()-.5),names=[...SUB_LOTS].sort(()=>rnd()-.5).slice(0,3);
   const lots=['A','B','C'].map((k,i)=>{const T=Math.round(e.rew*(mul[i]+(rnd()-.5)*.2)*1.15/500)*500;return {k,T,desc:LT(names[i][0]),short:LT(names[i][1]),reads:[],start:Math.max(1000,Math.round(T*.2/500)*500)};});
   const mx=Math.max(...lots.map(l=>l.T));
@@ -180,8 +182,9 @@ ES_SC.subasta={
     const zs=[-5.2,-2.9,-.6];
     D.lots.forEach((l,i)=>{const z=zs[i],q=l.T/D.best,rust=q<.7,col=rust?'#6a4a32':q<.95?'#5a6a52':'#4d6b45';
       es3Add(sc,es3B(2.1,.18,1.8),M('#3b3f46',{roughness:.8}),-6.1,.09,z);
+      if(l.kind==='mech'||l.kind==='aero'){houseLotMesh(sc,l,z,rust);}else{
       es3Add(sc,es3B(.9,.6,.8),M(col,{roughness:.8,metalness:.3}),-6.35,.48,z-.35);es3Add(sc,es3B(.8,.5,.7),M(rust?'#7a5436':'#667a5a',{roughness:.8,metalness:.3}),-5.8,.43,z+.3);es3Add(sc,es3B(.7,.45,.6),M(rust?'#5a3f2c':'#58704c',{roughness:.8,metalness:.3}),-6.3,1.0,z-.3);
-      es3Add(sc,new THREE.CylinderGeometry(.22,.22,.9,14),M(rust?'#5c5148':'#8a949c',{roughness:.45,metalness:.7}),-5.7,.72,z-.25).rotation.z=Math.PI/2;
+      es3Add(sc,new THREE.CylinderGeometry(.22,.22,.9,14),M(rust?'#5c5148':'#8a949c',{roughness:.45,metalness:.7}),-5.7,.72,z-.25).rotation.z=Math.PI/2;}
       const lb=es3Label(TX('LOTE ','LOT ','LOS ')+l.k,'#4dff9a',1.3,.33);lb.position.set(-7.22,2.1,z);lb.rotation.y=Math.PI/2;sc.add(lb);
       es3Hot('lot'+l.k,TX('Lote ','Lot ','Los ')+l.k,[-6.1,.7,z],[2.0,1.4,1.7],[-3.6,z+.4],[-6.1,.9,z]);});
     /* civiles agachados observando los lotes */
@@ -211,7 +214,7 @@ ES_SC.subasta={
   },
   p1panel(){
     const D=ES.d,a=es3Actor();
-    es3Panel(`<h3>${esc(LT(ES.op.n))}</h3><p class="sub">${TX('Cliente','Client','Kunde')}: ${esc(ES.of.cl)} · ${TX('límite de puja','bid limit','Gebotslimit')}: <b>${mgMoney(D.cap)}</b></p>${es3ActorSel()}
+    es3Panel(`<h3>${D.house?TX('Casa de subastas','Auction house','Auktionshaus'):esc(LT(ES.op.n))}</h3><p class="sub">${D.house?TX('Compras para tu unidad','Buying for your unit','Einkauf für deine Einheit'):TX('Cliente','Client','Kunde')+': '+esc(ES.of.cl)} · ${D.house?TX('tus fondos','your funds','deine Mittel'):TX('límite de puja','bid limit','Gebotslimit')}: <b>${mgMoney(D.cap)}</b></p>${es3ActorSel()}
     <div class="sub">${TX('Acciones de inspección','Inspection actions','Prüfaktionen')}: <b>${D.acts}</b></div>
     ${D.lots.map(l=>`<div class="lotc"><b>${TX('Lote ','Lot ','Los ')}${l.k}</b> <span class="sub">${esc(l.short)}</span>${l.reads.length?l.reads.map(r=>`<div class="rd">${mgMoney(r.lo)}–${mgMoney(r.hi)} <em>${esc(r.who)}</em> · ${esc(r.t)}</div>`).join(''):`<div class="sub">${TX('Sin tasar.','Not appraised.','Nicht geschätzt.')}</div>`}</div>`).join('')}
     <p class="sub">${TX('Cada lectura es una tirada: a veces el ojo (o el técnico) se equivoca. Compara varias.','Each reading is a roll: sometimes the eye (or the tech) is wrong. Compare several.','Jede Einschätzung ist ein Wurf: Auge oder Techniker irren manchmal. Vergleiche mehrere.')}</p>`);
@@ -240,7 +243,7 @@ ES_SC.subasta={
   p2(){
     const D=ES.d;es3On([]);D.phase=2;ES.cx=.6;ES.cz=.9;ES.focus=[0,1.3,-7.5];const l=D.lots.find(x=>x.k===D.chosen);subSetScreen(TX('LOTE ','LOT ','LOS ')+l.k,TX('Salida ','Start ','Start ')+mgMoney(l.start));
     es3Obj(TX('2/3 · La puja','2/3 · The bidding','2/3 · Die Versteigerung'),TX('Cuatro postores compiten. No superes tu límite ni el valor real del lote.','Four bidders compete. Do not exceed your limit or the lot’s real value.','Vier Bieter konkurrieren. Überschreite weder dein Limit noch den echten Wert.'));
-    es3Panel(`<h3>${TX('Lote ','Lot ','Los ')}${l.k}</h3><p class="sub">${esc(l.desc)}</p>${es3ActorSel()}<div class="sub">${TX('Tus lecturas','Your readings','Deine Einschätzungen')}: ${l.reads.map(r=>mgMoney(r.lo)+'–'+mgMoney(r.hi)).join(' · ')||'—'}</div><div class="sub">${TX('Límite del cliente','Client limit','Kundenlimit')}: <b>${mgMoney(D.cap)}</b></div>
+    es3Panel(`<h3>${TX('Lote ','Lot ','Los ')}${l.k}</h3><p class="sub">${esc(l.desc)}</p>${es3ActorSel()}<div class="sub">${TX('Tus lecturas','Your readings','Deine Einschätzungen')}: ${l.reads.map(r=>mgMoney(r.lo)+'–'+mgMoney(r.hi)).join(' · ')||'—'}</div><div class="sub">${D.house?TX('Tus fondos','Your funds','Deine Mittel'):TX('Límite del cliente','Client limit','Kundenlimit')}: <b>${mgMoney(D.cap)}</b></div>
     <p class="sub">${TX('Regatear usa Negociación; el farol y leer a los postores usan Actuación del agente.','Haggling uses Negotiation; bluffing and reading the bidders use the agent’s Acting.','Feilschen nutzt Verhandlung; Bluff und Bieter lesen nutzen Schauspiel.')}</p>
     <div class="btns last"><button class="btn pri" data-act="substart">${TX('Levantar la paleta ▶','Raise the paddle ▶','Paddel heben ▶')}</button></div>`);
   },
@@ -251,7 +254,7 @@ ES_SC.subasta={
     mgAuction({dock:1,title:TX('Lote ','Lot ','Los ')+l.k+' · '+l.short,st,roll:sk=>es3Roll(sk,0),onBid:w=>{if(w==='you')return;const p=ES.pad[w];if(p){p.up=performance.now()/1000+1.4;es3Cheer(p.n);}}},res=>{
       D.res=res;const ok=res.score>=1||(res.score>=.6&&es3Roll('neg',0).ok);const T=l.T;
       const txt=res.won?(res.paid<=T?TX('Te llevas el lote por '+mgMoney(res.paid)+': una ganga (valía '+mgMoney(T)+').','You win the lot for '+mgMoney(res.paid)+': a bargain (worth '+mgMoney(T)+').','Du bekommst das Los für '+mgMoney(res.paid)+' (Wert '+mgMoney(T)+').'):TX('Te lo llevas por '+mgMoney(res.paid)+', pero valía '+mgMoney(T)+': pagas de más.','You win it for '+mgMoney(res.paid)+', but it was worth '+mgMoney(T)+': you overpay.','Du bekommst es für '+mgMoney(res.paid)+', Wert '+mgMoney(T)+': zu viel bezahlt.')):TX('Otro postor se queda el lote.','Another bidder takes the lot.','Ein anderer Bieter erhält das Los.');
-      es3PhaseEnd(ok&&res.won,txt,false,!res.won);});
+      es3PhaseEnd(isHouse()?res.won:ok&&res.won,txt,false,!res.won);});
   },
   /* ----- fase 3: papeles y aduana ----- */
   p3(){
@@ -262,7 +265,7 @@ ES_SC.subasta={
   },
   customsPanel(){
     const a=es3Actor(),st=ES.op.st[2];
-    es3Panel(`<h3>${TX('Ventanilla de aduana','Customs window','Zollschalter')}</h3><p class="sub">${esc(LT(st.x))}</p>${es3ActorSel()}
+    es3Panel(`<h3>${TX('Ventanilla de aduana','Customs window','Zollschalter')}</h3><p class="sub">${ES.d.house?TX('Formaliza la compra: si algo falla pagarás una tasa extra.','Complete the purchase: if something fails you pay an extra fee.','Schließe den Kauf ab: Bei Problemen zahlst du eine Zusatzgebühr.'):esc(LT(st.x))}</p>${es3ActorSel()}
     ${st.o.map((o,i)=>{const c=rpgCheck(a,o[1],o[2]+ES.of.df);return `<button class="btn" style="width:100%;margin-top:8px;text-align:left" data-act="subpap" data-i="${i}"><b>${esc(LT(o[0]))}</b><div class="sub">${SKL[o[1]][0]} · ${Math.round(c.p*100)} % · ${i?TX('minijuego: sellos al ritmo','minigame: timed stamps','Minispiel: Stempel im Takt'):TX('minijuego: encuentra los errores','minigame: spot the errors','Minispiel: Fehler finden')}</div></button>`;}).join('')}`);
   }
 };
@@ -271,11 +274,11 @@ Object.assign(ACT,{
   subgo(d){es3Tap(d.id);},
   subeye(d){const D=ES.d,l=D.lots.find(x=>x.k===d.k);if(D.acts<=0)return;D.acts--;const a=es3Actor(),ev=es3Roll('apr',0,a),r=subRead(l.T,ev.ok);l.reads.push({lo:r.lo,hi:r.hi,who:a.name+' ('+SKL.apr[0]+')',t:subFlavor(r.c,D.lots)});ES_SC.subasta.hot('lot'+l.k);},
   subtec(d){const D=ES.d,l=D.lots.find(x=>x.k===d.k);if(D.acts<=0)return;D.acts--;const t=D.tec,ev=es3Roll('tec',0,t),r=subRead(l.T,ev.ok);l.reads.push({lo:r.lo,hi:r.hi,who:t.name+' ('+SKL.tec[0]+')',t:subFlavor(r.c,D.lots)});ES_SC.subasta.hot('tech');},
-  subreg(d){const D=ES.d;D.chosen=d.k;const l=D.lots.find(x=>x.k===d.k),ok=l.T>=D.best*.8;es3On([]);
-    es3PhaseEnd(ok,ok?TX('Has elegido bien: el lote '+l.k+' es de lo mejor de la sala.','Good pick: lot '+l.k+' is among the best in the hall.','Gute Wahl: Los '+l.k+' gehört zu den besten.'):TX('Has elegido mal: el lote '+l.k+' valía mucho menos que otro de la sala.','Poor pick: lot '+l.k+' was worth far less than another in the hall.','Schlechte Wahl: Los '+l.k+' war viel weniger wert als ein anderes.'),false);},
+  subreg(d){const D=ES.d;if(D.house&&!houseFits(D.lots.find(x=>x.k===d.k)))return toast(TX('No tienes sitio para ese lote (almacén o hangar llenos).','No room for that lot (warehouse or hangar full).','Kein Platz für dieses Los (Lager oder Hangar voll).'));D.chosen=d.k;const l=D.lots.find(x=>x.k===d.k),ok=D.house||l.T>=D.best*.8;es3On([]);
+    es3PhaseEnd(ok,D.house?TX('Te registras para el lote '+l.k+' y recibes tu paleta de postor.','You register for lot '+l.k+' and get your bidder paddle.','Du meldest dich für Los '+l.k+' an und erhältst dein Bieterpaddel.'):ok?TX('Has elegido bien: el lote '+l.k+' es de lo mejor de la sala.','Good pick: lot '+l.k+' is among the best in the hall.','Gute Wahl: Los '+l.k+' gehört zu den besten.'):TX('Has elegido mal: el lote '+l.k+' valía mucho menos que otro de la sala.','Poor pick: lot '+l.k+' was worth far less than another in the hall.','Schlechte Wahl: Los '+l.k+' war viel weniger wert als ein anderes.'),false);},
   substart(){ES_SC.subasta.startAuction();},
   subpap(d){const a=es3Actor(),st=ES.op.st[2],o=st.o[+d.i],df=o[2]+ES.of.df,lvl=skillLevel(a,o[1]);
-    const fin=(res,thr)=>{const j=es3Judge(res.score,thr,o[1],df);es3PhaseEnd(j.ok,(j.ok?LT(st.ok):LT(st.ko))+(j.saved?' '+TX('Tu agente lo remata con oficio.','Your agent saves it with skill.','Dein Agent rettet es mit Können.'):'')+(!j.ok&&o[3]?'':''),!!o[3]);};
+    const fin=(res,thr)=>{const j=es3Judge(res.score,thr,o[1],df);if(ES.d.house)ES.d.pfail=!j.ok;es3PhaseEnd(j.ok,(ES.d.house?(j.ok?TX('Papeles en regla: el lote es tuyo.','Papers in order: the lot is yours.','Papiere in Ordnung: Das Los gehört dir.'):TX('El funcionario retiene el trámite: tendrás que pagar una tasa del 15 % extra.','The clerk holds up the paperwork: you will pay an extra 15 % fee.','Der Beamte hält den Vorgang auf: Du zahlst 15 % Gebühr extra.')):(j.ok?LT(st.ok):LT(st.ko)))+(j.saved?' '+TX('Tu agente lo remata con oficio.','Your agent saves it with skill.','Dein Agent rettet es mit Können.'):'')+(!j.ok&&o[3]?'':''),!!o[3]);};
     if(+d.i===0)mgSpot({n:3,time:24+lvl*2,hint:lvl>=3?1:0,title:LT(o[0])},res=>fin(res,1));
     else mgStamp({rounds:3,margin:lvl,speed:1.5+ES.of.df*.25,title:LT(o[0])},res=>fin(res,.67));}
 });

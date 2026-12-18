@@ -70,6 +70,7 @@
     "js/ui/83a-minijuegos.js",
     "js/ui/83c-personajes.js",
     "js/ui/83-escena-encargo.js",
+    "js/ui/84-casa-subastas.js",
     "js/ui/44-ciudad-mapa.js",
     "js/ui/45-ciudad-hex.js",
     "js/ui/45-lugares-arte.js",

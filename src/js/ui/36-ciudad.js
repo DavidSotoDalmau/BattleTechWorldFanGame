@@ -29,7 +29,7 @@ const CSC={
   {t:'Jugar al póker',sk:'cal',d:2,ok:{cb:150000,tx:'Pillas una gran mano y limpias la mesa.'},ko:{cb:-90000,tx:'Te dejan sin fondos en tres manos.'}},
   {t:'Contar cartas en el blackjack',sk:'tac',d:1,ok:{cb:80000,tx:'Ganas sin levantar sospechas.'},ko:{cb:-40000,rep:-1,tx:'Te echan del casino por tramposo.'}},
   {t:'Apostar poco a la ruleta',sk:'cal',d:-1,ok:{cb:20000,tx:'Sales con unas ganancias modestas.'},ko:{cb:-10000,tx:'La bola cae donde no debía.'}}]},
- ch1:{t:'Chatarrería del puerto',tx:'Montañas de restos de mechs y vehículos. Con buen ojo hay piezas aprovechables.',o:[
+ ch1:{t:'Casa de subastas',tx:'Una sala de excedentes militares: lotes de piezas y, con suerte, algún mech completo. Hoy solo hay puja rápida.',o:[
   {t:'Rebuscar entre la chatarra',sk:'tec',d:0,ok:{patch:1,tx:'Encuentras piezas útiles y arreglas parte de un mech.'},ko:{tx:'Solo hay óxido y cables pelados.'}},
   {t:'Comprar al peso',sk:'neg',d:0,ok:{patch:1,tx:'Consigues un lote barato de repuestos.'},ko:{cb:-20000,tx:'Te venden un lote de basura.'}},
   {t:'Buscar algo valioso',sk:'prc',d:1,ok:{item:1,tx:'Entre los restos encuentras equipo en buen estado.'},ko:{tx:'No encuentras nada de valor.'}}]},
@@ -53,7 +53,7 @@ const CSC={
 const POIS=[
  {id:'cafe',n:'Cafetería',ic:'☕',col:'#8a5a3b',s:[0,1],sc:['cf1','cf2']},
  {id:'mercado',n:'Mercado',ic:'🛒',col:'#6c7a3a',s:[0,1],sc:['mercado']},
- {id:'chatar',n:'Chatarrería',ic:'🔧',col:'#6d6f73',s:[0,1],sc:['ch1']},
+ {id:'chatar',n:'Casa de subastas',ic:'🔨',col:'#6d6f73',s:[0,1],sc:['ch1']},
  {id:'armeria',n:'Armería',ic:'🔫',col:'#596072',s:[0,1],sc:['am1']},
  {id:'clinica',n:'Clínica',ic:'⚕️',col:'#3b8f8a',s:[0,1,2],sc:['clinica','cl2']},
  {id:'taberna',n:'Taberna',ic:'🍺',col:'#9a6a24',s:[0,1,2],sc:['taberna','pelea']},
@@ -108,7 +108,7 @@ Object.assign(ACT,{
   poi(d){
     if(!outLive())return;const o=S.out,p=poisHere().find(x=>x.id===d.id);if(!p)return;
     if(!p.s.includes(o.slot))return toast('Ese lugar está cerrado a esta hora.');
-    o.slot++;o.vis.push(p.id);save();startScene(poiScene(p));
+    o.slot++;o.vis.push(p.id);save();if(p.id==='chatar'&&typeof houseOpen==='function'&&houseOpen())return;startScene(poiScene(p));
   },
   cityx(){if(S.out)S.out.live=false;closeModal();hubView();},
   scend(){closeModal();cityBack();}
