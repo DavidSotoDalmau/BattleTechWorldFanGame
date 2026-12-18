@@ -1166,6 +1166,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const m=S.mechs[0];m.st.ar.CT=0;ACT.mech({id:m.id});const w=byWhy();m.st=freshState(m.key);return w.length>0})()"),'bahía: un mech dañado no se modifica');
   ok(E("(()=>{const m=S.mechs[0];S.contracts[0].sys=S.loc;S.active=S.contracts[0].id;S.contracts[0].types=['raid'];S.contracts[0].done=0;S.contracts[0].foe='is';startBattle([m.id],true);closeModal();const r=!!B&&B.units.some(u=>u.side==='p'&&!u.kind);B=null;return r})()"),'bahía: el mech modificado entra en batalla');
   ok(E("typeof GFX3==='object'&&typeof GFX3.setup==='function'&&typeof GFX3.env==='function'"),'calidad 3D: utilidades comunes cargadas');
+  ok(E("(()=>{let w=0,ok=true;for(let k=0;k<60;k++){const st=aucInit(50000,10000,48000);let g=0;while(!st.done&&g++<3000){aucTick(st,100);if(st.leader!=='you'&&aucNext(st)<=st.cap&&st.rnd()<.25)aucBid(st,'you');}ok=ok&&st.done&&st.paid<=st.cap;if(st.won)w++;}return ok&&w>5&&w<60})()"),'subasta: simulación (termina, nunca supera el límite, se puede ganar y perder)');
+  ok(E("(()=>{const st=aucInit(40000,8000,40000);aucBid(st,'you');const a=aucHaggle(st,true),b=aucHaggle(st,true);const st2=aucInit(40000,8000,40000);const r=aucRead(st2,true);const n=mgSpotData(3,Math.random);return a>=0&&b===0&&r.length===4&&n.bad.size===3&&[...n.bad].every(i=>n.a[i][1]!==n.b[i][1])&&aucScore({won:true,paid:30000,T:40000})===1&&aucScore({won:false})===0})()"),'subasta: regateo, lectura y papeles con diferencias');
+  ok(E("(()=>{const l=encOffers();l[0].op='subasta';ACT.encgo({id:l[0].id});const r=!!ENC&&ENC.of.op==='subasta'&&es3Judge(1,1,'adm',0).ok&&!es3Judge(0,1,'adm',0).ok;ENC=null;closeModal();return r})()"),'encargo 3D: sin WebGL cae a la versión por tiradas');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

@@ -1,0 +1,252 @@
+/* ====== ESCENAS 3D DE ENCARGO ======
+   Marco común: una sala 3D navegable (arrastra para mirar, toca un punto de interés y la cámara camina hasta él), un panel
+   contextual y minijuegos (83a). Cada encargo define su sala y sus 3 fases; los resultados alimentan el mismo recuento
+   de éxitos/fallos (ENC) que la versión por tiradas, que sigue disponible con «Resolver con tiradas» y como respaldo sin WebGL. */
+const ES={r:null,sc:null,cam:null,cv:null,raf:0,on:false,hs:{},pick:[],yaw:0,pitch:-.05,vy:0,cx:0,cz:3.6,focus:null,go:null,hov:null,anim:[],d:null,op:null,ph:0,actor:null,pad:{}};
+const ES_OPS3=['subasta'];
+const es3Can=id=>ES_OPS3.includes(id)&&typeof THREE!=='undefined'&&!(typeof mdOff==='function'&&mdOff());
+const es3Mat=(col,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.72,metalness:.25},o||{}));
+const es3B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+function es3Add(g,geo,mat,x,y,z,ry){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;g.add(m);return m;}
+function es3Label(txt,col,w,h){const t=br3Tex(512,128,(g,W,H)=>{g.fillStyle='rgba(3,10,16,.95)';g.fillRect(0,0,W,H);g.strokeStyle=col;g.lineWidth=6;g.strokeRect(5,5,W-10,H-10);g.fillStyle=col;let fs=64;do{g.font='800 '+fs+'px "Big Shoulders Display","Arial Narrow",sans-serif';fs-=2;}while(g.measureText(txt).width>W-36&&fs>16);g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H/2+3);});
+  return new THREE.Mesh(new THREE.PlaneGeometry(w||1.6,h||.4),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
+function es3Npc(g,col,x,z,ry,o){o=o||{};const n=new THREE.Group();n.position.set(x,0,z);n.rotation.y=ry||0;
+  const cm=es3Mat(col,{roughness:.8,metalness:0}),sm=es3Mat(o.skin||'#d9a982',{roughness:.7,metalness:0}),lm=es3Mat('#232b35',{roughness:.9,metalness:0}),sit=!!o.sit;
+  es3Add(n,new THREE.CylinderGeometry(.2,.24,.62,10),cm,0,sit?.78:1.0,0);es3Add(n,new THREE.SphereGeometry(.14,14,12),sm,0,sit?1.28:1.5,0);
+  if(sit){es3Add(n,es3B(.34,.14,.5),lm,0,.5,.12);es3Add(n,es3B(.3,.5,.14),lm,-0,.22,.34);}else{es3Add(n,new THREE.CylinderGeometry(.1,.12,.7,8),lm,-.1,.35,0);es3Add(n,new THREE.CylinderGeometry(.1,.12,.7,8),lm,.1,.35,0);}
+  for(const s of[-1,1])es3Add(n,new THREE.CylinderGeometry(.065,.07,.55,8),cm,s*.28,sit?.8:1.0,0);
+  g.add(n);n.userData.ph=Math.random()*6;ES.anim.push(n);return n;}
+function es3Hot(id,label,pos,size,stand,focus){
+  const m=new THREE.Mesh(es3B(size[0],size[1],size[2]),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.set(pos[0],pos[1],pos[2]);m.userData.hs=id;ES.sc.add(m);ES.pick.push(m);
+  const mk=new THREE.Mesh(new THREE.OctahedronGeometry(.11),new THREE.MeshBasicMaterial({color:'#4dff9a',transparent:true,opacity:.95}));mk.position.set(pos[0],pos[1]+size[1]/2+.32,pos[2]);mk.visible=false;ES.sc.add(mk);
+  ES.hs[id]={id,label,stand,focus,mk,on:false};}
+function es3Init(){
+  try{
+    const r=new THREE.WebGLRenderer({antialias:true});if(!r.getContext())throw 0;
+    r.setPixelRatio(Math.max(1.25,Math.min(window.devicePixelRatio||1,2)));r.domElement.className='es3cv';r.domElement.setAttribute('aria-label','Escena 3D');
+    if(THREE.SRGBColorSpace)r.outputColorSpace=THREE.SRGBColorSpace;GFX3.tone(r,1.05);
+    Object.assign(ES,{r,cv:r.domElement,sc:new THREE.Scene(),cam:new THREE.PerspectiveCamera(70,1.6,.05,200),hs:{},pick:[],anim:[],yaw:0,pitch:-.05,vy:0,cx:0,cz:3.6,focus:null,go:null,hov:null,pad:{}});
+    ES.cam.position.set(0,1.62,3.6);es3Bind(ES.cv);return true;
+  }catch(e){ES.r=null;return false;}
+}
+function es3Dispose(){
+  cancelAnimationFrame(ES.raf);ES.raf=0;clearTimeout(ES.gt);
+  if(ES.sc)ES.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});
+  if(ES.r){try{ES.r.dispose();ES.r.forceContextLoss&&ES.r.forceContextLoss();}catch(e){}if(ES.cv&&ES.cv.parentNode)ES.cv.parentNode.removeChild(ES.cv);}
+  ES.r=null;ES.sc=null;ES.cv=null;ES.on=false;
+}
+function es3Fov(){const cv=ES.cv,asp=Math.max(.4,(cv.clientWidth||600)/(cv.clientHeight||400)),hf=72*Math.PI/180,vf=2*Math.atan(Math.tan(hf/2)/asp);ES.cam.aspect=asp;ES.cam.fov=Math.min(78,Math.max(46,vf*180/Math.PI));ES.cam.updateProjectionMatrix();}
+function es3Bind(cv){
+  let moved=0,last=null,id0=null;
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY,performance.now()];id0=e.pointerId;moved=0;ES.vy=0;});
+  cv.addEventListener('pointermove',e=>{
+    if(last&&e.pointerId===id0){const dx=e.clientX-last[0],dy=e.clientY-last[1],dt=Math.max(8,performance.now()-last[2]);moved+=Math.abs(dx)+Math.abs(dy);
+      if(moved>6){const k=ES.cam.fov*Math.PI/180/Math.max(200,cv.clientHeight);ES.focus=null;ES.yaw-=dx*k;ES.pitch=Math.max(-.45,Math.min(.3,ES.pitch-dy*k*.7));ES.vy=-dx*k/dt*16;}last=[e.clientX,e.clientY,performance.now()];}
+    else if(e.pointerType==='mouse'){const h=es3Ray(e.clientX,e.clientY);ES.hov=h;cv.style.cursor=h?'pointer':'grab';}});
+  cv.addEventListener('pointerup',e=>{if(e.pointerId!==id0)return;const was=moved;last=null;id0=null;if(was<=6){const h=es3Ray(e.clientX,e.clientY);if(h)es3Tap(h);}});
+  cv.addEventListener('pointercancel',()=>{last=null;id0=null;});
+  cv.addEventListener('wheel',e=>{e.preventDefault();ES.focus=null;ES.yaw+=e.deltaY*.0012;},{passive:false});
+}
+function es3Ray(cx,cy){const rc=ES.cv.getBoundingClientRect(),ndc=new THREE.Vector2((cx-rc.left)/rc.width*2-1,-((cy-rc.top)/rc.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(ndc,ES.cam);
+  const hit=ray.intersectObjects(ES.pick,false).find(h=>ES.hs[h.object.userData.hs]&&ES.hs[h.object.userData.hs].on);return hit?hit.object.userData.hs:null;}
+function es3Tap(id){if(ES.go||(MGX))return;es3Go(id,()=>es3Hotspot(id));}
+function es3Go(id,cb){const h=ES.hs[id];if(!h)return;ES.cx=h.stand[0];ES.cz=h.stand[1];ES.focus=h.focus;ES.go=id;clearTimeout(ES.gt);ES.gt=setTimeout(()=>{ES.go=null;cb&&cb();},950);}
+function es3Loop(){
+  if(!ES.r||!ES.cv||!ES.cv.isConnected){ES.raf=0;return;}
+  ES.raf=requestAnimationFrame(es3Loop);const t=performance.now()/1000,cv=ES.cv,cam=ES.cam;
+  if(cv.clientWidth&&(cv.width!==Math.round(cv.clientWidth*ES.r.getPixelRatio())||cv.height!==Math.round(cv.clientHeight*ES.r.getPixelRatio()))){ES.r.setSize(cv.clientWidth,cv.clientHeight,false);es3Fov();}
+  cam.position.x+=(ES.cx-cam.position.x)*.07;cam.position.z+=(ES.cz-cam.position.z)*.07;
+  if(ES.focus){const f=ES.focus,dx=f[0]-cam.position.x,dz=f[2]-cam.position.z;let ty=Math.atan2(dx,-dz);const two=Math.PI*2;ty=ty-Math.round((ty-ES.yaw)/two)*two;ES.yaw+=(ty-ES.yaw)*.1;
+    const tp=Math.atan2(f[1]-1.62,Math.max(.5,Math.hypot(dx,dz)))*.8;ES.pitch+=(tp-ES.pitch)*.1;}
+  ES.yaw+=ES.vy;ES.vy*=.93;cam.rotation.order='YXZ';cam.rotation.y=-ES.yaw;cam.rotation.x=ES.pitch+Math.sin(t*.5)*.005;cam.position.y=1.62+Math.sin(t*.8)*.01;
+  for(const id in ES.hs){const h=ES.hs[id];h.mk.visible=h.on&&!ES.go;if(h.mk.visible){h.mk.rotation.y=t*1.6;h.mk.position.y=h.my+Math.sin(t*2+id.length)*.05;const s=ES.hov===id?1.5:1;h.mk.scale.set(s,s,s);}}
+  for(const n of ES.anim)n.position.y=Math.sin(t*1.2+n.userData.ph)*.006;
+  if(ES.tick)ES.tick(t);
+  ES.r.render(ES.sc,cam);
+}
+/* ---------- apertura/cierre de la escena y panel ---------- */
+const esEl=id=>document.getElementById(id);
+function es3Panel(h){const p=esEl('es3p');if(p){p.innerHTML=h;p.scrollTop=0;}}
+function es3Obj(t,sub){const o=esEl('es3o');if(o)o.innerHTML=`<b>${t}</b>${sub?`<span>${sub}</span>`:''}`;}
+function es3Chips(){const b=esEl('es3bar');if(!b)return;b.innerHTML=Object.values(ES.hs).filter(h=>h.on).map(h=>`<button class="btn sm" data-act="eshot" data-id="${h.id}">${esc(h.label)}</button>`).join('');}
+function es3On(ids){for(const id in ES.hs)ES.hs[id].on=ids.includes(id);es3Chips();}
+function es3Actor(){return S.warriors.find(w=>w.id===ES.actor)||S.warriors[0];}
+function es3ActorSel(){return `<label class="l">${TX('Quién actúa','Who acts','Wer handelt')} <select data-act="esact" data-chg="1">${S.warriors.filter(w=>w.w<4).map(w=>`<option value="${w.id}" ${w.id===ES.actor?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label>`;}
+function es3Best(sk){let best=null;for(const w of S.warriors){if(w.w>=4)continue;const p=rpgCheck(w,sk,0).p;if(!best||p>best.p)best={w,p};}return best?best.w:S.warriors[0];}
+function es3Roll(sk,df,w){w=w||es3Actor();const c=rpgCheck(w,sk,df||0);return Object.assign(rpgRoll(w,c),{p:c.p});}
+/* resultado de un minijuego: éxito si la puntuación llega al umbral; si se queda cerca, la tirada del agente puede remachar */
+function es3Judge(score,thr,sk,df){
+  if(score>=thr)return {ok:true,saved:false};
+  if(score>=thr*.6){const ev=es3Roll(sk,df);return {ok:ev.ok,saved:ev.ok,ev};}
+  return {ok:false,saved:false};
+}
+function es3Open(e){
+  if(!es3Init())return false;ES.on=true;ES.op=encOp(e.op);ES.of=e;ES.ph=0;ES.d=null;ES.tick=null;ES.actor=ENC.actor||es3Best('apr').id;
+  const el=document.createElement('div');el.id='es3';el.className='es3';
+  el.innerHTML=`<div class="es3stage" id="es3st"><div class="es3top"><div id="es3o" class="es3o"></div><div class="es3btn"><button class="btn sm" data-act="esskip">${TX('Resolver con tiradas','Resolve with rolls','Mit Würfen lösen')}</button></div></div><div class="es3tip">${TX('Arrastra para mirar · toca un punto brillante','Drag to look · tap a glowing marker','Ziehen zum Umsehen · leuchtenden Punkt antippen')}</div><div class="es3mg" id="es3mg"></div></div>
+  <div class="es3side" id="es3p"></div><div class="es3bar" id="es3bar"></div>`;
+  document.body.appendChild(el);esEl('es3st').insertBefore(ES.cv,esEl('es3st').firstChild);
+  ES.sc.background=new THREE.Color('#06090d');
+  (ES_SC[e.op]||ES_SC.subasta).build(e);
+  GFX3.env&&GFX3.env(ES.r,ES.sc,'bay',.35);GFX3.mats&&GFX3.mats(ES.sc,ES.r,.35);
+  ES.r.setSize(esEl('es3st').clientWidth||600,esEl('es3st').clientHeight||400,false);es3Fov();ES.raf=requestAnimationFrame(es3Loop);
+  (ES_SC[e.op]||ES_SC.subasta).phase(0);return true;
+}
+function es3Close(){mgStop();const el=esEl('es3');if(el)el.remove();es3Dispose();}
+/* una fase termina: se anota y se enseña el resultado en el panel */
+function es3PhaseEnd(ok,text,wound){
+  const a=es3Actor();if(ok)ENC.ok++;else ENC.ko++;if(!ENC.log.includes(a.id))ENC.log.push(a.id);if(wound&&!ok)a.w=Math.min(5,a.w+1);
+  const last=ES.ph>=2;es3On([]);
+  es3Panel(`<h3>${ok?TX('Fase superada','Phase passed','Phase geschafft'):TX('Fase fallida','Phase failed','Phase gescheitert')}</h3><p class="${ok?'ok':'bad'}">${esc(text)}</p><div class="sub">${ENC.ok} ${TX('éxito(s)','success(es)','Erfolg(e)')} · ${ENC.ko} ${TX('fallo(s)','failure(s)','Fehlschlag/-schläge')}</div>
+  <div class="btns last"><button class="btn pri" data-act="esnext">${last?TX('Terminar','Finish','Beenden'):TX('Siguiente fase','Next phase','Nächste Phase')}</button></div>`);
+}
+const ES_SC={};
+function es3Hotspot(id){const sc=ES_SC[ES.of.op];if(sc&&sc.hot)sc.hot(id);}
+Object.assign(ACT,{
+  esact(d,el){ES.actor=+el.value;const sc=ES_SC[ES.of.op];if(sc&&sc.refresh)sc.refresh();},
+  eshot(d){if(ES.go||MGX)return;es3Tap(d.id);},
+  esskip(){if(!ES.on)return;es3Close();ENC.i=ES.ph;const st=encOp(ENC.of.op).st[ENC.i];ENC.actor=encActor(st.o[0],st.o[0][2]+ENC.of.df).id;ENC.pend=null;encStageView();},
+  esnext(){ES.ph++;ENC.i=ES.ph;if(ES.ph>=3){es3Close();encFinish();return;}ES_SC[ES.of.op].phase(ES.ph);}
+});
+/* ====== SALA DE SUBASTAS ====== */
+const SUB_LOTS=[[L3('cajas de actuadores y un giróscopo de reserva','crates of actuators and a spare gyro','Kisten mit Aktuatoren und einem Ersatzgyro'),L3('Actuadores y giróscopo','Actuators and gyro','Aktuatoren und Gyro')],[L3('palés de blindaje ferrofibroso','pallets of ferro-fibrous armor','Paletten mit Ferrofibrit-Panzerung'),L3('Blindaje ferrofibroso','Ferro-fibrous armor','Ferrofibrit-Panzerung')],[L3('un cañón automático desmontado con munición','a dismantled autocannon with ammo','eine zerlegte Autokanone mit Munition'),L3('Cañón y munición','Cannon and ammo','Kanone und Munition')],[L3('bobinas de miómero y cableado de mech','myomer bundles and mech wiring','Myomer-Bündel und Mech-Verkabelung'),L3('Miómero y cableado','Myomer and wiring','Myomer und Kabel')],[L3('un motor de fusión reacondicionado','a refurbished fusion engine','ein überholter Fusionsreaktor'),L3('Motor de fusión','Fusion engine','Fusionsreaktor')]];
+const SUB_FLAVOR={hi:['Material de primera: trazabilidad y poco uso.','Se nota que alguien lo mantuvo con cariño.','Piezas con sellos de fábrica intactos.'],mid:['Servible, con desgaste normal.','Nada del otro mundo, pero funciona.','Habrá que revisar un par de piezas.'],lo:['Mucho óxido; yo no pagaría mucho.','Parece canibalizado de varios chasis.','Tiene mala pinta: juntas resecas y soldaduras dudosas.']};
+function subInit(e){
+  const rnd=Math.random,mul=[.55,.9,1.5].sort(()=>rnd()-.5),names=[...SUB_LOTS].sort(()=>rnd()-.5).slice(0,3);
+  const lots=['A','B','C'].map((k,i)=>{const T=Math.round(e.rew*(mul[i]+(rnd()-.5)*.2)*1.15/500)*500;return {k,T,desc:LT(names[i][0]),short:LT(names[i][1]),reads:[],start:Math.max(1000,Math.round(T*.2/500)*500)};});
+  const mx=Math.max(...lots.map(l=>l.T));
+  return {lots,acts:5,cap:Math.round(mx*.97/500)*500,chosen:null,best:mx};
+}
+function subRead(T,ok){const rnd=Math.random,c=ok?T*(.95+rnd()*.1):T*(rnd()<.5?.5+rnd()*.2:1.4+rnd()*.25),w=ok?.07:.11;return {lo:Math.round(c*(1-w)/500)*500,hi:Math.round(c*(1+w)/500)*500,c};}
+function subFlavor(c,lots){const avg=lots.reduce((a,l)=>a+l.T,0)/lots.length,k=c>avg*1.25?'hi':c<avg*.8?'lo':'mid';return pick(SUB_FLAVOR[k]);}
+function subSetScreen(l1,l2){if(!ES.scr)return;const g=ES.scr.g;g.fillStyle='#04100c';g.fillRect(0,0,512,256);g.fillStyle='#4dff9a';g.font='800 54px "Big Shoulders Display","Arial Narrow",sans-serif';g.textAlign='center';g.fillText(l1,256,100);g.fillStyle='#c8ff5a';g.font='700 36px "Share Tech Mono",monospace';g.fillText(l2,256,170);ES.scr.t.needsUpdate=true;}
+ES_SC.subasta={
+  build(e){
+    const sc=ES.sc,M=es3Mat,D=ES.d=subInit(e);ES.d.lotsMesh=[];
+    sc.fog=new THREE.Fog('#06090d',12,26);sc.add(new THREE.HemisphereLight(0xffe2bf,0x2a2e36,.95));
+    const lampM=new THREE.MeshBasicMaterial({color:'#ffe6b0'});
+    for(const [x,z,i] of [[-3,-4.5,1.8],[3,-4.5,1.8],[-3,-.5,1.5],[3,-.5,1.5]]){const l=new THREE.PointLight(0xffd9a0,i,10,1.5);l.position.set(x,3.2,z);sc.add(l);es3Add(sc,new THREE.CylinderGeometry(.22,.3,.08,14),lampM,x,3.4,z);}
+    const fm=M('#ffffff',{map:br3Metal(5,5,'#4a4237','floor'),roughness:.8,metalness:.35}),wm=M('#ffffff',{map:br3Metal(4,2,'#5a5246'),roughness:.8,metalness:.3}),cm=M('#2a2d33',{roughness:.9});
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(15,16),fm);fl.rotation.x=-Math.PI/2;fl.position.set(0,0,-2);sc.add(fl);
+    const ce=new THREE.Mesh(new THREE.PlaneGeometry(15,16),cm);ce.rotation.x=Math.PI/2;ce.position.set(0,3.6,-2);sc.add(ce);
+    es3Add(sc,es3B(15,3.6,.3),wm,0,1.8,-9.9);es3Add(sc,es3B(15,3.6,.3),wm,0,1.8,6);es3Add(sc,es3B(.3,3.6,16),wm,-7.4,1.8,-2);es3Add(sc,es3B(.3,3.6,16),wm,7.4,1.8,-2);
+    for(const x of[-5.5,5.5])es3Add(sc,es3B(.5,3.6,.5),M('#2d3036',{roughness:.7}),x,1.8,-9.7);
+    /* banner del fondo y pantalla del lote */
+    const bn=es3Label(TX('SUBASTA DE EXCEDENTES MILITARES','MILITARY SURPLUS AUCTION','VERSTEIGERUNG MILITÄRISCHER ÜBERSCHÜSSE'),'#4dff9a',6,.75);bn.position.set(0,3.0,-9.7);sc.add(bn);
+    const sct=br3Tex(512,256,()=>{}),scg=sct.image.getContext('2d');ES.scr={g:scg,t:sct};
+    const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:sct}));scr.position.set(0,2.05,-9.7);sc.add(scr);subSetScreen(TX('EN ESPERA','STANDBY','BEREIT'),'—');
+    /* estrado del subastador */
+    const wood=M('#6b4a2c',{roughness:.6,metalness:.05});es3Add(sc,es3B(3.2,1.1,1.1),wood,0,.55,-7.4);es3Add(sc,es3B(3.4,.1,1.3),M('#3b2a18',{roughness:.5,metalness:.05}),0,1.12,-7.4);
+    es3Npc(sc,'#7a2630',0,-8.0,0,{skin:'#c9946c'});es3Add(sc,es3B(.1,.06,.16),M('#2a1b0e'),.35,1.18,-7.2);
+    /* sillas */
+    const chair=(x,z)=>{es3Add(sc,es3B(.45,.06,.45),M('#3a3f48',{roughness:.7}),x,.44,z);es3Add(sc,es3B(.45,.36,.06),M('#3a3f48',{roughness:.7}),x,.64,z+.22);es3Add(sc,es3B(.05,.42,.05),M('#1a1d22'),x,.21,z);};
+    for(const z of[-3,-1.8,-.6,.6])for(const x of[-3,-1.8,-.6,.6,1.8,3])chair(x,z);
+    /* rivales sentados con paleta */
+    const seats=[[-1.8,-1.8,'#2d5a7a'],[1.8,-3,'#7a5a2d'],[3,-1.8,'#5a2d6a'],[-.6,-3,'#3a6a3a']];ES.pad={};
+    seats.forEach(([x,z,c],i)=>{const n=es3Npc(sc,c,x,z,Math.PI,{sit:true,skin:i%2?'#a97c58':'#e0b48f'});const pd=es3Add(sc,es3B(.28,.22,.02),M('#e8e8e8',{roughness:.5,metalness:0}),x,1.05,z-.28);pd.userData.i=i;n.userData.pd=pd;ES.pad[i]={n,pd};});
+    /* lotes en la pared izquierda */
+    const zs=[-5.2,-2.9,-.6];
+    D.lots.forEach((l,i)=>{const z=zs[i],q=l.T/D.best,rust=q<.7,col=rust?'#6a4a32':q<.95?'#5a6a52':'#4d6b45';
+      es3Add(sc,es3B(2.1,.18,1.8),M('#3b3f46',{roughness:.8}),-6.1,.09,z);
+      es3Add(sc,es3B(.9,.6,.8),M(col,{roughness:.8,metalness:.3}),-6.35,.48,z-.35);es3Add(sc,es3B(.8,.5,.7),M(rust?'#7a5436':'#667a5a',{roughness:.8,metalness:.3}),-5.8,.43,z+.3);es3Add(sc,es3B(.7,.45,.6),M(rust?'#5a3f2c':'#58704c',{roughness:.8,metalness:.3}),-6.3,1.0,z-.3);
+      es3Add(sc,new THREE.CylinderGeometry(.22,.22,.9,14),M(rust?'#5c5148':'#8a949c',{roughness:.45,metalness:.7}),-5.7,.72,z-.25).rotation.z=Math.PI/2;
+      const lb=es3Label(TX('LOTE ','LOT ','LOS ')+l.k,'#4dff9a',1.3,.33);lb.position.set(-7.22,2.1,z);lb.rotation.y=Math.PI/2;sc.add(lb);
+      es3Hot('lot'+l.k,TX('Lote ','Lot ','Los ')+l.k,[-6.1,.7,z],[2.0,1.4,1.7],[-3.6,z+.4],[-6.1,.9,z]);});
+    /* técnico y mostrador de registro */
+    const tec=es3Best('tec');ES.d.tec=tec;es3Npc(sc,'#2d8a8a',-3.9,1.8,Math.PI*.75,{});es3Add(sc,es3B(.5,.3,.3),M('#a33',{roughness:.6}),-3.55,.15,1.9);
+    es3Hot('tech',TX('Técnico','Technician','Techniker'),[-3.9,.9,1.8],[.9,1.8,.9],[-2.4,2.9],[-3.9,1.3,1.8]);
+    es3Add(sc,es3B(1.2,1.0,2.6),wood,6.2,.5,-.6);es3Add(sc,es3B(1.3,.08,2.7),M('#3b2a18',{roughness:.5}),6.2,1.02,-.6);es3Npc(sc,'#3a4f7a',6.9,-.6,-Math.PI/2,{});
+    es3Add(sc,es3B(.5,.35,.04),M('#101820',{emissive:'#1b7a4a'}),5.9,1.25,-.2);
+    es3Hot('desk',TX('Registro','Registry','Anmeldung'),[6.2,1.1,-.6],[1.4,1.6,2.8],[3.9,-.6],[6.2,1.2,-.6]);
+    /* aduana */
+    es3Add(sc,es3B(1.2,1.0,2.6),M('#4a4f58',{roughness:.7}),6.2,.5,-4.6);es3Add(sc,es3B(1.3,.08,2.7),M('#2b3038',{roughness:.5}),6.2,1.02,-4.6);es3Npc(sc,'#6a6a2d',6.9,-4.6,-Math.PI/2,{});
+    const cl=es3Label(TX('ADUANA','CUSTOMS','ZOLL'),'#ffb23d',1.4,.34);cl.position.set(7.24,2.1,-4.6);cl.rotation.y=-Math.PI/2;sc.add(cl);
+    es3Hot('customs',TX('Aduana','Customs','Zoll'),[6.2,1.1,-4.6],[1.4,1.6,2.8],[3.9,-4.6],[6.2,1.2,-4.6]);
+    es3Hot('podium',TX('Estrado','Podium','Podium'),[0,1.0,-7.6],[3.4,2.0,1.4],[0,.6],[0,1.4,-7.6]);
+    for(const id in ES.hs){const h=ES.hs[id];h.my=h.mk.position.y;}
+    ES.tick=t=>{for(const i in ES.pad){const p=ES.pad[i];if(p.up!=null){const k=Math.max(0,p.up-t);p.pd.position.y=1.05+Math.min(.55,k*1.6);if(!k)p.up=null;}}};
+  },
+  refresh(){const f=ES_SC.subasta.ph1;f&&f();},
+  phase(i){ES.ph=i;ENC.i=i;[ES_SC.subasta.p1,ES_SC.subasta.p2,ES_SC.subasta.p3][i]();},
+  /* ----- fase 1: tasar los lotes ----- */
+  p1(){
+    ES.d.phase=1;es3On(['lotA','lotB','lotC','tech','desk']);ES.cx=0;ES.cz=3.6;ES.focus=[-4,1,-3];
+    es3Obj(TX('1/3 · Tasa los lotes','1/3 · Appraise the lots','1/3 · Lose schätzen'),TX('Acércate a los lotes o pregunta al técnico. Después regístrate para pujar por uno.','Go near the lots or ask the technician. Then register to bid on one.','Geh zu den Losen oder frag den Techniker. Melde dich dann für eines an.'));
+    ES_SC.subasta.ph1=()=>ES_SC.subasta.p1panel();ES_SC.subasta.p1panel();
+  },
+  p1panel(){
+    const D=ES.d,a=es3Actor();
+    es3Panel(`<h3>${esc(LT(ES.op.n))}</h3><p class="sub">${TX('Cliente','Client','Kunde')}: ${esc(ES.of.cl)} · ${TX('límite de puja','bid limit','Gebotslimit')}: <b>${mgMoney(D.cap)}</b></p>${es3ActorSel()}
+    <div class="sub">${TX('Acciones de inspección','Inspection actions','Prüfaktionen')}: <b>${D.acts}</b></div>
+    ${D.lots.map(l=>`<div class="lotc"><b>${TX('Lote ','Lot ','Los ')}${l.k}</b> <span class="sub">${esc(l.short)}</span>${l.reads.length?l.reads.map(r=>`<div class="rd">${mgMoney(r.lo)}–${mgMoney(r.hi)} <em>${esc(r.who)}</em> · ${esc(r.t)}</div>`).join(''):`<div class="sub">${TX('Sin tasar.','Not appraised.','Nicht geschätzt.')}</div>`}</div>`).join('')}
+    <p class="sub">${TX('Cada lectura es una tirada: a veces el ojo (o el técnico) se equivoca. Compara varias.','Each reading is a roll: sometimes the eye (or the tech) is wrong. Compare several.','Jede Einschätzung ist ein Wurf: Auge oder Techniker irren manchmal. Vergleiche mehrere.')}</p>`);
+  },
+  hot(id){
+    const D=ES.d,sc=ES_SC.subasta;
+    if(ES.ph===0){
+      if(id==='desk'){
+        es3Panel(`<h3>${TX('Mostrador de registro','Registration desk','Anmeldeschalter')}</h3><p class="sub">${TX('¿Por qué lote vas a pujar? Una vez registrado no hay vuelta atrás.','Which lot will you bid on? Once registered there is no going back.','Auf welches Los bietest du? Nach der Anmeldung gibt es kein Zurück.')}</p>
+        ${D.lots.map(l=>`<button class="btn" style="width:100%;margin-top:6px;text-align:left" data-act="subreg" data-k="${l.k}"><b>${TX('Lote ','Lot ','Los ')}${l.k}</b> · ${esc(l.short)}<div class="sub">${l.reads.length?l.reads.map(r=>mgMoney(r.lo)+'–'+mgMoney(r.hi)).join(' · '):TX('sin tasar','not appraised','nicht geschätzt')} · ${TX('salida','start','Start')} ${mgMoney(l.start)}</div></button>`).join('')}
+        <div class="btns"><button class="btn" data-act="subback">${TX('Volver','Back','Zurück')}</button></div>`);return;}
+      if(id==='tech'){
+        const t=D.tec;es3Panel(`<h3>${esc(t.name)}</h3><p class="sub">${TX('Técnico de la compañía. Le pides que mire un lote por dentro (Técnico nivel ','Company technician. You ask him to look a lot over inside (Tech level ','Techniker der Kompanie. Du lässt ihn ein Los innen prüfen (Technik Stufe ')}${skillLevel(t,'tec')}).</p>
+        ${D.lots.map(l=>`<button class="btn" style="width:100%;margin-top:6px;text-align:left" data-act="subtec" data-k="${l.k}" ${D.acts<=0?'disabled':''}><b>${TX('Opinión sobre el lote ','Opinion on lot ','Meinung zu Los ')}${l.k}</b><div class="sub">${esc(l.short)} · ${Math.round(rpgCheck(t,'tec',0).p*100)} % ${TX('fiabilidad','reliability','Verlässlichkeit')}</div></button>`).join('')}
+        <div class="btns"><button class="btn" data-act="subback">${TX('Volver','Back','Zurück')}</button></div>`);return;}
+      const l=D.lots.find(x=>'lot'+x.k===id);if(l){const a=es3Actor();
+        es3Panel(`<h3>${TX('Lote ','Lot ','Los ')}${l.k}</h3><p class="sub">${TX('Ves ','You see ','Du siehst ')}${esc(l.desc)}.</p>
+        <button class="btn pri" style="width:100%" data-act="subeye" data-k="${l.k}" ${D.acts<=0?'disabled':''}>${TX('Tasar a ojo','Appraise by eye','Nach Augenmaß schätzen')} · ${esc(a.name)} · ${Math.round(rpgCheck(a,'apr',0).p*100)} %</button>
+        <button class="btn" style="width:100%;margin-top:6px" data-act="subgo" data-id="tech" ${D.acts<=0?'disabled':''}>${TX('Pedir opinión al técnico','Ask the technician','Techniker fragen')}</button>
+        ${l.reads.map(r=>`<div class="rd">${mgMoney(r.lo)}–${mgMoney(r.hi)} <em>${esc(r.who)}</em> · ${esc(r.t)}</div>`).join('')}<div class="btns"><button class="btn" data-act="subback">${TX('Volver','Back','Zurück')}</button></div>`);}
+    }else if(ES.ph===2){
+      if(id==='customs')ES_SC.subasta.customsPanel();
+    }else if(ES.ph===1&&id==='podium'){ES_SC.subasta.startAuction();}
+  },
+  /* ----- fase 2: la puja ----- */
+  p2(){
+    const D=ES.d;es3On([]);D.phase=2;ES.cx=.6;ES.cz=.9;ES.focus=[0,1.3,-7.5];const l=D.lots.find(x=>x.k===D.chosen);subSetScreen(TX('LOTE ','LOT ','LOS ')+l.k,TX('Salida ','Start ','Start ')+mgMoney(l.start));
+    es3Obj(TX('2/3 · La puja','2/3 · The bidding','2/3 · Die Versteigerung'),TX('Cuatro postores compiten. No superes tu límite ni el valor real del lote.','Four bidders compete. Do not exceed your limit or the lot’s real value.','Vier Bieter konkurrieren. Überschreite weder dein Limit noch den echten Wert.'));
+    es3Panel(`<h3>${TX('Lote ','Lot ','Los ')}${l.k}</h3><p class="sub">${esc(l.desc)}</p>${es3ActorSel()}<div class="sub">${TX('Tus lecturas','Your readings','Deine Einschätzungen')}: ${l.reads.map(r=>mgMoney(r.lo)+'–'+mgMoney(r.hi)).join(' · ')||'—'}</div><div class="sub">${TX('Límite del cliente','Client limit','Kundenlimit')}: <b>${mgMoney(D.cap)}</b></div>
+    <p class="sub">${TX('Regatear usa Negociación; el farol y leer a los postores usan Actuación del agente.','Haggling uses Negotiation; bluffing and reading the bidders use the agent’s Acting.','Feilschen nutzt Verhandlung; Bluff und Bieter lesen nutzen Schauspiel.')}</p>
+    <div class="btns last"><button class="btn pri" data-act="substart">${TX('Levantar la paleta ▶','Raise the paddle ▶','Paddel heben ▶')}</button></div>`);
+  },
+  startAuction(){
+    const D=ES.d,l=D.lots.find(x=>x.k===D.chosen),a=es3Actor();
+    const lvl=skillLevel(a,'neg')+skillLevel(a,'act'),st=aucInit(l.T,l.start,D.cap,{hold:Math.min(.5,lvl*.03)});D.st=st;
+    es3Panel(`<h3>${TX('Subasta en curso','Auction in progress','Versteigerung läuft')}</h3><p class="sub">${esc(a.name)}</p>`);
+    mgAuction({dock:1,title:TX('Lote ','Lot ','Los ')+l.k+' · '+l.short,st,roll:sk=>es3Roll(sk,0),onBid:w=>{if(w==='you')return;const p=ES.pad[w];if(p)p.up=performance.now()/1000+.45;}},res=>{
+      D.res=res;const ok=res.score>=1||(res.score>=.6&&es3Roll('neg',0).ok);const T=l.T;
+      const txt=res.won?(res.paid<=T?TX('Te llevas el lote por '+mgMoney(res.paid)+': una ganga (valía '+mgMoney(T)+').','You win the lot for '+mgMoney(res.paid)+': a bargain (worth '+mgMoney(T)+').','Du bekommst das Los für '+mgMoney(res.paid)+' (Wert '+mgMoney(T)+').'):TX('Te lo llevas por '+mgMoney(res.paid)+', pero valía '+mgMoney(T)+': pagas de más.','You win it for '+mgMoney(res.paid)+', but it was worth '+mgMoney(T)+': you overpay.','Du bekommst es für '+mgMoney(res.paid)+', Wert '+mgMoney(T)+': zu viel bezahlt.')):TX('Otro postor se queda el lote.','Another bidder takes the lot.','Ein anderer Bieter erhält das Los.');
+      es3PhaseEnd(ok&&res.won,txt,false);});
+  },
+  /* ----- fase 3: papeles y aduana ----- */
+  p3(){
+    ES.d.phase=3;es3On(['customs']);ES.cx=3.2;ES.cz=-3.4;ES.focus=[6.2,1.2,-4.6];
+    es3Obj(TX('3/3 · Papeles y aduana','3/3 · Papers and customs','3/3 · Papiere und Zoll'),TX('Acércate a la ventanilla de aduana y elige cómo sacar el lote del planeta.','Go to the customs window and choose how to ship the lot off-world.','Geh zum Zollschalter und wähle, wie du das Los ausführst.'));
+    es3Panel(`<h3>${TX('Aduana','Customs','Zoll')}</h3><p class="sub">${TX('Toca el mostrador de aduana (o el botón de abajo).','Tap the customs counter (or the button below).','Tippe den Zollschalter an (oder die Schaltfläche unten).')}</p>`);
+    es3Chips();
+  },
+  customsPanel(){
+    const a=es3Actor(),st=ES.op.st[2];
+    es3Panel(`<h3>${TX('Ventanilla de aduana','Customs window','Zollschalter')}</h3><p class="sub">${esc(LT(st.x))}</p>${es3ActorSel()}
+    ${st.o.map((o,i)=>{const c=rpgCheck(a,o[1],o[2]+ES.of.df);return `<button class="btn" style="width:100%;margin-top:8px;text-align:left" data-act="subpap" data-i="${i}"><b>${esc(LT(o[0]))}</b><div class="sub">${SKL[o[1]][0]} · ${Math.round(c.p*100)} % · ${i?TX('minijuego: sellos al ritmo','minigame: timed stamps','Minispiel: Stempel im Takt'):TX('minijuego: encuentra los errores','minigame: spot the errors','Minispiel: Fehler finden')}</div></button>`;}).join('')}`);
+  }
+};
+Object.assign(ACT,{
+  subback(){if(ES.ph===0)ES_SC.subasta.p1panel();else if(ES.ph===2)ES_SC.subasta.customsPanel();},
+  subgo(d){es3Tap(d.id);},
+  subeye(d){const D=ES.d,l=D.lots.find(x=>x.k===d.k);if(D.acts<=0)return;D.acts--;const a=es3Actor(),ev=es3Roll('apr',0,a),r=subRead(l.T,ev.ok);l.reads.push({lo:r.lo,hi:r.hi,who:a.name+' ('+SKL.apr[0]+')',t:subFlavor(r.c,D.lots)});ES_SC.subasta.hot('lot'+l.k);},
+  subtec(d){const D=ES.d,l=D.lots.find(x=>x.k===d.k);if(D.acts<=0)return;D.acts--;const t=D.tec,ev=es3Roll('tec',0,t),r=subRead(l.T,ev.ok);l.reads.push({lo:r.lo,hi:r.hi,who:t.name+' ('+SKL.tec[0]+')',t:subFlavor(r.c,D.lots)});ES_SC.subasta.hot('tech');},
+  subreg(d){const D=ES.d;D.chosen=d.k;const l=D.lots.find(x=>x.k===d.k),ok=l.T>=D.best*.8;es3On([]);
+    es3PhaseEnd(ok,ok?TX('Has elegido bien: el lote '+l.k+' es de lo mejor de la sala.','Good pick: lot '+l.k+' is among the best in the hall.','Gute Wahl: Los '+l.k+' gehört zu den besten.'):TX('Has elegido mal: el lote '+l.k+' valía mucho menos que otro de la sala.','Poor pick: lot '+l.k+' was worth far less than another in the hall.','Schlechte Wahl: Los '+l.k+' war viel weniger wert als ein anderes.'),false);},
+  substart(){ES_SC.subasta.startAuction();},
+  subpap(d){const a=es3Actor(),st=ES.op.st[2],o=st.o[+d.i],df=o[2]+ES.of.df,lvl=skillLevel(a,o[1]);
+    const fin=(res,thr)=>{const j=es3Judge(res.score,thr,o[1],df);es3PhaseEnd(j.ok,(j.ok?LT(st.ok):LT(st.ko))+(j.saved?' '+TX('Tu agente lo remata con oficio.','Your agent saves it with skill.','Dein Agent rettet es mit Können.'):'')+(!j.ok&&o[3]?'':''),!!o[3]);};
+    if(+d.i===0)mgSpot({n:3,time:24+lvl*2,hint:lvl>=3?1:0,title:LT(o[0])},res=>fin(res,1));
+    else mgStamp({rounds:3,margin:lvl,speed:1.5+ES.of.df*.25,title:LT(o[0])},res=>fin(res,.67));}
+});
+/* entrada: encargos con escena 3D */
+{const _go=ACT.encgo;ACT.encgo=function(d){
+  const e=encOffers().find(x=>x.id==d.id);
+  if(e&&!B&&!SB&&!FC&&es3Can(e.op)){ENC={of:e,i:0,ok:0,ko:0,pend:null,used:false,log:[],actor:null};closeModal();
+    if(es3Open(e))return;ENC=null;}
+  return _go.call(this,d);};}
