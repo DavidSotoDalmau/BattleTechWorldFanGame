@@ -7,6 +7,7 @@ const ES_OPS3=['subasta','hack','sabot','contra'];
 const es3Can=id=>ES_OPS3.includes(id)&&typeof THREE!=='undefined'&&!(typeof mdOff==='function'&&mdOff());
 const es3Mat=(col,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.72,metalness:.25},o||{}));
 const es3B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+function es3Set(sc,f,x,z,ry,sz,ax,yo){try{const t=glbParse(mdBytes('set_'+f+'.glb')),c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),k=sz/(ax==='h'?s.y:ax==='w'?s.x:ax==='d'?s.z:Math.max(s.x,s.y,s.z)),ct=bb.getCenter(new THREE.Vector3()),g=new THREE.Group();c.scale.multiplyScalar(k);c.position.set(-ct.x*k,-bb.min.y*k,-ct.z*k);g.add(c);g.position.set(x,yo||0,z);g.rotation.y=ry||0;if(typeof GFX3==='object')GFX3.mats(c,ES.r);sc.add(g);return g;}catch(e){return null;}}
 function es3Add(g,geo,mat,x,y,z,ry){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;g.add(m);return m;}
 function es3Label(txt,col,w,h){const t=br3Tex(512,128,(g,W,H)=>{g.fillStyle='rgba(3,10,16,.95)';g.fillRect(0,0,W,H);g.strokeStyle=col;g.lineWidth=6;g.strokeRect(5,5,W-10,H-10);g.fillStyle=col;let fs=64;do{g.font='800 '+fs+'px "Big Shoulders Display","Arial Narrow",sans-serif';fs-=2;}while(g.measureText(txt).width>W-36&&fs>16);g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H/2+3);});
   return new THREE.Mesh(new THREE.PlaneGeometry(w||1.6,h||.4),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
@@ -170,8 +171,8 @@ ES_SC.subasta={
     const sct=br3Tex(512,256,()=>{}),scg=sct.image.getContext('2d');ES.scr={g:scg,t:sct};
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:sct}));scr.position.set(0,2.05,-9.7);sc.add(scr);subSetScreen(TX('EN ESPERA','STANDBY','BEREIT'),'—');
     /* estrado del subastador */
-    const wood=M('#6b4a2c',{roughness:.6,metalness:.05});es3Add(sc,es3B(3.2,1.1,1.1),wood,0,.55,-7.4);es3Add(sc,es3B(3.4,.1,1.3),M('#3b2a18',{roughness:.5,metalness:.05}),0,1.12,-7.4);
-    es3Npc(sc,'#7a2630',0,-8.0,0,{model:'subastador',tint:'#ffffff'});es3Add(sc,es3B(.1,.06,.16),M('#2a1b0e'),.35,1.18,-7.2);
+    const wood=M('#6b4a2c',{roughness:.6,metalness:.05});const pod=es3Set(sc,'podium',0,-7.3,0,1.3,'h');if(!pod){es3Add(sc,es3B(3.2,1.1,1.1),wood,0,.55,-7.4);es3Add(sc,es3B(3.4,.1,1.3),M('#3b2a18',{roughness:.5,metalness:.05}),0,1.12,-7.4);}
+    es3Npc(sc,'#7a2630',0,-8.0,0,{model:'subastador',tint:'#ffffff'});if(!pod)es3Add(sc,es3B(.1,.06,.16),M('#2a1b0e'),.35,1.18,-7.2);
     /* sillas */
     const chair=(x,z)=>{es3Add(sc,es3B(.45,.06,.45),M('#3a3f48',{roughness:.7}),x,.44,z);es3Add(sc,es3B(.45,.36,.06),M('#3a3f48',{roughness:.7}),x,.64,z+.22);es3Add(sc,es3B(.05,.42,.05),M('#1a1d22'),x,.21,z);};
     for(const z of[-3,-1.8,-.6,.6])for(const x of[-3,-1.8,-.6,.6,1.8,3])chair(x,z);
@@ -306,12 +307,12 @@ ES_SC.hack={
     es3Add(sc,es3B(2.6,1.05,.9),M('#3a4350',{roughness:.5}),4.6,.52,4.4);es3Add(sc,es3B(.5,.34,.04),M('#101820',{emissive:'#1b7a4a'}),4.6,1.28,4.15);es3Npc(sc,'#52606f',3.0,3.7,Math.PI*.25,{});
     es3Hot('term',TX('Terminal de recepción','Reception terminal','Empfangsterminal'),[4.6,1.15,4.4],[2.6,1.6,1.1],[3.0,5.2],[4.6,1.25,4.4]);
     /* armario de red */
-    es3Add(sc,es3B(.6,2.0,1.0),M('#2b3138',{roughness:.5,metalness:.5}),-7.5,1.0,2.8);for(let k=0;k<8;k++){const lm=hkLed(k%3?'#4dff9a':'#ffb23d');es3Add(sc,es3B(.04,.04,.7),lm,-7.18,.5+k*.16,2.8);}
+    if(!es3Set(sc,'rack',-7.4,2.8,Math.PI/2,2.0,'h')){es3Add(sc,es3B(.6,2.0,1.0),M('#2b3138',{roughness:.5,metalness:.5}),-7.5,1.0,2.8);for(let k=0;k<8;k++){const lm=hkLed(k%3?'#4dff9a':'#ffb23d');es3Add(sc,es3B(.04,.04,.7),lm,-7.18,.5+k*.16,2.8);}}
     const rl=es3Label(TX('RED · INFRAESTRUCTURA','NETWORK · INFRA','NETZ · INFRA'),'#3cd8ff',1.5,.34);rl.position.set(-7.84,2.4,2.8);rl.rotation.y=Math.PI/2;sc.add(rl);
     es3Hot('router',TX('Armario de red','Network cabinet','Netzschrank'),[-7.5,1.0,2.8],[.8,2.2,1.4],[-5.6,2.8],[-7.5,1.2,2.8]);
     /* sala de servidores tras cristal */
     const gl=new THREE.Mesh(es3B(15,2.4,.06),new THREE.MeshStandardMaterial({color:'#7fd0ff',transparent:true,opacity:.14,roughness:.05,metalness:.2}));gl.position.set(0,1.4,-4.2);sc.add(gl);es3Add(sc,es3B(15,.12,.1),M('#1b2128'),0,2.6,-4.2);es3Add(sc,es3B(15,.12,.1),M('#1b2128'),0,.1,-4.2);
-    const rack=(x)=>{es3Add(sc,es3B(1.0,2.2,.9),M('#161b21',{roughness:.45,metalness:.6}),x,1.1,-11.3);for(let k=0;k<12;k++){const lm=hkLed(['#4dff9a','#3cd8ff','#ffb23d'][k%3]);es3Add(sc,es3B(.7,.03,.02),lm,x,.3+k*.16,-10.83);}};
+    const rack=(x)=>{if(es3Set(sc,'rack',x,-11.1,0,2.2,'h'))return;es3Add(sc,es3B(1.0,2.2,.9),M('#161b21',{roughness:.45,metalness:.6}),x,1.1,-11.3);for(let k=0;k<12;k++){const lm=hkLed(['#4dff9a','#3cd8ff','#ffb23d'][k%3]);es3Add(sc,es3B(.7,.03,.02),lm,x,.3+k*.16,-10.83);}};
     for(const x of[-6,-4.2,-2.4,-.6,1.2,3,4.8,6.6])rack(x);
     const bl=new THREE.PointLight(0x3cd8ff,1.6,12,1.4);bl.position.set(0,2.4,-8);sc.add(bl);
     es3Hot('server',TX('Rack principal','Main rack','Hauptrack'),[-.6,1.1,-11.2],[2.4,2.2,1.2],[-.6,-7.4],[-.6,1.2,-11.3]);
@@ -435,16 +436,16 @@ ES_SC.contra={
     /* farolas */
     for(const [x,z] of [[-4.8,3],[4.8,0],[-4.8,-5],[4.8,-9]]){es3Add(sc,es3B(.12,4.6,.12),M('#2a2f36'),x,2.3,z);es3Add(sc,es3B(.9,.1,.3),new THREE.MeshBasicMaterial({color:'#ffe2a8'}),x+(x<0?.5:-.5),4.6,z);const l=new THREE.PointLight(0xffd9a0,2.2,13,1.4);l.position.set(x+(x<0?.5:-.5),4.3,z);sc.add(l);}
     /* barrera, garita y cartel */
-    es3Add(sc,es3B(.5,1.3,.5),M('#8a8f96'),-4,.65,-6.4);es3Add(sc,es3B(.5,1.3,.5),M('#8a8f96'),4.2,.65,-6.4);
-    const arm=es3Add(sc,es3B(8.2,.16,.16),M('#c33'),0,1.15,-6.4);for(let k=0;k<6;k++)es3Add(sc,es3B(.6,.17,.17),M('#f2f2f2'),-3.3+k*1.35,1.15,-6.4);
-    es3Add(sc,es3B(2.4,2.6,2.2),M('#4a5058',{roughness:.7}),6.4,1.3,-7.2);es3Add(sc,es3B(2.0,1.0,.06),new THREE.MeshStandardMaterial({color:'#9fd8ff',transparent:true,opacity:.35,roughness:.1}),6.4,1.7,-6.1);
+    if(!es3Set(sc,'barrera',1.4,-6.4,0,6.2,'w')){es3Add(sc,es3B(.5,1.3,.5),M('#8a8f96'),-4,.65,-6.4);es3Add(sc,es3B(.5,1.3,.5),M('#8a8f96'),4.2,.65,-6.4);
+    const arm=es3Add(sc,es3B(8.2,.16,.16),M('#c33'),0,1.15,-6.4);for(let k=0;k<6;k++)es3Add(sc,es3B(.6,.17,.17),M('#f2f2f2'),-3.3+k*1.35,1.15,-6.4);}
+    if(!es3Set(sc,'booth',6.4,-7.2,-Math.PI/2,2.3,'w')){es3Add(sc,es3B(2.4,2.6,2.2),M('#4a5058',{roughness:.7}),6.4,1.3,-7.2);es3Add(sc,es3B(2.0,1.0,.06),new THREE.MeshStandardMaterial({color:'#9fd8ff',transparent:true,opacity:.35,roughness:.1}),6.4,1.7,-6.1);}
     const sg=es3Label(TX('FRONTERA · CONTROL','BORDER · CHECKPOINT','GRENZE · KONTROLLE'),'#ffb23d',3.2,.8);sg.position.set(0,4.5,-6.6);sc.add(sg);es3Add(sc,es3B(.2,4.5,.2),M('#2a2f36'),-1.7,2.25,-6.6);es3Add(sc,es3B(.2,4.5,.2),M('#2a2f36'),1.7,2.25,-6.6);
     for(const [x,c] of [[5.4,'#ff2a2a'],[7.4,'#2a6aff']]){const l=new THREE.PointLight(c==='#ff2a2a'?0xff2020:0x2060ff,0,9,1.5);l.position.set(x,2.9,-6.2);sc.add(l);ES.sirens.push(l);es3Add(sc,es3B(.35,.2,.35),new THREE.MeshBasicMaterial({color:c}),x,2.7,-6.2);}
     /* camión con carga */
-    const tc=M('#3a5a7a',{roughness:.5,metalness:.4});es3Add(sc,es3B(2.2,1.9,1.7),tc,2.4,1.1,-2.4);es3Add(sc,es3B(2.4,2.5,4.4),M('#6b6f58',{roughness:.7,metalness:.3}),2.4,1.6,.7);
+    if(!es3Set(sc,'camion',3.5,-.6,-Math.PI/2,5.2,'w')){const tc=M('#3a5a7a',{roughness:.5,metalness:.4});es3Add(sc,es3B(2.2,1.9,1.7),tc,2.4,1.1,-2.4);es3Add(sc,es3B(2.4,2.5,4.4),M('#6b6f58',{roughness:.7,metalness:.3}),2.4,1.6,.7);
     for(const [x,z] of [[1.2,-2.4],[3.6,-2.4],[1.2,1.4],[3.6,1.4]])es3Add(sc,new THREE.CylinderGeometry(.45,.45,.3,16),M('#141416'),x,.45,z).rotation.z=Math.PI/2;
-    es3Add(sc,es3B(1.9,.7,.06),M('#7aa8c8',{roughness:.1,metalness:.6}),2.4,1.6,-3.27);
-    es3Hot('truck',TX('Tu camión','Your truck','Dein Laster'),[2.4,1.4,-.5],[2.6,2.6,5.4],[-.4,2.6],[2.4,1.3,-1.4]);
+    es3Add(sc,es3B(1.9,.7,.06),M('#7aa8c8',{roughness:.1,metalness:.6}),2.4,1.6,-3.27);}
+    es3Hot('truck',TX('Tu camión','Your truck','Dein Laster'),[3.5,1.4,-.6],[2.6,2.6,5.4],[.6,2.6],[3.5,1.3,-1.4]);
     /* taller de falsificación y vestuario */
     es3Add(sc,es3B(.2,2.8,5.6),M('#44403a',{roughness:.8}),-7.6,1.4,.6);es3Add(sc,es3B(3.2,.12,5.6),M('#33302b'),-6.1,2.85,.6);
     es3Add(sc,es3B(1.1,.08,2.2),M('#5a4630',{roughness:.6}),-6.9,.95,2.2);es3Add(sc,es3B(.08,.95,2.0),M('#2a2f36'),-7.4,.47,2.2);es3Add(sc,es3B(.08,.95,2.0),M('#2a2f36'),-6.4,.47,2.2);

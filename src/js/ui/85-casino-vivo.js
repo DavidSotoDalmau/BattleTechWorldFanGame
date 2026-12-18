@@ -57,14 +57,16 @@ ES_SC.casino={
     for(const [lx,lz] of [[-4,-2],[4,-2],[-4,-9],[4,-9],[0,-5.5],[0,1]]){const l=new THREE.PointLight(0xffc27a,2.4,13,1.4);l.position.set(lx,4,lz);sc.add(l);es3Add(sc,new THREE.CylinderGeometry(.5,.7,.15,18),new THREE.MeshBasicMaterial({color:'#ffd9a0'}),lx,4.5,lz);}
     const bn=es3Label(TX('CASINO «FORTUNA» · '+SYS[S.loc].n.toUpperCase(),'CASINO “FORTUNA” · '+SYS[S.loc].n.toUpperCase(),'CASINO „FORTUNA“ · '+SYS[S.loc].n.toUpperCase()),'#ffd23d',7,.85);bn.position.set(0,3.6,-15.8);sc.add(bn);
     const felt=M('#0f6a3a',{roughness:.95}),wood=M('#4a2a18',{roughness:.5,metalness:.1}),gold=M('#c9a24a',{roughness:.3,metalness:.8});
+    const stool=(x,z)=>{const sm=M('#2a1a14',{roughness:.6,metalness:.2}),rd=M('#8a1a2a',{roughness:.7});es3Add(sc,new THREE.CylinderGeometry(.24,.24,.09,18),rd,x,.46,z);es3Add(sc,new THREE.CylinderGeometry(.04,.04,.4,8),sm,x,.24,z);es3Add(sc,new THREE.CylinderGeometry(.22,.24,.03,18),sm,x,.02,z);};
+    [[-5.1,-3.7],[-4.2,-3.7],[-3.3,-3.7],[3.4,-3.7],[4.3,-3.7],[-1.9,-10.5],[1.9,-10.5],[0,-12.4]].forEach(([x,z])=>stool(x,z));
     /* blackjack */
-    es3Add(sc,es3B(3.0,.9,1.4),wood,-4.2,.45,-5);es3Add(sc,es3B(3.1,.06,1.5),felt,-4.2,.93,-5);es3Add(sc,es3B(3.2,.04,.1),gold,-4.2,.97,-4.2);
+    if(!es3Set(sc,'blackjack',-4.2,-5.1,0,3.3,'w')){es3Add(sc,es3B(3.0,.9,1.4),wood,-4.2,.45,-5);es3Add(sc,es3B(3.1,.06,1.5),felt,-4.2,.93,-5);es3Add(sc,es3B(3.2,.04,.1),gold,-4.2,.97,-4.2);}
     es3Npc(sc,'#222',-4.2,-6.0,0,{model:'empleada',tint:'#ffffff'});
     [-5.1,-4.2,-3.3].forEach((px,i)=>es3Npc(sc,'#445',px,-3.7,Math.PI,{sit:true,model:['veterano','postora','postorr'][i],anim:'sit',tint:'#ffffff'}));
     es3Hot('bj',TX('Blackjack','Blackjack','Blackjack'),[-4.2,1.1,-5],[3.2,1.6,1.8],[-4.2,-1.6],[-4.2,1.0,-5]);
     /* ruleta */
-    es3Add(sc,es3B(3.0,.9,1.4),wood,4.2,.45,-5);es3Add(sc,es3B(3.1,.06,1.5),felt,4.2,.93,-5);
-    const wh=new THREE.Group();wh.position.set(5.2,.98,-5);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.62,.66,.1,32),M('#2a1a10',{roughness:.4,metalness:.4}));wh.add(rim);
+    const rt=es3Set(sc,'ruleta',4.2,-5,Math.PI,3.7,'w');if(!rt){es3Add(sc,es3B(3.0,.9,1.4),wood,4.2,.45,-5);es3Add(sc,es3B(3.1,.06,1.5),felt,4.2,.93,-5);}
+    const wh=new THREE.Group();wh.position.set(rt?5.38:5.2,rt?.95:.98,-5);if(rt)wh.scale.setScalar(.7);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.62,.66,.1,32),M('#2a1a10',{roughness:.4,metalness:.4}));wh.add(rim);
     const disc=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.06,37),M('#ffffff',{map:br3Tex(256,256,(g,W,H)=>{g.translate(W/2,H/2);for(let i=0;i<37;i++){g.rotate(Math.PI*2/37);g.fillStyle=i===0?'#168a3a':i%2?'#b3202a':'#14141a';g.beginPath();g.moveTo(0,0);g.arc(0,0,W/2,0,Math.PI*2/37);g.fill();}g.setTransform(1,0,0,1,0,0);g.fillStyle='#c9a24a';g.beginPath();g.arc(W/2,H/2,22,0,7);g.fill();}),roughness:.4,metalness:.3}));disc.position.y=.06;wh.add(disc);
     const ball=new THREE.Mesh(new THREE.SphereGeometry(.03,10,10),new THREE.MeshBasicMaterial({color:'#fff'}));ball.position.set(.4,.12,0);wh.add(ball);sc.add(wh);ES.wheel=wh;ES.ball=ball;
     es3Npc(sc,'#222',4.0,-6.0,0,{model:'subastador',tint:'#ffffff'});
@@ -75,7 +77,7 @@ ES_SC.casino={
     [[-1.9,-10.5,Math.PI/2,'tecnico'],[1.9,-10.5,-Math.PI/2,'postorr'],[0,-12.4,0,'postora']].forEach(([px,pz,ry,m])=>es3Npc(sc,'#445',px,pz,ry,{sit:true,model:m,anim:'sit',tint:'#ffffff'}));
     es3Hot('pok',TX('Póker','Poker','Poker'),[0,1.1,-10.5],[3.6,1.6,3.6],[0,-6.8],[0,1.0,-10.5]);
     /* tragaperras */
-    ES.slots=[];for(let i=0;i<4;i++){const z=-1.5-i*2.1;es3Add(sc,es3B(.9,2.1,.9),M('#8a1a2a',{roughness:.4,metalness:.5}),8.3,1.05,z);const sm=new THREE.MeshBasicMaterial({color:'#ffd23d'});sm.userData={i};const sc2=es3Add(sc,es3B(.05,.7,.7),sm,7.85,1.5,z);ES.slots.push(sm);es3Add(sc,es3B(.5,.1,.5),gold,7.8,.95,z);}
+    ES.slots=[];for(let i=0;i<4;i++){const z=-1.5-i*2.1;const sl=es3Set(sc,'tragaperras',8.3,z,-Math.PI/2,2.1,'h');if(!sl)es3Add(sc,es3B(.9,2.1,.9),M('#8a1a2a',{roughness:.4,metalness:.5}),8.3,1.05,z);const sm=new THREE.MeshBasicMaterial({color:'#ffd23d'});sm.userData={i};es3Add(sc,es3B(.05,sl?.16:.7,sl?.8:.7),sm,sl?7.68:7.85,sl?2.2:1.5,z);ES.slots.push(sm);if(!sl)es3Add(sc,es3B(.5,.1,.5),gold,7.8,.95,z);}
     es3Hot('slot',TX('Tragaperras','Slot machines','Spielautomaten'),[8.0,1.2,-5],[1.6,2.4,9],[5.4,-4.5],[8.0,1.4,-5]);
     /* caja y seguridad */
     es3Add(sc,es3B(.6,2.4,3.4),M('#3a2a1a',{roughness:.6}),-8.5,1.2,-10.5);es3Add(sc,es3B(.05,1.0,3.0),new THREE.MeshStandardMaterial({color:'#9fd8ff',transparent:true,opacity:.35}),-8.15,1.5,-10.5);es3Npc(sc,'#222',-8.8,-10.5,-Math.PI/2*-1,{model:'inspectora',tint:'#ffffff'});

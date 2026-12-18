@@ -12,20 +12,22 @@ const models=()=>{
   if(!fs.existsSync(path.join(MD,'map.json')))return '';
   const map=fs.readFileSync(path.join(MD,'map.json'),'utf8');let js='const MODEL_MAP='+map.trim()+';const MODELS_LIGHT={';
   const ld=path.join(MD,'light');
-  if(fs.existsSync(ld))for(const f of fs.readdirSync(ld).filter(x=>x.endsWith('.glb')&&!x.startsWith('npc_')&&!x.startsWith('prop_')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';
+  if(fs.existsSync(ld))for(const f of fs.readdirSync(ld).filter(x=>x.endsWith('.glb')&&!x.startsWith('npc_')&&!x.startsWith('prop_')&&!x.startsWith('set_')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';
   return js+'};';
 };
 /* personajes animados (npc_*.glb) en un segundo fichero: cada archivo del artefacto admite como mucho 32 MiB */
 const modelsNpc=()=>{const ld=path.join(MD,'light');if(!fs.existsSync(ld))return '';let js='Object.assign(MODELS_LIGHT,{';for(const f of fs.readdirSync(ld).filter(x=>(x.startsWith('npc_')||x.startsWith('prop_'))&&x.endsWith('.glb')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
 /* Por defecto los modelos ligeros van en un fichero aparte (models-light.js, junto al HTML) para que index.html quede pequeño;
    con --embed se incrustan en el HTML (un solo archivo). */
+const modelsSet=()=>{const ld=path.join(MD,'light');if(!fs.existsSync(ld))return '';let js='Object.assign(MODELS_LIGHT,{';for(const f of fs.readdirSync(ld).filter(x=>x.startsWith('set_')&&x.endsWith('.glb')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
 const EMBED=process.argv.includes('--embed'),OUTARG=process.argv.slice(2).find(a=>!a.startsWith('--'));
 const outPath=OUTARG||path.join(__dirname,'..','index.html');
 const modelsTag=()=>{const js=models();if(!js)return '';
-  if(EMBED)return '<script>\n'+js+modelsNpc()+'</script>\n';
+  if(EMBED)return '<script>\n'+js+modelsNpc()+modelsSet()+'</script>\n';
   const f=path.join(path.dirname(outPath),'models-light.js');fs.writeFileSync(f,js);console.log('OK',f,(js.length/1024).toFixed(0)+' KB');
   const g=path.join(path.dirname(outPath),'models-npc.js'),jn=modelsNpc();fs.writeFileSync(g,jn);console.log('OK',g,(jn.length/1024).toFixed(0)+' KB');
-  return '<script src="models-light.js"></script>\n<script src="models-npc.js"></script>\n';};
+  const h=path.join(path.dirname(outPath),'models-set.js'),js3=modelsSet();fs.writeFileSync(h,js3);console.log('OK',h,(js3.length/1024).toFixed(0)+' KB');
+  return '<script src="models-light.js"></script>\n<script src="models-npc.js"></script>\n<script src="models-set.js"></script>\n';};
 const html=rd('index.template.html')
   .replace('{{CSS}}',()=>rd('css/main.css')+rd('css/cockpit.css'))
   .replace('{{I18N}}',()=>jsonTag('i18n','data/i18n.json'))
