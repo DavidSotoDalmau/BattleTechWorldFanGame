@@ -174,7 +174,7 @@ ES_SC.subasta={
     const wood=M('#6b4a2c',{roughness:.6,metalness:.05});const pod=es3Set(sc,'podium',0,-7.3,0,1.3,'h');if(!pod){es3Add(sc,es3B(3.2,1.1,1.1),wood,0,.55,-7.4);es3Add(sc,es3B(3.4,.1,1.3),M('#3b2a18',{roughness:.5,metalness:.05}),0,1.12,-7.4);}
     es3Npc(sc,'#7a2630',0,-8.0,0,{model:'subastador',tint:'#ffffff'});if(!pod)es3Add(sc,es3B(.1,.06,.16),M('#2a1b0e'),.35,1.18,-7.2);
     /* sillas */
-    const chair=(x,z)=>{if(es3Set(sc,'chair',x,z,(Math.random()-.5)*.25,.88,'h'))return;es3Add(sc,es3B(.45,.06,.45),M('#3a3f48',{roughness:.7}),x,.44,z);es3Add(sc,es3B(.45,.36,.06),M('#3a3f48',{roughness:.7}),x,.64,z+.22);es3Add(sc,es3B(.05,.42,.05),M('#1a1d22'),x,.21,z);};
+    const chair=(x,z)=>{if(es3Set(sc,'chair',x,z,Math.PI+(Math.random()-.5)*.25,.88,'h'))return;es3Add(sc,es3B(.45,.06,.45),M('#3a3f48',{roughness:.7}),x,.44,z);es3Add(sc,es3B(.45,.36,.06),M('#3a3f48',{roughness:.7}),x,.64,z+.22);es3Add(sc,es3B(.05,.42,.05),M('#1a1d22'),x,.21,z);};
     for(const z of[-3,-1.8,-.6,.6])for(const x of[-3,-1.8,-.6,.6,1.8,3])chair(x,z);
     /* rivales sentados con paleta */
     const seats=[[-1.8,-1.8,'#2d5a7a'],[1.8,-3,'#7a5a2d'],[3,-1.8,'#5a2d6a'],[-.6,-3,'#3a6a3a']];ES.pad={};
