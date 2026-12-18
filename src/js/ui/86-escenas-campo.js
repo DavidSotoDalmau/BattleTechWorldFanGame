@@ -96,7 +96,7 @@ ES_SC.torre={
     es3Add(sc,es3B(3.4,2.6,2.6),M('#4a525a',{roughness:.7,metalness:.3}),5,1.3,-8);es3Add(sc,es3B(3.6,.15,2.8),M('#2f353b'),5,2.65,-8);es3Add(sc,es3B(.95,1.95,.07),M('#232a30',{roughness:.5,metalness:.5}),4.2,.98,-6.67);es3Add(sc,es3B(.5,.5,.05),M('#ffd88a',{emissive:'#ffb23d',emissiveIntensity:1}),5.6,1.5,-6.67);
     const lamp=new THREE.PointLight(0xffd9a0,1.6,8,1.5);lamp.position.set(4.2,2.4,-6.2);sc.add(lamp);
     es3Hot('lock',TX('Puerta de control','Control door','Kontrolltür'),[4.2,1,-6.6],[1.3,2.1,1.2],[3.6,-2.6],[4.2,1.1,-6.6]);
-    es3Set(sc,'tent',-6.8,-8.6,.35,4.2,'w');es3Set(sc,'drum',-2.4,-9.6,0,1.0,'h');es3Set(sc,'drum',8.4,-9.6,0,1.0,'h');es3Set(sc,'sandbag',-.6,-5.3,0,2.6,'w');
+    es3Set(sc,'tent',-6.8,-8.6,.35,4.2,'w');es3Set(sc,'drum',-2.4,-9.6,0,1.0,'h');es3Set(sc,'radio',-1.2,-6.9,.25,1.3,'w');es3Set(sc,'drum',8.4,-9.6,0,1.0,'h');es3Set(sc,'sandbag',-.6,-5.3,0,2.6,'w');
     /* valla con un hueco */
     for(let x=-9;x<=9.1;x+=1.5){if(x>-7.6&&x<-5.4)continue;es3Add(sc,es3B(.07,1.9,.07),M('#59626a'),x,.95,-4);}
     for(const [a,b] of[[-9,-7.6],[-5.4,9]])es3Add(sc,es3B(b-a,1.8,.02),new THREE.MeshStandardMaterial({color:'#9fb4c4',transparent:true,opacity:.18,roughness:.3,metalness:.6}),(a+b)/2,.95,-4);

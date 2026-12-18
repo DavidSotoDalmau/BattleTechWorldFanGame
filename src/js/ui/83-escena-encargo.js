@@ -304,7 +304,7 @@ ES_SC.hack={
       es3Add(sc,es3B(.4,.02,.14),M('#1a1e24'),x,.78,z+.12);};
     for(const z of[1.2,-1.4])for(const x of[-5,-2.5,2.5,5])desk(x,z);
     /* recepción con terminal físico */
-    es3Add(sc,es3B(2.6,1.05,.9),M('#3a4350',{roughness:.5}),4.6,.52,4.4);es3Add(sc,es3B(.5,.34,.04),M('#101820',{emissive:'#1b7a4a'}),4.6,1.28,4.15);es3Npc(sc,'#52606f',3.0,3.7,Math.PI*.25,{});
+    es3Add(sc,es3B(2.6,1.05,.9),M('#3a4350',{roughness:.5}),4.6,.52,4.4);if(!es3Set(sc,'crt',4.6,4.35,0,.75,'w',1.05))es3Add(sc,es3B(.5,.34,.04),M('#101820',{emissive:'#1b7a4a'}),4.6,1.28,4.15);es3Npc(sc,'#52606f',3.0,3.7,Math.PI*.25,{});
     es3Hot('term',TX('Terminal de recepción','Reception terminal','Empfangsterminal'),[4.6,1.15,4.4],[2.6,1.6,1.1],[3.0,5.2],[4.6,1.25,4.4]);
     /* armario de red */
     if(!es3Set(sc,'rack',-7.4,2.8,Math.PI/2,2.0,'h')){es3Add(sc,es3B(.6,2.0,1.0),M('#2b3138',{roughness:.5,metalness:.5}),-7.5,1.0,2.8);for(let k=0;k<8;k++){const lm=hkLed(k%3?'#4dff9a':'#ffb23d');es3Add(sc,es3B(.04,.04,.7),lm,-7.18,.5+k*.16,2.8);}}
@@ -450,7 +450,7 @@ ES_SC.contra={
     es3Hot('truck',TX('Tu camión','Your truck','Dein Laster'),[3.5,1.4,-.6],[2.6,2.6,5.4],[.6,2.6],[3.5,1.3,-1.4]);
     /* taller de falsificación y vestuario */
     es3Add(sc,es3B(.2,2.8,5.6),M('#44403a',{roughness:.8}),-7.6,1.4,.6);es3Add(sc,es3B(3.2,.12,5.6),M('#33302b'),-6.1,2.85,.6);
-    es3Add(sc,es3B(1.1,.08,2.2),M('#5a4630',{roughness:.6}),-6.9,.95,2.2);es3Add(sc,es3B(.08,.95,2.0),M('#2a2f36'),-7.4,.47,2.2);es3Add(sc,es3B(.08,.95,2.0),M('#2a2f36'),-6.4,.47,2.2);
+    if(!es3Set(sc,'desk',-6.95,2.2,Math.PI/2,2.3,'w')){es3Add(sc,es3B(1.1,.08,2.2),M('#5a4630',{roughness:.6}),-6.9,.95,2.2);es3Add(sc,es3B(.08,.95,2.0),M('#2a2f36'),-7.4,.47,2.2);es3Add(sc,es3B(.08,.95,2.0),M('#2a2f36'),-6.4,.47,2.2);}
     es3Add(sc,es3B(.6,.02,.8),M('#e8e4d4'),-6.8,1.0,1.8);es3Add(sc,es3B(.5,.02,.7),M('#d8d4c4'),-6.9,1.0,2.7);es3Add(sc,es3B(.1,.12,.1),M('#b33'),-6.4,1.04,2.2);
     const wl=new THREE.PointLight(0xffe0a0,1.8,7,1.5);wl.position.set(-6,2.5,2);sc.add(wl);
     es3Hot('desk',TX('Mesa de falsificación','Forger’s desk','Fälschertisch'),[-6.9,1.0,2.2],[1.6,1.4,2.8],[-4.2,2.2],[-6.9,1.0,2.2]);
