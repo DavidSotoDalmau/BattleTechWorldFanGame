@@ -101,7 +101,7 @@ function es3Judge(score,thr,sk,df){
   return {ok:false,saved:false};
 }
 function es3Open(e){
-  if(!es3Init())return false;ES.on=true;ES.op=encOp(e.op);ES.of=e;ES.ph=0;ES.d=null;ES.tick=null;ES.actor=ENC.actor||es3Best('apr').id;
+  if(!es3Init())return false;ES.on=true;ES.op=encOp(e.op)||{n:L3('Casino','Casino','Casino'),st:[]};ES.of=e;ES.ph=0;ES.d=null;ES.tick=null;ES.actor=ENC.actor||es3Best('apr').id;
   const el=document.createElement('div');el.id='es3';el.className='es3';
   el.innerHTML=`<div class="es3stage" id="es3st"><div class="es3top"><div id="es3o" class="es3o"></div><div class="es3btn"><button class="btn sm" data-act="esskip">${TX('Resolver con tiradas','Resolve with rolls','Mit Würfen lösen')}</button></div></div><div class="es3tip">${TX('Arrastra para mirar · toca un punto brillante','Drag to look · tap a glowing marker','Ziehen zum Umsehen · leuchtenden Punkt antippen')}</div><div class="es3mg" id="es3mg"></div></div>
   <div class="es3side" id="es3p"></div><div class="es3bar" id="es3bar"></div>`;
@@ -137,7 +137,7 @@ Object.assign(ACT,{
   eshot(d){if(ES.go||MGX)return;es3Tap(d.id);},
   esrun(d){const sc=ES_SC[ES.of.op];if(sc&&sc.run)sc.run(+d.i);},
   esback(){const sc=ES_SC[ES.of.op];if(sc&&sc.back)sc.back();},
-  esskip(){if(!ES.on)return;if(isHouse()){es3Close();ENC=null;cityBack();return;}es3Close();ENC.i=ES.ph;const st=encOp(ENC.of.op).st[ENC.i];ENC.actor=encActor(st.o[0],st.o[0][2]+ENC.of.df).id;ENC.pend=null;encStageView();},
+  esskip(){if(!ES.on)return;if(ES.d&&ES.d.casino){csLeave(false);return;}if(isHouse()){es3Close();ENC=null;cityBack();return;}es3Close();ENC.i=ES.ph;const st=encOp(ENC.of.op).st[ENC.i];ENC.actor=encActor(st.o[0],st.o[0][2]+ENC.of.df).id;ENC.pend=null;encStageView();},
   esnext(){ES.ph++;ENC.i=ES.ph;if(ES.ph>=3||ES.stop){if(isHouse()){houseFinish();return;}es3Close();encFinish();return;}ES_SC[ES.of.op].phase(ES.ph);}
 });
 /* ====== SALA DE SUBASTAS ====== */

@@ -108,7 +108,7 @@ Object.assign(ACT,{
   poi(d){
     if(!outLive())return;const o=S.out,p=poisHere().find(x=>x.id===d.id);if(!p)return;
     if(!p.s.includes(o.slot))return toast('Ese lugar está cerrado a esta hora.');
-    o.slot++;o.vis.push(p.id);save();if(p.id==='chatar'&&typeof houseOpen==='function'&&houseOpen())return;startScene(poiScene(p));
+    o.slot++;o.vis.push(p.id);save();if(p.id==='chatar'&&typeof houseOpen==='function'&&houseOpen())return;if(p.id==='casino'&&typeof csOpen==='function'&&csOpen())return;startScene(poiScene(p));
   },
   cityx(){if(S.out)S.out.live=false;closeModal();hubView();},
   scend(){closeModal();cityBack();}

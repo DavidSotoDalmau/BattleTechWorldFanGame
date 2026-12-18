@@ -413,3 +413,9 @@ body{background:#03060a}
 .mg-odd{display:flex;gap:8px;justify-content:center;margin:6px 0}.mg-odd button{font-size:26px;width:54px;height:46px;border:1px solid var(--line);background:var(--panel2,#1a232d);border-radius:8px;cursor:pointer}.mg-odd button.ok{border-color:#2f9d62;background:#173a28}.mg-odd button.bad{border-color:#c2453a;background:#3a1a17}
 .mg-tk{display:flex;gap:14px;align-items:center;margin:10px 0}.mg-tk .face{font-size:54px;line-height:1}.mg-tk .tkst{font-weight:600;margin-bottom:6px}.mg-tk>div:last-child{flex:1}
 .mg-duel{min-height:70px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;margin:8px 0}.dlm{font-size:22px;font-weight:800;letter-spacing:1px}
+/* casino en vivo */
+.cs-bank{margin:4px 0 8px}.cs-bet{display:flex;gap:6px;align-items:center;margin:8px 0}.cs-bet b{flex:1;text-align:center;font-size:16px}.cs-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cs-opts .btn.on,.btns .btn.on{box-shadow:0 0 0 2px var(--brass)}
+.pcd{display:inline-block;min-width:34px;padding:6px 4px;margin:2px;border-radius:5px;background:#f4f1e8;color:#16181c;font-weight:800;text-align:center;border:1px solid #999}.pcd.red{color:#c2201f}.pcd.back{background:repeating-linear-gradient(45deg,#2a4a8a,#2a4a8a 4px,#1c3266 4px,#1c3266 8px);color:transparent}
+.cs-hand{margin:8px 0}.pk-c{cursor:pointer;display:inline-block}.pk-c.dis{opacity:.35;transform:translateY(6px)}.cs-pot{margin:6px 0}.cs-count{margin-top:10px}
+.cs-hist{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.rn{width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;font-size:12px;font-weight:800;color:#fff}.rn.r{background:#b3202a}.rn.b{background:#14141a}.rn.g{background:#168a3a}
+.cs-reels{display:flex;gap:8px;justify-content:center;margin:10px 0}.reel{font-size:40px;width:64px;height:64px;line-height:64px;text-align:center;background:#101820;border:2px solid #c9a24a;border-radius:8px}
