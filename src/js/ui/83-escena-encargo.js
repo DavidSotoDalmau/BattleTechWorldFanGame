@@ -182,7 +182,7 @@ ES_SC.subasta={
     const zs=[-5.2,-2.9,-.6];
     D.lots.forEach((l,i)=>{const z=zs[i],q=l.T/D.best,rust=q<.7,col=rust?'#6a4a32':q<.95?'#5a6a52':'#4d6b45';
       es3Add(sc,es3B(2.1,.18,1.8),M('#3b3f46',{roughness:.8}),-6.1,.09,z);
-      if(l.kind==='mech'||l.kind==='aero'){houseLotMesh(sc,l,z,rust);}else{
+      if(l.kind==='mech'||l.kind==='aero'||l.prop){houseLotMesh(sc,l,z,rust);}else{
       es3Add(sc,es3B(.9,.6,.8),M(col,{roughness:.8,metalness:.3}),-6.35,.48,z-.35);es3Add(sc,es3B(.8,.5,.7),M(rust?'#7a5436':'#667a5a',{roughness:.8,metalness:.3}),-5.8,.43,z+.3);es3Add(sc,es3B(.7,.45,.6),M(rust?'#5a3f2c':'#58704c',{roughness:.8,metalness:.3}),-6.3,1.0,z-.3);
       es3Add(sc,new THREE.CylinderGeometry(.22,.22,.9,14),M(rust?'#5c5148':'#8a949c',{roughness:.45,metalness:.7}),-5.7,.72,z-.25).rotation.z=Math.PI/2;}
       const lb=es3Label(TX('LOTE ','LOT ','LOS ')+l.k,'#4dff9a',1.3,.33);lb.position.set(-7.22,2.1,z);lb.rotation.y=Math.PI/2;sc.add(lb);

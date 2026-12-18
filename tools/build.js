@@ -12,11 +12,11 @@ const models=()=>{
   if(!fs.existsSync(path.join(MD,'map.json')))return '';
   const map=fs.readFileSync(path.join(MD,'map.json'),'utf8');let js='const MODEL_MAP='+map.trim()+';const MODELS_LIGHT={';
   const ld=path.join(MD,'light');
-  if(fs.existsSync(ld))for(const f of fs.readdirSync(ld).filter(x=>x.endsWith('.glb')&&!x.startsWith('npc_')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';
+  if(fs.existsSync(ld))for(const f of fs.readdirSync(ld).filter(x=>x.endsWith('.glb')&&!x.startsWith('npc_')&&!x.startsWith('prop_')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';
   return js+'};';
 };
 /* personajes animados (npc_*.glb) en un segundo fichero: cada archivo del artefacto admite como mucho 32 MiB */
-const modelsNpc=()=>{const ld=path.join(MD,'light');if(!fs.existsSync(ld))return '';let js='Object.assign(MODELS_LIGHT,{';for(const f of fs.readdirSync(ld).filter(x=>x.startsWith('npc_')&&x.endsWith('.glb')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
+const modelsNpc=()=>{const ld=path.join(MD,'light');if(!fs.existsSync(ld))return '';let js='Object.assign(MODELS_LIGHT,{';for(const f of fs.readdirSync(ld).filter(x=>(x.startsWith('npc_')||x.startsWith('prop_'))&&x.endsWith('.glb')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
 /* Por defecto los modelos ligeros van en un fichero aparte (models-light.js, junto al HTML) para que index.html quede pequeño;
    con --embed se incrustan en el HTML (un solo archivo). */
 const EMBED=process.argv.includes('--embed'),OUTARG=process.argv.slice(2).find(a=>!a.startsWith('--'));

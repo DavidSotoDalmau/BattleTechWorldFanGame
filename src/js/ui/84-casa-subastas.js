@@ -1,6 +1,10 @@
 /* ====== CASA DE SUBASTAS (ciudad): compras para la unidad en la escena 3D de subasta ====== */
 /* Lotes: piezas (blindaje, estructura, armas, componentes), BattleMechs completos (poco frecuentes) y cazas (rarísimos). */
+const HOUSE_PROP={motor:'prop_motor.glb',actuadores:'prop_actuadores.glb',miomero:'prop_miomero.glb'};
 const HOUSE_PACK=[
+  ()=>({n:L3('Motor de fusión','Fusion engine','Fusionsreaktor'),prop:'motor',it:[['cmp:eng',1],['ieq',10+rnd(20)]]}),
+  ()=>({n:L3('Actuadores y giroscopio','Actuators and gyroscope','Aktuatoren und Gyroskop'),prop:'actuadores',it:[['cmp:gyro',1],['ieq',20+rnd(30)]]}),
+  ()=>({n:L3('Bobinas de miómero','Myomer bundles','Myomer-Bündel'),prop:'miomero',it:[['isp',80+rnd(120)],['loc',1]]}),
   ()=>({n:L3('Blindaje y estructura','Armor and structure','Panzerung und Struktur'),it:[['arm',150+rnd(300)],['isp',30+rnd(90)]]}),
   ()=>{const cw=pmClanW(),pool=Object.keys(WPN).filter(k=>WPN[k].c>0&&WPN[k].sl&&!cw.has(k)&&WPN[k].dmg!=null).sort(()=>Math.random()-.5).slice(0,2+rnd(3));return {n:L3('Armas surtidas','Assorted weapons','Gemischte Waffen'),it:pool.map(k=>['wep:'+k,WPN[k].sl>=4?1:1+rnd(3)])};},
   ()=>({n:L3('Chasis desmontados','Stripped chassis','Zerlegte Chassis'),it:[['loc',1+rnd(3)],['isp',40+rnd(80)]]}),
@@ -26,7 +30,7 @@ function houseLotOne(k,used,c){
   if(r<c.aeroP+c.mechP){const ks=Object.keys(MECHS).filter(x=>!MECHS[x].clan&&!MECHS[x].custom&&mechAvail(x)&&MECHS[x].c<=9e6&&MECHS[x].t<=c.maxT);if(ks.length){const m=pick(ks),u=Math.random()<c.usedP,T=rd5(MECHS[m].c*(u?.6:.92)*(.9+Math.random()*.2)*c.mult);
     return {k,kind:'mech',key:m,used:u,T,desc:TX('un BattleMech '+mechLabel(m)+(u?' usado, con desgaste':' en buen estado'),'a BattleMech '+mechLabel(m)+(u?', used and worn':' in good condition'),'ein BattleMech '+mechLabel(m)+(u?', gebraucht':' in gutem Zustand'))+' · '+houseOrigin(c,'mech'),short:mechLabel(m),reads:[],start:rd5(T*.22)};}}
   const p=pick(HOUSE_PACK)(),val=houseVal(p.it),T=rd5(val*(.8+Math.random()*.4)*c.mult);
-  return {k,kind:'parts',it:p.it,T,desc:p.it.map(([id,n])=>n+' × '+pmName(id)).join(', ')+' · '+houseOrigin(c,'parts'),short:LT(p.n),reads:[],start:rd5(T*.2)};
+  return {k,kind:'parts',it:p.it,prop:p.prop,T,desc:p.it.map(([id,n])=>n+' × '+pmName(id)).join(', ')+' · '+houseOrigin(c,'parts'),short:LT(p.n),reads:[],start:rd5(T*.2)};
 }
 function houseInit(e){
   const used={},c=houseCtx(),lots=['A','B','C'].map(k=>houseLotOne(k,used,c));
@@ -39,6 +43,8 @@ function houseFits(l){
 }
 /* figuras sobre la tarima del lote: un mech o un caza */
 function houseLotMesh(sc,l,z,rust){
+  if(l.prop){try{const b=mdBytes(HOUSE_PROP[l.prop]),t=glbParse(b),c=t.clone(true),bb=new THREE.Box3().setFromObject(c),sz=bb.getSize(new THREE.Vector3()),k=1.5/Math.max(sz.x,sz.y,sz.z),ct=bb.getCenter(new THREE.Vector3());
+    c.scale.multiplyScalar(k);c.position.set(-6.1-ct.x*k,.18+(sz.y*k)/2-ct.y*k,z-ct.z*k);if(typeof GFX3==='object')GFX3.mats(c,ES.r);sc.add(c);es3Add(sc,es3B(1.7,.12,1.7),es3Mat('#2a2e33',{roughness:.6,metalness:.5}),-6.1,.24,z);return;}catch(e){}}
   const M=es3Mat,c=rust?'#6b5a44':'#566a54',m=M(c,{roughness:.6,metalness:.5}),dk=M('#2a2e33',{roughness:.7,metalness:.5}),x=-6.1;
   if(l.kind==='mech'){
     for(const s of[-1,1]){es3Add(sc,es3B(.32,1.1,.38),m,x,.75,z+s*.34);es3Add(sc,es3B(.42,.2,.6),dk,x+.08,.28,z+s*.34);es3Add(sc,es3B(.3,.34,.7),m,x,1.5,z+s*.7);}
