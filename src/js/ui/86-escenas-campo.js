@@ -39,7 +39,8 @@ ES_SC.minas={
     es3Hot('sensor',TX('Detector de minas','Mine detector','Minensucher'),[3.5,.5,-4.6],[2.2,1.2,3.6],[3.5,.4],[3.5,.4,-4.6]);
     /* ---- fase 2: desactivar ---- */
     es3Add(sc,new THREE.CylinderGeometry(.7,.9,.04,20),M('#2a2418',{roughness:1}),0,.03,-6.6);
-    es3Add(sc,new THREE.CylinderGeometry(.34,.4,.13,18),M('#4a5a3a',{roughness:.7,metalness:.3}),0,.1,-6.6);es3Add(sc,new THREE.CylinderGeometry(.07,.07,.14,8),M('#b8b04a',{metalness:.6}),0,.2,-6.6);
+    if(!es3Set(sc,'mine',0,-6.6,.4,.85,'w')){es3Add(sc,new THREE.CylinderGeometry(.34,.4,.13,18),M('#4a5a3a',{roughness:.7,metalness:.3}),0,.1,-6.6);es3Add(sc,new THREE.CylinderGeometry(.07,.07,.14,8),M('#b8b04a',{metalness:.6}),0,.2,-6.6);}
+    es3Set(sc,'tent',8.6,-10.4,-.5,4.4,'w');es3Set(sc,'sandbag',-6.8,-4.4,.25,2.8,'w');es3Set(sc,'sandbag',7.2,-4.8,-.3,2.6,'w');es3Set(sc,'drum',10,-6.6,0,1.0,'h');es3Set(sc,'drum',10.8,-7.2,0,1.0,'h');
     es3Hot('mine',TX('Mina al descubierto','Exposed mine','Freigelegte Mine'),[0,.2,-6.6],[1.8,1,1.8],[0,-2],[0,.2,-6.6]);
     es3Add(sc,es3B(.9,.3,.55),M('#c2453a',{roughness:.6}),-2.2,.15,-5.6);es3Add(sc,es3B(.9,.05,.5),M('#a83a30'),-2.2,.38,-5.95).rotation.x=-.9;es3Add(sc,es3B(.35,.12,.25),M('#2a2f36'),-1.4,.07,-5.6);
     es3Hot('kit',TX('Maletín de herramientas','Tool case','Werkzeugkoffer'),[-2.2,.3,-5.6],[1.6,.9,1.2],[-2.2,-2],[-2.2,.3,-5.6]);
@@ -95,6 +96,7 @@ ES_SC.torre={
     es3Add(sc,es3B(3.4,2.6,2.6),M('#4a525a',{roughness:.7,metalness:.3}),5,1.3,-8);es3Add(sc,es3B(3.6,.15,2.8),M('#2f353b'),5,2.65,-8);es3Add(sc,es3B(.95,1.95,.07),M('#232a30',{roughness:.5,metalness:.5}),4.2,.98,-6.67);es3Add(sc,es3B(.5,.5,.05),M('#ffd88a',{emissive:'#ffb23d',emissiveIntensity:1}),5.6,1.5,-6.67);
     const lamp=new THREE.PointLight(0xffd9a0,1.6,8,1.5);lamp.position.set(4.2,2.4,-6.2);sc.add(lamp);
     es3Hot('lock',TX('Puerta de control','Control door','Kontrolltür'),[4.2,1,-6.6],[1.3,2.1,1.2],[3.6,-2.6],[4.2,1.1,-6.6]);
+    es3Set(sc,'tent',-6.8,-8.6,.35,4.2,'w');es3Set(sc,'drum',-2.4,-9.6,0,1.0,'h');es3Set(sc,'drum',8.4,-9.6,0,1.0,'h');es3Set(sc,'sandbag',-.6,-5.3,0,2.6,'w');
     /* valla con un hueco */
     for(let x=-9;x<=9.1;x+=1.5){if(x>-7.6&&x<-5.4)continue;es3Add(sc,es3B(.07,1.9,.07),M('#59626a'),x,.95,-4);}
     for(const [a,b] of[[-9,-7.6],[-5.4,9]])es3Add(sc,es3B(b-a,1.8,.02),new THREE.MeshStandardMaterial({color:'#9fb4c4',transparent:true,opacity:.18,roughness:.3,metalness:.6}),(a+b)/2,.95,-4);

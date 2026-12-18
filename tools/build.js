@@ -19,15 +19,19 @@ const models=()=>{
 const modelsNpc=()=>{const ld=path.join(MD,'light');if(!fs.existsSync(ld))return '';let js='Object.assign(MODELS_LIGHT,{';for(const f of fs.readdirSync(ld).filter(x=>(x.startsWith('npc_')||x.startsWith('prop_'))&&x.endsWith('.glb')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
 /* Por defecto los modelos ligeros van en un fichero aparte (models-light.js, junto al HTML) para que index.html quede pequeño;
    con --embed se incrustan en el HTML (un solo archivo). */
-const modelsSet=()=>{const ld=path.join(MD,'light');if(!fs.existsSync(ld))return '';let js='Object.assign(MODELS_LIGHT,{';for(const f of fs.readdirSync(ld).filter(x=>x.startsWith('set_')&&x.endsWith('.glb')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
+const setFiles=()=>{const ld=path.join(MD,'light');return fs.existsSync(ld)?fs.readdirSync(ld).filter(x=>x.startsWith('set_')&&x.endsWith('.glb')).sort():[];};
+/* los set_* se reparten en dos ficheros (models-set.js y models-set2.js) para no pasar del límite de tamaño por archivo al publicar */
+const modelsSet=(part)=>{const ld=path.join(MD,'light'),fl=setFiles();if(!fl.length)return '';const tot=fl.reduce((a,f)=>a+fs.statSync(path.join(ld,f)).size,0);let acc=0,pick=[];for(const f of fl){const sz=fs.statSync(path.join(ld,f)).size;const k=acc<tot/2?0:1;acc+=sz;if(part==null||k===part)pick.push(f);}
+  let js='Object.assign(MODELS_LIGHT,{';for(const f of pick)js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
 const EMBED=process.argv.includes('--embed'),OUTARG=process.argv.slice(2).find(a=>!a.startsWith('--'));
 const outPath=OUTARG||path.join(__dirname,'..','index.html');
 const modelsTag=()=>{const js=models();if(!js)return '';
-  if(EMBED)return '<script>\n'+js+modelsNpc()+modelsSet()+'</script>\n';
+  if(EMBED)return '<script>\n'+js+modelsNpc()+modelsSet(null)+'</script>\n';
   const f=path.join(path.dirname(outPath),'models-light.js');fs.writeFileSync(f,js);console.log('OK',f,(js.length/1024).toFixed(0)+' KB');
   const g=path.join(path.dirname(outPath),'models-npc.js'),jn=modelsNpc();fs.writeFileSync(g,jn);console.log('OK',g,(jn.length/1024).toFixed(0)+' KB');
-  const h=path.join(path.dirname(outPath),'models-set.js'),js3=modelsSet();fs.writeFileSync(h,js3);console.log('OK',h,(js3.length/1024).toFixed(0)+' KB');
-  return '<script src="models-light.js"></script>\n<script src="models-npc.js"></script>\n<script src="models-set.js"></script>\n';};
+  const h=path.join(path.dirname(outPath),'models-set.js'),js3=modelsSet(0);fs.writeFileSync(h,js3);console.log('OK',h,(js3.length/1024).toFixed(0)+' KB');
+  const h2=path.join(path.dirname(outPath),'models-set2.js'),js4=modelsSet(1);fs.writeFileSync(h2,js4);console.log('OK',h2,(js4.length/1024).toFixed(0)+' KB');
+  return '<script src="models-light.js"></script>\n<script src="models-npc.js"></script>\n<script src="models-set.js"></script>\n<script src="models-set2.js"></script>\n';};
 const html=rd('index.template.html')
   .replace('{{CSS}}',()=>rd('css/main.css')+rd('css/cockpit.css'))
   .replace('{{I18N}}',()=>jsonTag('i18n','data/i18n.json'))

@@ -374,8 +374,9 @@ ES_SC.sabot={
     const sm=M('#ff8a2a',{emissive:'#ff5a10',emissiveIntensity:1.6,roughness:.5});es3Add(sc,es3B(.5,.12,.5),sm,4.4,1.55,-5.5);es3Add(sc,es3B(.3,.1,.3),sm,5.2,1.55,-5.6);
     es3Hot('debris',TX('Generador reventado','Blown generator','Zerstörter Generator'),[4.8,1.0,-6],[2.4,1.8,1.6],[3.2,-2.6],[4.8,1.2,-6]);
     /* banco de herramientas */
-    es3Add(sc,es3B(2.6,.08,.9),M('#5a4630',{roughness:.6}),-6.5,.95,1.0);es3Add(sc,es3B(.08,.95,.8),M('#2a2f36'),-7.7,.47,1.0);es3Add(sc,es3B(.08,.95,.8),M('#2a2f36'),-5.3,.47,1.0);
-    for(const [dx,c] of [[-.8,'#c2453a'],[-.2,'#3a7ac2'],[.5,'#d9a53a'],[1.0,'#7a8590']])es3Add(sc,es3B(.28,.1,.12),M(c),-6.5+dx,1.04,1.0);
+    if(!es3Set(sc,'bench',-6.5,1.2,0,2.8,'w')){es3Add(sc,es3B(2.6,.08,.9),M('#5a4630',{roughness:.6}),-6.5,.95,1.0);es3Add(sc,es3B(.08,.95,.8),M('#2a2f36'),-7.7,.47,1.0);es3Add(sc,es3B(.08,.95,.8),M('#2a2f36'),-5.3,.47,1.0);
+    for(const [dx,c] of [[-.8,'#c2453a'],[-.2,'#3a7ac2'],[.5,'#d9a53a'],[1.0,'#7a8590']])es3Add(sc,es3B(.28,.1,.12),M(c),-6.5+dx,1.04,1.0);}
+    es3Set(sc,'drum',7.6,-9.8,0,1.0,'h');es3Set(sc,'drum',8.4,-9.4,0,1.0,'h');es3Set(sc,'sandbag',-3.4,-.6,.1,2.4,'w');
     es3Hot('bench',TX('Banco de herramientas','Tool bench','Werkbank'),[-6.5,1.0,1.0],[2.8,1.4,1.2],[-4.6,3.2],[-6.5,1.0,1.0]);
     /* cajas y escondite */
     const cr=M('#6a5636',{roughness:.8});for(const [x,z,s,ry] of [[1.6,-9,1.4,.15],[3,-9.4,1.7,-.2],[2.2,-9.6,1.1,.5]])if(!es3Set(sc,'crate',x,z,ry,s*1.1,'w'))es3Add(sc,es3B(s,s,s),cr,x,s/2,z);
