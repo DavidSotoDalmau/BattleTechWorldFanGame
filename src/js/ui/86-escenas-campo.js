@@ -153,7 +153,8 @@ ES_SC.desertor={
     for(const [x,z,s] of[[-6,-1,1.4],[-8,-6,1.7],[6,-3,1.5],[8,-8,1.8],[-7,-12,1.5],[7,-14,1.6],[-4,-17,1.3],[4,-19,1.5],[-10,-3,1.8],[10,-1,1.6],[-9,-16,1.7]])cmTree(sc,x,z,s,'#334a28');
     for(const [x,z,s] of[[-3,-6,1.2],[3.4,-7,1.4],[-4,-9.5,1.6],[3,-10.5,1.1],[0,-9,1.9],[-2,-11,1.3],[4,-12,1.7]])cmRock(sc,x,z,s,'#7b6f60');
     /* campamento abandonado */
-    const tent=es3Add(sc,new THREE.ConeGeometry(1.5,1.5,4),M('#5a6a3a',{roughness:.9}),-4.2,.75,-3.2);tent.rotation.y=Math.PI/4;
+    if(!es3Set(sc,'tent',-4.4,-3.4,.5,3.8,'w')){const tent=es3Add(sc,new THREE.ConeGeometry(1.5,1.5,4),M('#5a6a3a',{roughness:.9}),-4.2,.75,-3.2);tent.rotation.y=Math.PI/4;}
+    es3Set(sc,'cot',-6.4,-1.2,.7,1.9,'w');if(es3Set(sc,'lantern',-1.9,-1.9,0,.36,'h')){const ll=new THREE.PointLight(0xffb060,.9,5,1.6);ll.position.set(-1.9,.5,-1.9);sc.add(ll);}
     es3Add(sc,new THREE.CylinderGeometry(.35,.4,.12,10),M('#2a2420',{roughness:1}),-2.6,.06,-2.4);for(let k=0;k<5;k++)es3Add(sc,es3B(.5,.05,.06),M('#3a2a1c'),-2.6,.12,-2.4).rotation.y=k*1.2;
     es3Add(sc,es3B(.5,.3,.4),M('#6a5a3a'),-3,.15,-1.6);
     es3Hot('tracks',TX('Huellas en el barro','Tracks in the mud','Spuren im Schlamm'),[0,.1,-1.5],[2.6,.6,3.4],[0,2.8],[0,.1,-1.5]);

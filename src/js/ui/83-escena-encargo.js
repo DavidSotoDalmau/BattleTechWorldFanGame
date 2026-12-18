@@ -439,6 +439,7 @@ ES_SC.contra={
     /* barrera, garita y cartel */
     if(!es3Set(sc,'barrera',1.4,-6.4,0,6.2,'w')){es3Add(sc,es3B(.5,1.3,.5),M('#8a8f96'),-4,.65,-6.4);es3Add(sc,es3B(.5,1.3,.5),M('#8a8f96'),4.2,.65,-6.4);
     const arm=es3Add(sc,es3B(8.2,.16,.16),M('#c33'),0,1.15,-6.4);for(let k=0;k<6;k++)es3Add(sc,es3B(.6,.17,.17),M('#f2f2f2'),-3.3+k*1.35,1.15,-6.4);}
+    es3Set(sc,'jeep',-4.6,-8.8,Math.PI/2+.3,3.1,'w');
     if(!es3Set(sc,'booth',6.4,-7.2,-Math.PI/2,2.3,'w')){es3Add(sc,es3B(2.4,2.6,2.2),M('#4a5058',{roughness:.7}),6.4,1.3,-7.2);es3Add(sc,es3B(2.0,1.0,.06),new THREE.MeshStandardMaterial({color:'#9fd8ff',transparent:true,opacity:.35,roughness:.1}),6.4,1.7,-6.1);}
     const sg=es3Label(TX('FRONTERA · CONTROL','BORDER · CHECKPOINT','GRENZE · KONTROLLE'),'#ffb23d',3.2,.8);sg.position.set(0,4.5,-6.6);sc.add(sg);es3Add(sc,es3B(.2,4.5,.2),M('#2a2f36'),-1.7,2.25,-6.6);es3Add(sc,es3B(.2,4.5,.2),M('#2a2f36'),1.7,2.25,-6.6);
     for(const [x,c] of [[5.4,'#ff2a2a'],[7.4,'#2a6aff']]){const l=new THREE.PointLight(c==='#ff2a2a'?0xff2020:0x2060ff,0,9,1.5);l.position.set(x,2.9,-6.2);sc.add(l);ES.sirens.push(l);es3Add(sc,es3B(.35,.2,.35),new THREE.MeshBasicMaterial({color:c}),x,2.7,-6.2);}

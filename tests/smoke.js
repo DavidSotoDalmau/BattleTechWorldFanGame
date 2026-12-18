@@ -1182,7 +1182,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const ok=['minas','torre','desertor'].every(id=>{const op=encOp(id);return op&&op.st.length===3&&op.st.every(st=>st.o.length===2);});return ok;})()"),'escenas de campo: 3 fases con 2 opciones cada una');
   ok(E("MINAS_EV.length>=6&&TORRE_EV.length>=5&&DES_EV.length>=5&&MINAS_ODD.every(r=>r.length===4)&&TORRE_ODD.every(r=>r.length===4)&&DES_ODD.every(r=>r.length===4)"),'escenas de campo: datos de minijuegos completos');
   ok(E("typeof es3Set==='function'&&typeof es3Set(null,'inexistente',0,0,0,1,'h')==='object'"),'es3Set devuelve null si falta el modelo');
-  ok(['tragaperras','ruleta','blackjack','podium','barrera','booth','rack','camion','crate','poker','chair','gen','sandbag','drum','bench','tent','mine'].every(n=>require('fs').statSync(require('path').join(__dirname,'..','models','light','set_'+n+'.glb')).size>100000),'modelos de la comunidad presentes');
+  ok(['tragaperras','ruleta','blackjack','podium','barrera','booth','rack','camion','crate','poker','chair','gen','sandbag','drum','bench','tent','mine','lantern','jeep','cot'].every(n=>require('fs').statSync(require('path').join(__dirname,'..','models','light','set_'+n+'.glb')).size>100000),'modelos de la comunidad presentes');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
