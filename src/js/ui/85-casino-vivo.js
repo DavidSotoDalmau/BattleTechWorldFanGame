@@ -102,46 +102,68 @@ function csRender(){
   <div class="cs-opts">${opts.length?opts.map(v=>`<button class="btn" data-act="csbuy" data-v="${v}">${TX('Comprar fichas','Buy chips','Chips kaufen')} · ${mgMoney(v)}</button>`).join(''):`<p class="bad">${TX('No tienes fondos para jugar.','You cannot afford to play.','Du kannst dir kein Spiel leisten.')}</p>`}</div>
   <div class="btns last"><button class="btn" data-act="csout">${TX('Cambiar fichas y salir','Cash out and leave','Auszahlen und gehen')}</button></div>`);
 }
-/* ---- blackjack ---- */
+/* ---- blackjack completo: pedir, plantarse, doblar, dividir (hasta 4 manos), seguro y rendición ---- */
 function csBjDeal(D){return D.bj.shoe.length<60?(D.bj.shoe=csShoe(6),D.rc=0,D.seen=0):0;}
 function csBjDraw(D){csBjDeal(D);const c=D.bj.shoe.pop();D.rc+=csHiLo(c);D.seen++;return c;}
+const csBjCan=(D,b)=>{const h=b.hands[b.cur];if(!h||b.ph!=='play')return {};const two=h.c.length===2,sameV=two&&(h.c[0].r>10?10:h.c[0].r===14?11:h.c[0].r)===(h.c[1].r>10?10:h.c[1].r===14?11:h.c[1].r);
+  return {dbl:two&&D.chips>=h.bet&&!h.noHit,spl:two&&sameV&&b.hands.length<4&&D.chips>=h.bet,sur:two&&b.hands.length===1&&!h.fromSplit,hit:!h.noHit};};
 function csBjPanel(D){
-  const b=D.bj||(D.bj={shoe:csShoe(6),ph:'bet',p:[],d:[],bet:0,msg:''}),a=es3Actor(),lvl=skillLevel(a,'tac');
-  const left=Math.max(1,(b.shoe.length)/52),tc=D.rc/left;
+  const b=D.bj||(D.bj={shoe:csShoe(6),ph:'bet',hands:[],cur:0,d:[],msg:'',ins:0}),a=es3Actor(),lvl=skillLevel(a,'tac');
   const hint=D.count?`<div class="cs-count">${TX('Conteo Hi-Lo','Hi-Lo count','Hi-Lo-Zählung')}: <b>${D.cr==null?'?':(D.cr>0?'+':'')+D.cr.toFixed(1)}</b> <span class="sub">${D.crOk?TX('fiable','reliable','verlässlich'):TX('dudoso','doubtful','zweifelhaft')}</span></div><div class="sub">${TX('Atención del jefe de sala','Pit boss attention','Aufmerksamkeit des Saalchefs')}</div><div class="mg-time"><i style="width:${Math.min(100,D.heat)}%;background:${D.heat>70?'#c2453a':'#d9a53a'}"></i></div>`:'';
   let body='';
-  if(b.ph==='bet'){body=`${csBetUI(D)}<div class="btns"><button class="btn pri" data-act="csbj" data-m="deal" ${D.chips<D.minB?'disabled':''}>${TX('Repartir','Deal','Geben')}</button>${lvl>=1?`<button class="btn ${D.count?'on':''}" data-act="csbj" data-m="cnt">${TX('Contar cartas','Count cards','Karten zählen')}: ${D.count?'ON':'OFF'}</button>`:''}</div>${b.msg?`<p class="${b.win?'ok':b.win===false?'bad':''}">${esc(b.msg)}</p>`:''}`;}
-  else{const hv=csBjVal(b.p),dv=csBjVal(b.d),open=b.ph==='play';
-    body=`<div class="cs-hand"><span class="sub">${TX('Crupier','Dealer','Dealer')}${open?'':' · '+dv.v}</span><div>${b.d.map((c,i)=>csCard(c,open&&i===1)).join('')}</div></div><div class="cs-hand"><span class="sub">${TX('Tú','You','Du')} · ${hv.v}${hv.soft?' (soft)':''} · ${mgMoney(b.bet)}</span><div>${b.p.map(c=>csCard(c)).join('')}</div></div>`+
-    (open?`<div class="btns"><button class="btn pri" data-act="csbj" data-m="hit">${TX('Pedir','Hit','Karte')}</button><button class="btn" data-act="csbj" data-m="stand">${TX('Plantarse','Stand','Halten')}</button><button class="btn" data-act="csbj" data-m="dbl" ${b.p.length!==2||D.chips<b.bet?'disabled':''}>${TX('Doblar','Double','Verdoppeln')}</button></div>`:`<p class="${b.win?'ok':b.win===false?'bad':''}">${esc(b.msg)}</p><div class="btns"><button class="btn pri" data-act="csbj" data-m="again">${TX('Otra mano','Next hand','Nächste Hand')}</button></div>`);}
-  es3Panel(`${csHead(D,'Blackjack')}<p class="sub">${TX('Paga 3:2 el blackjack. El crupier se planta con 17. Sin dividir ni seguro.','Blackjack pays 3:2. Dealer stands on 17. No splits or insurance.','Blackjack zahlt 3:2. Dealer steht bei 17. Kein Teilen oder Versicherung.')}</p>${body}${hint}<div class="btns last"><button class="btn" data-act="csout">${TX('Salir','Leave','Gehen')}</button></div>`);
+  if(b.ph==='bet'){body=`${csBetUI(D)}<div class="btns"><button class="btn pri" data-act="csbj" data-m="deal" ${D.chips<D.minB?'disabled':''}>${TX('Repartir','Deal','Geben')}</button>${lvl>=1?`<button class="btn ${D.count?'on':''}" data-act="csbj" data-m="cnt">${TX('Contar cartas','Count cards','Karten zählen')}: ${D.count?'ON':'OFF'}</button>`:''}</div>${b.msg?`<p class="${b.win?'ok':b.win===false?'bad':''}">${esc(b.msg).replace(/\n/g,'<br>')}</p>`:''}`;}
+  else{const open=b.ph==='play'||b.ph==='ins',dv=csBjVal(b.d);
+    const hs=b.hands.map((h,i)=>{const v=csBjVal(h.c);return `<div class="cs-hand ${open&&i===b.cur&&b.ph==='play'?'cur':''}"><span class="sub">${b.hands.length>1?TX('Mano ','Hand ','Hand ')+(i+1)+' · ':TX('Tú · ','You · ','Du · ')}${v.v}${v.soft?' (soft)':''} · ${mgMoney(h.bet)}${h.res?' · '+esc(h.res):''}</span><div>${h.c.map(c=>csCard(c)).join('')}</div></div>`;}).join('');
+    body=`<div class="cs-hand"><span class="sub">${TX('Crupier','Dealer','Dealer')}${open?'':' · '+dv.v}</span><div>${b.d.map((c,i)=>csCard(c,open&&i===1)).join('')}</div></div>${hs}`;
+    if(b.ph==='ins')body+=`<p class="sub">${TX('El crupier enseña un as. ¿Seguro por ','Dealer shows an ace. Insurance for ','Der Dealer zeigt ein Ass. Versicherung für ')+mgMoney(Math.round(b.hands[0].bet/2))}? ${TX('Paga 2:1 si tiene blackjack.','Pays 2:1 if he has blackjack.','Zahlt 2:1, wenn er Blackjack hat.')}</p><div class="btns"><button class="btn pri" data-act="csbj" data-m="ins1" ${D.chips<Math.round(b.hands[0].bet/2)?'disabled':''}>${TX('Asegurar','Insure','Versichern')}</button><button class="btn" data-act="csbj" data-m="ins0">${TX('Sin seguro','No insurance','Keine Versicherung')}</button></div>`;
+    else if(b.ph==='play'){const c=csBjCan(D,b);body+=`<div class="btns"><button class="btn pri" data-act="csbj" data-m="hit" ${c.hit?'':'disabled'}>${TX('Pedir','Hit','Karte')}</button><button class="btn" data-act="csbj" data-m="stand">${TX('Plantarse','Stand','Halten')}</button><button class="btn" data-act="csbj" data-m="dbl" ${c.dbl?'':'disabled'}>${TX('Doblar','Double','Verdoppeln')}</button><button class="btn" data-act="csbj" data-m="spl" ${c.spl?'':'disabled'}>${TX('Dividir','Split','Teilen')}</button><button class="btn" data-act="csbj" data-m="sur" ${c.sur?'':'disabled'}>${TX('Rendirse','Surrender','Aufgeben')}</button></div>`;}
+    else body+=`<p class="${b.win?'ok':b.win===false?'bad':''}">${esc(b.msg).replace(/\n/g,'<br>')}</p><div class="btns"><button class="btn pri" data-act="csbj" data-m="again">${TX('Otra mano','Next hand','Nächste Hand')}</button></div>`;}
+  es3Panel(`${csHead(D,'Blackjack')}<p class="sub">${TX('Blackjack 3:2 · el crupier se planta con 17 · doblar, dividir (hasta 4 manos), seguro 2:1 y rendición (recuperas la mitad).','Blackjack 3:2 · dealer stands on 17 · double, split (up to 4 hands), insurance 2:1 and surrender (half back).','Blackjack 3:2 · Dealer steht bei 17 · Verdoppeln, Teilen (bis 4 Hände), Versicherung 2:1 und Aufgeben (halber Einsatz zurück).')}</p>${body}${hint}<div class="btns last"><button class="btn" data-act="csout" ${b.ph==='play'||b.ph==='ins'?'disabled':''}>${TX('Salir','Leave','Gehen')}</button></div>`);
 }
 function csBjAct(m){
   const D=csD(),b=D.bj;if(!D||!b)return;
   if(m==='cnt'){D.count=!D.count;if(D.count)csBjCount(D);return csBjPanel(D);}
   if(m==='again'){b.ph='bet';b.msg='';return csBjPanel(D);}
-  if(m==='deal'){csClamp(D);if(D.chips<D.bet||D.bet<D.minB)return;b.bet=D.bet;D.chips-=b.bet;b.p=[csBjDraw(D),csBjDraw(D)];b.d=[csBjDraw(D),csBjDraw(D)];b.ph='play';
-    if(D.count){csBjHeat(D,b.bet);if(D.heat>=100)return csLeave(true);}else D.heat=Math.max(0,D.heat-4);
-    if(csBjVal(b.p).v===21)return csBjEnd(D);return csBjPanel(D);}
-  if(b.ph!=='play')return;
-  if(m==='hit'){b.p.push(csBjDraw(D));if(csBjVal(b.p).v>=21)return csBjEnd(D);return csBjPanel(D);}
-  if(m==='dbl'){D.chips-=b.bet;b.bet*=2;b.p.push(csBjDraw(D));return csBjEnd(D);}
-  if(m==='stand')return csBjEnd(D);
+  if(m==='deal'){csClamp(D);if(D.chips<D.bet||D.bet<D.minB)return;D.chips-=D.bet;b.hands=[{c:[csBjDraw(D),csBjDraw(D)],bet:D.bet}];b.d=[csBjDraw(D),csBjDraw(D)];b.cur=0;b.ins=0;b.insFail=0;
+    if(D.count){csBjHeat(D,D.bet);if(D.heat>=100)return csLeave(true);}else D.heat=Math.max(0,D.heat-4);
+    if(b.d[0].r===14){b.ph='ins';return csBjPanel(D);}
+    return csBjPeek(D);}
+  if(m==='ins1'||m==='ins0'){if(b.ph!=='ins')return;if(m==='ins1'){const c=Math.round(b.hands[0].bet/2);if(D.chips<c)return;D.chips-=c;b.ins=c;}return csBjPeek(D);}
+  if(b.ph!=='play')return;const h=b.hands[b.cur],c=csBjCan(D,b);
+  if(m==='hit'&&c.hit){h.c.push(csBjDraw(D));if(csBjVal(h.c).v>=21)return csBjNext(D);return csBjPanel(D);}
+  if(m==='stand')return csBjNext(D);
+  if(m==='dbl'&&c.dbl){D.chips-=h.bet;h.bet*=2;h.c.push(csBjDraw(D));return csBjNext(D);}
+  if(m==='spl'&&c.spl){D.chips-=h.bet;const second={c:[h.c.pop()],bet:h.bet,fromSplit:1},aces=h.c[0].r===14;h.fromSplit=1;h.c.push(csBjDraw(D));second.c.push(csBjDraw(D));b.hands.splice(b.cur+1,0,second);if(aces){h.noHit=1;second.noHit=1;}if(aces||csBjVal(h.c).v===21)return csBjNext(D);return csBjPanel(D);}
+  if(m==='sur'&&c.sur){h.sur=1;return csBjEnd(D);}
 }
+/* el crupier mira la carta tapada si enseña as o diez */
+function csBjPeek(D){
+  const b=D.bj,up=b.d[0].r,tenish=up>=10,bjD=csBjVal(b.d).v===21&&b.d.length===2;
+  if(up===14||tenish){if(bjD){b.dealerBJ=1;return csBjEnd(D);}}
+  b.dealerBJ=0;if(b.ins){b.insFail=1;}
+  const h=b.hands[0];if(csBjVal(h.c).v===21){h.nat=1;return csBjEnd(D);}
+  b.ph='play';return csBjPanel(D);
+}
+function csBjNext(D){const b=D.bj;b.cur++;while(b.cur<b.hands.length&&(csBjVal(b.hands[b.cur].c).v>=21||b.hands[b.cur].noHit&&b.hands[b.cur].c.length>=2)){b.cur++;}
+  if(b.cur>=b.hands.length)return csBjEnd(D);return csBjPanel(D);}
 function csBjCount(D){const a=es3Actor(),lvl=skillLevel(a,'tac'),b=D.bj,left=Math.max(1,b.shoe.length/52),tc=D.rc/left,ok=es3Roll('tac',Math.max(-2,1-lvl),a).ok;D.crOk=ok;D.cr=ok?tc:tc+(Math.random()*4-2);}
 function csBjHeat(D,bet){csBjCount(D);const tc=D.rc/Math.max(1,D.bj.shoe.length/52);D.heat+=(bet>=D.minB*4&&tc>=2)?24:6;if(Math.random()<.15)D.heat=Math.max(0,D.heat-6);}
 function csBjEnd(D){
-  const b=D.bj;let dv=csBjVal(b.d);const hv=csBjVal(b.p);const bj=b.p.length===2&&hv.v===21;
-  if(hv.v<=21&&!bj)while(csBjVal(b.d).v<17)b.d.push(csBjDraw(D));dv=csBjVal(b.d);
-  let pay=0,msg,win;
-  if(hv.v>21){msg=TX('Te pasas de 21.','You bust.','Überkauft.');win=false;}
-  else if(bj&&!(b.d.length===2&&dv.v===21)){pay=Math.round(b.bet*2.5);msg=TX('¡Blackjack! Cobras 3:2.','Blackjack! Pays 3:2.','Blackjack! 3:2.');win=true;}
-  else if(dv.v>21){pay=b.bet*2;msg=TX('El crupier se pasa.','Dealer busts.','Dealer überkauft.');win=true;}
-  else if(hv.v>dv.v){pay=b.bet*2;msg=TX('Ganas '+hv.v+' a '+dv.v+'.','You win '+hv.v+' to '+dv.v+'.','Du gewinnst '+hv.v+' zu '+dv.v+'.');win=true;}
-  else if(hv.v===dv.v){pay=b.bet;msg=TX('Empate: recuperas la apuesta.','Push: bet returned.','Unentschieden: Einsatz zurück.');win=null;}
-  else{msg=TX('El crupier gana '+dv.v+' a '+hv.v+'.','Dealer wins '+dv.v+' to '+hv.v+'.','Dealer gewinnt '+dv.v+' zu '+hv.v+'.');win=false;}
-  D.chips+=pay;b.ph='end';b.msg=msg+(pay>b.bet?' +'+mgMoney(pay-b.bet):'');b.win=win;
-  if(D.count)csBjCount(D);csBjPanel(D);
+  const b=D.bj,L=[];let net=0,dealerNeeded=b.hands.some(h=>!h.sur&&!h.nat&&csBjVal(h.c).v<=21);
+  if(b.dealerBJ)dealerNeeded=false;else if(dealerNeeded)while(csBjVal(b.d).v<17)b.d.push(csBjDraw(D));
+  const dv=csBjVal(b.d).v,dbj=b.dealerBJ||(b.d.length===2&&dv===21);
+  if(b.ins){if(dbj){D.chips+=b.ins*3;net+=b.ins*2;L.push(TX('El seguro cobra: +'+mgMoney(b.ins*2)+'.','Insurance pays: +'+mgMoney(b.ins*2)+'.','Versicherung zahlt: +'+mgMoney(b.ins*2)+'.'));}else{net-=b.ins;L.push(TX('Pierdes el seguro ('+mgMoney(b.ins)+').','You lose the insurance ('+mgMoney(b.ins)+').','Versicherung verloren ('+mgMoney(b.ins)+').'));}}
+  b.hands.forEach((h,i)=>{const v=csBjVal(h.c).v;let pay=0,t;
+    if(h.sur){pay=Math.round(h.bet/2);t=TX('rendida','surrendered','aufgegeben');}
+    else if(v>21)t=TX('te pasas','bust','überkauft');
+    else if(h.nat&&!dbj){pay=Math.round(h.bet*2.5);t=TX('blackjack 3:2','blackjack 3:2','Blackjack 3:2');}
+    else if(dbj){if(h.nat){pay=h.bet;t=TX('empate con su blackjack','push vs his blackjack','Push gegen sein Blackjack');}else t=TX('el crupier tiene blackjack','dealer blackjack','Dealer-Blackjack');}
+    else if(dv>21){pay=h.bet*2;t=TX('el crupier se pasa','dealer busts','Dealer überkauft');}
+    else if(v>dv){pay=h.bet*2;t=TX('ganas '+v+' a '+dv,'win '+v+' to '+dv,'Sieg '+v+' zu '+dv);}
+    else if(v===dv){pay=h.bet;t=TX('empate','push','Unentschieden');}
+    else t=TX('pierdes '+v+' a '+dv,'lose '+v+' to '+dv,'Niederlage '+v+' zu '+dv);
+    D.chips+=pay;net+=pay-h.bet;h.res=t;L.push((b.hands.length>1?TX('Mano ','Hand ','Hand ')+(i+1)+': ':'')+t+(pay-h.bet>0?' +'+mgMoney(pay-h.bet):pay-h.bet<0?' −'+mgMoney(h.bet-pay):''));});
+  b.ph='end';b.win=net>0?true:net<0?false:null;b.msg=L.join('\n');if(D.count)csBjCount(D);csBjPanel(D);
 }
 /* ---- ruleta ---- */
 function csRulPanel(D){

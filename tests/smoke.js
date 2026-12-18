@@ -1177,6 +1177,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const f=[{r:10,s:0},{r:10,s:0},{r:10,s:0},{r:2,s:0},{r:7,s:0}],p=[{r:10,s:1},{r:10,s:2},{r:3,s:0},{r:3,s:1},{r:4,s:2}],s=[{r:5,s:0},{r:6,s:1},{r:7,s:2},{r:8,s:3},{r:9,s:0}];return csPkEval(f)[0]===5&&csPkEval(p)[0]===2&&csPkEval(s)[0]===4&&csPkCmp(csPkEval(f),csPkEval(p))>0})()"),'casino: evaluación de manos de póker');
   ok(E("(()=>{let c=0;for(let i=0;i<3000;i++){const n=csSpin(null);if(n<0||n>36)return false;c+=csRulPay({t:'n',v:7},n)>0?1:0;}return csRulPay({t:'red'},1)===2&&csRulPay({t:'red'},0)===0&&csRulPay({t:'d2'},20)===3&&csSlotRTP()>.8&&csSlotRTP()<1&&c<200})()"),'casino: ruleta y tragaperras con ventaja de la casa');
   ok(E("(()=>{const l=encOffers();ACT.poi&&0;const r=typeof csOpen==='function'&&typeof ES_SC.casino.build==='function';return r})()"),'casino: escena registrada');
+  ok(E("typeof csBjCan==='function'&&typeof csBjPeek==='function'&&csBjAct.toString().includes('spl')&&csBjAct.toString().includes('ins1')&&csBjAct.toString().includes('sur')"),'blackjack completo: dividir, seguro y rendición');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
