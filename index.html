@@ -6829,11 +6829,13 @@ function veh3(u,base,wreck){
   g.add(tu);for(const [k,l] of d.wp){if(l==='F')g.add(mBar(.03*s,.3*s,Mk,L/2-.1*s,.42*s,.15*s));}
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData={s,h:1.2*s,torso:tu};return g;
 }
+const INF3PPL=['people_f_rifle_2','people_m_pistol_1','people_m_pistol_2','people_m_pistol_3'];
 function inf3(u,base,wreck){
   const g=new THREE.Group(),n0=u.d.n0,cnt=Math.max(1,Math.min(7,Math.ceil(7*u.n/n0))),M=m3(base),Md=m3(shadeC(base,-.5)),sk=m3('#d8b08c');
   let sd=(u.id*9301+49297)%233280;const rd=()=>(sd=(sd*9301+49297)%233280)/233280;
   for(let i=0;i<cnt;i++){const a=rd()*6.28,r=Math.sqrt(rd())*.55,x=Math.cos(a)*r,z=Math.sin(a)*r,tr=new THREE.Group();
-    tr.add(bx(.16,.3,.14,M,0,.3,0),sph(.07,sk,0,.5,0),sph(.08,Md,0,.53,0,1,.6,1),bx(.1,.1,.05,Md,-.1,.34,0),bx(.34,.05,.05,m3('#1a1d22'),.18,.34,.07));
+    const pm=(typeof fc3Model==='function')?fc3Model(INF3PPL[Math.floor(rd()*INF3PPL.length)],{h:u.d.hard?.78:.62}):null;
+    if(pm)tr.add(pm);else tr.add(bx(.16,.3,.14,M,0,.3,0),sph(.07,sk,0,.5,0),sph(.08,Md,0,.53,0,1,.6,1),bx(.1,.1,.05,Md,-.1,.34,0),bx(.34,.05,.05,m3('#1a1d22'),.18,.34,.07));
     tr.position.set(x,wreck?.05:0,z);tr.rotation.y=rd()*6;if(wreck)tr.rotation.z=1.5;g.add(tr);}
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData={s:1,h:.7,torso:null};return g;
 }
