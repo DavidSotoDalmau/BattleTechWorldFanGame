@@ -1171,6 +1171,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const l=encOffers();l[0].op='subasta';ACT.encgo({id:l[0].id});const r=!!ENC&&ENC.of.op==='subasta'&&es3Judge(1,1,'adm',0).ok&&!es3Judge(0,1,'adm',0).ok;ENC=null;closeModal();return r})()"),'encargo 3D: sin WebGL cae a la versión por tiradas');
   ok(E("(()=>{const l=encOffers();l[0].op='hack';ACT.encgo({id:l[0].id});const r=!!ENC&&ENC.of.op==='hack'&&es3Can('hack')&&typeof ES_SC.hack.run==='function'&&typeof mgSimon==='function'&&typeof mgCode==='function'&&typeof mgStealth==='function';ENC=null;closeModal();return r})()"),'encargo de hackeo: escena 3D registrada y respaldo sin WebGL');
   ok(E("(()=>{const l=encOffers();l[0].op='sabot';ACT.encgo({id:l[0].id});const r=!!ENC&&ENC.of.op==='sabot'&&es3Can('sabot')&&typeof ES_SC.sabot.run==='function'&&typeof mgOrder==='function'&&typeof mgOdd==='function'&&typeof mgTalk==='function'&&typeof mgDuel==='function';ENC=null;closeModal();return r})()"),'encargo de sabotaje: escena 3D registrada y respaldo sin WebGL');
+  ok(E("(()=>{const l=encOffers();l[0].op='contra';ACT.encgo({id:l[0].id});const r=!!ENC&&ENC.of.op==='contra'&&es3Can('contra')&&typeof ES_SC.contra.run==='function';ENC=null;closeModal();return r})()"),'encargo de contrabando: escena 3D registrada y respaldo sin WebGL');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

@@ -3,7 +3,7 @@
    contextual y minijuegos (83a). Cada encargo define su sala y sus 3 fases; los resultados alimentan el mismo recuento
    de éxitos/fallos (ENC) que la versión por tiradas, que sigue disponible con «Resolver con tiradas» y como respaldo sin WebGL. */
 const ES={r:null,sc:null,cam:null,cv:null,raf:0,on:false,hs:{},pick:[],yaw:0,pitch:-.05,vy:0,cx:0,cz:3.6,focus:null,go:null,hov:null,anim:[],d:null,op:null,ph:0,actor:null,pad:{}};
-const ES_OPS3=['subasta','hack','sabot'];
+const ES_OPS3=['subasta','hack','sabot','contra'];
 const es3Can=id=>ES_OPS3.includes(id)&&typeof THREE!=='undefined'&&!(typeof mdOff==='function'&&mdOff());
 const es3Mat=(col,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.72,metalness:.25},o||{}));
 const es3B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
@@ -417,6 +417,78 @@ ES_SC.sabot={
       tones:[TX('Hablar bajo, aparte','Talk low, aside','Leise, abseits reden'),TX('Pagar la información','Pay for it','Die Information bezahlen'),TX('Invitar a una copa','Buy a drink','Einen Drink ausgeben')]},r=>end(r,1));
     else if(key==='culprit')mgDuel({title,mode:'melee',rounds:5,lvl,intro:TX('Se lanza contra ti. Pulsa la flecha que indica hacia dónde ataca para pararlo.','He charges you. Press the arrow showing where he attacks to block it.','Er stürmt auf dich zu. Drücke den Pfeil, der zeigt, wohin er angreift.')},r=>end(r,.6));
     else mgDuel({title,mode:'draw',rounds:5,lvl,intro:TX('Espera a que diga ¡YA! y dispara antes de que se acabe su ventana. Si te adelantas, fallas.','Wait for NOW! and fire before his window closes. Fire early and you miss.','Warte auf JETZT! und schieß, bevor sein Fenster schließt. Zu früh heißt Fehlschuss.')},r=>end(r,.6));
+  }
+};
+
+/* ====== PUESTO DE CONTROL FRONTERIZO ====== */
+ES_SC.contra={
+  build(e){
+    const sc=ES.sc,M=es3Mat;ES.d={};ES.sirens=[];
+    sc.background=new THREE.Color('#0b1018');sc.fog=new THREE.Fog('#0b1018',10,30);sc.add(new THREE.HemisphereLight(0x9fb4d8,0x3a3a30,1.5));
+    const as=M('#ffffff',{map:br3Metal(5,5,'#2a2d31','floor'),roughness:.9,metalness:.1}),dirt=M('#3b3a32',{roughness:1});
+    const rd=new THREE.Mesh(new THREE.PlaneGeometry(9,26),as);rd.rotation.x=-Math.PI/2;rd.position.set(0,0,-4);sc.add(rd);
+    const gd=new THREE.Mesh(new THREE.PlaneGeometry(30,26),dirt);gd.rotation.x=-Math.PI/2;gd.position.set(0,-.02,-4);sc.add(gd);
+    for(let k=0;k<7;k++)es3Add(sc,es3B(.16,.01,1.6),new THREE.MeshBasicMaterial({color:'#c8b840'}),0,.01,5-k*3.4);
+    /* farolas */
+    for(const [x,z] of [[-4.8,3],[4.8,0],[-4.8,-5],[4.8,-9]]){es3Add(sc,es3B(.12,4.6,.12),M('#2a2f36'),x,2.3,z);es3Add(sc,es3B(.9,.1,.3),new THREE.MeshBasicMaterial({color:'#ffe2a8'}),x+(x<0?.5:-.5),4.6,z);const l=new THREE.PointLight(0xffd9a0,2.2,13,1.4);l.position.set(x+(x<0?.5:-.5),4.3,z);sc.add(l);}
+    /* barrera, garita y cartel */
+    es3Add(sc,es3B(.5,1.3,.5),M('#8a8f96'),-4,.65,-6.4);es3Add(sc,es3B(.5,1.3,.5),M('#8a8f96'),4.2,.65,-6.4);
+    const arm=es3Add(sc,es3B(8.2,.16,.16),M('#c33'),0,1.15,-6.4);for(let k=0;k<6;k++)es3Add(sc,es3B(.6,.17,.17),M('#f2f2f2'),-3.3+k*1.35,1.15,-6.4);
+    es3Add(sc,es3B(2.4,2.6,2.2),M('#4a5058',{roughness:.7}),6.4,1.3,-7.2);es3Add(sc,es3B(2.0,1.0,.06),new THREE.MeshStandardMaterial({color:'#9fd8ff',transparent:true,opacity:.35,roughness:.1}),6.4,1.7,-6.1);
+    const sg=es3Label(TX('FRONTERA · CONTROL','BORDER · CHECKPOINT','GRENZE · KONTROLLE'),'#ffb23d',3.2,.8);sg.position.set(0,4.5,-6.6);sc.add(sg);es3Add(sc,es3B(.2,4.5,.2),M('#2a2f36'),-1.7,2.25,-6.6);es3Add(sc,es3B(.2,4.5,.2),M('#2a2f36'),1.7,2.25,-6.6);
+    for(const [x,c] of [[5.4,'#ff2a2a'],[7.4,'#2a6aff']]){const l=new THREE.PointLight(c==='#ff2a2a'?0xff2020:0x2060ff,0,9,1.5);l.position.set(x,2.9,-6.2);sc.add(l);ES.sirens.push(l);es3Add(sc,es3B(.35,.2,.35),new THREE.MeshBasicMaterial({color:c}),x,2.7,-6.2);}
+    /* camión con carga */
+    const tc=M('#3a5a7a',{roughness:.5,metalness:.4});es3Add(sc,es3B(2.2,1.9,1.7),tc,2.4,1.1,-2.4);es3Add(sc,es3B(2.4,2.5,4.4),M('#6b6f58',{roughness:.7,metalness:.3}),2.4,1.6,.7);
+    for(const [x,z] of [[1.2,-2.4],[3.6,-2.4],[1.2,1.4],[3.6,1.4]])es3Add(sc,new THREE.CylinderGeometry(.45,.45,.3,16),M('#141416'),x,.45,z).rotation.z=Math.PI/2;
+    es3Add(sc,es3B(1.9,.7,.06),M('#7aa8c8',{roughness:.1,metalness:.6}),2.4,1.6,-3.27);
+    es3Hot('truck',TX('Tu camión','Your truck','Dein Laster'),[2.4,1.4,-.5],[2.6,2.6,5.4],[-.4,2.6],[2.4,1.3,-1.4]);
+    /* taller de falsificación y vestuario */
+    es3Add(sc,es3B(.2,2.8,5.6),M('#44403a',{roughness:.8}),-7.6,1.4,.6);es3Add(sc,es3B(3.2,.12,5.6),M('#33302b'),-6.1,2.85,.6);
+    es3Add(sc,es3B(1.1,.08,2.2),M('#5a4630',{roughness:.6}),-6.9,.95,2.2);es3Add(sc,es3B(.08,.95,2.0),M('#2a2f36'),-7.4,.47,2.2);es3Add(sc,es3B(.08,.95,2.0),M('#2a2f36'),-6.4,.47,2.2);
+    es3Add(sc,es3B(.6,.02,.8),M('#e8e4d4'),-6.8,1.0,1.8);es3Add(sc,es3B(.5,.02,.7),M('#d8d4c4'),-6.9,1.0,2.7);es3Add(sc,es3B(.1,.12,.1),M('#b33'),-6.4,1.04,2.2);
+    const wl=new THREE.PointLight(0xffe0a0,1.8,7,1.5);wl.position.set(-6,2.5,2);sc.add(wl);
+    es3Hot('desk',TX('Mesa de falsificación','Forger’s desk','Fälschertisch'),[-6.9,1.0,2.2],[1.6,1.4,2.8],[-4.2,2.2],[-6.9,1.0,2.2]);
+    for(let k=0;k<4;k++){es3Add(sc,es3B(.5,1.4,.12),M(['#3a4a2a','#2a3a5a','#4a2a2a','#2a2a2a'][k],{roughness:.9}),-7.4,1.25,-1.2-k*.7);es3Add(sc,es3B(.04,.04,.7),M('#8a8f96'),-7.4,2.0,-1.2-k*.7);}
+    es3Hot('uniform',TX('Percha de uniformes','Uniform rack','Uniformständer'),[-7.4,1.2,-2.4],[1.0,2.0,3.6],[-4.6,-2.4],[-7.4,1.3,-2.4]);
+    /* escondite */
+    for(const [x,z,w,h] of [[-5.5,-10,1.6,1.3],[-4.2,-10.4,1.2,1.0],[-5.2,-10.1,1.0,1.9]])es3Add(sc,es3B(w,h,w),M('#4a5a3a',{roughness:.9}),x,h/2,z);
+    es3Add(sc,new THREE.CylinderGeometry(.8,.8,3,14),M('#5c5f64',{roughness:.5,metalness:.6}),-3,.8,-9.5).rotation.z=Math.PI/2;
+    es3Hot('hide',TX('Escondite tras la barrera','Hideout past the barrier','Versteck hinter der Schranke'),[-5.0,.9,-10],[3.4,2.2,2.2],[-3.2,-4.0],[-5,1,-10]);
+    /* personal del puesto */
+    ES.insp=es3Npc(sc,'#2a3a5a',1.6,-7.6,0,{model:'inspectora',tint:'#ffffff'});
+    es3Npc(sc,'#222',-2.6,-7.4,0,{model:'guardiad',tint:'#ffffff'});es3Npc(sc,'#222',3.2,-7.0,Math.PI,{model:'guardiai',tint:'#ffffff'});
+    es3Hot('inspector',TX('Inspectora','Inspector','Inspektorin'),[1.6,1.1,-7.6],[1.8,2.2,1.6],[-.4,-2.8],[1.6,1.3,-7.6]);
+    es3Hot('booth',TX('Ventanilla de la garita','Booth window','Schalter der Wachstube'),[6.4,1.4,-6.2],[2.4,2.2,1.6],[4.4,-3.2],[6.4,1.5,-6.4]);
+    for(const id in ES.hs){const h=ES.hs[id];h.my=h.mk.position.y;}
+    ES.tick=t=>{ES.sirens.forEach((l,i)=>{l.intensity=ES.ph===2?Math.max(0,Math.sin(t*8+i*Math.PI))*3.5:0;});};
+  },
+  phase(i){ES.ph=i;ENC.i=i;const st=ES.op.st[i],names=[['desk','uniform'],['inspector','booth'],['truck','hide']][i];
+    ES.cx=-1.2;ES.cz=5.8;ES.focus=[0,1.4,-6];es3On(names);
+    es3Obj(['1/3 · '+TX('Una identidad para la carga','An identity for the cargo','Eine Identität für die Fracht'),'2/3 · '+TX('El control','The checkpoint','Die Kontrolle'),'3/3 · '+TX('Algo sale mal','Something goes wrong','Etwas geht schief')][i],LT(st.x)+' '+TX('Toca el punto brillante del método que prefieras.','Tap the glowing marker for the method you prefer.','Tippe den Punkt der gewünschten Methode an.'));
+    ES_SC.contra.back();},
+  back(){ES_SC.hack.back();},
+  hot(id){const m={desk:0,uniform:1,inspector:0,booth:1,truck:0,hide:1}[id];
+    const intro={desk:TX('Compara tu falsificación con el documento auténtico y marca todo lo que delataría el engaño antes de que se acabe el tiempo.','Compare your forgery with the genuine document and mark everything that would give it away before time runs out.','Vergleiche deine Fälschung mit dem echten Dokument und markiere alles, was sie verraten würde, bevor die Zeit abläuft.'),
+      uniform:TX('Con el uniforme puesto solo falta convencer al guardia: lee su estado y elige el tono.','Once in uniform you only have to convince the guard: read his state and pick the tone.','In Uniform musst du nur noch den Wachposten überzeugen: Lies seinen Zustand und wähle den Ton.'),
+      inspector:TX('Tienes que parecer aburrido y tranquilo. Lee a la inspectora y responde con el tono que toca.','You must look bored and calm. Read the inspector and answer in the right tone.','Du musst gelangweilt und ruhig wirken. Lies die Inspektorin und antworte im passenden Ton.'),
+      booth:TX('Hay que deslizar el sobre justo cuando el guardia mira hacia otro lado. Elige el momento.','Slip the envelope across just when the guard looks away. Pick the moment.','Schiebe den Umschlag genau dann durch, wenn der Wachposten wegsieht. Wähle den Moment.'),
+      truck:TX('Te persiguen: esquiva lo que te lancen en el sentido correcto hasta cruzar.','You are being chased: dodge what they throw at you in the right direction until you are across.','Du wirst verfolgt: Weiche in die richtige Richtung aus, bis du drüben bist.'),
+      hide:TX('Escóndete tras la barrera, esquivando las linternas de la patrulla.','Hide beyond the barrier, dodging the patrol’s flashlights.','Versteck dich hinter der Schranke und weiche den Taschenlampen der Patrouille aus.')}[id];
+    const mg={desk:TX('minijuego: comparar documentos','minigame: compare documents','Minispiel: Dokumente vergleichen'),uniform:TX('minijuego: convencer','minigame: persuade','Minispiel: Überzeugen'),inspector:TX('minijuego: mantener la calma','minigame: stay calm','Minispiel: Ruhe bewahren'),booth:TX('minijuego: el sobre','minigame: the envelope','Minispiel: der Umschlag'),truck:TX('minijuego: huida','minigame: getaway','Minispiel: Flucht'),hide:TX('minijuego: sigilo','minigame: stealth','Minispiel: Schleichen')}[id];
+    ES.lastHot=id;es3OptPanel(m,mg,intro);},
+  refresh(){ES.lastHot?ES_SC.contra.hot(ES.lastHot):ES_SC.contra.back();},
+  run(i){
+    const o=ES.op.st[ES.ph].o[i],lvl=es3Lvl(i),df=ES.of.df,key=['desk','uniform','inspector','booth','truck','hide'][ES.ph*2+i],end=(r,t)=>es3OptEnd(i,r,t),title=LT(o[0]);
+    if(key==='desk')mgSpot({title,n:3+(df>0?1:0),time:28+lvl*3,hint:lvl>=3?1:0,intro:TX('Compara el documento original (izquierda) con tu falsificación (derecha) y marca las líneas que no coinciden.','Compare the original (left) with your forgery (right) and mark the lines that differ.','Vergleiche das Original (links) mit deiner Fälschung (rechts) und markiere abweichende Zeilen.')},r=>end(r,1));
+    else if(key==='uniform')mgTalk({title,intro:TX('El guardia desconfía: acierta el tono varias veces antes de levantar sospechas.','The guard is wary: hit the right tone several times before raising suspicion.','Der Wachposten ist misstrauisch: Triff mehrmals den richtigen Ton, bevor er Verdacht schöpft.'),target:4,fails:3+Math.floor(lvl/3),hint:lvl>=2?2:0,
+      states:[{e:'🧐',t:TX('Mira tu insignia con lupa.','He studies your badge closely.','Er mustert dein Abzeichen genau.')},{e:'😴',t:TX('Apenas levanta la vista del turno.','He barely looks up from the roster.','Er schaut kaum von der Dienstliste auf.')},{e:'😤',t:TX('Está de mal humor y quiere terminar.','He is in a foul mood and wants to be done.','Er hat schlechte Laune und will fertig werden.')}],
+      tones:[TX('Mostrar la orden firmada','Show the signed order','Den unterschriebenen Befehl zeigen'),TX('Hablar de rutina','Talk routine','Von Routine sprechen'),TX('Dar la razón y ser breve','Agree and keep it brief','Zustimmen und sich kurz fassen')]},r=>end(r,1));
+    else if(key==='inspector')mgTalk({title,intro:TX('Cada pregunta pide un tono distinto: contesta sin dudar.','Each question needs a different tone: answer without hesitating.','Jede Frage verlangt einen anderen Ton: Antworte ohne Zögern.'),target:4,fails:3+Math.floor(lvl/3),hint:lvl>=2?2:0,
+      states:[{e:'🤨',t:TX('«¿Qué lleva ahí?»','“What are you carrying?”','„Was haben Sie geladen?“')},{e:'🙂',t:TX('«Mal día para conducir, ¿eh?»','“Rough day to drive, huh?”','„Mieser Tag zum Fahren, was?“')},{e:'📋',t:TX('«Enséñeme los papeles.»','“Show me your papers.”','„Zeigen Sie mir Ihre Papiere.“')}],
+      tones:[TX('Responder seguro','Answer firmly','Sicher antworten'),TX('Charlar y reír','Chat and laugh','Plaudern und lachen'),TX('Entregar los papeles','Hand them over','Papiere übergeben')]},r=>end(r,1));
+    else if(key==='booth')mgStamp({title,rounds:3,margin:lvl,speed:1.6+df*.25,intro:TX('Pulsa cuando el guardia esté mirando a otro lado (zona verde). Tres sobres.','Press when the guard looks away (green zone). Three envelopes.','Drücke, wenn der Wachposten wegsieht (grüne Zone). Drei Umschläge.')},r=>end(r,.67));
+    else if(key==='truck')mgDuel({title,mode:'melee',rounds:6,lvl,intro:TX('Te lanzan obstáculos y disparos: pulsa la dirección hacia la que debes torcer el volante.','Obstacles and shots come at you: press the direction you must steer.','Hindernisse und Schüsse kommen auf dich zu: Drücke die Richtung, in die du lenken musst.')},r=>end(r,.67));
+    else mgStealth({title,lives:1+Math.floor(lvl/3)},r=>end(r,.6));
   }
 };
 /* entrada: encargos con escena 3D */
