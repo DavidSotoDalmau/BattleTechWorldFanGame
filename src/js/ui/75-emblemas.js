@@ -1,5 +1,6 @@
-/* ====== EMBLEMAS DE FACCIÓN (vectoriales, de factura propia: no hay descarga de logos oficiales) ======
-   facEmblem(código, px) devuelve un SVG en medallón con el color de la facción. */
+/* ====== EMBLEMAS DE FACCIÓN ======
+   facEmblem(código, px): logo oficial aportado por el usuario (LOGOS, 75a-logos.js) en un recuadro cuadrado;
+   si la facción no tiene logo (TC, MOC, OA, HL, MH, MERC, IND, CLAN…) cae a un SVG vectorial propio en medallón. */
 const EMBL={
   FS:'<circle cx="32" cy="32" r="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 4v13M32 47v13M4 32h13M47 32h13M12 12l9 9M43 43l9 9M52 12l-9 9M21 43l-9 9" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M32 22l3 10-3 10-3-10z" fill="currentColor"/>',
   DC:'<path d="M32 6c-6 6-14 8-14 18 0 7 5 9 8 12-5-1-9-4-10-9-4 12 2 25 16 30 14-5 20-18 16-30-1 5-5 8-10 9 3-3 8-5 8-12 0-10-8-12-14-18z" fill="currentColor"/><circle cx="27" cy="26" r="2.4" fill="#06101a"/><circle cx="37" cy="26" r="2.4" fill="#06101a"/><path d="M32 30v14" stroke="#06101a" stroke-width="2.4"/>',
@@ -26,7 +27,9 @@ function empFac(c){
 }
 const EMBCOL={LA:'#4f8dff',FS:'#ffd23d',DC:'#ff4a3a',CC:'#3fd16a',FWL:'#b06bff',FC:'#7fc0ff',FRR:'#27c9c0',TC:'#ff9a3c',MOC:'#e9d36a',OA:'#7ad0ff',HL:'#e8e8e8',MH:'#d7a45a',CS:'#e6edf2',MERC:'#4dff9a',IND:'#9fb2c0',CLAN:'#ff7a2a'};
 function facEmblem(code,px){
-  px=px||56;const col=EMBCOL[code]||(FAC[code]&&FAC[code].c)||'#9fb2c0',g=EMBL[code]||EMBL.IND;
+  px=px||56;
+  const lg=typeof LOGOS!=='undefined'&&LOGOS[code];
+  if(lg)return `<img class="emb emb-img" src="${lg[2]}" width="${px}" height="${px}" alt="${esc(EMPN[code]||(FAC[code]&&FAC[code].n)||code)}" draggable="false">`;const col=EMBCOL[code]||(FAC[code]&&FAC[code].c)||'#9fb2c0',g=EMBL[code]||EMBL.IND;
   return `<svg class="emb" width="${px}" height="${px}" viewBox="-4 -4 72 72" role="img" aria-label="${esc(EMPN[code]||code)}" style="color:${col}">
   <defs><radialGradient id="eg${code}" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="${col}" stop-opacity=".34"/><stop offset="1" stop-color="#04090e" stop-opacity=".95"/></radialGradient></defs>
   <path d="M32 -3l30 12v26c0 14-12 24-30 30C14 59 2 49 2 35V9z" fill="url(#eg${code})" stroke="${col}" stroke-width="2.2"/>

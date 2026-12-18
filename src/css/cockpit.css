@@ -310,6 +310,8 @@ body{background:#03060a}
 .card.ct::after{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--fc) 20%,transparent),transparent 68%);pointer-events:none}
 .card.ct:hover{transform:translateY(-2px);border-color:var(--fc)}
 .ct-head{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.chip-fac{display:inline-flex;align-items:center;gap:5px}.chip-fac .emb-img{margin:-3px 0}
+.emb-img{object-fit:contain;display:inline-block;vertical-align:middle}
 .ct-head .emb{flex:none;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--fc) 55%,transparent))}
 .ct-t{flex:1;min-width:0}.ct-t h3{margin:0 0 2px;font:700 22px/1.1 var(--disp,'Big Shoulders Display','Arial Narrow',sans-serif);letter-spacing:.04em;text-transform:uppercase;color:#f1fbff}
 .ct-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.ct-r small{font:600 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--fc)}

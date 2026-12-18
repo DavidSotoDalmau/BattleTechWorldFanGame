@@ -119,7 +119,7 @@ function popFmt(p){return p>=1e9?(p/1e9).toFixed(1).replace('.',',')+' mil millo
 function viewMap(){
   if(!S.sel||!SYS[S.sel])S.sel=S.loc;if(!MV)mapInit();
   const act=S.contracts.find(c=>c.id===S.active),counts={};SYSK.forEach(k=>{if(inhab(k)){const o=OWN(k);counts[o]=(counts[o]||0)+1;}});
-  const legend=Object.entries(counts).filter(([,n])=>n>=12).sort((a,b)=>b[1]-a[1]).map(([k])=>`<span class="chip"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${FAC[k].c};margin-right:4px"></i>${FAC[k].n}</span>`).join('');
+  const legend=Object.entries(counts).filter(([,n])=>n>=12).sort((a,b)=>b[1]-a[1]).map(([k])=>`<span class="chip chip-fac">${typeof LOGOS!=='undefined'&&LOGOS[k]?facEmblem(k,18):`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${FAC[k].c};margin-right:4px"></i>`}${FAC[k].n}</span>`).join('');
   return `<h2>Mapa estelar</h2><p class="sub">${SYSK.length.toLocaleString(window.__loc||'es-ES')} sistemas de la Esfera Interior y la Periferia (${dateStr()}). Arrastra y pellizca (o rueda del ratón) para moverte. Toca un sistema para trazar la ruta; tócalo otra vez para saltar hasta allí. Con «Añadir parada» fijas escalas intermedias. Anillo dorado: tu posición · ★ centro mercenario · ◇ contratos · círculo celeste: alcance de un salto.</p>
   <label class="l" style="margin-top:4px">Buscar <input type="text" id="msearch" data-inp="msearch" placeholder="Nombre del sistema" autocomplete="off" style="flex:1"></label><div id="mres"></div>
   <div class="mapw" style="margin-top:8px"><canvas id="mcv" aria-label="Mapa estelar"></canvas><div id="mtip" style="display:none;position:absolute;pointer-events:none;background:rgba(6,10,20,.92);color:#e6edf5;border:1px solid #35506d;border-radius:6px;padding:5px 8px;font-size:12px;line-height:1.35;width:160px;z-index:3"></div><div class="zoom"><button data-act="mzin" aria-label="Acercar">+</button><button data-act="mzout" aria-label="Alejar">−</button><button data-act="mctr" aria-label="Mi posición">◎</button><button data-act="mall" aria-label="Ver todo">⤢</button></div></div>
@@ -129,7 +129,7 @@ function viewMap(){
 function mapInfo(){
   const id=S.sel||S.loc,q=SYS[id],o=OWN(id),f=o?FAC[o]:null,ds=DROPS[S.ds],here=id===S.loc,ih=inhab(id),nC=S.contracts.filter(c=>c.sys===id).length,via=(MV&&MV.via)||[];
   const st=stBits(id),stt=st===3?'cénit y nadir':st===1?'cénit':st===2?'nadir':'ninguna';
-  let h=`<div class="card"><div class="rowh"><h3>${esc(q.n)}</h3>${f&&ih?`<span class="chip" style="border-color:${f.c}">${f.n}</span>`:'<span class="chip">Sin población</span>'}</div>
+  let h=`<div class="card"><div class="rowh"><h3>${esc(q.n)}</h3>${f&&ih?`<span class="chip chip-fac" style="border-color:${f.c}">${typeof LOGOS!=='undefined'&&LOGOS[o]?facEmblem(o,22):''}${f.n}</span>`:'<span class="chip">Sin población</span>'}</div>
   <div class="sub">Población ${popFmt(POP(id))} · estrella ${q.sp} · recarga ${rcOf(id)} h · estaciones: ${stt}</div>
   <div class="sub">Del punto de salto al planeta: ${(trOf(id)/Math.sqrt(ds.g)).toFixed(1)} días con tu ${ds.n}${ih?'':' (estimado)'}</div>
   ${id===HUB()?`<div class="sub ok">★ Centro mercenario: sede de la ${mrbName()}.</div>`:''}
