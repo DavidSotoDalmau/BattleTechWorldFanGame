@@ -86,6 +86,7 @@ cm6Def('orbita',{
     es3Set(sc,'cmdcon',-4.2,-8.5,Math.PI*.5,2.3,'w');es3Set(sc,'cmdcon',4.2,-13,-Math.PI*.5,2.3,'w');
     const deb=[];for(let k=0;k<9;k++){const m=es3Add(sc,es3B(.25+rg()*.4,.08+rg()*.2,.2+rg()*.3),M(k%3?'#6a737d':'#8a5a3a',{metalness:.5,roughness:.6}),(rg()-.5)*5,1.2+rg()*2.4,-4-rg()*5);m.userData.s=[rg()*2,rg()*2,rg()*2];deb.push(m);}
     ES.anim6.push(t=>{for(const m of deb){m.rotation.x=t*m.userData.s[0]*.5;m.rotation.y=t*m.userData.s[1]*.5;m.position.y+=Math.sin(t+m.userData.s[2]*3)*.0015;}});
+    es3Npc(sc,'#c8cdd2',-3.4,-9.4,Math.PI*.5,{model:'tecnico'});es3Npc(sc,'#c8cdd2',3,-14,-Math.PI*.5,{model:'piloto'});
     es3Set(sc,'crate',-2.6,-16,.4,1.1,'w');es3Set(sc,'drum',1,-18,0,1.0,'h');es3Set(sc,'crate',5.4,-6,.2,1.0,'w');
     es3Add(sc,es3B(.5,.5,2.6),M('#c8cdd2',{metalness:.5}),-4.3,3.4,-14);es3Add(sc,es3B(.5,.5,2.6),M('#c8cdd2',{metalness:.5}),4.3,3.5,-10);
     es3Add(sc,es3B(.04,1.8,.04),M('#ff5a42',{emissive:'#ff3a22',emissiveIntensity:1}),-6.3,2.2,-12);
@@ -113,7 +114,7 @@ cm6Def('rescate',{
     /* campamento */
     es3Set(sc,'tent',-6.4,-9.2,.4,4.2,'w');es3Set(sc,'heli',7,-10.5,-.7,6.4,'w');es3Set(sc,'stretcher',-2.6,-7.2,.3,2.4,'w');es3Set(sc,'cot',-4.2,-6.4,.6,2.2,'w');
     es3Set(sc,'crate',3.4,-6.2,.3,1.0,'w');es3Set(sc,'crate',3.8,-7,-.2,.9,'w');es3Set(sc,'lantern',-1.1,-8.4,0,.5,'h');
-    es3Npc(sc,'#b0402f',-2.6,-8.2,0,{model:'civil'});es3Npc(sc,'#3a5a8a',-1.2,-10,.8,{model:'civil'});es3Npc(sc,'#7a6a3a',.6,-11,-.5,{model:'civil'});
+    es3Npc(sc,'#b0402f',-2.6,-8.2,0,{model:'tecnico'});es3Npc(sc,'#3a5a8a',-1.2,-10,.8,{model:'veterano'});es3Npc(sc,'#7a6a3a',.6,-11,-.5,{model:'civil'});es3Npc(sc,'#7a6a3a',5.2,-8.4,2.6,{model:'piloto'});es3Npc(sc,'#7a6a3a',-4.6,-7.2,1,{model:'empleada'});
     for(let k=0;k<5;k++)es3Add(sc,es3B(.03,.9,.03),M('#e8e8e8'),-3.6+k*.15,.45,-14).rotation.z=.15;
     es3Add(sc,es3B(.025,6.5,.025),M('#d89a3a'),-6,3.3,-16.4).rotation.z=.04;
     cm6Pt(sc,0xffe0a0,1,7,-1.1,1.1,-8.4);
@@ -141,7 +142,7 @@ cm6Def('escolta',{
     for(const [cx,cz] of[[-5.4,-9.5],[5.4,-9.5],[-2.6,-16],[2.8,-16]])for(let a=0;a<4;a++){const an=a*Math.PI/2+.4;es3Set(sc,'chair',cx+Math.cos(an)*1.55,cz+Math.sin(an)*1.55,-an+Math.PI/2+Math.PI,1.1,'h');}
     es3Set(sc,'limo',9,-3.6,-Math.PI/2+.25,4.7,'w');
     es3Set(sc,'podium',0,-20.4,0,1.9,'h');
-    es3Npc(sc,'#2a2f3a',-5.4,-8.2,Math.PI,{model:'civil',sit:true});es3Npc(sc,'#7a2a3a',5.4,-8.2,Math.PI,{model:'civil',sit:true});es3Npc(sc,'#3a5a4a',-2.6,-14.7,Math.PI,{model:'civil'});es3Npc(sc,'#3a3a5a',0,-2.4,0,{model:'civil'});
+    es3Npc(sc,'#2a2f3a',-5.4,-8.2,Math.PI,{model:'mercader',sit:true});es3Npc(sc,'#7a2a3a',5.4,-8.2,Math.PI,{model:'empleada',sit:true});es3Npc(sc,'#3a5a4a',-2.6,-14.7,Math.PI,{model:'inspectora'});es3Npc(sc,'#3a3a5a',0,-2.4,0,{model:'piloto'});es3Npc(sc,'#3a3a5a',-2,-3.4,.2,{model:'guardiai'});es3Npc(sc,'#3a3a5a',2,-3.4,-.2,{model:'guardiad'});es3Npc(sc,'#3a3a5a',8,-1.6,Math.PI/2,{model:'guardiad'});
     es3Add(sc,new THREE.TorusGeometry(1.2,.05,8,40),M('#ffd27a',{emissive:'#ffb84a',emissiveIntensity:1,metalness:.8}),0,4.3,-12).rotation.x=Math.PI/2;
   },
   spots:[[{id:'pro',pos:[0,.9,-3.6],size:[2.8,1.8,2.4],stand:[0,-1.4]},{id:'ldr',pos:[0,1.4,-19.4],size:[2.6,2.6,1.4],stand:[0,-17.6]}],
@@ -165,17 +166,17 @@ cm6Def('persec',{
     /* farolas */
     for(const s of[-1,1])for(let z=-3;z>-26;z-=7){es3Add(sc,new THREE.CylinderGeometry(.06,.08,3.6,8),M('#2a2f36',{metalness:.6}),s*5.1,1.8,z);es3Add(sc,es3B(.5,.1,.14),M('#ffe3a0',{emissive:'#ffcf6a',emissiveIntensity:1}),s*4.85,3.6,z);}
     /* coches aparcados, vallas, contenedores y cajas */
-    es3Set(sc,'jeep',-3.3,-5.4,Math.PI/2+.15,3.2,'w');es3Set(sc,'limo',3.1,-12.6,Math.PI/2,4.6,'w');
+    es3Set(sc,'jeep',-3.3,-5.4,Math.PI/2+.15,3.2,'w');es3Set(sc,'limo',3.4,-9.6,Math.PI/2+.12,4.6,'w');
     es3Set(sc,'crate',4.9,-5.8,.3,1.0,'w');es3Set(sc,'crate',5.3,-6.6,-.2,.9,'w');cm6Up(es3Set(sc,'crate',5.1,-6.1,.1,.8,'w'),.9);es3Set(sc,'drum',4.7,-8.2,0,1.0,'h');es3Set(sc,'drum',5.4,-8.8,0,1.0,'h');
     es3Set(sc,'barrera',0,-10,0,3.4,'w');es3Set(sc,'sandbag',-4.6,-14.4,.2,2.4,'w');
-    es3Npc(sc,'#3a3a3a',0,-17.4,Math.PI,{model:'civil'});es3Npc(sc,'#7a5a3a',-5.5,-3.4,.5,{model:'civil'});
+    es3Npc(sc,'#3a3a3a',0,-17.4,Math.PI,{model:'mercader'});es3Npc(sc,'#7a5a3a',-5.5,-3.4,.5,{model:'civil'});es3Npc(sc,'#7a5a3a',5.6,-4.2,-.5,{model:'empleada'});es3Npc(sc,'#7a5a3a',-5.4,-9.6,1,{model:'guardiad'});
     /* cornisas y pasarela entre tejados */
     es3Add(sc,es3B(9,.2,1.4),M('#5a5a5a',{metalness:.5}),0,5.2,-18.8);es3Add(sc,es3B(.1,1,9),M('#a0a4a8'),-6.2,3.4,-9).rotation.z=.04;
   },
   spots:[[{id:'drv',pos:[-3.3,1,-5.4],size:[3.4,1.6,1.8],stand:[-1.6,-3.2]},{id:'run',pos:[0,.6,-9.4],size:[4.6,1.4,2],stand:[0,-6.6]}],
     [{id:'acr',pos:[0,3.2,-18.8],size:[8,2.2,2.2],stand:[0,-15.8]},{id:'clm',pos:[-6.6,3,-12],size:[1.6,5.6,4.6],stand:[-4.6,-11]}],
     [{id:'mar',pos:[0,1.2,-17.4],size:[1.8,2.4,1.8],stand:[0,-14.6]},{id:'thr',pos:[5,.7,-7],size:[2.4,1.6,3.4],stand:[3,-6]}]],
-  cams:[[0,2.6,[0,1.2,-9]],[0,-2,[0,2,-15]],[0,-3,[0,1.6,-14]]],
+  cams:[[0,3.4,[0,1.2,-9]],[0,-2,[0,2,-15]],[0,-3,[0,1.6,-14]]],
   titles:[['Tras sus pasos','On his heels','Ihm auf den Fersen'],['Por vallas y tejados','Over fences and rooftops','Über Zäune und Dächer'],['Darle caza','Running him down','Ihn stellen']]
 });
 
@@ -192,7 +193,7 @@ cm6Def('milicia',{
     es3Add(sc,es3B(10,.4,.6),M('#7a5a36'),0,.2,-11.6);for(const x of[-5,5])es3Add(sc,es3B(.3,1.6,.3),M('#5a4630'),x,.8,-11.6);
     es3Set(sc,'lookout',-8,-9.6,.4,6.2,'h');es3Set(sc,'tent',8.4,-8.4,-.4,4.4,'w');es3Set(sc,'crate',3.8,-6,.3,1.0,'w');es3Set(sc,'crate',4.6,-6.4,-.2,1.0,'w');cm6Up(es3Set(sc,'crate',3.9,-6.2,.1,.9,'w'),.9);
     es3Set(sc,'desk',6.2,-4.6,-Math.PI/2,2.4,'w');es3Set(sc,'radio',-3.6,-6.4,.3,1.2,'w');es3Set(sc,'sandbag',-1.5,-9.6,0,2.8,'w');es3Set(sc,'jeep',-8.6,-3.6,.9,3.2,'w');es3Set(sc,'drum',9.8,-5.6,0,1,'h');
-    for(let k=0;k<6;k++)es3Npc(sc,['#6a7a4a','#5a6a3a','#7a7a52'][k%3],-3+k*1.1,-8+((k*7)%3)*.9,0,{model:'civil'});
+    for(let k=0;k<6;k++)es3Npc(sc,['#6a7a4a','#5a6a3a','#7a7a52'][k%3],-3+k*1.1,-8+((k*7)%3)*.9,0,{model:['guardiad','guardiai','civil','guardiad','empleada','guardiai'][k]});es3Npc(sc,'#6a7a4a',0,-6.6,Math.PI,{model:'veterano'});
     cmFlag(sc,0,-2,'#2a5aaa');
   },
   spots:[[{id:'tra',pos:[0,1,-9.2],size:[7,2,3.6],stand:[0,-6.2]},{id:'ldr',pos:[-1,1,-3.6],size:[4.6,2,3],stand:[2.6,-2.2]}],
@@ -216,7 +217,7 @@ cm6Def('bestia',{
     for(const [x,z] of[[3.6,-6.4],[3.2,-7.4],[3.9,-8.3],[3.3,-9.3]]){const m=es3Add(sc,new THREE.CylinderGeometry(.22,.22,.04,10),M('#3a2a1a',{roughness:1}),x,.03,z);m.scale.z=1.4;}
     for(const [x,z] of[[1.6,-3.6],[2.4,-11.4],[-.4,-13]]){const h=es3Add(sc,new THREE.CylinderGeometry(.5,.5,.8,14),M('#c8a84a',{roughness:1}),x,.4,z);h.rotation.z=Math.PI/2;}
     es3Set(sc,'crate',5.6,-4.2,.4,.9,'w');es3Set(sc,'jeep',6.4,-2.6,Math.PI/2+.5,3.2,'w');
-    es3Npc(sc,'#7a5a3a',1.2,-4,.3,{model:'civil'});es3Npc(sc,'#4a6a8a',3.2,-3.4,-.3,{model:'civil'});es3Npc(sc,'#8a3a3a',-.2,-2.8,.6,{model:'civil'});
+    es3Npc(sc,'#7a5a3a',1.2,-4,.3,{model:'veterano'});es3Npc(sc,'#4a6a8a',3.2,-3.4,-.3,{model:'civil'});es3Npc(sc,'#8a3a3a',-.2,-2.8,.6,{model:'empleada'});es3Npc(sc,'#8a3a3a',4.8,-4.6,-.8,{model:'tecnico'});
   },
   spots:[[{id:'tkr',pos:[3.5,.3,-7.8],size:[1.8,1,4],stand:[2,-5.6]},{id:'ani',pos:[-1.6,.8,-3.2],size:[2.6,1.6,2],stand:[0,-1.2]}],
     [{id:'arm',pos:[2,1,-10.4],size:[4,2,2.6],stand:[1,-6.4]},{id:'thr',pos:[7,1.6,-14.4],size:[3,3.2,3],stand:[4.6,-9.4]}],
