@@ -3,7 +3,7 @@
    contextual y minijuegos (83a). Cada encargo define su sala y sus 3 fases; los resultados alimentan el mismo recuento
    de éxitos/fallos (ENC) que la versión por tiradas, que sigue disponible con «Resolver con tiradas» y como respaldo sin WebGL. */
 const ES={r:null,sc:null,cam:null,cv:null,raf:0,on:false,hs:{},pick:[],yaw:0,pitch:-.05,vy:0,cx:0,cz:3.6,focus:null,go:null,hov:null,anim:[],d:null,op:null,ph:0,actor:null,pad:{}};
-const ES_OPS3=['subasta'];
+const ES_OPS3=['subasta','hack'];
 const es3Can=id=>ES_OPS3.includes(id)&&typeof THREE!=='undefined'&&!(typeof mdOff==='function'&&mdOff());
 const es3Mat=(col,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.72,metalness:.25},o||{}));
 const es3B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
@@ -87,10 +87,10 @@ function es3Open(e){
   <div class="es3side" id="es3p"></div><div class="es3bar" id="es3bar"></div>`;
   document.body.appendChild(el);esEl('es3st').insertBefore(ES.cv,esEl('es3st').firstChild);
   ES.sc.background=new THREE.Color('#06090d');
-  (ES_SC[e.op]||ES_SC.subasta).build(e);
+  ES_SC[e.op].build(e);
   GFX3.env&&GFX3.env(ES.r,ES.sc,'bay',.35);GFX3.mats&&GFX3.mats(ES.sc,ES.r,.35);
   ES.r.setSize(esEl('es3st').clientWidth||600,esEl('es3st').clientHeight||400,false);es3Fov();ES.raf=requestAnimationFrame(es3Loop);
-  (ES_SC[e.op]||ES_SC.subasta).phase(0);return true;
+  ES_SC[e.op].phase(0);return true;
 }
 function es3Close(){mgStop();const el=esEl('es3');if(el)el.remove();es3Dispose();}
 /* una fase termina: se anota y se enseña el resultado en el panel */
@@ -101,10 +101,22 @@ function es3PhaseEnd(ok,text,wound){
   <div class="btns last"><button class="btn pri" data-act="esnext">${last?TX('Terminar','Finish','Beenden'):TX('Siguiente fase','Next phase','Nächste Phase')}</button></div>`);
 }
 const ES_SC={};
+/* panel de una opción del encargo: habilidad, probabilidad y lanzar su minijuego */
+function es3OptPanel(i,mgName,intro){
+  const a=es3Actor(),st=ES.op.st[ES.ph],o=st.o[i],c=rpgCheck(a,o[1],o[2]+ES.of.df);
+  es3Panel(`<h3>${esc(LT(o[0]))}</h3><p class="sub">${intro}</p>${es3ActorSel()}<div class="sub">${SKL[o[1]][0]} · ${Math.round(c.p*100)} % · ${mgName}</div>
+  <div class="btns last"><button class="btn pri" data-act="esrun" data-i="${i}">${TX('Empezar','Start','Los')} ▶</button><button class="btn" data-act="esback">${TX('Volver','Back','Zurück')}</button></div>`);
+}
+/* cierra una fase a partir de la puntuación del minijuego */
+function es3OptEnd(i,res,thr){const a=es3Actor(),st=ES.op.st[ES.ph],o=st.o[i],j=es3Judge(res.score,thr,o[1],o[2]+ES.of.df);
+  es3PhaseEnd(j.ok,LT(j.ok?st.ok:st.ko)+(j.saved?' '+TX('Tu agente lo remata con oficio.','Your agent saves it with skill.','Dein Agent rettet es mit Können.'):''),!!o[3]);}
+const es3Lvl=(i)=>{const o=ES.op.st[ES.ph].o[i];return skillLevel(es3Actor(),o[1]);};
 function es3Hotspot(id){const sc=ES_SC[ES.of.op];if(sc&&sc.hot)sc.hot(id);}
 Object.assign(ACT,{
-  esact(d,el){ES.actor=+el.value;const sc=ES_SC[ES.of.op];if(sc&&sc.refresh)sc.refresh();},
+  esact(d,el){ES.actor=+el.value;const sc=ES_SC[ES.of.op];if(sc&&sc.refresh)sc.refresh();else if(sc&&sc.back)sc.back();},
   eshot(d){if(ES.go||MGX)return;es3Tap(d.id);},
+  esrun(d){const sc=ES_SC[ES.of.op];if(sc&&sc.run)sc.run(+d.i);},
+  esback(){const sc=ES_SC[ES.of.op];if(sc&&sc.back)sc.back();},
   esskip(){if(!ES.on)return;es3Close();ENC.i=ES.ph;const st=encOp(ENC.of.op).st[ENC.i];ENC.actor=encActor(st.o[0],st.o[0][2]+ENC.of.df).id;ENC.pend=null;encStageView();},
   esnext(){ES.ph++;ENC.i=ES.ph;if(ES.ph>=3){es3Close();encFinish();return;}ES_SC[ES.of.op].phase(ES.ph);}
 });
@@ -244,6 +256,78 @@ Object.assign(ACT,{
     if(+d.i===0)mgSpot({n:3,time:24+lvl*2,hint:lvl>=3?1:0,title:LT(o[0])},res=>fin(res,1));
     else mgStamp({rounds:3,margin:lvl,speed:1.5+ES.of.df*.25,title:LT(o[0])},res=>fin(res,.67));}
 });
+
+/* ====== OFICINA ENEMIGA (HACKEO) ====== */
+function hkLed(col){const m=new THREE.MeshBasicMaterial({color:col});m.userData.c=new THREE.Color(col);ES.leds.push(m);return m;}
+function hkScreen(lines,col){return br3Tex(256,160,(g,W,H)=>{g.fillStyle='#03121a';g.fillRect(0,0,W,H);g.fillStyle=col||'#4dff9a';g.font='11px "Share Tech Mono",monospace';for(let i=0;i<12;i++){let t='';const n=6+Math.floor(Math.random()*18);for(let k=0;k<n;k++)t+=Math.random()<.2?' ':'0123456789ABCDEF'[Math.floor(Math.random()*16)];g.globalAlpha=.4+Math.random()*.6;g.fillText(t,8,16+i*12);}g.globalAlpha=1;if(lines){g.fillStyle=col||'#4dff9a';g.font='800 24px "Big Shoulders Display","Arial Narrow",sans-serif';g.fillText(lines,10,H-16);}});}
+ES_SC.hack={
+  build(e){
+    const sc=ES.sc,M=es3Mat;ES.d={};ES.leds=[];ES.guards=[];
+    sc.fog=new THREE.Fog('#050a10',10,28);sc.add(new THREE.HemisphereLight(0x8fb8ff,0x10151c,.55));
+    const wm=M('#ffffff',{map:br3Metal(4,2,'#2c3743'),roughness:.8,metalness:.3}),fm=M('#ffffff',{map:br3Metal(5,5,'#1e2833','floor'),roughness:.7,metalness:.4});
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(16,18),fm);fl.rotation.x=-Math.PI/2;fl.position.set(0,0,-3);sc.add(fl);
+    const ce=new THREE.Mesh(new THREE.PlaneGeometry(16,18),M('#161b22',{roughness:.9}));ce.rotation.x=Math.PI/2;ce.position.set(0,3.4,-3);sc.add(ce);
+    es3Add(sc,es3B(16,3.4,.3),wm,0,1.7,-12);es3Add(sc,es3B(16,3.4,.3),wm,0,1.7,6);es3Add(sc,es3B(.3,3.4,18),wm,-8,1.7,-3);es3Add(sc,es3B(.3,3.4,18),wm,8,1.7,-3);
+    /* luces frías de oficina (tubos) */
+    const tube=new THREE.MeshBasicMaterial({color:'#bfe3ff'});
+    for(const [x,z,i] of [[-3,3,1.2],[3,3,1.2],[-3,-1,1],[3,-1,1]]){es3Add(sc,es3B(1.6,.05,.25),tube,x,3.3,z);const l=new THREE.PointLight(0x9fcfff,i,9,1.6);l.position.set(x,3.1,z);sc.add(l);}
+    /* mesas con monitores */
+    const desk=(x,z)=>{es3Add(sc,es3B(1.5,.06,.8),M('#454c55',{roughness:.6}),x,.74,z);es3Add(sc,es3B(.06,.74,.7),M('#2a2f36'),x-.7,.37,z);es3Add(sc,es3B(.06,.74,.7),M('#2a2f36'),x+.7,.37,z);
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,.32),new THREE.MeshBasicMaterial({map:hkScreen(null,pick(['#4dff9a','#3cd8ff','#ffb23d']))}));m.position.set(x,1.08,z-.15);sc.add(m);es3Add(sc,es3B(.54,.36,.03),M('#10151a'),x,1.08,z-.18);
+      es3Add(sc,es3B(.4,.02,.14),M('#1a1e24'),x,.78,z+.12);};
+    for(const z of[1.2,-1.4])for(const x of[-5,-2.5,2.5,5])desk(x,z);
+    /* recepción con terminal físico */
+    es3Add(sc,es3B(2.6,1.05,.9),M('#3a4350',{roughness:.5}),4.6,.52,4.4);es3Add(sc,es3B(.5,.34,.04),M('#101820',{emissive:'#1b7a4a'}),4.6,1.28,4.15);es3Npc(sc,'#52606f',3.0,3.7,Math.PI*.25,{});
+    es3Hot('term',TX('Terminal de recepción','Reception terminal','Empfangsterminal'),[4.6,1.15,4.4],[2.6,1.6,1.1],[3.0,5.2],[4.6,1.25,4.4]);
+    /* armario de red */
+    es3Add(sc,es3B(.6,2.0,1.0),M('#2b3138',{roughness:.5,metalness:.5}),-7.5,1.0,2.8);for(let k=0;k<8;k++){const lm=hkLed(k%3?'#4dff9a':'#ffb23d');es3Add(sc,es3B(.04,.04,.7),lm,-7.18,.5+k*.16,2.8);}
+    const rl=es3Label(TX('RED · INFRAESTRUCTURA','NETWORK · INFRA','NETZ · INFRA'),'#3cd8ff',1.5,.34);rl.position.set(-7.84,2.4,2.8);rl.rotation.y=Math.PI/2;sc.add(rl);
+    es3Hot('router',TX('Armario de red','Network cabinet','Netzschrank'),[-7.5,1.0,2.8],[.8,2.2,1.4],[-5.6,2.8],[-7.5,1.2,2.8]);
+    /* sala de servidores tras cristal */
+    const gl=new THREE.Mesh(es3B(15,2.4,.06),new THREE.MeshStandardMaterial({color:'#7fd0ff',transparent:true,opacity:.14,roughness:.05,metalness:.2}));gl.position.set(0,1.4,-4.2);sc.add(gl);es3Add(sc,es3B(15,.12,.1),M('#1b2128'),0,2.6,-4.2);es3Add(sc,es3B(15,.12,.1),M('#1b2128'),0,.1,-4.2);
+    const rack=(x)=>{es3Add(sc,es3B(1.0,2.2,.9),M('#161b21',{roughness:.45,metalness:.6}),x,1.1,-11.3);for(let k=0;k<12;k++){const lm=hkLed(['#4dff9a','#3cd8ff','#ffb23d'][k%3]);es3Add(sc,es3B(.7,.03,.02),lm,x,.3+k*.16,-10.83);}};
+    for(const x of[-6,-4.2,-2.4,-.6,1.2,3,4.8,6.6])rack(x);
+    const bl=new THREE.PointLight(0x3cd8ff,1.6,12,1.4);bl.position.set(0,2.4,-8);sc.add(bl);
+    es3Hot('server',TX('Rack principal','Main rack','Hauptrack'),[-.6,1.1,-11.2],[2.4,2.2,1.2],[-.6,-7.4],[-.6,1.2,-11.3]);
+    /* consolas de la sala */
+    es3Add(sc,es3B(1.6,.9,.8),M('#262c34',{roughness:.5}),-3.8,.45,-8.4);const cs=new THREE.Mesh(new THREE.PlaneGeometry(.9,.5),new THREE.MeshBasicMaterial({map:hkScreen(TX('COPIA','COPY','KOPIE'),'#3cd8ff')}));cs.position.set(-3.8,1.25,-8.82);sc.add(cs);
+    es3Hot('copy',TX('Consola de copia','Copy console','Kopierkonsole'),[-3.8,.9,-8.4],[1.8,1.6,1.1],[-3.8,-6.2],[-3.8,1.1,-8.4]);
+    es3Add(sc,es3B(1.6,.9,.8),M('#262c34',{roughness:.5}),3.8,.45,-8.4);const ls=new THREE.Mesh(new THREE.PlaneGeometry(.9,.5),new THREE.MeshBasicMaterial({map:hkScreen(TX('REGISTROS','LOGS','PROTOKOLLE'),'#ffb23d')}));ls.position.set(3.8,1.25,-8.82);sc.add(ls);
+    es3Hot('logs',TX('Terminal de registros','Log terminal','Protokollterminal'),[3.8,.9,-8.4],[1.8,1.6,1.1],[3.8,-6.2],[3.8,1.1,-8.4]);
+    /* salida */
+    es3Add(sc,es3B(.2,2.3,1.5),M('#1b2128',{roughness:.6}),7.85,1.15,-1.0);const ex=es3Label(TX('SALIDA','EXIT','AUSGANG'),'#4dff9a',1.1,.3);ex.position.set(7.68,2.55,-1.0);ex.rotation.y=-Math.PI/2;sc.add(ex);
+    es3Hot('exit',TX('Salida trasera','Back exit','Hinterausgang'),[7.6,1.1,-1.0],[.7,2.3,1.7],[5.6,-1.0],[7.8,1.2,-1.0]);
+    /* guardias */
+    ES.guards=[es3Npc(sc,'#1f2a3a',-2,2.4,Math.PI/2,{}),es3Npc(sc,'#1f2a3a',2,-3,-Math.PI/2,{})];
+    for(const id in ES.hs){const h=ES.hs[id];h.my=h.mk.position.y;}
+    ES.tick=t=>{ES.leds.forEach((m,i)=>{const on=Math.sin(t*3+i*1.7)>-.3;m.color.copy(m.userData.c).multiplyScalar(on?1:.18);});
+      ES.guards[0].position.x=Math.sin(t*.35)*5;ES.guards[0].rotation.y=Math.cos(t*.35)>0?Math.PI/2:-Math.PI/2;ES.guards[1].position.x=Math.sin(t*.3+2)*5.5;ES.guards[1].rotation.y=Math.cos(t*.3+2)>0?Math.PI/2:-Math.PI/2;};
+  },
+  phase(i){ES.ph=i;ENC.i=i;const st=ES.op.st[i],names=[['router','term'],['server','copy'],['logs','exit']][i];
+    ES.cx=0;ES.cz=4.6;ES.focus=[0,1.4,-6];es3On(names);
+    es3Obj(['1/3 · '+TX('Entra en la red','Get into the network','Ins Netz einbrechen'),'2/3 · '+TX('Rompe el cifrado','Break the encryption','Verschlüsselung brechen'),'3/3 · '+TX('Salir sin dejar rastro','Leave no trace','Spurlos verschwinden')][i],LT(st.x)+' '+TX('Toca el punto brillante del método que prefieras.','Tap the glowing marker for the method you prefer.','Tippe den Punkt der gewünschten Methode an.'));
+    ES_SC.hack.back();},
+  back(){ES.lastHot=null;const st=ES.op.st[ES.ph];es3Panel(`<h3>${esc(LT(ES.op.n))}</h3><p class="sub">${esc(LT(st.x))}</p>${es3ActorSel()}${st.o.map((o,i)=>`<div class="lotc"><b>${esc(LT(o[0]))}</b><div class="sub">${SKL[o[1]][0]} · ${Math.round(rpgCheck(es3Actor(),o[1],o[2]+ES.of.df).p*100)} %</div></div>`).join('')}<p class="sub">${TX('Acércate a un punto brillante del escenario o usa los botones de abajo.','Go to a glowing marker or use the buttons below.','Geh zu einem leuchtenden Punkt oder nutze die Schaltflächen unten.')}</p>`);},
+  hot(id){const m={router:0,term:1,server:0,copy:1,logs:0,exit:1}[id];
+    const intro={router:TX('Te acercas al armario de red: el cortafuegos se ataca desde aquí. Un patrón de nodos que memorizar.','You reach the network cabinet: the firewall is attacked from here. A node pattern to memorize.','Du erreichst den Netzschrank: Von hier aus wird die Firewall angegriffen. Ein Knotenmuster zum Merken.'),
+      term:TX('El terminal de recepción tiene un cierre físico que hay que forzar al ritmo justo.','The reception terminal has a physical lock to pick with perfect timing.','Das Empfangsterminal hat ein physisches Schloss, das im richtigen Takt geknackt werden muss.'),
+      server:TX('Descifrar el contenido del rack: adivina el código antes de que se agoten los intentos.','Decrypt the rack contents: guess the code before you run out of tries.','Rackinhalt entschlüsseln: Errate den Code, bevor die Versuche ausgehen.'),
+      copy:TX('Volcado rápido sin abrir: la secuencia de transferencia debe repetirse sin errores.','Quick unopened dump: the transfer sequence must be repeated without mistakes.','Schneller Dump ohne Öffnen: Die Übertragungsfolge muss fehlerfrei wiederholt werden.'),
+      logs:TX('Borra tu rastro en los registros de acceso antes de que acabe el tiempo.','Erase your trail in the access logs before time runs out.','Lösche deine Spur in den Zugriffsprotokollen, bevor die Zeit abläuft.'),
+      exit:TX('Cruza la planta esquivando a los guardias hasta la salida trasera.','Cross the floor dodging the guards to the back exit.','Durchquere die Etage an den Wachen vorbei bis zum Hinterausgang.')}[id];
+    const mg={router:TX('minijuego: cortafuegos','minigame: firewall','Minispiel: Firewall'),term:TX('minijuego: forzar el cierre','minigame: lock picking','Minispiel: Schloss knacken'),server:TX('minijuego: descifrado','minigame: decryption','Minispiel: Entschlüsselung'),copy:TX('minijuego: volcado','minigame: dump','Minispiel: Dump'),logs:TX('minijuego: borrar registros','minigame: scrub logs','Minispiel: Protokolle löschen'),exit:TX('minijuego: sigilo','minigame: stealth','Minispiel: Schleichen')}[id];
+    ES.lastHot=id;es3OptPanel(m,mg,intro);},
+  refresh(){ES.lastHot?ES_SC.hack.hot(ES.lastHot):ES_SC.hack.back();},
+  run(i){
+    const a=es3Actor(),o=ES.op.st[ES.ph].o[i],lvl=es3Lvl(i),df=ES.of.df,key=['router','term','server','copy','logs','exit'][ES.ph*2+i],end=(r,t)=>es3OptEnd(i,r,t),title=LT(o[0]);
+    if(key==='router')mgSimon({title,len:5+df-Math.floor(lvl/2),replay:lvl>=2?1:0},r=>end(r,1));
+    else if(key==='term')mgStamp({title,rounds:3,margin:lvl,speed:1.5+df*.25,intro:TX('Fuerza el cierre: pulsa cuando la ganzúa esté en la zona verde. Tres pines.','Pick the lock: press when the pick is in the green zone. Three pins.','Schloss knacken: Drücke, wenn der Dietrich in der grünen Zone ist. Drei Stifte.')},r=>end(r,.67));
+    else if(key==='server')mgCode({title,tries:7+Math.floor(lvl/2)},r=>end(r,1));
+    else if(key==='copy')mgSimon({title,len:6+df-Math.floor(lvl/2),replay:lvl>=3?1:0,gap:520,intro:TX('El volcado es rápido: memoriza la secuencia a toda velocidad.','The dump is fast: memorize the sequence at full speed.','Der Dump ist schnell: Merke dir die Folge im Eiltempo.')},r=>end(r,1));
+    else if(key==='logs')mgLogs({title,n:4,time:20+lvl*2},r=>end(r,1));
+    else mgStealth({title,lives:1+Math.floor(lvl/3)},r=>end(r,.6));
+  }
+};
 /* entrada: encargos con escena 3D */
 {const _go=ACT.encgo;ACT.encgo=function(d){
   const e=encOffers().find(x=>x.id==d.id);

@@ -45,7 +45,7 @@ const aucScore=st=>!st.won?0:st.paid<=st.T?1:st.paid<=st.T*1.15?.6:.25;
 
 /* ---------- DOM de minijuegos: contenedor ---------- */
 let MGX=null;
-function mgStop(){if(MGX){clearInterval(MGX.iv);if(MGX.raf)cancelAnimationFrame(MGX.raf);MGX=null;}}
+function mgStop(){if(MGX){clearInterval(MGX.iv);if(MGX.raf)cancelAnimationFrame(MGX.raf);(MGX.to||[]).forEach(clearTimeout);MGX=null;}}
 function mgHost(){return document.getElementById('es3mg');}
 function mgEnd(done,res){mgStop();const h=mgHost();if(h){h.innerHTML='';h.classList.remove('on','dock');}done(res);}
 
@@ -112,3 +112,55 @@ function mgAuction(p,done){
   paint();
 }
 Object.assign(ACT,{mgpick(d){MGX&&MGX.pick&&MGX.pick(+d.i);},mgstamp(){MGX&&MGX.stamp&&MGX.stamp();},aucbid(){MGX&&MGX.bid&&MGX.bid();},auchag(){MGX&&MGX.hag&&MGX.hag();},aucbl(){MGX&&MGX.bl&&MGX.bl();},aucrd(){MGX&&MGX.rd&&MGX.rd();},aucquit(){MGX&&MGX.quit&&MGX.quit();}});
+
+/* ---------- CORTAFUEGOS: repite la secuencia de nodos ---------- */
+function mgSimon(p,done){
+  const h=mgHost();h.classList.add('on');const n=Math.max(3,p.len||5),seq=Array.from({length:n},()=>Math.floor(Math.random()*4)),cols=['#4dff9a','#3cd8ff','#ffb23d','#ff5a42'];let pos=0,busy=true,over=false,showing=false,rep=p.replay||0;
+  h.innerHTML=`<div class="mgb"><h3>${esc(p.title||'Cortafuegos')}</h3><p class="sub">${esc(p.intro||TX('Memoriza la secuencia de nodos y repítela.','Memorize the node sequence and repeat it.','Merke dir die Knotenfolge und wiederhole sie.'))}</p><div class="mg-sim">${cols.map((c,i)=>`<button data-act="mgsim" data-i="${i}" style="--c:${c}"></button>`).join('')}</div><div class="sub" id="mgs"></div><div class="btns"><button class="btn" id="mgrp" data-act="mgreplay" ${rep?'':'disabled'}>${TX('Ver otra vez','Replay','Nochmal')} (${rep})</button></div></div>`;
+  const bs=()=>[...h.querySelectorAll('.mg-sim button')],$=id=>document.getElementById(id),to=[];
+  const fl=(i,ms)=>{const b=bs()[i];if(!b)return;b.classList.add('lit');to.push(setTimeout(()=>b.classList.remove('lit'),ms||380));};
+  const show=()=>{busy=true;showing=true;pos=0;$('mgs').textContent=TX('Observa…','Watch…','Beobachte…');seq.forEach((v,k)=>to.push(setTimeout(()=>fl(v),500+k*(p.gap||620))));to.push(setTimeout(()=>{busy=false;showing=false;$('mgs').textContent=TX('Tu turno: ','Your turn: ','Du bist dran: ')+n;},500+n*(p.gap||620)+150));};
+  const fin=ok=>{if(over)return;over=true;busy=true;mgEnd(done,{score:ok?1:pos/n,pos,n});};
+  MGX={iv:0,to,sim(i){if(busy||over)return;fl(i,200);if(seq[pos]===i){pos++;$('mgs').textContent=pos+'/'+n;if(pos>=n)to.push(setTimeout(()=>fin(true),350));}else{$('mgs').textContent=TX('¡Alarma!','Alarm!','Alarm!');to.push(setTimeout(()=>fin(false),500));}},
+    replay(){if(rep<=0||showing)return;rep--;$('mgrp').textContent=TX('Ver otra vez','Replay','Nochmal')+' ('+rep+')';if(!rep)$('mgrp').disabled=true;show();}};
+  show();
+}
+/* ---------- CIFRADO: adivina el código de 4 colores ---------- */
+function mgCode(p,done){
+  const h=mgHost();h.classList.add('on');const cols=['#4dff9a','#3cd8ff','#ffb23d','#ff5a42','#c97bff','#f0f0f0'],sec=Array.from({length:4},()=>Math.floor(Math.random()*6));let tries=p.tries||8,cur=[],hist=[],best=0,over=false;
+  h.innerHTML=`<div class="mgb"><h3>${esc(p.title||'Descifrar')}</h3><p class="sub">${esc(p.intro||TX('Adivina el código de 4 colores. ● = color y posición correctos, ○ = color correcto en otro sitio.','Guess the 4-color code. ● = right color and place, ○ = right color elsewhere.','Errate den 4-Farben-Code. ● = Farbe und Platz richtig, ○ = Farbe richtig, Platz falsch.'))}</p><div id="mgh" class="mg-hist"></div><div class="mg-pal">${cols.map((c,i)=>`<button data-act="mgcode" data-i="${i}" style="--c:${c}"></button>`).join('')}</div><div id="mgr" class="mg-row"></div><div class="btns"><button class="btn pri" data-act="mgtry">${TX('Probar','Try','Testen')}</button><button class="btn" data-act="mgclr">${TX('Borrar','Clear','Löschen')}</button><span class="sub" id="mgs"></span></div></div>`;
+  const $=id=>document.getElementById(id),paintCur=()=>{$('mgr').innerHTML=[0,1,2,3].map(i=>`<i style="--c:${cur[i]!=null?cols[cur[i]]:'transparent'}"></i>`).join('');$('mgs').textContent=TX('Intentos: ','Tries: ','Versuche: ')+tries;};
+  const fin=ok=>{if(over)return;over=true;setTimeout(()=>mgEnd(done,{score:ok?1:best>=3?.62:best>=2?.3:0,best,solved:ok}),700);};
+  MGX={iv:0,add(i){if(over||cur.length>=4)return;cur.push(i);paintCur();},clr(){cur=[];paintCur();},
+    try(){if(over||cur.length<4)return;let ex=0,pr=0;const s2=sec.slice(),c2=cur.slice();for(let i=0;i<4;i++)if(c2[i]===s2[i]){ex++;s2[i]=c2[i]=-1;}for(let i=0;i<4;i++){if(c2[i]<0)continue;const j=s2.indexOf(c2[i]);if(j>=0){pr++;s2[j]=-2;}}
+      best=Math.max(best,ex);tries--;hist.push([cur.slice(),ex,pr]);$('mgh').innerHTML=hist.map(([c,e,q])=>`<div class="mg-row">${c.map(x=>`<i style="--c:${cols[x]}"></i>`).join('')}<span class="fb">${'●'.repeat(e)}${'○'.repeat(q)}</span></div>`).join('');cur=[];paintCur();
+      if(ex===4){$('mgs').textContent=TX('¡Descifrado!','Decrypted!','Entschlüsselt!');fin(true);}else if(tries<=0){$('mgs').textContent=TX('Cifrado intacto.','Encryption intact.','Verschlüsselung intakt.');fin(false);}}};
+  paintCur();
+}
+/* ---------- REGISTROS: borra las líneas con tu identificador ---------- */
+function mgLogs(p,done){
+  const h=mgHost();h.classList.add('on');const n=p.n||4,me='USR-'+(1000+Math.floor(Math.random()*8999)),tot=12,idx=new Set();while(idx.size<n)idx.add(Math.floor(Math.random()*tot));
+  const lines=Array.from({length:tot},(_,i)=>{const t=String(1+Math.floor(Math.random()*5)).padStart(2,'0')+':'+String(Math.floor(Math.random()*60)).padStart(2,'0'),u=idx.has(i)?me:'USR-'+(1000+Math.floor(Math.random()*8999)),a=pick(['acceso /srv/datos','lectura /etc/red','login consola','copia /backup','consulta nómina']);return `${t}  ${u}  ${a}`;});
+  let left=(p.time||22)*1000,found=new Set(),over=false;const t0=left;
+  h.innerHTML=`<div class="mgb"><h3>${esc(p.title||'Borrar los registros')}</h3><p class="sub">${TX('Tu identificador es','Your ID is','Deine Kennung ist')} <b>${me}</b>. ${TX('Borra todas las líneas que lo contienen.','Delete every line that contains it.','Lösche alle Zeilen, die sie enthalten.')}</p><div class="mg-time"><i id="mgt"></i></div><div class="mg-log">${lines.map((l,i)=>`<button data-act="mglog" data-i="${i}">${esc(l)}</button>`).join('')}</div><div class="sub" id="mgs"></div></div>`;
+  const upd=()=>{const e=document.getElementById('mgs');if(e)e.textContent=found.size+'/'+n;};upd();
+  const fin=()=>{if(over)return;over=true;mgEnd(done,{score:found.size/n,found:found.size,n});};
+  MGX={iv:setInterval(()=>{left-=100;const t=document.getElementById('mgt');if(t)t.style.width=Math.max(0,left/t0*100)+'%';if(left<=0)fin();},100),
+    pick(i){if(over)return;const b=h.querySelector(`.mg-log button[data-i="${i}"]`);if(!b||b.classList.contains('ok')||b.classList.contains('bad'))return;if(idx.has(i)){found.add(i);b.classList.add('ok');upd();if(found.size===n)setTimeout(fin,500);}else{b.classList.add('bad');left-=3000;}}};
+}
+/* ---------- SIGILO: cruza la planta sin que los guardias te vean ---------- */
+function mgStealth(p,done){
+  const h=mgHost();h.classList.add('on');const W=7,H=5,lives=p.lives||2,ex=[W-1,2];let me=[0,2],alerts=0,over=false,steps=0;
+  const gs=[{x:2+Math.floor(Math.random()*3),y:1,d:1},{x:2+Math.floor(Math.random()*3),y:3,d:-1}];
+  h.innerHTML=`<div class="mgb"><h3>${esc(p.title||'Salir sin ser visto')}</h3><p class="sub">${esc(p.intro||TX('Llega a la salida (🚪). Los guardias patrullan: las casillas rojas están vigiladas. Cada paso tuyo es un paso suyo.','Reach the exit (🚪). Guards patrol: red cells are watched. Every step of yours is one of theirs.','Erreiche den Ausgang (🚪). Wachen patrouillieren: rote Felder sind einsehbar. Jeder deiner Schritte ist einer von ihnen.'))}</p><div class="mg-grid" id="mgg"></div><div class="sub" id="mgs"></div><div class="btns"><button class="btn" data-act="mgwait">${TX('Esperar','Wait','Warten')}</button></div></div>`;
+  const seen=(x,y)=>gs.some(g=>g.y===y&&Math.abs(g.x-x)<=2&&((x-g.x)*g.d>=0||x===g.x));
+  const draw=()=>{const g=document.getElementById('mgg');if(!g)return;let o='';for(let y=0;y<H;y++)for(let x=0;x<W;x++){const gd=gs.find(q=>q.x===x&&q.y===y),isMe=me[0]===x&&me[1]===y,ad=Math.abs(me[0]-x)+Math.abs(me[1]-y)===1;
+      o+=`<button class="${seen(x,y)?'vis':''} ${ad?'adj':''}" data-act="mgmove" data-x="${x}" data-y="${y}">${isMe?'🕴':gd?'👁':x===ex[0]&&y===ex[1]?'🚪':''}</button>`;}g.innerHTML=o;g.style.gridTemplateColumns=`repeat(${W},1fr)`;
+    const s=document.getElementById('mgs');if(s)s.textContent=TX('Alertas: ','Alerts: ','Alarme: ')+alerts+'/'+lives;};
+  const fin=ok=>{if(over)return;over=true;mgEnd(done,{score:ok?Math.max(.4,1-alerts*.3):0,alerts,steps});};
+  const step=()=>{steps++;for(const g of gs){if(g.x+g.d<0||g.x+g.d>=W)g.d*=-1;g.x+=g.d;}if(seen(me[0],me[1]))alerts++;draw();
+    if(me[0]===ex[0]&&me[1]===ex[1])setTimeout(()=>fin(true),300);else if(alerts>lives)setTimeout(()=>fin(false),400);};
+  MGX={iv:0,move(x,y){if(over)return;if(Math.abs(me[0]-x)+Math.abs(me[1]-y)!==1)return;me=[x,y];step();},wait(){if(!over)step();}};
+  draw();
+}
+Object.assign(ACT,{mgsim(d){MGX&&MGX.sim&&MGX.sim(+d.i);},mgreplay(){MGX&&MGX.replay&&MGX.replay();},mgcode(d){MGX&&MGX.add&&MGX.add(+d.i);},mgtry(){MGX&&MGX.try&&MGX.try();},mgclr(){MGX&&MGX.clr&&MGX.clr();},mglog(d){MGX&&MGX.pick&&MGX.pick(+d.i);},mgmove(d){MGX&&MGX.move&&MGX.move(+d.x,+d.y);},mgwait(){MGX&&MGX.wait&&MGX.wait();}});
