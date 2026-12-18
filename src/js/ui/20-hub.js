@@ -115,7 +115,7 @@ function reqOk(c){if(c.noreq)return '';const r=reqOf(c.df),m=S.mrb;if(m.exp<r.ex
 const reqTxt=c=>{const r=reqOf(c.df);return `${EXPN[r.exp]}+ · fiabilidad ${r.rel?relLetter(r.rel)+'+':'sin mínimo'}`;};
 function viewContracts(){
   const a=S.contracts.find(c=>c.id===S.active),m=S.mrb;
-  let h=`<h2>Contratos</h2><div class="card rowh"><div><b>${mrbName()}</b><div class="sub">Calificación oficial: <b>${EXPN[m.exp]}</b> · fiabilidad <b>${relLetter(m.rel)}</b></div></div><button class="btn sm" data-act="tab" data-k="mrb">La Junta</button></div>`;
+  let h=`<h2>Contratos</h2><div class="card rowh"><div style="display:flex;align-items:center;gap:10px">${facEmblem('MRB',44)}<div><b>${mrbName()}</b><div class="sub">Calificación oficial: <b>${EXPN[m.exp]}</b> · fiabilidad <b>${relLetter(m.rel)}</b></div></div></div><button class="btn sm" data-act="tab" data-k="mrb">La Junta</button></div>`;
   if(a){const mt=MTYPES.find(t=>t.id===a.types[a.done]),here=S.loc===a.sys,P=here?null:planTrip(S.loc,a.sys);
     h+=`<div class="card ct" style="--fc:${EMBCOL[empFac(a)]||'#9fb2c0'}">${ctHead(a,esc(SYS[a.sys].n))}
     <div class="sub">Misión ${a.done+1} de ${a.types.length}: <b>${mt.n}</b> · ${DIFF[a.df].n}${a.foe==='clan'?' · Enemigo: Clan':''}</div><p>${mt.d}</p>
@@ -135,7 +135,7 @@ function viewContracts(){
 function viewMrb(){
   const m=S.mrb,L=relLetter(m.rel),ex=expLevel(),hubk=HUB(),here=S.loc===hubk;
   const pending=m.rel<S.rep||m.exp<ex,held=S.contracts.filter(c=>c.id===S.active&&c.bond).reduce((a,c)=>a+c.bond,0);
-  return `<h2>La Junta</h2><p class="sub">${mrbName()} · sede en ${esc(SYS[hubk].n)}.</p>
+  return `<h2 style="display:flex;align-items:center;gap:10px">${facEmblem('MRB',40)}La Junta</h2><p class="sub">${mrbName()} · sede en ${esc(SYS[hubk].n)}.</p>
   ${(()=>{const d=dgRating(),p=d.parts;return `<div class="card"><h3>Dragoons Rating</h3><div class="rowh"><div><div style="font:800 44px 'Big Shoulders Display','Arial Narrow',sans-serif;line-height:1;color:var(--brass)">${d.l}</div><div class="sub">${d.pts} puntos · multiplicador de pago ×${d.mul}</div></div><div class="sub" style="text-align:right">salarios de combate ${fmt(salariesMonthly())} C/mes</div></div>
   <div class="sub">Calidad ${p.q} · mando ${p.cmd} · historial ${p.rec} · transporte ${p.tr} · tecnología ${p.tec} · apoyo técnico ${p.sup}. Cada contrato paga salarios × ${d.mul} × (empleador + misión) por los meses que dura. Más técnicos, naves propias y victorias suben el rating.</div></div>`;})()}
   <div class="card"><h3>Calificación oficial</h3><div class="rowh"><div><div style="font:800 44px 'Big Shoulders Display','Arial Narrow',sans-serif;line-height:1;color:var(--brass)">${L}</div><div class="sub">fiabilidad ${m.rel}/100</div></div><div style="text-align:right"><div style="font:800 28px 'Big Shoulders Display','Arial Narrow',sans-serif;line-height:1.1">${EXPN[m.exp]}</div><div class="sub">experiencia</div></div></div>${bar(m.rel/100)}
