@@ -164,3 +164,50 @@ function mgStealth(p,done){
   draw();
 }
 Object.assign(ACT,{mgsim(d){MGX&&MGX.sim&&MGX.sim(+d.i);},mgreplay(){MGX&&MGX.replay&&MGX.replay();},mgcode(d){MGX&&MGX.add&&MGX.add(+d.i);},mgtry(){MGX&&MGX.try&&MGX.try();},mgclr(){MGX&&MGX.clr&&MGX.clr();},mglog(d){MGX&&MGX.pick&&MGX.pick(+d.i);},mgmove(d){MGX&&MGX.move&&MGX.move(+d.x,+d.y);},mgwait(){MGX&&MGX.wait&&MGX.wait();}});
+
+/* ---------- PRUEBAS: ordena los hechos por hora ---------- */
+const MG_EV=[['Se corta el suministro eléctrico','The power supply is cut','Die Stromversorgung wird gekappt'],['El último turno sale de la nave','The last shift leaves the bay','Die letzte Schicht verlässt die Halle'],['Alguien fuerza la puerta lateral','Someone forces the side door','Jemand bricht die Seitentür auf'],['Se desactiva la cámara 3','Camera 3 is switched off','Kamera 3 wird abgeschaltet'],['Una carretilla cruza hacia el depósito','A forklift heads for the fuel store','Ein Stapler fährt zum Tanklager'],['Estalla el primer acumulador','The first accumulator blows','Der erste Akku explodiert'],['Salta la alarma de incendios','The fire alarm goes off','Der Feueralarm löst aus'],['Una figura huye por el muelle','A figure flees along the dock','Eine Gestalt flieht über den Kai']];
+function mgOrder(p,done){
+  const h=mgHost();h.classList.add('on');const n=Math.min(6,p.n||5),pickd=[...MG_EV.keys()].sort(()=>Math.random()-.5).slice(0,n);
+  let t=1*60+Math.floor(Math.random()*40);const evs=pickd.map((k,i)=>{t+=3+Math.floor(Math.random()*9);return {k,t,i};});
+  const shuf=[...evs].sort(()=>Math.random()-.5);let nxt=0,left=(p.time||26)*1000,over=false;const t0=left,fm=s=>'02:'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  h.innerHTML=`<div class="mgb"><h3>${esc(p.title||'Reconstruir los hechos')}</h3><p class="sub">${TX('Ordena las pruebas por hora, de la más temprana a la más tardía.','Order the evidence by time, earliest to latest.','Ordne die Spuren nach Uhrzeit, von früh nach spät.')}</p><div class="mg-time"><i id="mgt"></i></div><div class="mg-ev">${shuf.map(e=>`<button data-act="mgord" data-i="${e.i}"><b>${fm(e.t)}</b> ${esc(LT(L3(...MG_EV[e.k])))}</button>`).join('')}</div><div class="sub" id="mgs"></div></div>`;
+  const fin=()=>{if(over)return;over=true;mgEnd(done,{score:nxt/n,n:nxt,of:n});};
+  if((p.hint||0)>0){const b=h.querySelector('.mg-ev button[data-i="0"]');if(b)b.classList.add('hint');}
+  MGX={iv:setInterval(()=>{left-=100;const t=document.getElementById('mgt');if(t)t.style.width=Math.max(0,left/t0*100)+'%';if(left<=0)fin();},100),
+    pick(i){if(over)return;const b=h.querySelector(`.mg-ev button[data-i="${i}"]`);if(!b||b.classList.contains('ok'))return;if(i===nxt){nxt++;b.classList.add('ok');b.classList.remove('hint');document.getElementById('mgs').textContent=nxt+'/'+n;if(nxt>=n)setTimeout(fin,450);}else{b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),400);left-=3000;}}};
+}
+/* ---------- PISTAS: encuentra lo que no encaja en cada fila ---------- */
+const MG_ODD=[['🔧','🔨','🪛','🍎'],['📋','📄','📝','🧪'],['👢','👢','👢','👟'],['🔩','⚙️','🔩','🧁'],['⛽','🛢️','⛽','🚬'],['🧤','🧤','🧤','👛'],['🔦','🔦','🔦','🕯️'],['🧰','🧰','🧰','🎒']];
+function mgOdd(p,done){
+  const h=mgHost();h.classList.add('on');const rows=MG_ODD.slice().sort(()=>Math.random()-.5).slice(0,5).map(r=>{const odd=Math.floor(Math.random()*4),it=r.slice(0,3);it.splice(odd,0,r[3]);return {it,odd,done:false};});
+  let left=(p.time||22)*1000,found=0,over=false;const t0=left;
+  h.innerHTML=`<div class="mgb"><h3>${esc(p.title||'Lo que no encaja')}</h3><p class="sub">${TX('En cada fila hay un objeto que no pertenece a la escena. Señálalo.','Each row has one object that does not belong at the scene. Point it out.','In jeder Reihe gehört ein Gegenstand nicht zum Tatort. Zeige ihn.')}</p><div class="mg-time"><i id="mgt"></i></div>${rows.map((r,ri)=>`<div class="mg-odd">${r.it.map((e,k)=>`<button data-act="mgodd" data-r="${ri}" data-k="${k}">${e}</button>`).join('')}</div>`).join('')}<div class="sub" id="mgs"></div></div>`;
+  const fin=()=>{if(over)return;over=true;mgEnd(done,{score:found/rows.length,found,n:rows.length});};
+  MGX={iv:setInterval(()=>{left-=100;const t=document.getElementById('mgt');if(t)t.style.width=Math.max(0,left/t0*100)+'%';if(left<=0)fin();},100),
+    odd(r,k){if(over)return;const row=rows[r];if(row.done)return;row.done=true;const bs=h.querySelectorAll(`.mg-odd:nth-of-type(${r+1}) button`);
+      if(k===row.odd){found++;bs[k].classList.add('ok');}else{bs[k].classList.add('bad');bs[row.odd].classList.add('ok');left-=2000;}document.getElementById('mgs').textContent=found+'/'+rows.length;if(rows.every(x=>x.done))setTimeout(fin,600);}};
+}
+/* ---------- INTERROGATORIO: lee al sujeto y elige el tono ---------- */
+function mgTalk(p,done){
+  const h=mgHost();h.classList.add('on');const target=p.target||4,maxF=p.fails||3,S=p.states,T=p.tones;let prog=0,fails=0,cur=0,over=false,hint=p.hint||0;const hs=hint>0?1:0;
+  h.innerHTML=`<div class="mgb"><h3>${esc(p.title||'Interrogatorio')}</h3><p class="sub">${esc(p.intro||'')}</p><div class="mg-tk"><div class="face" id="tkf"></div><div><div class="tkst" id="tkx"></div><div class="mg-time"><i id="tkp" style="width:0"></i></div><div class="sub" id="mgs"></div></div></div><div class="btns" id="tkb">${T.map((t,i)=>`<button class="btn" data-act="mgtone" data-i="${i}">${esc(t)}</button>`).join('')}</div></div>`;
+  const $=id=>document.getElementById(id),nextS=()=>{cur=Math.floor(Math.random()*S.length);$('tkf').textContent=S[cur].e;$('tkx').textContent=S[cur].t;if(hint>0){hint--;const b=h.querySelectorAll('#tkb button')[cur];if(b)b.classList.add('hint');}else h.querySelectorAll('#tkb button').forEach(b=>b.classList.remove('hint'));$('mgs').textContent=TX('Fallos: ','Misses: ','Fehler: ')+fails+'/'+maxF;};
+  const fin=()=>{if(over)return;over=true;mgEnd(done,{score:prog/target,prog,target});};
+  MGX={iv:0,tone(i){if(over)return;h.querySelectorAll('#tkb button').forEach(b=>b.classList.remove('hint'));if(i===cur){prog++;$('tkf').textContent='😮';}else{fails++;$('tkf').textContent='😠';}$('tkp').style.width=prog/target*100+'%';
+    if(prog>=target||fails>=maxF){$('mgs').textContent=prog>=target?TX('Cede.','He gives in.','Er knickt ein.'):TX('Se cierra en banda.','He clams up.','Er blockt ab.');setTimeout(fin,700);}else setTimeout(nextS,450);}};
+  nextS();
+}
+/* ---------- DUELO: contraataque por direcciones o desenfunde rápido ---------- */
+function mgDuel(p,done){
+  const h=mgHost();h.classList.add('on');let over=false,hits=0,r=0;const N=p.rounds||5,melee=p.mode!=='draw',win=Math.max(420,(melee?820:560)-(p.lvl||0)*35);const to=[];
+  h.innerHTML=`<div class="mgb"><h3>${esc(p.title||'Duelo')}</h3><p class="sub">${esc(p.intro||'')}</p><div class="mg-duel" id="dl"><div id="dlm" class="dlm"></div></div><div class="btns" id="dlb">${melee?['⬅','⬆','➡'].map((a,i)=>`<button class="btn" data-act="mgduel" data-i="${i}">${a}</button>`).join(''):`<button class="btn pri" data-act="mgduel" data-i="0">${TX('¡Disparar!','Fire!','Feuer!')}</button>`}</div><div class="sub" id="mgs"></div></div>`;
+  const $=id=>document.getElementById(id);let ready=false,t1=0,want=0,tmo=0;
+  const result=ok=>{if(ok)hits++;r++;$('mgs').textContent=hits+'/'+r;ready=false;clearTimeout(tmo);if(r>=N)to.push(setTimeout(()=>{if(!over){over=true;mgEnd(done,{score:hits/N,hits,n:N});}},650));else to.push(setTimeout(round,700));};
+  const round=()=>{if(over)return;$('dlm').textContent=melee?TX('Se prepara…','He prepares…','Er holt aus…'):TX('Quietos… esperad…','Steady… wait…','Ruhig… warten…');ready=false;
+    to.push(setTimeout(()=>{if(over)return;ready=true;t1=performance.now();want=Math.floor(Math.random()*3);$('dlm').textContent=melee?['⬅','⬆','➡'][want]+'  '+TX('¡ataca!','attacks!','greift an!'):TX('¡YA!','NOW!','JETZT!');tmo=setTimeout(()=>{if(ready)result(false);},win+(melee?200:0));},(melee?700:1000)+Math.random()*1500));};
+  MGX={iv:0,to,duel(i){if(over)return;if(!ready){if(!melee&&r<N&&$('dlm').textContent.startsWith(TX('Quietos','Steady','Ruhig'))){result(false);$('dlm').textContent=TX('¡Demasiado pronto!','Too early!','Zu früh!');}return;}
+    const dt=performance.now()-t1;if(melee)result(i===want);else result(dt<=win);}};
+  round();
+}
+Object.assign(ACT,{mgord(d){MGX&&MGX.pick&&MGX.pick(+d.i);},mgodd(d){MGX&&MGX.odd&&MGX.odd(+d.r,+d.k);},mgtone(d){MGX&&MGX.tone&&MGX.tone(+d.i);},mgduel(d){MGX&&MGX.duel&&MGX.duel(+d.i);}});

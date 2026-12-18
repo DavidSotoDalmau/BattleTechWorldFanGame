@@ -407,3 +407,9 @@ body{background:#03060a}
 .mg-hist{max-height:190px;overflow:auto}
 .mg-log{display:grid;gap:3px}.mg-log button{text-align:left;font:12px 'Share Tech Mono',monospace;padding:5px 8px;background:#06131b;color:#7cf0b0;border:1px solid #0c2a36;border-radius:3px;cursor:pointer}.mg-log button.ok{background:#12402a;text-decoration:line-through;color:#4a8}.mg-log button.bad{background:#4a1a14;color:#f99}
 .mg-grid{display:grid;gap:3px;margin:10px 0}.mg-grid button{aspect-ratio:1;font-size:20px;background:#0a1620;border:1px solid var(--line);border-radius:4px;cursor:default;padding:0}.mg-grid button.vis{background:rgba(255,90,66,.32)}.mg-grid button.adj{outline:1px dashed var(--brass);cursor:pointer}
+/* minijuegos de investigación */
+.mg-ev{display:grid;gap:6px;margin:8px 0}.mg-ev button{text-align:left;padding:8px 10px;border:1px solid var(--line);background:var(--panel2,#1a232d);color:inherit;border-radius:6px;cursor:pointer;font:inherit}.mg-ev button b{color:var(--brass);margin-right:8px;font-variant-numeric:tabular-nums}
+.mg-ev button.ok{border-color:#2f9d62;background:#173a28}.mg-ev button.bad{border-color:#c2453a;background:#3a1a17}.mg-ev button.hint,.btns .hint{box-shadow:0 0 0 2px var(--brass)}
+.mg-odd{display:flex;gap:8px;justify-content:center;margin:6px 0}.mg-odd button{font-size:26px;width:54px;height:46px;border:1px solid var(--line);background:var(--panel2,#1a232d);border-radius:8px;cursor:pointer}.mg-odd button.ok{border-color:#2f9d62;background:#173a28}.mg-odd button.bad{border-color:#c2453a;background:#3a1a17}
+.mg-tk{display:flex;gap:14px;align-items:center;margin:10px 0}.mg-tk .face{font-size:54px;line-height:1}.mg-tk .tkst{font-weight:600;margin-bottom:6px}.mg-tk>div:last-child{flex:1}
+.mg-duel{min-height:70px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;margin:8px 0}.dlm{font-size:22px;font-weight:800;letter-spacing:1px}

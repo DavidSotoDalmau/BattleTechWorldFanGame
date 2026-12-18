@@ -68,6 +68,7 @@
     "js/ui/81-encargos-datos.js",
     "js/ui/82-encargos.js",
     "js/ui/83a-minijuegos.js",
+    "js/ui/83c-personajes.js",
     "js/ui/83-escena-encargo.js",
     "js/ui/44-ciudad-mapa.js",
     "js/ui/45-ciudad-hex.js",
