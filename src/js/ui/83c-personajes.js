@@ -2,7 +2,7 @@
    Lector mínimo de glTF con huesos y animaciones (el lector de modelos estáticos no los admite). Una plantilla se carga una vez
    (models/light/npc_civil.glb, incrustado) y cada persona es un clon con su propio esqueleto y su AnimationMixer. */
 const CHAR={m:{}};  /* por modelo: {tpl,clips,pend,fail,wait} */
-const CHAR_FILE={civil:'npc_civil.glb',mercader:'npc_mercader.glb',piloto:'npc_piloto.glb'};
+const CHAR_FILE={civil:'npc_civil.glb',mercader:'npc_mercader.glb',piloto:'npc_piloto.glb',veterano:'npc_veterano.glb',subastador:'npc_subastador.glb',tecnico:'npc_tecnico.glb',empleada:'npc_empleada.glb',guardiad:'npc_guardiad.glb',guardiai:'npc_guardiai.glb',inspectora:'npc_inspectora.glb',postora:'npc_postora.glb',postorp:'npc_postorp.glb',postorr:'npc_postorr.glb'};
 const charM=k=>CHAR.m[k]||(CHAR.m[k]={tpl:null,clips:null,pend:false,fail:false,wait:[]});
 function charParse(buf){
   const dv=new DataView(buf);let off=12,J=null,BIN=null;
@@ -21,13 +21,18 @@ function charParse(buf){
   J.nodes.forEach((n,i)=>{if(n.mesh==null)return;for(const p of J.meshes[n.mesh].primitives){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(acc(p.attributes.POSITION),3));if(p.attributes.NORMAL)g.setAttribute('normal',new THREE.BufferAttribute(acc(p.attributes.NORMAL),3));else;
     if(p.attributes.TEXCOORD_0)g.setAttribute('uv',new THREE.BufferAttribute(acc(p.attributes.TEXCOORD_0),2));
+    if(p.attributes.JOINTS_0==null){/* pieza rígida (p. ej. la paleta): malla normal colgada de su nodo */
+      if(!p.attributes.NORMAL)g.computeVertexNormals();if(p.indices!=null)g.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(p.indices)),1));
+      const m0=J.materials[p.material||0],pb0=m0.pbrMetallicRoughness||{},bc=pb0.baseColorFactor||[1,1,1,1];
+      const M0=new THREE.MeshStandardMaterial({color:new THREE.Color(bc[0],bc[1],bc[2]),roughness:pb0.roughnessFactor==null?.7:pb0.roughnessFactor,metalness:pb0.metallicFactor==null?0:pb0.metallicFactor,side:THREE.DoubleSide});
+      const rm=new THREE.Mesh(g,M0);rm.userData.rigid=1;objs[i].add(rm);continue;}
     const ja=acc(p.attributes.JOINTS_0),wa=J.accessors[p.attributes.WEIGHTS_0],wr=acc(p.attributes.WEIGHTS_0);
     g.setAttribute('skinIndex',new THREE.BufferAttribute(Uint16Array.from(ja),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(wa.componentType===5126?wr:Float32Array.from(wr,v=>v/(wa.componentType===5123?65535:255)),4));
     if(p.indices!=null)g.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(p.indices)),1));if(!p.attributes.NORMAL)g.computeVertexNormals();
     const m=J.materials[p.material||0],pb=m.pbrMetallicRoughness||{};
     const M=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,metalness:0,side:m.doubleSided?THREE.DoubleSide:THREE.FrontSide});
     if(pb.baseColorTexture)M.map=tex(pb.baseColorTexture.index,true);if(m.normalTexture){M.normalMap=tex(m.normalTexture.index,false);M.normalScale=new THREE.Vector2(.8,.8);}
-    const sm=new THREE.SkinnedMesh(g,M);sm.frustumCulled=false;sm.name='skin'+i;objs[i].add(sm);meshes.push([sm,i]);}});
+    const sm=new THREE.SkinnedMesh(g,M);sm.frustumCulled=false;sm.name='skin'+i;root.add(sm);meshes.push([sm,i]);}});
   root.updateMatrixWorld(true);
   const ib=acc(skin.inverseBindMatrices),bones=skin.joints.map(j=>objs[j]),inv=skin.joints.map((_,k)=>new THREE.Matrix4().fromArray(ib,k*16));
   for(const [sm] of meshes)sm.bind(new THREE.Skeleton(bones,inv),sm.matrixWorld);
@@ -54,15 +59,16 @@ function charLoad(k,cb){
 /* una persona animada: anim ∈ sit | crouch | walk | stand; tint multiplica la ropa/piel; devuelve el grupo con .userData.mix/.act */
 function charSpawn(k,anim,tint,scale){
   const M=charM(k),g=new THREE.Group(),m=charClone(M.tpl),s=(scale||.93);m.scale.setScalar(s);g.add(m);
-  if(tint)m.traverse(o=>{if(o.isMesh&&o.material&&o.material.color)o.material.color.set(tint);});
+  if(tint)m.traverse(o=>{if(o.isSkinnedMesh&&o.material&&o.material.color)o.material.color.set(tint);});
   const mix=new THREE.AnimationMixer(m),acts={};for(const n in M.clips)acts[n]=mix.clipAction(M.clips[n]);
   g.userData.mix=mix;g.userData.acts=acts;g.userData.body=m;
   charPlay(g,anim,Math.random()*4);return g;
 }
 const CHAR_ANIM={arms:'Sit_on_Chair_Arms_Crossed',clap:'Sitting_Clap',sit:'Chair_Sit_Idle_M',crouch:'CrouchLookAroundBow',walk:'Walking',run:'Running',cheer:'Seated_Fist_Pump'};
 function charPlay(g,anim,t0,once){
-  const a=g.userData.acts,name=CHAR_ANIM[anim];let act=a[name]||(anim==='arms'||anim==='clap'||anim==='sit'?(a.Chair_Sit_Idle_M||a.Sit_Cross_Legged):null);
-  if(anim==='stand'){act=a.Walking;act.reset();act.play();act.time=.26;act.paused=true;}
+  const a=g.userData.acts,name=CHAR_ANIM[anim];let act=(anim==='cheer'&&a.levantar_paleta)||a[name]||(anim==='arms'||anim==='clap'||anim==='sit'?(a.Chair_Sit_Idle_M||a.idle_sentado||a.Sit_Cross_Legged):null);
+  if(anim==='stand'&&a.idle_de_pie){act=a.idle_de_pie;act.reset();act.play();}
+  else if(anim==='stand'){act=a.Walking;act.reset();act.play();act.time=.26;act.paused=true;}
   else if(act){act.reset();act.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);act.clampWhenFinished=!!once;act.play();if(t0)act.time=t0%Math.max(.1,act.getClip().duration);}
   if(g.userData.cur&&g.userData.cur!==act)g.userData.cur.fadeOut(.25);if(act&&g.userData.cur!==act)act.fadeIn(.25);g.userData.cur=act;
 }

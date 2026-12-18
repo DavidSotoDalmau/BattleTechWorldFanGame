@@ -23,6 +23,17 @@ function es3Npc(g,col,x,z,ry,o){o=o||{};const n=new THREE.Group();n.position.set
 function es3Upgrade(n){
   if(!ES.on||!n.parent||n.userData.char)return;const u=n.userData;n.remove(u.cap);const i=ES.anim.indexOf(n);if(i>=0)ES.anim.splice(i,1);
   const c=charSpawn(u.model,u.anim,u.tint,.93);c.position.y=u.dy;n.add(c);u.char=c;ES.mix.push(c.userData.mix);}
+/* curiosos que van de lote en lote: caminan, se paran, se agachan a mirar y se levantan, cada uno a su ritmo */
+function es3Roamer(n,wps,o){ES.roam=ES.roam||[];ES.roam.push({n,wps,st:'idle',until:(o&&o.delay)||Math.random()*6,tx:0,tz:0,crouch:(o&&o.crouch)==null?.55:o.crouch,k:-1});}
+function es3Roam(dt){
+  if(!ES.roam)return;const now=performance.now()/1000;
+  for(const r of ES.roam){const n=r.n,c=n.userData.char;if(!c)continue;
+    if(r.st==='idle'||r.st==='look'){if(now<r.until){const q=r.want;if(q!=null){const d=((q-n.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;n.rotation.y+=d*Math.min(1,dt*5);}continue;}
+      let k;do{k=Math.floor(Math.random()*r.wps.length);}while(k===r.k&&r.wps.length>1);r.k=k;const w=r.wps[k];r.tx=w[0];r.tz=w[1];r.face=w[2];r.st='walk';charPlay(c,'walk',Math.random()*1.5);}
+    else if(r.st==='walk'){const dx=r.tx-n.position.x,dz=r.tz-n.position.z,d=Math.hypot(dx,dz);
+      if(d<.08){r.st='look';r.want=r.face;const cr=Math.random()<r.crouch;r.until=now+(cr?5+Math.random()*5:2+Math.random()*3);charPlay(c,cr?'crouch':'stand',Math.random()*2);continue;}
+      const yaw=Math.atan2(dx,dz),df=((yaw-n.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;n.rotation.y+=df*Math.min(1,dt*6);
+      const sp=Math.min(d,1.05*dt);n.position.x+=dx/d*sp;n.position.z+=dz/d*sp;}}}
 function es3Cheer(n){const c=n&&n.userData.char;if(!c)return;charPlay(c,'cheer',0,true);clearTimeout(n.userData.ct);n.userData.ct=setTimeout(()=>{if(ES.on)charPlay(c,n.userData.rest||'sit');},3000);}
 function es3Hot(id,label,pos,size,stand,focus){
   const m=new THREE.Mesh(es3B(size[0],size[1],size[2]),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.set(pos[0],pos[1],pos[2]);m.userData.hs=id;ES.sc.add(m);ES.pick.push(m);
@@ -69,7 +80,7 @@ function es3Loop(){
   ES.yaw+=ES.vy;ES.vy*=.93;cam.rotation.order='YXZ';cam.rotation.y=-ES.yaw;cam.rotation.x=ES.pitch+Math.sin(t*.5)*.005;cam.position.y=1.62+Math.sin(t*.8)*.01;
   for(const id in ES.hs){const h=ES.hs[id];h.mk.visible=h.on&&!ES.go;if(h.mk.visible){h.mk.rotation.y=t*1.6;h.mk.position.y=h.my+Math.sin(t*2+id.length)*.05;const s=ES.hov===id?1.5:1;h.mk.scale.set(s,s,s);}}
   for(const n of ES.anim)n.position.y=Math.sin(t*1.2+n.userData.ph)*.006;
-  {const now=performance.now(),dt=Math.min(.1,(now-ES.clk)/1000);ES.clk=now;for(const m of ES.mix)m.update(dt);}
+  {const now=performance.now(),dt=Math.min(.1,(now-ES.clk)/1000);ES.clk=now;for(const m of ES.mix)m.update(dt);es3Roam(dt);}
   if(ES.tick)ES.tick(t);
   ES.r.render(ES.sc,cam);
 }
@@ -158,13 +169,13 @@ ES_SC.subasta={
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:sct}));scr.position.set(0,2.05,-9.7);sc.add(scr);subSetScreen(TX('EN ESPERA','STANDBY','BEREIT'),'—');
     /* estrado del subastador */
     const wood=M('#6b4a2c',{roughness:.6,metalness:.05});es3Add(sc,es3B(3.2,1.1,1.1),wood,0,.55,-7.4);es3Add(sc,es3B(3.4,.1,1.3),M('#3b2a18',{roughness:.5,metalness:.05}),0,1.12,-7.4);
-    es3Npc(sc,'#7a2630',0,-8.0,0,{model:'mercader',tint:'#ffffff'});es3Add(sc,es3B(.1,.06,.16),M('#2a1b0e'),.35,1.18,-7.2);
+    es3Npc(sc,'#7a2630',0,-8.0,0,{model:'subastador',tint:'#ffffff'});es3Add(sc,es3B(.1,.06,.16),M('#2a1b0e'),.35,1.18,-7.2);
     /* sillas */
     const chair=(x,z)=>{es3Add(sc,es3B(.45,.06,.45),M('#3a3f48',{roughness:.7}),x,.44,z);es3Add(sc,es3B(.45,.36,.06),M('#3a3f48',{roughness:.7}),x,.64,z+.22);es3Add(sc,es3B(.05,.42,.05),M('#1a1d22'),x,.21,z);};
     for(const z of[-3,-1.8,-.6,.6])for(const x of[-3,-1.8,-.6,.6,1.8,3])chair(x,z);
     /* rivales sentados con paleta */
     const seats=[[-1.8,-1.8,'#2d5a7a'],[1.8,-3,'#7a5a2d'],[3,-1.8,'#5a2d6a'],[-.6,-3,'#3a6a3a']];ES.pad={};
-    seats.forEach(([x,z,c],i)=>{const n=es3Npc(sc,c,x,z,Math.PI,{sit:true,model:i===2?'piloto':i%2?'mercader':'civil',anim:i%2?'arms':'sit',tint:i%2||i===2?'#ffffff':undefined});n.userData.rest=i%2?'arms':'sit';const pd=es3Add(sc,es3B(.28,.22,.02),M('#e8e8e8',{roughness:.5,metalness:0}),x,-9,z-.3);pd.userData.i=i;n.userData.pd=pd;ES.pad[i]={n,pd};});
+    seats.forEach(([x,z,c],i)=>{const n=es3Npc(sc,c,x,z,Math.PI,{sit:true,model:['veterano','postora','postorp','postorr'][i%4],anim:'sit',tint:'#ffffff'});n.userData.rest='sit';const pd=es3Add(sc,es3B(.28,.22,.02),M('#e8e8e8',{roughness:.5,metalness:0}),x,-9,z-.3);pd.userData.i=i;n.userData.pd=pd;ES.pad[i]={n,pd};});
     /* lotes en la pared izquierda */
     const zs=[-5.2,-2.9,-.6];
     D.lots.forEach((l,i)=>{const z=zs[i],q=l.T/D.best,rust=q<.7,col=rust?'#6a4a32':q<.95?'#5a6a52':'#4d6b45';
@@ -174,20 +185,21 @@ ES_SC.subasta={
       const lb=es3Label(TX('LOTE ','LOT ','LOS ')+l.k,'#4dff9a',1.3,.33);lb.position.set(-7.22,2.1,z);lb.rotation.y=Math.PI/2;sc.add(lb);
       es3Hot('lot'+l.k,TX('Lote ','Lot ','Los ')+l.k,[-6.1,.7,z],[2.0,1.4,1.7],[-3.6,z+.4],[-6.1,.9,z]);});
     /* civiles agachados observando los lotes */
-    es3Npc(sc,'#4a5a6a',-4.7,-4.05,-Math.PI/2,{anim:'crouch'});es3Npc(sc,'#6a5a4a',-4.7,-1.75,-Math.PI/2,{anim:'crouch'});
+    ES.roam=[];const F=-Math.PI/2,wp=[[-4.6,-5.0,F],[-4.6,-4.1,F],[-4.6,-2.9,F],[-4.6,-1.8,F],[-4.6,-.6,F],[-3.0,-3.4,F],[-3.4,.6,F]];
+    es3Roamer(es3Npc(sc,'#4a5a6a',-3.0,-3.4,F,{anim:'stand',model:'civil'}),wp,{delay:1,crouch:.5});es3Roamer(es3Npc(sc,'#6a5a4a',-3.4,.6,F,{anim:'stand',model:'mercader'}),wp,{delay:7,crouch:.35});es3Roamer(es3Npc(sc,'#3a4a6b',-4.6,-.6,F,{anim:'stand',model:'piloto'}),wp,{delay:13,crouch:.25});
     /* técnico y mostrador de registro */
-    const tec=es3Best('tec');ES.d.tec=tec;es3Npc(sc,'#2d8a8a',-3.9,1.8,Math.PI*.75,{});es3Add(sc,es3B(.5,.3,.3),M('#a33',{roughness:.6}),-3.55,.15,1.9);
+    const tec=es3Best('tec');ES.d.tec=tec;es3Npc(sc,'#2d8a8a',-3.9,1.8,Math.PI*.75,{model:'tecnico',tint:'#ffffff'});es3Add(sc,es3B(.5,.3,.3),M('#a33',{roughness:.6}),-3.55,.15,1.9);
     es3Hot('tech',TX('Técnico','Technician','Techniker'),[-3.9,.9,1.8],[.9,1.8,.9],[-2.4,2.9],[-3.9,1.3,1.8]);
-    es3Add(sc,es3B(1.2,1.0,2.6),wood,6.2,.5,-.6);es3Add(sc,es3B(1.3,.08,2.7),M('#3b2a18',{roughness:.5}),6.2,1.02,-.6);es3Npc(sc,'#3a4f7a',6.9,-.6,-Math.PI/2,{model:'mercader'});
+    es3Add(sc,es3B(1.2,1.0,2.6),wood,6.2,.5,-.6);es3Add(sc,es3B(1.3,.08,2.7),M('#3b2a18',{roughness:.5}),6.2,1.02,-.6);es3Npc(sc,'#3a4f7a',6.9,-.6,-Math.PI/2,{model:'empleada',tint:'#ffffff'});
     es3Add(sc,es3B(.5,.35,.04),M('#101820',{emissive:'#1b7a4a'}),5.9,1.25,-.2);
     es3Hot('desk',TX('Registro','Registry','Anmeldung'),[6.2,1.1,-.6],[1.4,1.6,2.8],[3.9,-.6],[6.2,1.2,-.6]);
     /* aduana */
-    es3Add(sc,es3B(1.2,1.0,2.6),M('#4a4f58',{roughness:.7}),6.2,.5,-4.6);es3Add(sc,es3B(1.3,.08,2.7),M('#2b3038',{roughness:.5}),6.2,1.02,-4.6);es3Npc(sc,'#6a6a2d',6.9,-4.6,-Math.PI/2,{model:'mercader'});
+    es3Add(sc,es3B(1.2,1.0,2.6),M('#4a4f58',{roughness:.7}),6.2,.5,-4.6);es3Add(sc,es3B(1.3,.08,2.7),M('#2b3038',{roughness:.5}),6.2,1.02,-4.6);es3Npc(sc,'#6a6a2d',6.9,-4.6,-Math.PI/2,{model:'inspectora',tint:'#ffffff'});es3Npc(sc,'#222',7.5,-6.6,-Math.PI/2,{model:'guardiad',tint:'#ffffff'});es3Npc(sc,'#222',7.5,-2.7,-Math.PI/2,{model:'guardiai',tint:'#ffffff'});
     const cl=es3Label(TX('ADUANA','CUSTOMS','ZOLL'),'#ffb23d',1.4,.34);cl.position.set(7.24,2.1,-4.6);cl.rotation.y=-Math.PI/2;sc.add(cl);
     es3Hot('customs',TX('Aduana','Customs','Zoll'),[6.2,1.1,-4.6],[1.4,1.6,2.8],[3.9,-4.6],[6.2,1.2,-4.6]);
     es3Hot('podium',TX('Estrado','Podium','Podium'),[0,1.0,-7.6],[3.4,2.0,1.4],[0,.6],[0,1.4,-7.6]);
     for(const id in ES.hs){const h=ES.hs[id];h.my=h.mk.position.y;}
-    ES.tick=t=>{for(const i in ES.pad){const p=ES.pad[i];if(p.up!=null){const k=p.up-t;p.pd.position.y=k>0?1.5:-9;if(k<=0)p.up=null;}}};
+    ES.tick=t=>{for(const i in ES.pad){const p=ES.pad[i];if(p.up!=null){const k=p.up-t;const own=p.n.userData.char&&p.n.userData.char.userData.acts.levantar_paleta;p.pd.position.y=!own&&k>0?1.5:-9;if(k<=0)p.up=null;}}};
   },
   refresh(){const f=ES_SC.subasta.ph1;f&&f();},
   phase(i){ES.ph=i;ENC.i=i;[ES_SC.subasta.p1,ES_SC.subasta.p2,ES_SC.subasta.p3][i]();},
