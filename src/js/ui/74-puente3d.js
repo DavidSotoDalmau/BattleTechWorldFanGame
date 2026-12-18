@@ -145,8 +145,8 @@ function br3Build(){
   const hg=new THREE.Group();hg.position.set(2,0,-1.8);hg.add(new THREE.Mesh(new THREE.CylinderGeometry(.8,.95,.85,24),M('#2d4256',{map:br3Metal(2,1,'#35506a')})).translateY(.425),new THREE.Mesh(new THREE.CylinderGeometry(.74,.74,.05,24),glow('#3cd8ff',.85)).translateY(.88));
   const holo=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,1),new THREE.MeshBasicMaterial({color:0x3cd8ff,wireframe:true,transparent:true,opacity:.8}));holo.position.y=1.5;hg.add(holo);BR3.holo=holo;
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.012,6,48),glow('#4dff9a',.9));ring.rotation.x=Math.PI/2;ring.position.y=1.5;hg.add(ring);
-  const hsc=new THREE.MeshBasicMaterial({map:br3Sign('..','#3cd8ff'),transparent:true});const hsg=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.33),hsc);hsg.position.set(0,2.1,0);hg.add(hsg);
-  const hh=reg('chron',hg,new THREE.Vector3(0,2.1,0));hh.glow=[];hh.sign=hsc;hh.signMesh=hsg;hh.holo=true;
+  const hsc=new THREE.MeshBasicMaterial({map:br3Sign('..','#3cd8ff'),transparent:true});const hsg=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.33),hsc);hsg.position.set(0,2.75,0);hg.add(hsg);
+  const hh=reg('chron',hg,new THREE.Vector3(0,2.75,0));hh.glow=[];hh.sign=hsc;hh.signMesh=hsg;hh.holo=true;
   /* cartel que siempre mira a cámara */
   BR3.signs=Object.values(H).map(h=>h.signMesh);br3Detail(M,box,glow);BR3.built=true;
 }

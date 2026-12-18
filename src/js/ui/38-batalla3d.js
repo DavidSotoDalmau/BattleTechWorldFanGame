@@ -179,7 +179,7 @@ function buildMap3(){
 function lblSprite(){const c=document.createElement('canvas');c.width=192;c.height=56;const t=new THREE.CanvasTexture(c),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));sp.scale.set(1.9,.55,1);sp.renderOrder=20;sp.userData.cv=c;sp.userData.tex=t;return sp;}
 function drawLbl(sp,u,hp,flags){
   const c=sp.userData.cv,x=c.getContext&&c.getContext('2d');if(!x)return;x.clearRect(0,0,192,56);
-  const nm=u.d.n.length>11?u.d.n.slice(0,11):u.d.n;x.font='700 22px sans-serif';x.textAlign='center';x.lineJoin='round';x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=5;x.strokeText(nm,96,20);x.fillStyle='#fff';x.fillText(nm,96,20);
+  const nm=u.d.n.length>20?u.d.n.slice(0,20):u.d.n;let fs=22;x.font='700 22px sans-serif';while(fs>13&&x.measureText(nm).width>182){fs--;x.font='700 '+fs+'px sans-serif';}x.textAlign='center';x.lineJoin='round';x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=5;x.strokeText(nm,96,20);x.fillStyle='#fff';x.fillText(nm,96,20);
   x.fillStyle='rgba(0,0,0,.65)';x.fillRect(36,30,120,10);x.fillStyle=hp>.66?cssv('--ok'):hp>.33?cssv('--warn'):cssv('--bad');x.fillRect(37,31,118*hp,8);
   x.font='700 18px sans-serif';if(u.heat>=8){x.fillStyle=cssv('--warn');x.beginPath();x.arc(170,35,7,0,7);x.fill();}
   if(flags.done){x.fillStyle='#fff';x.fillText('✓',20,40);}

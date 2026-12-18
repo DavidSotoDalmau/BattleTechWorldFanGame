@@ -259,7 +259,7 @@ body{background:#03060a}
    linear-gradient(var(--brass),var(--brass)) 100% 100%/18px 2px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/2px 18px no-repeat;opacity:.75}
 .mapw::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
   background:radial-gradient(ellipse at center,transparent 55%,rgba(2,8,14,.55) 100%),repeating-linear-gradient(0deg,rgba(60,216,255,.04) 0 1px,transparent 1px 4px)}
-.zoom button{border-radius:0!important;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);background:rgba(8,22,34,.92)!important;border-color:var(--edge)!important;color:var(--cy)!important}
+.zoom button{border-radius:0!important;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);background:rgba(8,22,34,.92)!important;border-color:var(--edge,#2f7b99)!important;color:var(--cy,#3cd8ff)!important}
 
 /* ---------- ficha de registro del mech: tres columnas en ventanas anchas ---------- */
 @media (min-width:900px){
