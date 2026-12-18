@@ -1,0 +1,199 @@
+/* Escenas 3D de encargos de campo: campo de minas, torre de comunicaciones y rastreo de un desertor.
+   Mismo esquema que contrabando/sabotaje: 3 fases con dos puntos brillantes cada una (una habilidad por punto)
+   y un minijuego por punto cuya nota decide la tirada. */
+ES_OPS3.push('minas','torre','desertor');
+
+const cmTree=(sc,x,z,s,c)=>{const M=es3Mat;es3Add(sc,new THREE.CylinderGeometry(.08*s,.12*s,1.2*s,6),M('#4a3322'),x,.6*s,z);es3Add(sc,new THREE.ConeGeometry(.75*s,1.9*s,7),M(c||'#2f4a2a',{roughness:1}),x,1.9*s,z);es3Add(sc,new THREE.ConeGeometry(.55*s,1.5*s,7),M(c||'#2f4a2a',{roughness:1}),x,2.8*s,z);};
+const cmRock=(sc,x,z,s,c)=>{const m=es3Add(sc,new THREE.DodecahedronGeometry(.5*s,0),es3Mat(c||'#6b6a64',{roughness:1}),x,.2*s,z);m.scale.y=.65;m.rotation.y=x*3+z;return m;};
+const cmGround=(sc,w,d,col,z)=>{const g=new THREE.Mesh(new THREE.PlaneGeometry(w,d),es3Mat(col,{roughness:1}));g.rotation.x=-Math.PI/2;g.position.set(0,0,z);sc.add(g);return g;};
+const cmFlag=(sc,x,z,c)=>{es3Add(sc,es3B(.03,1.1,.03),es3Mat('#d8d8d8'),x,.55,z);es3Add(sc,es3B(.34,.22,.02),es3Mat(c||'#ff7a1a',{emissive:c||'#ff7a1a',emissiveIntensity:.35}),x+.18,.98,z);};
+const cmHouse=(sc,x,z,w,h,d,wall,roof)=>{const M=es3Mat;es3Add(sc,es3B(w,h,d),M(wall,{roughness:.9}),x,h/2,z);const r=es3Add(sc,new THREE.ConeGeometry(Math.max(w,d)*.72,h*.55,4),M(roof,{roughness:.9}),x,h+h*.27,z);r.rotation.y=Math.PI/4;es3Add(sc,es3B(.5,.9,.06),M('#3a2a1c'),x,.45,z+d/2+.03);es3Add(sc,es3B(.5,.4,.06),M('#e7c97a',{emissive:'#a8782a',emissiveIntensity:.5}),x+w*.28,1.2,z+d/2+.03);};
+const cmPhase=(key,i,names,cams,titles)=>{const st=ES.op.st[i];ES.ph=i;ENC.i=i;const c=cams[i];ES.cx=c[0];ES.cz=c[1];ES.focus=c[2];es3On(names[i]);
+  es3Obj('' + (i+1) + '/3 · ' + titles[i],LT(st.x)+' '+TX('Toca el punto brillante del método que prefieras.','Tap the glowing marker for the method you prefer.','Tippe den Punkt der gewünschten Methode an.'));ES_SC[key].back();};
+
+/* ---------- CAMPO DE MINAS ---------- */
+const MINAS_EV=[['Acordonar la zona y alejar a todos','Cordon off the area and clear everyone','Zone absperren und alle wegschicken'],['Retirar la tierra con un pincel','Brush the soil away','Erde mit dem Pinsel abtragen'],['Identificar el tipo de espoleta','Identify the fuse type','Zündertyp bestimmen'],['Colocar el pasador de seguridad','Insert the safety pin','Sicherungsstift einsetzen'],['Extraer la espoleta','Remove the fuse','Zünder entfernen'],['Levantar la carga y retirarla','Lift the charge and carry it off','Ladung anheben und abtransportieren']];
+const MINAS_ODD=[['🟫','🟫','🟫','🟠'],['🌾','🌾','🌾','🔘'],['🪨','🪨','🪨','⚠️'],['🌿','🌿','🌿','🟤'],['🍂','🍂','🍂','💣'],['🟫','🟫','🟫','🪛']];
+ES_SC.minas={
+  build(e){
+    const sc=ES.sc,M=es3Mat;ES.d={};ES.flags=[];
+    sc.background=new THREE.Color('#93a3a8');sc.fog=new THREE.Fog('#93a3a8',14,42);sc.add(new THREE.HemisphereLight(0xfff0d8,0x4a4a38,1.5));const dl=new THREE.DirectionalLight(0xffe6c0,1.1);dl.position.set(6,9,5);sc.add(dl);
+    cmGround(sc,70,60,'#6a6a42',-12);cmGround(sc,13,11,'#5a4a2e',-7.5).position.y=.01;
+    for(let k=0;k<10;k++)es3Add(sc,es3B(12.6,.05,.2),M('#463620',{roughness:1}),0,.03,-2.6-k*1);
+    /* vallado con carteles */
+    for(let x=-7;x<=7.1;x+=1.4){es3Add(sc,es3B(.1,1.2,.1),M('#5a4630'),x,.6,-1.2);}es3Add(sc,es3B(14.4,.03,.03),M('#9a9a9a'),0,1.0,-1.2);es3Add(sc,es3B(14.4,.03,.03),M('#9a9a9a'),0,.6,-1.2);
+    for(const x of[-5.6,-.4,4.8]){const sg=es3Label(TX('¡MINAS!','MINES!','MINEN!'),'#ff4a3a',1.1,.5);sg.position.set(x,1.5,-1.1);sc.add(sg);}
+    /* granja aislada al fondo */
+    cmHouse(sc,-7.5,-17,5.2,2.6,3.6,'#8a7b64','#6a3a2a');cmHouse(sc,5.5,-17.5,4.4,3,3.4,'#7a6a52','#55382a');es3Add(sc,es3B(.1,1.8,3),M('#5a4630'),-3,.9,-14);
+    es3Npc(sc,'#8a6a3a',-4.8,-14.6,Math.PI*.9,{model:'civil',tint:'#ffffff'});
+    for(const [x,z,s] of[[-10,-6,1.2],[-11,-11,1.5],[10,-5,1.3],[11,-10,1.6],[9,-14,1.2],[-9,-13,1.1],[13,-14,1.4]])cmTree(sc,x,z,s);
+    for(const [x,z,s] of[[-8,-3,1],[8.6,-3.4,1.2],[-6.6,-9.5,.8],[7,-8,.9],[-9.5,-8,1.1]])cmRock(sc,x,z,s);
+    /* minas enterradas: apenas un bulto de tierra */
+    for(const [x,z] of[[-4,-4.6],[1.6,-3.8],[-.8,-8.4],[3.4,-6.4],[-3,-10],[2.4,-10.4]]){const m=es3Add(sc,new THREE.SphereGeometry(.28,8,6),M('#4f4028',{roughness:1}),x,.02,z);m.scale.y=.3;}
+    /* ya señaladas */
+    cmFlag(sc,-6,-2.4,'#ff3a2a');cmFlag(sc,6,-3.2,'#ff3a2a');
+    /* ---- fase 1: localizar ---- */
+    es3Hot('ground',TX('Tierra removida','Disturbed soil','Aufgewühlte Erde'),[-2.5,.3,-5],[3.4,1,3.4],[-2.5,.2],[-2.5,.2,-5]);
+    es3Add(sc,es3B(.9,.5,.7),M('#3a4a58',{roughness:.5,metalness:.5}),3.5,.45,-3.2);es3Add(sc,es3B(.07,.07,2.6),M('#9aa4ae',{metalness:.6}),3.5,.7,-4.5);es3Add(sc,new THREE.CylinderGeometry(.55,.55,.05,22),M('#2a2f36',{metalness:.5}),3.5,.12,-5.8);
+    es3Add(sc,es3B(.1,.5,.1),M('#9aa4ae'),3.1,.2,-3.1);es3Add(sc,es3B(.1,.5,.1),M('#9aa4ae'),3.9,.2,-3.1);
+    es3Hot('sensor',TX('Detector de minas','Mine detector','Minensucher'),[3.5,.5,-4.6],[2.2,1.2,3.6],[3.5,.4],[3.5,.4,-4.6]);
+    /* ---- fase 2: desactivar ---- */
+    es3Add(sc,new THREE.CylinderGeometry(.7,.9,.04,20),M('#2a2418',{roughness:1}),0,.03,-6.6);
+    es3Add(sc,new THREE.CylinderGeometry(.34,.4,.13,18),M('#4a5a3a',{roughness:.7,metalness:.3}),0,.1,-6.6);es3Add(sc,new THREE.CylinderGeometry(.07,.07,.14,8),M('#b8b04a',{metalness:.6}),0,.2,-6.6);
+    es3Hot('mine',TX('Mina al descubierto','Exposed mine','Freigelegte Mine'),[0,.2,-6.6],[1.8,1,1.8],[0,-2],[0,.2,-6.6]);
+    es3Add(sc,es3B(.9,.3,.55),M('#c2453a',{roughness:.6}),-2.2,.15,-5.6);es3Add(sc,es3B(.9,.05,.5),M('#a83a30'),-2.2,.38,-5.95).rotation.x=-.9;es3Add(sc,es3B(.35,.12,.25),M('#2a2f36'),-1.4,.07,-5.6);
+    es3Hot('kit',TX('Maletín de herramientas','Tool case','Werkzeugkoffer'),[-2.2,.3,-5.6],[1.6,.9,1.2],[-2.2,-2],[-2.2,.3,-5.6]);
+    /* ---- fase 3: marcar la ruta ---- */
+    for(let z=-2.4;z>-11;z-=1.7){cmFlag(sc,-.1,z,'#ff7a1a');ES.flags.push(z);}
+    es3Hot('route',TX('Ruta a balizar','Route to flag','Zu markierende Route'),[0,.6,-7],[1.8,1.4,9.5],[0,.3],[0,.6,-7]);
+    for(let k=0;k<3;k++)es3Add(sc,new THREE.CylinderGeometry(.16,.16,.5,12),M('#b53a2a',{roughness:.5}),4.9,.25,-9.3+k*.4);es3Add(sc,new THREE.TorusGeometry(.22,.03,6,14),M('#222'),5.5,.05,-9.2).rotation.x=Math.PI/2;
+    es3Hot('charge',TX('Cargas de demolición','Demolition charges','Sprengladungen'),[4.9,.3,-9.1],[1.6,.9,1.8],[4.4,-5],[4.9,.3,-9.1]);
+    for(const id in ES.hs){const h=ES.hs[id];h.my=h.mk.position.y;}
+    ES.tick=t=>{};
+  },
+  phase(i){cmPhase('minas',i,[['ground','sensor'],['mine','kit'],['route','charge']],[[0,3.8,[0,.8,-7]],[0,3.2,[0,.4,-6.2]],[0,3.8,[1,.6,-7]]],[TX('Dónde están las minas','Where the mines are','Wo die Minen liegen'),TX('Desactivarlas una a una','Defusing them one by one','Eine nach der anderen entschärfen'),TX('Un paso seguro','A safe path','Ein sicherer Weg')]);},
+  back(){ES_SC.hack.back();},
+  hot(id){const m={ground:0,sensor:1,mine:0,kit:1,route:0,charge:1}[id];
+    const intro={ground:TX('Busca con la vista y el tacto lo que delata una mina enterrada: tierra removida, un cable, un reflejo. Una por fila.','Look and feel for what gives away a buried mine: disturbed soil, a wire, a glint. One per row.','Suche mit Blick und Gefühl, was eine vergrabene Mine verrät: aufgewühlte Erde, ein Draht, ein Glanz. Eines pro Reihe.'),
+      sensor:TX('Barre el campo con el detector: pulsa cuando suene el tono (zona verde).','Sweep the field with the detector: press when the tone rings (green zone).','Suche das Feld mit dem Detektor ab: Drücke, wenn der Ton erklingt (grüne Zone).'),
+      mine:TX('Ordena los pasos del desactivado, del primero al último. Un fallo te cuesta tiempo.','Order the defusal steps from first to last. A mistake costs you time.','Ordne die Schritte der Entschärfung vom ersten bis zum letzten. Ein Fehler kostet Zeit.'),
+      kit:TX('Improvisa con el equipo: repite la secuencia de pulsos del circuito.','Improvise with the kit: repeat the circuit’s pulse sequence.','Improvisiere mit der Ausrüstung: Wiederhole die Impulsfolge der Schaltung.'),
+      route:TX('Cruza el campo ya limpio evitando las casillas vigiladas por el sensor: son los puntos que aún no has despejado.','Cross the cleared field avoiding the cells the sensor still flags: the spots you have not cleared yet.','Überquere das geräumte Feld und meide die Felder, die der Sensor noch meldet.'),
+      charge:TX('Sincroniza la detonación: pulsa en la ventana segura (zona verde) para cada carga.','Time the blast: press inside the safe window (green zone) for each charge.','Takte die Sprengung: Drücke für jede Ladung im sicheren Fenster (grüne Zone).')}[id];
+    const mg={ground:TX('minijuego: lo que no encaja','minigame: what does not fit','Minispiel: was nicht passt'),sensor:TX('minijuego: el detector','minigame: the detector','Minispiel: der Detektor'),mine:TX('minijuego: orden de pasos','minigame: step order','Minispiel: Schrittfolge'),kit:TX('minijuego: secuencia','minigame: sequence','Minispiel: Folge'),route:TX('minijuego: cruzar sin pisar','minigame: cross safely','Minispiel: sicher queren'),charge:TX('minijuego: la detonación','minigame: the blast','Minispiel: die Sprengung')}[id];
+    ES.lastHot=id;es3OptPanel(m,mg,intro);},
+  refresh(){ES.lastHot?ES_SC.minas.hot(ES.lastHot):ES_SC.minas.back();},
+  run(i){const o=ES.op.st[ES.ph].o[i],lvl=es3Lvl(i),df=ES.of.df,key=['ground','sensor','mine','kit','route','charge'][ES.ph*2+i],end=(r,t)=>es3OptEnd(i,r,t),title=LT(o[0]);
+    if(key==='ground')mgOdd({title,time:24+lvl*2,rows:MINAS_ODD,sub:TX('En cada fila hay un punto del terreno que delata una mina enterrada. Señálalo.','Each row has one spot that gives away a buried mine. Point it out.','In jeder Reihe verrät ein Punkt eine vergrabene Mine. Zeige ihn.')},r=>end(r,.8));
+    else if(key==='sensor')mgStamp({title,rounds:3+(df>0?1:0),margin:lvl,speed:1.5+df*.25,intro:TX('Pulsa cuando el detector marque metal (zona verde).','Press when the detector flags metal (green zone).','Drücke, wenn der Detektor Metall meldet (grüne Zone).')},r=>end(r,.67));
+    else if(key==='mine')mgOrder({title,seq:1,ev:MINAS_EV,n:6,time:34+lvl*3,hint:lvl>=3?1:0,sub:TX('Ordena el desactivado, del primer paso al último.','Order the defusal from the first step to the last.','Ordne die Entschärfung vom ersten bis zum letzten Schritt.')},r=>end(r,.84));
+    else if(key==='kit')mgSimon({title,len:5+df-Math.floor(lvl/2),replay:lvl>=2?1:0,intro:TX('Memoriza la secuencia de pulsos del circuito y repítela.','Memorize the circuit’s pulse sequence and repeat it.','Merke dir die Impulsfolge der Schaltung und wiederhole sie.')},r=>end(r,1));
+    else if(key==='route')mgStealth({title,lives:1+Math.floor(lvl/3),intro:TX('Llega al otro lado (🚪). Las casillas rojas son puntos aún sin despejar: no las pises. Cada paso tuyo mueve el sensor.','Reach the far side (🚪). Red cells are spots not yet cleared: do not step on them. Each step moves the sensor.','Erreiche die andere Seite (🚪). Rote Felder sind noch nicht geräumt: Betritt sie nicht. Jeder Schritt bewegt den Sensor.')},r=>end(r,.6));
+    else mgStamp({title,rounds:3,margin:lvl,speed:1.6+df*.25,intro:TX('Pulsa dentro de la ventana segura (zona verde) para cada carga.','Press inside the safe window (green zone) for each charge.','Drücke für jede Ladung im sicheren Fenster (grüne Zone).')},r=>end(r,.67));}
+};
+
+/* ---------- TORRE DE COMUNICACIONES ---------- */
+const TORRE_ODD=[['📡','📡','📡','📻'],['📶','📶','📶','🔇'],['🛰️','🛰️','🛰️','📺'],['📻','📻','📻','🎙️'],['🔊','🔊','🔊','🔕'],['📟','📟','📟','☎️']];
+const TORRE_EV=[['Sintonizar la frecuencia de la torre','Tune to the tower’s frequency','Auf die Frequenz des Turms einstellen'],['Copiar su firma de cifrado','Copy its encryption signature','Seine Verschlüsselungssignatur kopieren'],['Subir la potencia del emisor','Raise the transmitter power','Sendeleistung erhöhen'],['Inyectar la señal falsa','Inject the false signal','Das falsche Signal einspeisen'],['Borrar el rastro del origen','Wipe the origin trail','Die Herkunftsspur verwischen']];
+ES_SC.torre={
+  build(e){
+    const sc=ES.sc,M=es3Mat;ES.d={};ES.beacons=[];
+    sc.background=new THREE.Color('#05080d');sc.fog=new THREE.Fog('#05080d',12,40);sc.add(new THREE.HemisphereLight(0x6f8fc8,0x10151c,.75));const mn=new THREE.DirectionalLight(0x9db8ff,.6);mn.position.set(-6,10,4);sc.add(mn);
+    cmGround(sc,60,50,'#1e2a22',-12);
+    for(const [x,z,s] of[[-11,-4,1.3],[11,-6,1.5],[-12,-12,1.6],[12,-14,1.4],[-9,-18,1.2]])cmTree(sc,x,z,s,'#1c3320');
+    for(const [x,z,s] of[[-8,-2,1],[8,-3,1.2],[-6,-15,1],[7,-16,1.3]])cmRock(sc,x,z,s,'#3a3d40');
+    /* torre de celosía */
+    const steel=M('#8a929a',{roughness:.5,metalness:.7});
+    for(let s=0;s<7;s++){const y0=s*2.3,w=3.4-s*.4,w2=3.4-(s+1)*.4;
+      for(const [cx,cz] of[[-1,-1],[1,-1],[-1,1],[1,1]])es3Add(sc,new THREE.CylinderGeometry(.05,.06,2.35,6),steel,cx*(w+w2)/4,y0+1.15,-12+cz*(w+w2)/4);
+      es3Add(sc,es3B(w2,.05,.05),steel,0,y0+2.3,-12+w2/2);es3Add(sc,es3B(w2,.05,.05),steel,0,y0+2.3,-12-w2/2);es3Add(sc,es3B(.05,.05,w2),steel,w2/2,y0+2.3,-12);es3Add(sc,es3B(.05,.05,w2),steel,-w2/2,y0+2.3,-12);
+      const dg=es3Add(sc,es3B(.04,Math.hypot(2.3,w),.04),steel,0,y0+1.15,-12+w/2);dg.rotation.x=Math.atan(w/2.3)*.9;}
+    es3Add(sc,new THREE.CylinderGeometry(.07,.09,3.4,8),steel,0,17.6,-12);
+    for(const y of[16.2,8]){const bm=new THREE.MeshBasicMaterial({color:'#ff2a2a'});es3Add(sc,new THREE.SphereGeometry(.18,10,8),bm,0,y,-11.4);ES.beacons.push(bm);const l=new THREE.PointLight(0xff2a2a,0,12,1.6);l.position.set(0,y,-11);sc.add(l);bm.userData.l=l;}
+    for(const [y,ry] of[[9.4,.5],[11.6,2.4]]){const d=es3Add(sc,new THREE.ConeGeometry(.8,.35,18,1,true),M('#d8dde2',{roughness:.4,metalness:.4,side:THREE.DoubleSide}),1.3*Math.cos(ry),y,-12+1.3*Math.sin(ry));d.rotation.set(Math.PI/2,0,ry);}
+    /* caseta de control con puerta */
+    es3Add(sc,es3B(3.4,2.6,2.6),M('#4a525a',{roughness:.7,metalness:.3}),5,1.3,-8);es3Add(sc,es3B(3.6,.15,2.8),M('#2f353b'),5,2.65,-8);es3Add(sc,es3B(.95,1.95,.07),M('#232a30',{roughness:.5,metalness:.5}),4.2,.98,-6.67);es3Add(sc,es3B(.5,.5,.05),M('#ffd88a',{emissive:'#ffb23d',emissiveIntensity:1}),5.6,1.5,-6.67);
+    const lamp=new THREE.PointLight(0xffd9a0,1.6,8,1.5);lamp.position.set(4.2,2.4,-6.2);sc.add(lamp);
+    es3Hot('lock',TX('Puerta de control','Control door','Kontrolltür'),[4.2,1,-6.6],[1.3,2.1,1.2],[3.6,-2.6],[4.2,1.1,-6.6]);
+    /* valla con un hueco */
+    for(let x=-9;x<=9.1;x+=1.5){if(x>-7.6&&x<-5.4)continue;es3Add(sc,es3B(.07,1.9,.07),M('#59626a'),x,.95,-4);}
+    for(const [a,b] of[[-9,-7.6],[-5.4,9]])es3Add(sc,es3B(b-a,1.8,.02),new THREE.MeshStandardMaterial({color:'#9fb4c4',transparent:true,opacity:.18,roughness:.3,metalness:.6}),(a+b)/2,.95,-4);
+    es3Hot('sneak',TX('Hueco en la valla','Gap in the fence','Lücke im Zaun'),[-6.5,.9,-4],[2.4,1.9,1.4],[-6.5,.8],[-6.5,.9,-4]);
+    /* generador y armario de gestión */
+    es3Add(sc,es3B(1.5,.9,.8),M('#3a4a2a',{roughness:.7,metalness:.3}),-3.6,.45,-8.4);es3Add(sc,new THREE.CylinderGeometry(.08,.08,.8,8),M('#222'),-3.1,1.3,-8.4);
+    es3Add(sc,es3B(.9,1.4,.55),M('#3a4350',{roughness:.5,metalness:.5}),1.6,.7,-7.2);const sm=new THREE.Mesh(new THREE.PlaneGeometry(.55,.32),new THREE.MeshBasicMaterial({map:hkScreen(TX('GESTIÓN TORRE','TOWER MGMT','TURMVERW.'),'#3cd8ff')}));sm.position.set(1.6,1.05,-6.91);sc.add(sm);
+    es3Hot('mgmt',TX('Armario de gestión','Management cabinet','Verwaltungsschrank'),[1.6,.9,-7.2],[1.3,1.7,1.1],[1.6,-2.8],[1.6,1.0,-7.2]);
+    /* equipo de análisis, receptor y emisor */
+    for(const dx of[-.3,0,.3])es3Add(sc,es3B(.04,1.0,.04),M('#9aa4ae'),-4.4+dx,.5,-2.2+dx*.5).rotation.z=dx;const dsh=es3Add(sc,new THREE.ConeGeometry(.5,.25,18,1,true),M('#d8dde2',{side:THREE.DoubleSide,metalness:.4}),-4.4,1.15,-2.2);dsh.rotation.x=-1.1;
+    es3Hot('dish',TX('Analizador de espectro','Spectrum analyzer','Spektrumanalysator'),[-4.4,.9,-2.2],[1.6,1.6,1.4],[-4.4,2.6],[-4.4,1.0,-2.2]);
+    es3Add(sc,es3B(.85,.35,.55),M('#2f3a2a',{roughness:.6}),-1.6,.2,-2.6);const rs=new THREE.Mesh(new THREE.PlaneGeometry(.6,.32),new THREE.MeshBasicMaterial({map:hkScreen(TX('RX · CIFRADO','RX · CIPHER','RX · CHIFFRE'),'#4dff9a')}));rs.position.set(-1.6,.55,-2.75);rs.rotation.x=-.4;sc.add(rs);
+    es3Hot('cipher',TX('Receptor con el canal cifrado','Receiver on the encrypted channel','Empfänger am verschlüsselten Kanal'),[-1.6,.4,-2.6],[1.4,1,1.2],[-1.6,2.8],[-1.6,.4,-2.6]);
+    es3Add(sc,es3B(.7,.4,.5),M('#4a3a2a',{roughness:.6}),2,.2,-2.8);es3Add(sc,new THREE.CylinderGeometry(.03,.03,2.2,6),M('#9aa4ae',{metalness:.6}),2.3,1.3,-2.8);es3Add(sc,new THREE.TorusGeometry(.18,.02,6,14),M('#ffb23d',{emissive:'#ffb23d',emissiveIntensity:.8}),2.3,2.3,-2.8);
+    es3Hot('trans',TX('Emisor portátil','Portable transmitter','Tragbarer Sender'),[2,.5,-2.8],[1.4,2.4,1.2],[2,2.8],[2,.8,-2.8]);
+    /* personal */
+    ES.guard=es3Npc(sc,'#1f2a3a',-2,-5.4,Math.PI/2,{model:'guardiad',tint:'#ffffff'});es3Npc(sc,'#222',6.8,-6.3,Math.PI*1.1,{model:'tecnico',tint:'#ffffff'});
+    for(const id in ES.hs){const h=ES.hs[id];h.my=h.mk.position.y;}
+    ES.tick=t=>{ES.beacons.forEach((m,i)=>{const on=Math.sin(t*2.4+i*1.5)>.2;m.color.setHex(on?0xff2a2a:0x3a0a0a);if(m.userData.l)m.userData.l.intensity=on?1.6:0;});
+      if(ES.guard){ES.guard.position.x=Math.sin(t*.32)*4.6;ES.guard.rotation.y=Math.cos(t*.32)>0?Math.PI/2:-Math.PI/2;}};
+  },
+  phase(i){cmPhase('torre',i,[['dish','mgmt'],['cipher','trans'],['lock','sneak']],[[0,4.6,[0,3,-9]],[0,3.6,[0,1.2,-5]],[0,4.2,[1.5,1.3,-7]]],[TX('Estudiar la torre','Study the tower','Den Turm untersuchen'),TX('Las emisiones cifradas','The encrypted transmissions','Die verschlüsselten Sendungen'),TX('El control','The control room','Der Kontrollraum')]);},
+  back(){ES_SC.hack.back();},
+  hot(id){const m={dish:0,mgmt:1,cipher:0,trans:1,lock:0,sneak:1}[id];
+    const intro={dish:TX('Analiza el espectro: en cada fila hay una emisión que no encaja con el resto. Es el punto débil.','Analyze the spectrum: each row has one transmission that does not fit. That is the weak point.','Analysiere das Spektrum: In jeder Reihe passt eine Sendung nicht. Das ist der Schwachpunkt.'),
+      mgmt:TX('Entra en el sistema de gestión: repite la secuencia de acceso sin equivocarte.','Get into the management system: repeat the access sequence without a slip.','Dringe in das Verwaltungssystem ein: Wiederhole die Zugangsfolge fehlerfrei.'),
+      cipher:TX('Rompe el cifrado: adivina el código de 4 colores con los intentos que tienes.','Break the cipher: guess the 4-colour code with the tries you have.','Brich die Chiffre: Errate den 4-Farben-Code mit deinen Versuchen.'),
+      trans:TX('Ordena el procedimiento para emitir una señal falsa sin que te rastreen.','Order the procedure to send a false signal without being traced.','Ordne den Ablauf, um ein falsches Signal zu senden, ohne verfolgt zu werden.'),
+      lock:TX('Burla la cerradura: pulsa cuando la ganzúa esté en la zona verde. Cuatro pines.','Bypass the lock: press when the pick is in the green zone. Four pins.','Überliste das Schloss: Drücke, wenn der Dietrich in der grünen Zone ist. Vier Stifte.'),
+      sneak:TX('Cuélate por el hueco de la valla esquivando la patrulla.','Slip through the gap in the fence dodging the patrol.','Schlüpfe durch die Zaunlücke und weiche der Patrouille aus.')}[id];
+    const mg={dish:TX('minijuego: lo que no encaja','minigame: what does not fit','Minispiel: was nicht passt'),mgmt:TX('minijuego: secuencia','minigame: sequence','Minispiel: Folge'),cipher:TX('minijuego: descifrar','minigame: decode','Minispiel: entschlüsseln'),trans:TX('minijuego: orden de pasos','minigame: step order','Minispiel: Schrittfolge'),lock:TX('minijuego: ganzúa','minigame: lockpick','Minispiel: Dietrich'),sneak:TX('minijuego: sigilo','minigame: stealth','Minispiel: Schleichen')}[id];
+    ES.lastHot=id;es3OptPanel(m,mg,intro);},
+  refresh(){ES.lastHot?ES_SC.torre.hot(ES.lastHot):ES_SC.torre.back();},
+  run(i){const o=ES.op.st[ES.ph].o[i],lvl=es3Lvl(i),df=ES.of.df,key=['dish','mgmt','cipher','trans','lock','sneak'][ES.ph*2+i],end=(r,t)=>es3OptEnd(i,r,t),title=LT(o[0]);
+    if(key==='dish')mgOdd({title,time:24+lvl*2,rows:TORRE_ODD,sub:TX('En cada fila hay una emisión que no encaja con el resto. Señálala.','Each row has one transmission that does not fit. Point it out.','In jeder Reihe passt eine Sendung nicht. Zeige sie.')},r=>end(r,.8));
+    else if(key==='mgmt')mgSimon({title,len:5+df-Math.floor(lvl/2),replay:lvl>=2?1:0,intro:TX('Memoriza la secuencia de acceso y repítela.','Memorize the access sequence and repeat it.','Merke dir die Zugangsfolge und wiederhole sie.')},r=>end(r,1));
+    else if(key==='cipher')mgCode({title,tries:7+Math.floor(lvl/2)},r=>end(r,1));
+    else if(key==='trans')mgOrder({title,seq:1,ev:TORRE_EV,n:5,time:30+lvl*3,hint:lvl>=3?1:0,sub:TX('Ordena el procedimiento, del primer paso al último.','Order the procedure from the first step to the last.','Ordne den Ablauf vom ersten bis zum letzten Schritt.')},r=>end(r,.8));
+    else if(key==='lock')mgStamp({title,rounds:4,margin:lvl,speed:1.5+df*.25,intro:TX('Pulsa cuando la ganzúa esté en la zona verde. Cuatro pines.','Press when the pick is in the green zone. Four pins.','Drücke, wenn der Dietrich in der grünen Zone ist. Vier Stifte.')},r=>end(r,.75));
+    else mgStealth({title,lives:1+Math.floor(lvl/3)},r=>end(r,.6));}
+};
+
+/* ---------- RASTREAR A UN DESERTOR ---------- */
+const DES_ODD=[['👣','👣','👣','🐾'],['🥾','🥾','🥾','🐗'],['🍂','🍂','🍂','🚬'],['🪵','🪵','🪵','🧣'],['🌿','🌿','🌿','🩸'],['🪨','🪨','🪨','🥫']];
+const DES_EV=[['Encontrar la estrella polar','Find the pole star','Den Polarstern finden'],['Orientar el mapa con la brújula','Align the map with the compass','Die Karte mit dem Kompass einnorden'],['Medir el rumbo hacia el paso','Take a bearing to the pass','Den Kurs zum Pass bestimmen'],['Fijar una referencia lejana','Fix a distant landmark','Einen fernen Orientierungspunkt festlegen'],['Estimar la distancia recorrida','Estimate the distance covered','Die zurückgelegte Strecke schätzen']];
+ES_SC.desertor={
+  build(e){
+    const sc=ES.sc,M=es3Mat;ES.d={};
+    sc.background=new THREE.Color('#c98a5a');sc.fog=new THREE.Fog('#b8855e',10,38);sc.add(new THREE.HemisphereLight(0xffd6a0,0x3a2f24,1.35));const sun=new THREE.DirectionalLight(0xffb070,1.2);sun.position.set(-8,5,2);sc.add(sun);
+    cmGround(sc,80,70,'#5a5a34',-14);
+    /* sendero */
+    const tr=cmGround(sc,2.4,40,'#7a6648',-10);tr.position.y=.012;
+    for(let k=0;k<14;k++){const z=2-k*1.6;es3Add(sc,es3B(.14,.02,.28),M('#3c2f1e',{roughness:1}),-.35+(k%2)*.7+Math.sin(k)*.15,.03,z);}
+    for(const [x,z,s] of[[-6,-1,1.4],[-8,-6,1.7],[6,-3,1.5],[8,-8,1.8],[-7,-12,1.5],[7,-14,1.6],[-4,-17,1.3],[4,-19,1.5],[-10,-3,1.8],[10,-1,1.6],[-9,-16,1.7]])cmTree(sc,x,z,s,'#334a28');
+    for(const [x,z,s] of[[-3,-6,1.2],[3.4,-7,1.4],[-4,-9.5,1.6],[3,-10.5,1.1],[0,-9,1.9],[-2,-11,1.3],[4,-12,1.7]])cmRock(sc,x,z,s,'#7b6f60');
+    /* campamento abandonado */
+    const tent=es3Add(sc,new THREE.ConeGeometry(1.5,1.5,4),M('#5a6a3a',{roughness:.9}),-4.2,.75,-3.2);tent.rotation.y=Math.PI/4;
+    es3Add(sc,new THREE.CylinderGeometry(.35,.4,.12,10),M('#2a2420',{roughness:1}),-2.6,.06,-2.4);for(let k=0;k<5;k++)es3Add(sc,es3B(.5,.05,.06),M('#3a2a1c'),-2.6,.12,-2.4).rotation.y=k*1.2;
+    es3Add(sc,es3B(.5,.3,.4),M('#6a5a3a'),-3,.15,-1.6);
+    es3Hot('tracks',TX('Huellas en el barro','Tracks in the mud','Spuren im Schlamm'),[0,.1,-1.5],[2.6,.6,3.4],[0,2.8],[0,.1,-1.5]);
+    es3Npc(sc,'#8a6a3a',4.2,-3.4,Math.PI*1.2,{model:'civil',tint:'#ffffff'});
+    es3Hot('witness',TX('Pastor de la zona','Local shepherd','Hirte der Gegend'),[4.2,1,-3.4],[1.4,2.2,1.4],[2.4,.2],[4.2,1.2,-3.4]);
+    /* terreno duro y orientación */
+    for(const [x,z] of[[-1.4,-7],[1,-8],[0,-9.6],[-2.2,-9]])cmRock(sc,x,z,1.5+(x>0?.3:0),'#6a5f52');
+    es3Hot('terrain',TX('Pedregal','Scree slope','Geröllhalde'),[0,.7,-8.4],[3.6,1.6,3.2],[0,-3.2],[0,.6,-8.4]);
+    cmRock(sc,-4.6,-8,1.6,'#6a5f52');es3Add(sc,es3B(1.3,.1,.9),M('#8a7a5a',{roughness:.8}),-4.6,.7,-8);es3Add(sc,es3B(.9,.01,.6),M('#e2d6a8'),-4.6,.76,-8);es3Add(sc,new THREE.CylinderGeometry(.09,.09,.03,12),M('#b8860b',{metalness:.7}),-4.2,.78,-8.1);
+    es3Hot('stars',TX('Mapa y brújula','Map and compass','Karte und Kompass'),[-4.6,.85,-8],[1.8,1.2,1.4],[-4.6,-4.4],[-4.6,.85,-8]);
+    /* cueva y el desertor */
+    for(const [x,z,s] of[[-2.6,-15.6,2.4],[2.6,-15.4,2.6],[0,-16.6,3.2],[-1.2,-15.2,1.6],[1.4,-15.2,1.7]])cmRock(sc,x,z,s,'#6a5f52');
+    es3Add(sc,new THREE.CircleGeometry(1.5,20),new THREE.MeshBasicMaterial({color:'#050403'}),0,1.2,-15.05);
+    const lc=new THREE.PointLight(0xff8a3a,1.2,6,1.6);lc.position.set(0,1.2,-14);sc.add(lc);
+    ES.dz=es3Npc(sc,'#445',0,-13.6,0,{model:'veterano',tint:'#ffffff',anim:'stand'});
+    es3Hot('talk',TX('El desertor','The deserter','Der Deserteur'),[0,1.1,-13.6],[1.6,2.2,1.6],[0,-8.6],[0,1.3,-13.6]);
+    es3Add(sc,es3B(.35,1.6,.35),M('#4a3a28'),3.4,.8,-12.6);es3Add(sc,es3B(1.4,.12,.12),M('#6a4a2a'),3.4,1.5,-12.6);
+    es3Hot('subdue',TX('Flanco rocoso','Rocky flank','Felsflanke'),[3.2,.9,-12.8],[1.8,1.6,1.8],[3.6,-8],[3.2,.9,-12.8]);
+    for(const id in ES.hs){const h=ES.hs[id];h.my=h.mk.position.y;}
+    ES.tick=t=>{lc.intensity=1.1+Math.sin(t*9)*.25+Math.sin(t*13)*.15;};
+  },
+  phase(i){cmPhase('desertor',i,[['tracks','witness'],['terrain','stars'],['talk','subdue']],[[0,6,[0,.8,-3]],[0,-.5,[0,.7,-9]],[0,-6,[0,1.2,-14]]],[TX('Su rastro','His trail','Seine Spur'),TX('El terreno','The terrain','Das Gelände'),TX('Acorralado','Cornered','In die Enge getrieben')]);},
+  back(){ES_SC.hack.back();},
+  hot(id){const m={tracks:0,witness:1,terrain:0,stars:1,talk:0,subdue:1}[id];
+    const intro={tracks:TX('Sigue las huellas: en cada fila hay una marca que no es de la naturaleza, algo que él dejó al pasar.','Follow the tracks: each row has a mark that is not natural, something he left behind.','Folge den Spuren: In jeder Reihe ist ein Zeichen, das nicht natürlich ist, etwas, das er zurückließ.'),
+      witness:TX('El pastor lo vio pasar. Lee su estado de ánimo y elige el tono para sonsacarle.','The shepherd saw him pass. Read his mood and pick the tone to draw it out.','Der Hirte sah ihn vorbeigehen. Lies seine Stimmung und wähle den Ton, um es aus ihm herauszuholen.'),
+      terrain:TX('Mantén el paso sobre el pedregal: pulsa en cada zancada (zona verde).','Keep your stride over the scree: press on each step (green zone).','Halte den Schritt auf der Geröllhalde: Drücke bei jedem Schritt (grüne Zone).'),
+      stars:TX('Orienta el mapa y la brújula: ordena los pasos del primero al último.','Set the map and compass: order the steps from first to last.','Richte Karte und Kompass aus: Ordne die Schritte vom ersten bis zum letzten.'),
+      talk:TX('Está asustado y armado: convéncelo de que se rinda eligiendo bien el tono.','He is scared and armed: talk him into surrendering by picking the right tone.','Er hat Angst und ist bewaffnet: Überrede ihn zur Aufgabe, indem du den richtigen Ton wählst.'),
+      subdue:TX('Si intenta huir, reduce su carrera: pulsa la dirección en la que se mueve.','If he runs, cut him off: press the direction he moves.','Wenn er flieht, schneide ihm den Weg ab: Drücke die Richtung, in die er sich bewegt.')}[id];
+    const mg={tracks:TX('minijuego: lo que no encaja','minigame: what does not fit','Minispiel: was nicht passt'),witness:TX('minijuego: interrogatorio','minigame: questioning','Minispiel: Befragung'),terrain:TX('minijuego: el paso','minigame: the pace','Minispiel: der Schritt'),stars:TX('minijuego: orden de pasos','minigame: step order','Minispiel: Schrittfolge'),talk:TX('minijuego: convencer','minigame: persuade','Minispiel: Überzeugen'),subdue:TX('minijuego: reducirlo','minigame: subdue','Minispiel: überwältigen')}[id];
+    ES.lastHot=id;es3OptPanel(m,mg,intro);},
+  refresh(){ES.lastHot?ES_SC.desertor.hot(ES.lastHot):ES_SC.desertor.back();},
+  run(i){const o=ES.op.st[ES.ph].o[i],lvl=es3Lvl(i),df=ES.of.df,key=['tracks','witness','terrain','stars','talk','subdue'][ES.ph*2+i],end=(r,t)=>es3OptEnd(i,r,t),title=LT(o[0]);
+    if(key==='tracks')mgOdd({title,time:24+lvl*2,rows:DES_ODD,sub:TX('En cada fila hay una marca que no es natural. Señálala.','Each row has one mark that is not natural. Point it out.','In jeder Reihe ist ein unnatürliches Zeichen. Zeige es.')},r=>end(r,.8));
+    else if(key==='witness')mgTalk({title,intro:TX('El pastor desconfía de los forasteros: acierta el tono varias veces antes de que se calle.','The shepherd distrusts strangers: hit the right tone several times before he clams up.','Der Hirte misstraut Fremden: Triff mehrmals den richtigen Ton, bevor er schweigt.'),target:4,fails:3+Math.floor(lvl/3),hint:lvl>=2?2:0,
+      states:[{e:'😟',t:TX('«Yo no he visto a nadie…»','“I haven’t seen anyone…”','„Ich habe niemanden gesehen…“')},{e:'😠',t:TX('«Siempre vienen a molestar a la gente honrada.»','“They always come to bother honest folk.”','„Immer belästigt man ehrliche Leute.“')},{e:'🤔',t:TX('«Si me compensáis las molestias, quizá recuerde.»','“If you make it worth my while, I might remember.”','„Wenn sich das für mich lohnt, erinnere ich mich vielleicht.“')}],
+      tones:[TX('Tranquilizarle y ser amable','Reassure him and be kind','Ihn beruhigen und freundlich sein'),TX('Hablarle con firmeza','Speak firmly','Bestimmt mit ihm sprechen'),TX('Ofrecerle unas monedas','Offer a few coins','Ein paar Münzen anbieten')]},r=>end(r,1));
+    else if(key==='terrain')mgStamp({title,rounds:4,margin:lvl,speed:1.5+df*.25,intro:TX('Pulsa en cada zancada, dentro de la zona verde. Cuatro pasos difíciles.','Press on each stride inside the green zone. Four hard steps.','Drücke bei jedem Schritt in der grünen Zone. Vier schwierige Schritte.')},r=>end(r,.67));
+    else if(key==='stars')mgOrder({title,seq:1,ev:DES_EV,n:5,time:30+lvl*3,hint:lvl>=3?1:0,sub:TX('Ordena la orientación, del primer paso al último.','Order the navigation from the first step to the last.','Ordne die Orientierung vom ersten bis zum letzten Schritt.')},r=>end(r,.8));
+    else if(key==='talk')mgTalk({title,intro:TX('Está acorralado y asustado: acierta el tono antes de que haga una locura.','He is cornered and frightened: hit the right tone before he does something rash.','Er ist in die Enge getrieben und verängstigt: Triff den richtigen Ton, bevor er etwas Unüberlegtes tut.'),target:4,fails:3+Math.floor(lvl/3),hint:lvl>=2?2:0,
+      states:[{e:'😰',t:TX('«¡No volveré! ¡Me fusilarán!»','“I won’t go back! They’ll shoot me!”','„Ich gehe nicht zurück! Man erschießt mich!“')},{e:'😡',t:TX('«¡Largo de aquí, no tengo nada que perder!»','“Get out, I’ve nothing to lose!”','„Verschwindet, ich habe nichts zu verlieren!“')},{e:'😢',t:TX('«Solo quería volver a casa…»','“I only wanted to go home…”','„Ich wollte nur nach Hause…“')}],
+      tones:[TX('Prometerle un trato justo','Promise him fair treatment','Ihm eine faire Behandlung versprechen'),TX('Mantener la calma y la distancia','Stay calm and keep distance','Ruhig bleiben und Abstand halten'),TX('Comprender su deseo','Understand his wish','Seinen Wunsch verstehen')]},r=>end(r,1));
+    else mgDuel({title,mode:'melee',rounds:6,lvl,intro:TX('Intenta escapar por los lados: pulsa la dirección hacia la que se mueve para cortarle el paso.','He tries to slip away: press the direction he moves to cut him off.','Er versucht zu entkommen: Drücke die Richtung seiner Bewegung, um ihm den Weg abzuschneiden.')},r=>end(r,.67));}
+};

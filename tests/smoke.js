@@ -1178,6 +1178,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{let c=0;for(let i=0;i<3000;i++){const n=csSpin(null);if(n<0||n>36)return false;c+=csRulPay({t:'n',v:7},n)>0?1:0;}return csRulPay({t:'red'},1)===2&&csRulPay({t:'red'},0)===0&&csRulPay({t:'d2'},20)===3&&csSlotRTP()>.8&&csSlotRTP()<1&&c<200})()"),'casino: ruleta y tragaperras con ventaja de la casa');
   ok(E("(()=>{const l=encOffers();ACT.poi&&0;const r=typeof csOpen==='function'&&typeof ES_SC.casino.build==='function';return r})()"),'casino: escena registrada');
   ok(E("typeof csBjCan==='function'&&typeof csBjPeek==='function'&&csBjAct.toString().includes('spl')&&csBjAct.toString().includes('ins1')&&csBjAct.toString().includes('sur')"),'blackjack completo: dividir, seguro y rendición');
+  ok(E("['minas','torre','desertor'].every(o=>ES_OPS3.includes(o)&&['build','phase','hot','run','back','refresh'].every(f=>typeof ES_SC[o][f]==='function'))"),'escenas de campo: minas, torre y desertor registradas');
+  ok(E("(()=>{const ok=['minas','torre','desertor'].every(id=>{const op=encOp(id);return op&&op.st.length===3&&op.st.every(st=>st.o.length===2);});return ok;})()"),'escenas de campo: 3 fases con 2 opciones cada una');
+  ok(E("MINAS_EV.length>=6&&TORRE_EV.length>=5&&DES_EV.length>=5&&MINAS_ODD.every(r=>r.length===4)&&TORRE_ODD.every(r=>r.length===4)&&DES_ODD.every(r=>r.length===4)"),'escenas de campo: datos de minijuegos completos');
+  ok(E("typeof es3Set==='function'&&typeof es3Set(null,'inexistente',0,0,0,1,'h')==='object'"),'es3Set devuelve null si falta el modelo');
+  ok(['tragaperras','ruleta','blackjack','podium','barrera','booth','rack','camion'].every(n=>require('fs').statSync(require('path').join(__dirname,'..','models','light','set_'+n+'.glb')).size>100000),'modelos de la comunidad presentes');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
