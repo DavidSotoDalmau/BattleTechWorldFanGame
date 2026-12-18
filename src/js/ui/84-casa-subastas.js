@@ -45,6 +45,9 @@ function houseFits(l){
 function houseLotMesh(sc,l,z,rust){
   if(l.prop){try{const b=mdBytes(HOUSE_PROP[l.prop]),t=glbParse(b),c=t.clone(true),bb=new THREE.Box3().setFromObject(c),sz=bb.getSize(new THREE.Vector3()),k=1.5/Math.max(sz.x,sz.y,sz.z),ct=bb.getCenter(new THREE.Vector3());
     c.scale.multiplyScalar(k);c.position.set(-6.1-ct.x*k,.18+(sz.y*k)/2-ct.y*k,z-ct.z*k);if(typeof GFX3==='object')GFX3.mats(c,ES.r);sc.add(c);es3Add(sc,es3B(1.7,.12,1.7),es3Mat('#2a2e33',{roughness:.6,metalness:.5}),-6.1,.24,z);return;}catch(e){}}
+  /* mechs y cazas con su modelo 3D real (los mismos de la batalla), mirando a la sala */
+  try{const cat=l.kind==='aero'?'aero':'mechs',MM=(typeof MODEL_MAP==='object'&&MODEL_MAP)||{};let f=(MM[cat]||{})[l.key];if(!f&&cat==='mechs'&&typeof mdFallback==='function'&&MECHS[l.key])f=mdFallback('mechs',l.key,MECHS[l.key]);
+    const b=f&&mdBytes(f);if(b){const t=mdNorm(glbParse(b),cat,null,f),c=t.clone(true),big=cat==='mechs'?3.1:3.0;c.scale.setScalar(big);c.position.set(-6.1,cat==='aero'?.55:.18,z);if(typeof GFX3==='object')GFX3.mats(c,ES.r);sc.add(c);es3Add(sc,es3B(1.9,.12,1.9),es3Mat('#2a2e33',{roughness:.6,metalness:.5}),-6.1,.24,z);return;}}catch(e){}
   const M=es3Mat,c=rust?'#6b5a44':'#566a54',m=M(c,{roughness:.6,metalness:.5}),dk=M('#2a2e33',{roughness:.7,metalness:.5}),x=-6.1;
   if(l.kind==='mech'){
     for(const s of[-1,1]){es3Add(sc,es3B(.32,1.1,.38),m,x,.75,z+s*.34);es3Add(sc,es3B(.42,.2,.6),dk,x+.08,.28,z+s*.34);es3Add(sc,es3B(.3,.34,.7),m,x,1.5,z+s*.7);}
