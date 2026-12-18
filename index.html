@@ -694,6 +694,19 @@ body{background:#03060a}
 .cs-hand{margin:8px 0;padding:4px 6px;border-radius:6px}.cs-hand.cur{background:rgba(201,162,74,.14);box-shadow:0 0 0 1px #c9a24a}.pk-c{cursor:pointer;display:inline-block}.pk-c.dis{opacity:.35;transform:translateY(6px)}.cs-pot{margin:6px 0}.cs-count{margin-top:10px}
 .cs-hist{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.rn{width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;font-size:12px;font-weight:800;color:#fff}.rn.r{background:#b3202a}.rn.b{background:#14141a}.rn.g{background:#168a3a}
 .cs-reels{display:flex;gap:8px;justify-content:center;margin:10px 0}.reel{font-size:40px;width:64px;height:64px;line-height:64px;text-align:center;background:#101820;border:2px solid #c9a24a;border-radius:8px}
+/* minijuegos de campo (83d) */
+.mgx-field{position:relative;height:220px;background:#0a1620;border:1px solid var(--line);border-radius:6px;margin:10px 0;overflow:hidden;background-image:linear-gradient(rgba(77,255,154,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(77,255,154,.07) 1px,transparent 1px);background-size:28px 28px}
+.mgx-field.one{height:46px}.mgx-field .z{position:absolute;border:2px solid var(--brass);border-radius:50%;background:rgba(77,255,154,.18);box-shadow:0 0 14px rgba(77,255,154,.4)}
+.mgx-field .c{position:absolute;transform:translate(-50%,-50%);font-size:24px;font-style:normal;line-height:1;filter:drop-shadow(0 0 4px #fff)}.mgx-field .c.hit{filter:drop-shadow(0 0 10px #4dff9a)}
+.mgx-pad{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0}.mgx-pad>div{display:flex;gap:8px}.mgx-pad .btn{min-width:54px;font-size:18px}
+.mgx-lane{position:relative;height:150px;background:#0a1620;border:1px solid var(--line);border-radius:6px;margin:10px 0;overflow:hidden}
+.mgx-lane .ln{position:absolute;left:0;right:0;border-bottom:1px dashed rgba(255,255,255,.14)}.mgx-lane span{position:absolute;font-size:26px;line-height:1}.mgx-lane .me{left:10%}.mgx-lane .me.hurt{filter:drop-shadow(0 0 8px #ff5a42)}.mgx-lane .ob.x{opacity:.35}
+.mgx-cl button,.mgx-rt button{font-size:16px}.mgx-rt button small{font-size:12px;color:#8fb8c8}.mgx-rt button sup{color:#ffd24a;font-size:11px}.mgx-rt button.vis2{background:rgba(77,255,154,.16)}.mgx-rt button{position:relative}
+.mgx-vit{display:grid;gap:6px;margin:8px 0}.mgx-vit .vt span{font-size:13px}.mgx-vit .mg-time{margin:3px 0}
+.mgx-guests{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.mgx-guests button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;background:#0a1620;border:1px solid var(--line);border-radius:6px;color:inherit;cursor:pointer;font:inherit;min-height:84px}.mgx-guests button b{font-size:28px}.mgx-guests button span{font-size:11px;text-align:center;color:var(--ink2)}.mgx-guests button.on{border-color:#ff5a42;background:rgba(255,90,66,.18)}
+.mgx-al{display:grid;gap:6px;margin:8px 0}.mgx-al .al{display:grid;grid-template-columns:1fr auto auto auto auto;gap:8px;align-items:center}.mgx-al .al em{font-style:normal;color:var(--brass);letter-spacing:2px;font-size:11px}.mgx-al .al b{min-width:22px;text-align:center}
+.mgx-tune{display:grid;gap:10px;margin:10px 0}.mgx-tune>div{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center}.mgx-tune b{font-family:monospace;letter-spacing:1px}
+.mgx-wire{display:flex;justify-content:space-between;gap:80px;margin:10px 30px}.mgx-wire>div{display:grid;gap:8px;flex:1}.mgx-wire button{height:32px;border:1px solid rgba(255,255,255,.3);border-radius:4px;cursor:pointer;color:#000;font-weight:700}.mgx-wire button:disabled{opacity:.25}
 </style>
 </head>
 <body>
@@ -8912,6 +8925,182 @@ function mgDuel(p,done){
   round();
 }
 Object.assign(ACT,{mgord(d){MGX&&MGX.pick&&MGX.pick(+d.i);},mgodd(d){MGX&&MGX.odd&&MGX.odd(+d.r,+d.k);},mgtone(d){MGX&&MGX.tone&&MGX.tone(+d.i);},mgduel(d){MGX&&MGX.duel&&MGX.duel(+d.i);}});
+/* ====== MINIJUEGOS DE CAMPO ======
+   Motores genéricos con «piel» (iconos y textos) para los encargos de campo: pulso firme y puntería (mgHold),
+   esquivar (mgLane), escalada (mgClimb), rutas con coste (mgRoute), triaje (mgTriage), rastro (mgTrail),
+   búsqueda con sonda (mgSearch), observación (mgObserve), reparto de recursos (mgAlloc), emboscada (mgAmbush),
+   sintonía (mgTune) y cableado (mgWire). Todos devuelven {score:0…1} con mgEnd. */
+const mgxOpen=(p,html)=>{const h=mgHost();h.classList.add('on');h.innerHTML=`<div class="mgb"><h3>${esc(p.title||'')}</h3><p class="sub">${esc(p.intro||'')}</p>${html}</div>`;return h;};
+const mg$=id=>document.getElementById(id);
+const mgxBtn=(k,a,b,t,cls)=>`<button class="btn ${cls||''}" data-act="mgx" data-k="${k}" data-a="${a}" data-b="${b}">${t}</button>`;
+Object.assign(ACT,{mgx(d){MGX&&MGX.on&&MGX.on(d.k,+d.a,+d.b);}});
+const mgxShuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+/* ---------- PULSO FIRME / PUNTERÍA: un cursor deriva; corrígelo con los propulsores ---------- */
+function mgHold(p,done){
+  const dim=p.dim||2,shoot=p.mode==='shoot',R=p.zone||.2,N=p.shots||3,T=(p.time||14)*1000,dr=p.drift||.02,mv=!!p.moving;
+  let x=(Math.random()-.5)*1.2,y=dim===2?(Math.random()-.5)*1.2:0,vx=0,vy=0,t=0,inside=0,ticks=0,shots=0,hits=0,over=false,tx=0,ty=0;
+  const pad=dim===2?`<div class="mgx-pad">${mgxBtn('n',0,-1,'▲')}<div>${mgxBtn('n',-1,0,'◀')}${mgxBtn('n',0,1,'▼')}${mgxBtn('n',1,0,'▶')}</div></div>`:`<div class="mgx-pad"><div>${mgxBtn('n',-1,0,'◀')}${mgxBtn('n',1,0,'▶')}</div></div>`;
+  const h=mgxOpen(p,`<div class="mgx-field ${dim===1?'one':''}" id="mxf"><i class="z" id="mxz"></i><i class="c" id="mxc">${p.icon||'✚'}</i></div><div class="mg-time"><i id="mxt"></i></div><div class="sub" id="mgs"></div>${pad}${shoot?`<div class="btns">${mgxBtn('f',0,0,p.fire||TX('Disparar','Fire','Feuer'),'pri')}</div>`:''}`);
+  const f=mg$('mxf'),z=mg$('mxz'),c=mg$('mxc');
+  const dims=()=>{const r=f.getBoundingClientRect();return [r.width||560,r.height||(dim===2?220:46)];};
+  const draw=()=>{const [fw,fh]=dims(),rad=R*Math.min(fw,fh)/2*(dim===1?1.6:1);z.style.width=z.style.height=rad*2+'px';z.style.left=((tx+1)/2*fw-rad)+'px';z.style.top=((ty+1)/2*fh-rad)+'px';c.style.left=((x+1)/2*100)+'%';c.style.top=dim===2?((y+1)/2*100)+'%':'50%';};
+  const hitNow=()=>{const [fw,fh]=dims(),rad=R*Math.min(fw,fh)/2*(dim===1?1.6:1);return Math.hypot((x-tx)*fw/2,dim===2?(y-ty)*fh/2:0)<=rad;};
+  const fin=()=>{if(over)return;over=true;clearInterval(MGX.iv);mgEnd(done,{score:shoot?hits/N:inside/Math.max(1,ticks),hits,shots});};
+  const upd=()=>{mg$('mgs').textContent=shoot?TX('Impactos: ','Hits: ','Treffer: ')+hits+'/'+shots+' · '+N:'';};
+  MGX={iv:setInterval(()=>{if(over)return;t+=50;vx+=(Math.random()-.5)*dr*2;vy+=dim===2?(Math.random()-.5)*dr*2:0;vx*=.97;vy*=.97;x+=vx;y+=vy;
+      if(Math.abs(x)>1){x=Math.sign(x);vx*=-.5;}if(Math.abs(y)>1){y=Math.sign(y);vy*=-.5;}
+      if(mv){tx=Math.sin(t/900)*.55;ty=dim===2?Math.cos(t/1300)*.35:0;}
+      if(!shoot){ticks++;if(hitNow())inside++;mg$('mxt').style.width=(100-t/T*100)+'%';if(t>=T)fin();}
+      draw();},50),
+    on(k,a,b){if(over)return;if(k==='n'){vx+=a*.07;vy+=b*.07;}else if(k==='f'){shots++;if(hitNow()){hits++;c.classList.add('hit');setTimeout(()=>c.classList.remove('hit'),200);}upd();mg$('mxt').style.width=(100-shots/N*100)+'%';if(shots>=N)setTimeout(fin,500);}}};
+  draw();upd();
+}
+
+/* ---------- ESQUIVAR: avanza por carriles sorteando obstáculos ---------- */
+function mgLane(p,done){
+  const L=p.lanes||3,T=(p.time||16)*1000,lives=p.lives||2,obs=p.obs||['🧱'],sp=p.speed||.9;let lane=Math.floor(L/2),hits=0,t=0,over=false,nx=700,os=[];
+  const rows=Array.from({length:L},(_,i)=>`<div class="ln" style="top:${i/L*100}%;height:${100/L}%"></div>`).join('');
+  const h=mgxOpen(p,`<div class="mgx-lane" id="mxl">${rows}<span class="me" id="mxm">${p.icon||'🏃'}</span></div><div class="mg-time"><i id="mxt"></i></div><div class="sub" id="mgs"></div><div class="mgx-pad"><div>${mgxBtn('l',0,-1,'▲')}${mgxBtn('l',0,1,'▼')}</div></div>`);
+  const me=mg$('mxm'),box=mg$('mxl');
+  const place=()=>{me.style.top=(lane/L*100+50/L-9)+'%';};
+  const fin=ok=>{if(over)return;over=true;clearInterval(MGX.iv);mgEnd(done,{score:ok?Math.max(0,(lives+1-hits)/(lives+1)):0,hits});};
+  MGX={iv:setInterval(()=>{if(over)return;t+=50;nx-=50;
+      if(nx<=0&&t<T-1500){nx=Math.max(380,820-(p.lvl||0)*25)+Math.random()*500;const a=Math.floor(Math.random()*L);const set=[a];if(L>2&&Math.random()<.3)set.push((a+1+Math.floor(Math.random()*(L-1)))%L);for(const ln of set){const e=document.createElement('span');e.className='ob';e.textContent=pick(obs);e.style.top=(ln/L*100+50/L-9)+'%';box.appendChild(e);os.push({e,x:100,ln,hit:false});}}
+      for(const o of os){o.x-=sp*.5;o.e.style.left=o.x+'%';if(!o.hit&&o.ln===lane&&o.x<18&&o.x>6){o.hit=true;hits++;o.e.classList.add('x');me.classList.add('hurt');setTimeout(()=>me.classList.remove('hurt'),250);mg$('mgs').textContent=TX('Golpes: ','Hits: ','Treffer: ')+hits+'/'+(lives+1);if(hits>lives)return fin(false);}}
+      os=os.filter(o=>{if(o.x<-8){o.e.remove();return false;}return true;});
+      mg$('mxt').style.width=(100-t/T*100)+'%';if(t>=T)fin(true);},50),
+    on(k,a,b){if(k==='l'&&!over){lane=Math.max(0,Math.min(L-1,lane+b));place();}}};
+  place();mg$('mgs').textContent=TX('Golpes: ','Hits: ','Treffer: ')+'0/'+(lives+1);
+}
+
+/* ---------- ESCALADA: elige agarres con la fuerza que te queda ---------- */
+function mgClimb(p,done){
+  const R=p.rows||7,C=p.cols||4,S0=p.stamina||11;let r=0,c=Math.floor(C/2),st=S0,over=false;
+  const wk=[];for(let i=0;i<R;i++){wk.push([]);for(let j=0;j<C;j++)wk[i].push(i>0&&i<R-1&&Math.random()<.28);}
+  const gone=new Set();let tests=p.hint||0;
+  const h=mgxOpen(p,`<div class="mg-grid mgx-cl" id="mxg"></div><div class="sub" id="mgs"></div>`);
+  const draw=()=>{let o='';for(let i=R-1;i>=0;i--)for(let j=0;j<C;j++){const me=i===r&&j===c,gn=gone.has(i+','+j),dc=Math.abs(j-c),ok=!me&&!gn&&((i===r+1&&dc<=1)||(i===r+2&&dc===0)||(i===r&&dc===1)),warn=tests>0&&wk[i][j]&&i>r&&i<=r+2;
+      o+=`<button class="${ok?'adj':''}" ${ok?`data-act="mgx" data-k="g" data-a="${i}" data-b="${j}"`:''}>${me?(p.icon||'🧗'):gn?'✖':i===R-1?(p.top||'⛳'):warn?'⚠️':(i===0?'▬':'🪨')}</button>`;}
+    mg$('mxg').innerHTML=o;mg$('mxg').style.gridTemplateColumns=`repeat(${C},1fr)`;mg$('mgs').textContent=TX('Fuerza: ','Stamina: ','Kraft: ')+'█'.repeat(Math.max(0,st))+' '+st;};
+  const fin=ok=>{if(over)return;over=true;mgEnd(done,{score:ok?.6+.4*Math.max(0,st)/S0:Math.min(.5,r/(R-1)*.5),st});};
+  MGX={iv:0,on(k,a,b){if(over||k!=='g')return;const cost=a===r+2?2:1;st-=cost;if(wk[a][b]){st-=2;gone.add(a+','+b);}else{r=a;c=b;}if(r===R-1)return draw(),setTimeout(()=>fin(true),300);if(st<=0)return draw(),setTimeout(()=>fin(false),400);draw();}};
+  draw();
+}
+
+/* ---------- RUTA: llega a la meta sin gastar más de lo que tienes ---------- */
+function mgRoute(p,done){
+  const W=p.w||7,H=p.h||5,cost=[];for(let i=0;i<H;i++){cost.push([]);for(let j=0;j<W;j++)cost[i].push(Math.random()<.16?9:1+Math.floor(Math.random()*3));}
+  const sy=Math.floor(H/2),S=[0,sy],G=[W-1,sy];cost[sy][0]=0;cost[sy][W-1]=0;
+  const dj=()=>{const d=Array.from({length:H},()=>Array(W).fill(1e9)),pr={};d[sy][0]=0;const q=[[0,0,sy]];while(q.length){q.sort((a,b)=>a[0]-b[0]);const [dd,x,y]=q.shift();if(dd>d[y][x])continue;for(const [ax,ay] of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ax,ny=y+ay;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nd=dd+cost[ny][nx];if(nd<d[ny][nx]){d[ny][nx]=nd;pr[nx+','+ny]=[x,y];q.push([nd,nx,ny]);}}}return {m:d[G[1]][G[0]],pr};};
+  const {m,pr}=dj(),budget=Math.ceil(m*1.3)+Math.floor((p.lvl||0)/2);let pos=[0,sy],used=0,over=false,trail=new Set(['0,'+sy]);
+  const star=new Set();if((p.hint||0)>0){let k=G[0]+','+G[1],n=0;while(pr[k]&&n<14){star.add(k);k=pr[k].join(',');n++;}}
+  const h=mgxOpen(p,`<div class="mg-grid mgx-rt" id="mxg"></div><div class="sub" id="mgs"></div>`);
+  const draw=()=>{let o='';for(let y=0;y<H;y++)for(let x=0;x<W;x++){const me=pos[0]===x&&pos[1]===y,ad=Math.abs(pos[0]-x)+Math.abs(pos[1]-y)===1,cs=cost[y][x],isG=x===G[0]&&y===G[1],bad=cs===9;
+      o+=`<button class="${ad?'adj':''} ${trail.has(x+','+y)?'vis2':''}" ${ad?`data-act="mgx" data-k="m" data-a="${x}" data-b="${y}"`:''} style="${bad?'background:#3a1a17':''}">${me?(p.icon||'🚀'):isG?(p.goal||'🎯'):bad?(p.haz||'⚠️'):`<small>${cs||''}</small>`}${star.has(x+','+y)&&!me?'<sup>★</sup>':''}</button>`;}
+    mg$('mxg').innerHTML=o;mg$('mxg').style.gridTemplateColumns=`repeat(${W},1fr)`;mg$('mgs').textContent=(p.unit||TX('Coste','Cost','Kosten'))+': '+used+' / '+budget;};
+  const fin=ok=>{if(over)return;over=true;const sc=ok?(used<=m*1.05?1:.5+.5*(budget-used)/Math.max(1,budget-m)):Math.min(.35,.35*(1-pos[1]/H));mgEnd(done,{score:Math.max(0,Math.min(1,ok?sc:.2)),used,best:m});};
+  MGX={iv:0,on(k,a,b){if(over||k!=='m')return;used+=cost[b][a];pos=[a,b];trail.add(a+','+b);draw();if(a===G[0]&&b===G[1])setTimeout(()=>fin(true),300);else if(used>budget)setTimeout(()=>fin(false),400);}};
+  draw();
+}
+
+/* ---------- TRIAJE: mantén las constantes del paciente con vida ---------- */
+function mgTriage(p,done){
+  const T=(p.time||18)*1000,V=p.vitals||[],tr=p.treat||[];const v=V.map(x=>({...x,val:78,rate:x.rate*(0.85+Math.random()*.3)})),cd=tr.map(()=>0);let t=0,over=false,dead=false;
+  const h=mgxOpen(p,`<div class="mgx-vit">${v.map((x,i)=>`<div class="vt"><span>${x.e} ${esc(x.n)}</span><div class="mg-time"><i id="vt${i}"></i></div></div>`).join('')}</div><div class="mg-time"><i id="mxt"></i></div><div class="btns" id="mxb">${tr.map((x,i)=>mgxBtn('t',i,0,x.e+' '+esc(x.n))).join('')}</div><div class="sub" id="mgs"></div>`);
+  const draw=()=>{v.forEach((x,i)=>{const b=mg$('vt'+i);b.style.width=Math.max(0,x.val)+'%';b.style.background=x.val>50?'#4dff9a':x.val>25?'#ffb23d':'#ff5a42';});[...mg$('mxb').children].forEach((b,i)=>b.disabled=cd[i]>0||over);};
+  const fin=()=>{if(over)return;over=true;clearInterval(MGX.iv);const avg=v.reduce((a,x)=>a+Math.max(0,x.val),0)/v.length;mgEnd(done,{score:dead?Math.min(.4,t/T*.4):.55+.45*avg/100,avg});};
+  MGX={iv:setInterval(()=>{if(over)return;t+=100;v.forEach(x=>{x.val-=x.rate*.1;if(x.val<=0){dead=true;}});for(let i=0;i<cd.length;i++)if(cd[i]>0)cd[i]=Math.max(0,cd[i]-100);mg$('mxt').style.width=(100-t/T*100)+'%';draw();if(dead){mg$('mgs').textContent=TX('Pierdes al paciente…','You are losing the patient…','Du verlierst den Patienten…');setTimeout(fin,300);over=false;}else if(t>=T)fin();},100),
+    on(k,i){if(over||k!=='t'||cd[i]>0)return;const x=tr[i];x.fix.forEach(([vi,amt])=>{v[vi].val=Math.min(100,v[vi].val+amt);});if(x.cost)x.cost.forEach(([vi,amt])=>{v[vi].val-=amt;});cd[i]=x.cd||2200;draw();}};
+  draw();
+}
+
+/* ---------- RASTRO: sigue las huellas, cada una apunta a la siguiente ---------- */
+function mgTrail(p,done){
+  const W=p.w||7,H=p.h||5,fails=p.fails||4;let cur=[0,1+Math.floor(Math.random()*(H-2))];const path=[cur.slice()];
+  while(path.length<W+2&&cur[0]<W-1){const mv=[[1,0],[1,0],[0,1],[0,-1]].filter(([a,b])=>{const nx=cur[0]+a,ny=cur[1]+b;return nx>=0&&nx<W&&ny>=0&&ny<H&&!path.some(q=>q[0]===nx&&q[1]===ny)&&!(b&&path.length>1&&path[path.length-2][1]===ny&&false);});if(!mv.length)break;const [a,b]=mv[Math.floor(Math.random()*mv.length)];cur=[cur[0]+a,cur[1]+b];path.push(cur.slice());}
+  const AR={'1,0':'➡️','0,1':'⬇️','0,-1':'⬆️','-1,0':'⬅️'};let idx=0,errs=0,over=false,found=[path[0]],bad=new Set();
+  const h=mgxOpen(p,`<div class="mg-grid mgx-rt" id="mxg"></div><div class="sub" id="mgs"></div>`);
+  const draw=()=>{let o='';for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=found.findIndex(q=>q[0]===x&&q[1]===y),last=k>=0&&k===idx&&idx<path.length-1;
+      const ic=k<0?'':k===path.length-1?(p.goal||'🏁'):last?AR[(path[k+1][0]-x)+','+(path[k+1][1]-y)]:(p.mark||'🐾');
+      o+=`<button class="${bad.has(x+','+y)?'vis':''}" ${!over?`data-act="mgx" data-k="c" data-a="${x}" data-b="${y}"`:''} style="cursor:pointer">${ic}${bad.has(x+','+y)?'✖':''}</button>`;}
+    mg$('mxg').innerHTML=o;mg$('mxg').style.gridTemplateColumns=`repeat(${W},1fr)`;mg$('mgs').textContent=TX('Pistas falsas: ','Wrong tries: ','Fehlversuche: ')+errs+'/'+fails;};
+  const fin=ok=>{if(over)return;over=true;mgEnd(done,{score:ok?Math.max(.4,1-errs/(fails+1)):Math.min(.4,idx/path.length*.5),errs});};
+  MGX={iv:0,on(k,a,b){if(over||k!=='c')return;const nx=path[idx+1];if(nx&&nx[0]===a&&nx[1]===b){idx++;found.push(nx.slice());draw();if(idx>=path.length-1)setTimeout(()=>fin(true),350);}else if(!bad.has(a+','+b)&&!found.some(q=>q[0]===a&&q[1]===b)){errs++;bad.add(a+','+b);draw();if(errs>fails)setTimeout(()=>fin(false),400);}}};
+  draw();
+}
+
+/* ---------- SONDEO / REGISTRO: busca lo escondido con sondas limitadas ---------- */
+function mgSearch(p,done){
+  const W=p.w||6,H=p.h||4,K=p.items||1,P=p.probes||8,warm=(p.hint||0)>0,cells=p.cells||['▫️'];let used=0,found=0,over=false;const tg=new Set();while(tg.size<K)tg.add(Math.floor(Math.random()*W)+','+Math.floor(Math.random()*H));
+  const tgs=[...tg].map(s=>s.split(',').map(Number)),res={},look=Array.from({length:W*H},()=>pick(cells));
+  const h=mgxOpen(p,`<div class="mg-grid mgx-rt" id="mxg"></div><div class="sub" id="mgs"></div>`);
+  const draw=()=>{let o='';for(let y=0;y<H;y++)for(let x=0;x<W;x++){const r=res[x+','+y];o+=`<button ${r||over?'':`data-act="mgx" data-k="s" data-a="${x}" data-b="${y}"`} style="cursor:pointer;${r==='hit'?'background:#173a28':r?'opacity:.7':''}">${r==='hit'?(p.found||'✅'):r?(warm?r:'·'):look[y*W+x]}</button>`;}
+    mg$('mxg').innerHTML=o;mg$('mxg').style.gridTemplateColumns=`repeat(${W},1fr)`;mg$('mgs').textContent=(p.probe||TX('Sondeos','Probes','Sonden'))+': '+(P-used)+' · '+(p.what||TX('Hallados','Found','Gefunden'))+': '+found+'/'+K;};
+  const fin=()=>{if(over)return;over=true;mgEnd(done,{score:found/K*(found===K?(.7+.3*(P-used)/P):.85),found});};
+  MGX={iv:0,on(k,a,b){if(over||k!=='s')return;used++;const hit=tgs.some(q=>q[0]===a&&q[1]===b&&!res[a+','+b]);if(hit){found++;res[a+','+b]='hit';}else{const d=Math.min(...tgs.filter(q=>res[q[0]+','+q[1]]!=='hit').map(q=>Math.abs(q[0]-a)+Math.abs(q[1]-b)),9);res[a+','+b]=d<=1?'🔥':d<=2?'🟧':'🟦';}draw();if(found>=K||used>=P)setTimeout(fin,450);}};
+  draw();
+}
+
+/* ---------- OBSERVAR: señala a quien se delata ---------- */
+function mgObserve(p,done){
+  const N=p.n||8,K=p.sus||3,T=(p.time||22)*1000,noise=Math.max(.04,.16-(p.lvl||0)*.02),face=p.faces||['🧔','👩','🧑','👴','👩‍🦰','🧓','👨‍💼','👩‍💼','🧑‍🦱','👱'],tell=p.tells||[],calm=p.calm||[];
+  const sus=new Set();while(sus.size<K)sus.add(Math.floor(Math.random()*N));const mk=new Set();let t=0,over=false;const cur=Array(N).fill(0).map(()=>'');
+  const h=mgxOpen(p,`<div class="mgx-guests" id="mxg"></div><div class="mg-time"><i id="mxt"></i></div><div class="btns">${mgxBtn('d',0,0,p.alarm||TX('Dar aviso','Raise the alarm','Alarm geben'),'pri')}</div><div class="sub" id="mgs"></div>`);
+  const draw=()=>{mg$('mxg').innerHTML=cur.map((c,i)=>`<button class="${mk.has(i)?'on':''}" data-act="mgx" data-k="m" data-a="${i}" data-b="0"><b>${face[i%face.length]}</b><span>${c}</span></button>`).join('');mg$('mgs').textContent=TX('Marcados: ','Marked: ','Markiert: ')+mk.size;};
+  const tick=()=>{for(let i=0;i<N;i++){const q=sus.has(i)?.55:noise;cur[i]=Math.random()<q?pick(tell):pick(calm);}draw();};
+  const fin=()=>{if(over)return;over=true;clearInterval(MGX.iv);let ok=0,bad=0;mk.forEach(i=>sus.has(i)?ok++:bad++);mgEnd(done,{score:Math.max(0,(ok-bad*.5)/K),ok,bad});};
+  MGX={iv:setInterval(()=>{if(over)return;t+=1700;if(t>=T)return fin();mg$('mxt').style.width=(100-t/T*100)+'%';tick();},1700),
+    on(k,a){if(over)return;if(k==='m'){mk.has(a)?mk.delete(a):mk.add(a);draw();}else if(k==='d')fin();}};
+  tick();
+}
+
+/* ---------- REPARTO: distribuye tus recursos según lo que pide cada frente ---------- */
+function mgAlloc(p,done){
+  const it=p.items,T=p.total||10,sum=it.reduce((a,x)=>a+x.need,0),ideal=it.map(x=>T*x.need/sum),al=it.map(()=>0),show=(p.hint||0)>0;let over=false;
+  const h=mgxOpen(p,`<div class="mgx-al" id="mxg"></div><div class="sub" id="mgs"></div><div class="btns">${mgxBtn('ok',0,0,p.ok||TX('Confirmar','Confirm','Bestätigen'),'pri')}</div>`);
+  const draw=()=>{const left=T-al.reduce((a,b)=>a+b,0);mg$('mxg').innerHTML=it.map((x,i)=>`<div class="al"><span>${x.e} ${esc(x.n)}</span><em>${'●'.repeat(x.need)}${show?' ≈'+ideal[i].toFixed(1):''}</em>${mgxBtn('a',i,-1,'−')}<b>${al[i]}</b>${mgxBtn('a',i,1,'+')}</div>`).join('');mg$('mgs').textContent=(p.unit||TX('Disponible','Available','Verfügbar'))+': '+left;};
+  MGX={iv:0,on(k,a,b){if(over)return;if(k==='a'){const left=T-al.reduce((x,y)=>x+y,0);if(b>0&&left<=0)return;if(b<0&&al[a]<=0)return;al[a]+=b;draw();}else if(k==='ok'){over=true;const err=ideal.reduce((s,x,i)=>s+Math.abs(x-al[i]),0),left=T-al.reduce((x,y)=>x+y,0);mgEnd(done,{score:Math.max(0,1-(err+left)/(T*.9)),err});}}};
+  draw();
+}
+
+/* ---------- EMBOSCADA: sitúa tus pelotones para cubrir la ruta enemiga ---------- */
+function mgAmbush(p,done){
+  const W=7,H=5,K=p.k||3;let y=1+Math.floor(Math.random()*(H-2));const route=[[0,y]];for(let x=1;x<W;x++){if(Math.random()<.45){const ny=Math.max(0,Math.min(H-1,y+(Math.random()<.5?-1:1)));if(ny!==y){y=ny;route.push([x-1,y]);}}route.push([x,y]);}
+  const rs=new Set(route.map(q=>q[0]+','+q[1])),cov=sel=>{const c=new Set();for(const [sx,sy] of sel)for(const [rx,ry] of route)if(Math.abs(rx-sx)<=1&&Math.abs(ry-sy)<=1)c.add(rx+','+ry);return c.size;};
+  const free=[];for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(!rs.has(i+','+j))free.push([i,j]);
+  let best=0;const rec=(s,st)=>{if(s.length===K){best=Math.max(best,cov(s));return;}for(let q=st;q<free.length;q++)rec(s.concat([free[q]]),q+1);};rec([],0);
+  let pl=[],over=false;
+  const h=mgxOpen(p,`<div class="mg-grid mgx-rt" id="mxg"></div><div class="sub" id="mgs"></div><div class="btns">${mgxBtn('ok',0,0,p.ok||TX('Dar la orden','Give the order','Befehl geben'),'pri')}${mgxBtn('rs',0,0,TX('Reiniciar','Reset','Zurücksetzen'))}</div>`);
+  const draw=()=>{let o='';for(let j=0;j<H;j++)for(let i=0;i<W;i++){const r=rs.has(i+','+j),u=pl.some(q=>q[0]===i&&q[1]===j),c=!r&&!u&&pl.length&&false;o+=`<button style="cursor:pointer;${r?'background:rgba(255,90,66,.28)':u?'background:#173a28':''}" ${over||r?'':`data-act="mgx" data-k="p" data-a="${i}" data-b="${j}"`}>${u?(p.unit||'🪖'):r?(route[0][0]===i&&route[0][1]===j?(p.foe||'👹'):'·'):''}</button>`;}
+    mg$('mxg').innerHTML=o;mg$('mxg').style.gridTemplateColumns=`repeat(${W},1fr)`;mg$('mgs').textContent=TX('Pelotones: ','Squads: ','Trupps: ')+(K-pl.length)+' · '+TX('Ruta cubierta: ','Route covered: ','Route abgedeckt: ')+cov(pl)+'/'+route.length;};
+  MGX={iv:0,on(k,a,b){if(over)return;if(k==='p'){const i=pl.findIndex(q=>q[0]===a&&q[1]===b);if(i>=0)pl.splice(i,1);else if(pl.length<K)pl.push([a,b]);draw();}else if(k==='rs'){pl=[];draw();}else if(k==='ok'&&pl.length){over=true;mgEnd(done,{score:Math.min(1,cov(pl)/best)});}}};
+  draw();
+}
+
+/* ---------- SINTONÍA: ajusta cada dial hasta que la señal entra limpia ---------- */
+function mgTune(p,done){
+  const n=p.n||3,names=p.names||[],tg=Array.from({length:n},()=>15+Math.floor(Math.random()*70)),val=Array(n).fill(50);let over=false;
+  const h=mgxOpen(p,`<div class="mgx-tune">${tg.map((t,i)=>`<div><span>${esc(names[i]||('#'+(i+1)))}</span><input type="range" min="0" max="100" value="50" id="tn${i}"><b id="tb${i}">▁▁▁▁▁</b></div>`).join('')}</div><div class="btns">${mgxBtn('ok',0,0,p.ok||TX('Transmitir','Transmit','Senden'),'pri')}</div><div class="sub" id="mgs"></div>`);
+  const sig=i=>Math.max(0,1-Math.abs(val[i]-tg[i])/(p.range||30));
+  const paint=()=>{val.forEach((v,i)=>{const s=sig(i),k=Math.round(s*5);mg$('tb'+i).textContent='▇'.repeat(k)+'▁'.repeat(5-k);mg$('tb'+i).style.color=s>.85?'#4dff9a':s>.4?'#ffb23d':'#ff5a42';});};
+  tg.forEach((t,i)=>mg$('tn'+i).addEventListener('input',e=>{val[i]=+e.target.value;paint();}));
+  MGX={iv:0,on(k){if(over||k!=='ok')return;over=true;mgEnd(done,{score:val.reduce((a,v,i)=>a+sig(i),0)/n});}};
+  paint();
+}
+
+/* ---------- CABLEADO: conecta cada borne con su pareja antes de que se acabe el tiempo ---------- */
+function mgWire(p,done){
+  const n=p.n||5,T=(p.time||24)*1000,fails=p.fails||3,cols=p.cols||['#ff5a42','#ffb23d','#4dff9a','#3cd8ff','#b07aff','#ff7ac8'],lab=p.labels||[];let sel=-1,done0=new Set(),errs=0,t=0,over=false;
+  const L=Array.from({length:n},(_,i)=>i),R=mgxShuf(L.slice());
+  const h=mgxOpen(p,`<div class="mgx-wire"><div id="wl"></div><div id="wr"></div></div><div class="mg-time"><i id="mxt"></i></div><div class="sub" id="mgs"></div>`);
+  const draw=()=>{mg$('wl').innerHTML=L.map(i=>`<button ${done0.has(i)?'disabled':`data-act="mgx" data-k="l" data-a="${i}" data-b="0"`} style="background:${cols[i%cols.length]};${sel===i?'outline:3px solid #fff':''}">${esc(lab[i]||'')}</button>`).join('');
+    mg$('wr').innerHTML=R.map(i=>`<button ${done0.has(i)?'disabled':`data-act="mgx" data-k="r" data-a="${i}" data-b="0"`} style="background:${cols[i%cols.length]}">${esc(lab[i]||'')}</button>`).join('');mg$('mgs').textContent=TX('Errores: ','Errors: ','Fehler: ')+errs+'/'+fails+' · '+done0.size+'/'+n;};
+  const fin=ok=>{if(over)return;over=true;clearInterval(MGX.iv);mgEnd(done,{score:ok?Math.max(.45,1-errs/(fails+1)):done0.size/n*.5,errs});};
+  MGX={iv:setInterval(()=>{if(over)return;t+=100;mg$('mxt').style.width=(100-t/T*100)+'%';if(t>=T)fin(false);},100),
+    on(k,a){if(over)return;if(k==='l'){sel=a;draw();}else if(k==='r'&&sel>=0){if(sel===a){done0.add(a);sel=-1;draw();if(done0.size>=n)setTimeout(()=>fin(true),300);}else{errs++;sel=-1;draw();if(errs>fails)fin(false);}}}};
+  draw();
+}
 /* ====== PERSONAJES ANIMADOS (GLB con esqueleto) ======
    Lector mínimo de glTF con huesos y animaciones (el lector de modelos estáticos no los admite). Una plantilla se carga una vez
    (models/light/npc_civil.glb, incrustado) y cada persona es un clon con su propio esqueleto y su AnimationMixer. */
@@ -10032,47 +10221,123 @@ ES_SC.desertor={
    (una habilidad por punto) y un minijuego por punto. Los textos de cada punto salen del propio encargo. */
 ES_OPS3.push('orbita','rescate','escolta','persec','milicia','bestia');
 
-/* minijuego por habilidad: [clase, umbral] — las clases se resuelven en cm6Run */
-const CM6_MG={
-  orbita:[['stealth','zgo'],['code','nav'],['simon','tec'],['logs','sci'],['stamp','dem'],['stamp2','spc']],
-  rescate:[['stealth','clm'],['code','nav'],['simon','srg'],['odd','med'],['stealth','sur'],['stamp','swm']],
-  escolta:[['odd','pro'],['stamp','ldr'],['simon','act'],['code','neg'],['stealth','sec'],['simon','prc']],
-  persec:[['stamp','drv'],['stealth','run'],['stamp2','acr'],['simon','clm'],['stamp','mar'],['stamp2','thr']],
-  milicia:[['simon','tra'],['stamp','ldr'],['code','stg'],['stealth','tac'],['odd','adm'],['logs','com']]
-  ,bestia:[['stealth','tkr'],['odd','ani'],['stamp','arm'],['stamp2','thr'],['simon','ani'],['code','neg']]
-};
-const CM6_ODD={
-  orbita:[['🔩','🔩','🔩','🪛'],['🛰️','🛰️','🛰️','☄️'],['🔋','🔋','🔋','🔌'],['🧯','🧯','🧯','🔥'],['⚙️','⚙️','⚙️','🔧'],['💡','💡','💡','🔦']],
-  rescate:[['🪢','🪢','🪢','⛓️'],['🩹','🩹','🩹','🧷'],['💉','💉','💉','🩸'],['🧊','🧊','🧊','🔥'],['🥾','🥾','🥾','🧦'],['⛰️','⛰️','⛰️','🏔️']],
-  escolta:[['🍷','🍷','🍷','🥂'],['🪑','🪑','🪑','🛋️'],['👔','👔','👔','🧥'],['📜','📜','📜','📃'],['🕯️','🕯️','🕯️','💡'],['🍽️','🍽️','🍽️','🔪']],
-  persec:[['🚗','🚗','🚗','🚕'],['🏢','🏢','🏢','🏬'],['🚦','🚦','🚦','🚧'],['👟','👟','👟','👞'],['🧱','🧱','🧱','📦'],['🛵','🛵','🛵','🏍️']],
-  milicia:[['🎯','🎯','🎯','⭕'],['📦','📦','📦','🧰'],['🪖','🪖','🪖','🎩'],['🔫','🔫','🔫','🔧'],['📻','📻','📻','📞'],['🥫','🥫','🥫','🍞']],
-  bestia:[['🐄','🐄','🐄','🐃'],['🐕','🐕','🐕','🐺'],['🌾','🌾','🌾','🐾'],['🪵','🪵','🪵','🦴'],['🐑','🐑','🐑','🐐'],['🐓','🐓','🐓','🦅']]
-};
-const CM6_INTRO={
-  stealth:[['Llega al otro lado (🚪) sin que te detecten. Cada paso tuyo mueve el peligro.','Reach the far side (🚪) without being caught. Each step of yours moves the danger.','Erreiche die andere Seite (🚪), ohne entdeckt zu werden. Jeder Schritt bewegt die Gefahr.'],['minijuego: abrirse paso','minigame: getting through','Minispiel: sich durchschlagen']],
-  code:[['Deduce el código con las pistas de cada intento.','Deduce the code from each attempt’s clues.','Errate den Code anhand der Hinweise jedes Versuchs.'],['minijuego: el código','minigame: the code','Minispiel: der Code']],
-  simon:[['Memoriza la secuencia y repítela.','Memorize the sequence and repeat it.','Merke dir die Folge und wiederhole sie.'],['minijuego: secuencia','minigame: sequence','Minispiel: Folge']],
-  logs:[['Revisa los registros y encuentra lo que no cuadra.','Go through the logs and find what does not add up.','Prüfe die Protokolle und finde, was nicht stimmt.'],['minijuego: los registros','minigame: the logs','Minispiel: die Protokolle']],
-  stamp:[['Pulsa cuando el indicador esté en la zona verde.','Press when the marker is in the green zone.','Drücke, wenn der Marker in der grünen Zone ist.'],['minijuego: el momento justo','minigame: perfect timing','Minispiel: der richtige Moment']],
-  stamp2:[['Pulsa en la zona verde: aquí el margen es muy corto.','Press in the green zone: the margin is very tight here.','Drücke in der grünen Zone: Der Spielraum ist hier sehr knapp.'],['minijuego: precisión','minigame: precision','Minispiel: Präzision']],
-  odd:[['En cada fila hay un elemento que no encaja. Señálalo.','Each row has one item that does not fit. Point it out.','In jeder Reihe passt ein Element nicht. Zeige es.'],['minijuego: lo que no encaja','minigame: what does not fit','Minispiel: was nicht passt']],
-  spot:[['Encuentra los detalles ocultos en la escena antes de que se acabe el tiempo.','Find the hidden details in the scene before time runs out.','Finde die versteckten Details in der Szene, bevor die Zeit abläuft.'],['minijuego: buscar detalles','minigame: spot the details','Minispiel: Details suchen']]
+/* ---------- minijuegos con sentido para cada opción: motor + piel (83d) ---------- */
+const Tt=a=>TX(a[0],a[1],a[2]);
+const sp=(n,i,thr,run)=>({n,i,thr,run});
+const cmTalk=(title,intro,lvl,rows)=>({title,intro,target:4,fails:3+Math.floor(lvl/3),hint:lvl>=2?2:0,states:rows.map(r=>({e:r[0],t:Tt(r[1])})),tones:rows.map(r=>Tt(r[2]))});
+const SP6={
+orbita:[
+ sp([ 'minijuego: control de propulsores','minigame: thruster control','Minispiel: Schubkontrolle'],['Los propulsores de tu traje derivan. Corrígelos para mantenerte dentro del anillo mientras te acercas a la fuga.','Your suit thrusters drift. Correct them to stay inside the ring as you approach the leak.','Die Triebwerke deines Anzugs driften. Korrigiere sie, um beim Anflug im Ring zu bleiben.'],.6,
+  (t,l,d,f)=>mgHold({title:t,dim:2,icon:'🧑‍🚀',zone:.24-d*.02,time:14,drift:.015+d*.004,intro:Tt(['Mantén el cursor dentro del anillo el mayor tiempo posible.','Keep the cursor inside the ring as long as you can.','Halte den Cursor möglichst lange im Ring.'])},f)),
+ sp(['minijuego: ruta de menor combustible','minigame: lowest-fuel route','Minispiel: Route mit wenig Treibstoff'],['Traza la trayectoria hasta la fuga gastando el menor combustible. Los campos de escombros (☄️) la hacen casi imposible.','Plot the trajectory to the leak using as little fuel as you can. Debris fields (☄️) make it all but impossible.','Plane die Flugbahn zum Leck mit möglichst wenig Treibstoff. Trümmerfelder (☄️) machen sie fast unmöglich.'],.5,
+  (t,l,d,f)=>mgRoute({title:t,icon:'🚀',goal:'🕳️',haz:'☄️',unit:TX('Combustible','Fuel','Treibstoff'),lvl:l,hint:l>=3?1:0,intro:Tt(['Toca una casilla contigua para moverte; cada casilla indica su coste. Llega a la fuga sin pasarte del presupuesto.','Tap an adjacent cell to move; each cell shows its cost. Reach the leak without exceeding the budget.','Tippe ein benachbartes Feld an; jedes zeigt seine Kosten. Erreiche das Leck, ohne das Budget zu überschreiten.'])},f)),
+ sp(['minijuego: reconectar el arnés','minigame: reconnect the harness','Minispiel: Kabelbaum verbinden'],['El arnés del panel dañado se ha soltado. Conecta cada borne con su pareja antes de que se agote el aire del módulo.','The damaged panel’s harness has come loose. Connect each terminal to its match before the module’s air runs out.','Der Kabelbaum der beschädigten Tafel hat sich gelöst. Verbinde jede Klemme mit ihrem Gegenstück, bevor die Luft im Modul ausgeht.'],.6,
+  (t,l,d,f)=>mgWire({title:t,n:5,time:24+l,fails:2+Math.floor(l/2),intro:Tt(['Elige un borne a la izquierda y su pareja del mismo color a la derecha.','Pick a terminal on the left and its same-colored match on the right.','Wähle links eine Klemme und rechts die gleichfarbige.'])},f)),
+ sp(['minijuego: sonda ultrasónica','minigame: ultrasonic probe','Minispiel: Ultraschallsonde'],['Pasa la sonda por el casco para localizar la microfisura: 🔥 muy cerca, 🟧 cerca, 🟦 lejos.','Sweep the probe over the hull to find the micro-crack: 🔥 very close, 🟧 close, 🟦 far.','Fahre mit der Sonde über die Hülle, um den Haarriss zu finden: 🔥 sehr nah, 🟧 nah, 🟦 fern.'],.7,
+  (t,l,d,f)=>mgSearch({title:t,w:6,h:4,items:1,probes:7+Math.floor(l/2)-d,hint:1,cells:['🔩','▫️','▪️'],found:'💨',probe:TX('Sondeos','Probes','Sonden'),what:TX('Fugas','Leaks','Lecks'),intro:Tt(['Cada sondeo indica lo cerca que estás de la fuga.','Each probe tells you how close you are to the leak.','Jede Messung zeigt, wie nah du am Leck bist.'])},f)),
+ sp(['minijuego: cargas de corte','minigame: cutting charges','Minispiel: Schneidladungen'],['Cada carga debe detonar en el instante justo para trocear los restos sin dañar el casco.','Each charge must fire at exactly the right instant to cut the debris without harming the hull.','Jede Ladung muss genau im richtigen Moment zünden, um die Trümmer zu zerteilen, ohne die Hülle zu beschädigen.'],.67,
+  (t,l,d,f)=>mgStamp({title:t,rounds:3+(d>0?1:0),margin:l,speed:1.5+d*.25,intro:Tt(['Pulsa cuando el indicador esté en la zona verde.','Press when the marker is in the green zone.','Drücke, wenn der Marker in der grünen Zone ist.'])},f)),
+ sp(['minijuego: acoplamiento','minigame: docking','Minispiel: Andocken'],['Alinea la lanzadera con el anillo de atraque y mantenla estable hasta que enganchen los anclajes.','Align the shuttle with the docking ring and hold it steady until the clamps engage.','Richte die Fähre am Andockring aus und halte sie ruhig, bis die Klammern greifen.'],.6,
+  (t,l,d,f)=>mgHold({title:t,dim:2,icon:'🛰️',zone:.15-d*.01,time:16,drift:.012+d*.003,intro:Tt(['Los propulsores son delicados: corrige con pulsos cortos.','The thrusters are delicate: correct with short bursts.','Die Triebwerke sind empfindlich: Korrigiere mit kurzen Stößen.'])},f))],
+rescate:[
+ sp(['minijuego: escalada','minigame: climbing','Minispiel: Klettern'],['Elige agarres hacia la cima. Un salto largo cuesta el doble de fuerza y la roca suelta (⚠️) te la roba.','Pick holds toward the top. A long reach costs double the stamina and loose rock (⚠️) drains it.','Wähle Griffe bis zum Gipfel. Ein weiter Zug kostet doppelte Kraft, loses Gestein (⚠️) raubt sie dir.'],.6,
+  (t,l,d,f)=>mgClimb({title:t,icon:'🧗',top:'🏔️',stamina:11+l-d,hint:l>=2?1:0,intro:Tt(['Toca un agarre contiguo para subir. Llega arriba antes de quedarte sin fuerza.','Tap an adjacent hold to climb. Reach the top before you run out of stamina.','Tippe einen angrenzenden Griff an. Erreiche den Gipfel, bevor dir die Kraft ausgeht.'])},f)),
+ sp(['minijuego: ruta de menor esfuerzo','minigame: lowest-effort route','Minispiel: Route mit wenig Aufwand'],['Busca el paso con menos esfuerzo hasta los mineros. Las grietas (🧊) son mortales: rodéalas.','Find the pass that costs the least effort to reach the miners. Crevasses (🧊) are deadly: go around them.','Finde den Weg mit dem geringsten Aufwand zu den Bergleuten. Gletscherspalten (🧊) sind tödlich: umgehe sie.'],.5,
+  (t,l,d,f)=>mgRoute({title:t,icon:'🥾',goal:'⛏️',haz:'🧊',unit:TX('Esfuerzo','Effort','Aufwand'),lvl:l,hint:l>=3?1:0,intro:Tt(['Toca una casilla contigua para avanzar; cada una muestra su esfuerzo.','Tap an adjacent cell to advance; each shows its effort.','Tippe ein benachbartes Feld an; jedes zeigt seinen Aufwand.'])},f)),
+ sp(['minijuego: pulso quirúrgico','minigame: surgical steady hand','Minispiel: ruhige Chirurgenhand'],['Con el herido en la camilla, mantén el bisturí sobre la línea de incisión sin que te tiemble el pulso.','With the patient on the stretcher, keep the scalpel on the incision line without letting your hand shake.','Halte das Skalpell am Verletzten auf der Schnittlinie, ohne dass deine Hand zittert.'],.65,
+  (t,l,d,f)=>mgHold({title:t,dim:1,icon:'🔪',zone:.2-d*.02,time:12,drift:.018+d*.003,intro:Tt(['Corrige a izquierda y derecha para mantener el bisturí en la zona verde.','Correct left and right to keep the scalpel in the green zone.','Korrigiere links und rechts, um das Skalpell in der grünen Zone zu halten.'])},f)),
+ sp(['minijuego: triaje de urgencia','minigame: emergency triage','Minispiel: Notfall-Triage'],['El herido se debilita por tres frentes a la vez. Aplica el tratamiento adecuado antes de que alguna constante llegue a cero.','The patient is failing on three fronts at once. Apply the right treatment before any vital reaches zero.','Der Verletzte verliert an drei Fronten zugleich. Wende die richtige Behandlung an, bevor ein Wert null erreicht.'],.7,
+  (t,l,d,f)=>mgTriage({title:t,time:18,intro:Tt(['Cada tratamiento tarda en poder repetirse: reparte tu atención.','Each treatment needs time before it can be reused: split your attention.','Jede Behandlung braucht Zeit bis zur Wiederholung: Teile deine Aufmerksamkeit.']),
+    vitals:[{e:'🩸',n:TX('Hemorragia','Bleeding','Blutung'),rate:3.6+d*.5},{e:'🫁',n:TX('Respiración','Breathing','Atmung'),rate:2.7+d*.4},{e:'🥶',n:TX('Temperatura','Temperature','Temperatur'),rate:2}],
+    treat:[{e:'🩹',n:TX('Torniquete','Tourniquet','Aderpresse'),fix:[[0,45]],cd:2400},{e:'😮‍💨',n:TX('Despejar vía aérea','Clear airway','Atemweg freimachen'),fix:[[1,45]],cd:2400},{e:'🧣',n:TX('Manta térmica','Thermal blanket','Rettungsdecke'),fix:[[2,50]],cd:2400},{e:'💉',n:TX('Estimulante','Stimulant','Stimulans'),fix:[[0,15],[1,15],[2,15]],cost:[],cd:4200}]},f)),
+ sp(['minijuego: guiar por la ladera','minigame: leading them down the slope','Minispiel: über den Hang führen'],['Guía a los supervivientes por la ladera inestable: esquiva desprendimientos y bloques de hielo. Cada golpe es un herido más.','Lead the survivors across the unstable slope: dodge rockfall and ice blocks. Every hit is another casualty.','Führe die Überlebenden über den instabilen Hang: Weiche Steinschlag und Eisblöcken aus. Jeder Treffer ist ein weiterer Verletzter.'],.6,
+  (t,l,d,f)=>mgLane({title:t,icon:'🥾',obs:['🪨','🧊','❄️'],lanes:3,time:16,lives:2+Math.floor(l/3),speed:.85+d*.1,lvl:l,intro:Tt(['Sube o baja de carril para esquivar lo que cae.','Move up or down a lane to dodge what falls.','Wechsle die Spur nach oben oder unten, um auszuweichen.'])},f)),
+ sp(['minijuego: brazadas','minigame: strokes','Minispiel: Schwimmzüge'],['La corriente es helada y fuerte. Da cada brazada en el momento justo para no agotarte antes de la otra orilla.','The current is icy and strong. Time each stroke right so you do not tire before the far bank.','Die Strömung ist eisig und stark. Setze jeden Zug im richtigen Moment, damit du das andere Ufer erreichst.'],.67,
+  (t,l,d,f)=>mgStamp({title:t,rounds:4,margin:l,speed:1.6+d*.25,intro:Tt(['Pulsa cuando el indicador esté en la zona verde: una brazada por acierto.','Press when the marker is in the green zone: one stroke per hit.','Drücke, wenn der Marker in der grünen Zone ist: ein Zug pro Treffer.'])},f))],
+escolta:[
+ sp(['minijuego: etiqueta de la corte','minigame: court etiquette','Minispiel: Hofetikette'],['Cada gesto cuenta: elige la respuesta que exige el protocolo en cada saludo.','Every gesture counts: pick the reply the protocol demands at each greeting.','Jede Geste zählt: Wähle bei jeder Begrüßung die Antwort, die das Protokoll verlangt.'],1,
+  (t,l,d,f)=>mgTalk(cmTalk(t,Tt(['Lee la situación y elige la fórmula correcta.','Read the situation and choose the right formula.','Lies die Lage und wähle die richtige Formel.']),l,[
+   ['🤴',['El chambelán anuncia al emisario con todos sus títulos.','The chamberlain announces the envoy with all his titles.','Der Kammerherr kündigt den Gesandten mit allen Titeln an.'],['Responder con el título completo del anfitrión','Reply with the host’s full title','Mit dem vollen Titel des Gastgebers antworten']],
+   ['👑',['La anfitriona ofrece la mano con el dorso hacia arriba.','The hostess offers her hand, back facing up.','Die Gastgeberin reicht die Hand mit dem Handrücken nach oben.'],['Inclinarte sobre su mano sin tocarla','Bow over her hand without touching it','Dich über ihre Hand beugen, ohne sie zu berühren']],
+   ['🍷',['Te indican un asiento lejos del emisario.','You are shown a seat far from the envoy.','Man weist dir einen Platz weit vom Gesandten zu.'],['Aceptar con una sonrisa, sin protestar','Accept with a smile, no protest','Mit einem Lächeln annehmen, ohne zu protestieren']]]),f)),
+ sp(['minijuego: imponer orden','minigame: imposing order','Minispiel: Ordnung durchsetzen'],['Tu escolta está nerviosa en un palacio ajeno. Elige cómo mantener la disciplina sin un incidente.','Your escort is on edge in a foreign palace. Choose how to keep discipline without an incident.','Deine Eskorte ist in einem fremden Palast nervös. Wähle, wie du Disziplin ohne Zwischenfall hältst.'],1,
+  (t,l,d,f)=>mgTalk(cmTalk(t,Tt(['Lee a cada escolta y elige la orden adecuada.','Read each escort and pick the right order.','Lies jeden Begleiter und wähle den passenden Befehl.']),l,[
+   ['😡',['Dos escoltas discuten a gritos en el vestíbulo.','Two escorts shout at each other in the lobby.','Zwei Begleiter streiten laut in der Eingangshalle.'],['Cortarlos con una orden seca','Cut them off with a sharp order','Mit einem knappen Befehl unterbrechen']],
+   ['😰',['Un joven de la guardia no sabe dónde ponerse.','A young guard does not know where to stand.','Ein junger Gardist weiß nicht, wohin mit sich.'],['Darle un puesto y una tarea concreta','Give him a post and a clear task','Ihm einen Posten und eine klare Aufgabe geben']],
+   ['😏',['Un veterano cuestiona tu autoridad ante los demás.','A veteran questions your authority in front of the rest.','Ein Veteran stellt deine Autorität vor den anderen infrage.'],['Pedirle consejo en público','Ask his advice in public','Ihn öffentlich um Rat fragen']]]),f)),
+ sp(['minijuego: disimular la ofensa','minigame: hiding the offense','Minispiel: Beleidigung überspielen'],['El emisario no puede ofenderse. Elige cómo encajar cada provocación sin perder la sonrisa.','The envoy cannot take offense. Choose how to absorb each provocation without losing the smile.','Der Gesandte darf sich nicht beleidigen lassen. Wähle, wie du jede Provokation mit einem Lächeln hinnimmst.'],1,
+  (t,l,d,f)=>mgTalk(cmTalk(t,Tt(['Cada provocación pide una respuesta distinta.','Each provocation calls for a different reply.','Jede Provokation verlangt eine andere Antwort.']),l,[
+   ['🤬',['Un invitado se burla del emisario a media voz.','A guest mocks the envoy under his breath.','Ein Gast verspottet den Gesandten halblaut.'],['Sonreír y dejarlo pasar','Smile and let it pass','Lächeln und es übergehen']],
+   ['🥂',['Brindan por la caída de tu patria.','They toast the fall of your homeland.','Man trinkt auf den Untergang deiner Heimat.'],['Alzar la copa en silencio','Raise your glass in silence','Schweigend das Glas heben']],
+   ['😂',['Alguien hace un chiste a costa de tu familia.','Someone cracks a joke at your family’s expense.','Jemand reißt einen Witz auf Kosten deiner Familie.'],['Devolverle el chiste con elegancia','Return the joke with elegance','Den Witz elegant zurückgeben']]]),f)),
+ sp(['minijuego: reconducir la conversación','minigame: steering the conversation','Minispiel: Gespräch umlenken'],['Dos dignatarios se enzarzan y el emisario está en medio. Elige cómo desviar la conversación.','Two dignitaries are at each other’s throats with the envoy in between. Choose how to steer the conversation away.','Zwei Würdenträger geraten aneinander, der Gesandte steht dazwischen. Wähle, wie du das Gespräch umlenkst.'],1,
+  (t,l,d,f)=>mgTalk(cmTalk(t,Tt(['Lee el ambiente de la mesa y elige la maniobra.','Read the mood at the table and choose the maneuver.','Lies die Stimmung am Tisch und wähle das Manöver.']),l,[
+   ['🗣️',['La discusión gira en torno a un viejo agravio.','The argument circles an old grievance.','Der Streit dreht sich um eine alte Kränkung.'],['Cambiar de tema con tacto','Change the subject tactfully','Taktvoll das Thema wechseln']],
+   ['😠',['Exigen una compensación por un retraso.','They demand compensation for a delay.','Man verlangt Entschädigung für eine Verspätung.'],['Ofrecer una concesión menor','Offer a small concession','Ein kleines Zugeständnis anbieten']],
+   ['👀',['El tono sube y todos miran al emisario.','Voices rise and everyone looks at the envoy.','Die Stimmen werden lauter und alle sehen den Gesandten an.'],['Proponer un brindis por la paz','Propose a toast to peace','Einen Toast auf den Frieden ausbringen']]]),f)),
+ sp(['minijuego: registrar la sala','minigame: searching the hall','Minispiel: Saal durchsuchen'],['Revisa la sala y sus accesos antes de la cena. Hay algo que no debería estar allí.','Check the hall and its entrances before dinner. Something is there that should not be.','Prüfe den Saal und die Zugänge vor dem Essen. Etwas ist dort, das nicht hinein gehört.'],.7,
+  (t,l,d,f)=>mgSearch({title:t,w:6,h:4,items:2,probes:9+Math.floor(l/2)-d,hint:l>=2?1:0,cells:['🪑','🖼️','🕯️','🚪','🪟','🛋️','🌸'],found:'🎙️',probe:TX('Inspecciones','Inspections','Kontrollen'),what:TX('Hallazgos','Finds','Funde'),intro:Tt(['Toca un rincón para inspeccionarlo. Tienes pocas inspecciones.','Tap a spot to inspect it. You have few inspections.','Tippe eine Stelle an, um sie zu prüfen. Du hast nur wenige Kontrollen.'])},f)),
+ sp(['minijuego: vigilar a los invitados','minigame: watching the guests','Minispiel: Gäste beobachten'],['Mira con disimulo a los invitados: quien se delata con gestos nerviosos puede ser el culpable. Un aviso en falso sería un incidente.','Discreetly watch the guests: whoever gives himself away with nervous gestures may be the culprit. A false alarm would be an incident.','Beobachte die Gäste unauffällig: Wer sich durch nervöse Gesten verrät, könnte der Täter sein. Ein falscher Alarm wäre ein Zwischenfall.'],.7,
+  (t,l,d,f)=>mgObserve({title:t,n:8,sus:2,time:22+l,lvl:l,tells:[TX('👀 mira la salida','👀 eyes the exit','👀 blickt zum Ausgang'),TX('🧤 mano bajo la chaqueta','🧤 hand in jacket','🧤 Hand unter dem Jackett'),TX('💧 suda','💧 sweating','💧 schwitzt'),TX('📱 mensajea a escondidas','📱 texts in secret','📱 schreibt heimlich')],calm:[TX('🍷 bebe','🍷 drinking','🍷 trinkt'),TX('🗣️ charla','🗣️ chatting','🗣️ plaudert'),TX('😄 ríe','😄 laughing','😄 lacht'),TX('🍽️ come','🍽️ eating','🍽️ isst')],alarm:TX('Dar aviso','Raise the alarm','Alarm geben'),intro:Tt(['Marca a quien se delate y pulsa «Dar aviso». Marcar a un inocente resta.','Mark whoever gives himself away and press “Raise the alarm”. Marking an innocent costs points.','Markiere, wer sich verrät, und drücke „Alarm geben“. Einen Unschuldigen zu markieren kostet Punkte.'])},f))],
+persec:[
+ sp(['minijuego: persecución en coche','minigame: car chase','Minispiel: Verfolgungsjagd im Auto'],['Esquiva el tráfico y los obstáculos sin perder de vista al fugitivo.','Weave through traffic and obstacles without losing sight of the fugitive.','Weiche dem Verkehr und den Hindernissen aus, ohne den Flüchtigen aus den Augen zu verlieren.'],.6,
+  (t,l,d,f)=>mgLane({title:t,icon:'🚗',obs:['🚧','🚕','🛢️','🚌'],lanes:3,time:16,lives:2+Math.floor(l/3),speed:1+d*.1,lvl:l,intro:Tt(['Sube o baja de carril para evitar choques. Tres golpes y se te escapa.','Move up or down a lane to avoid crashes. Three hits and he gets away.','Wechsle die Spur, um Unfälle zu vermeiden. Bei drei Treffern entkommt er.'])},f)),
+ sp(['minijuego: carrera a pie','minigame: foot chase','Minispiel: Verfolgung zu Fuß'],['El fugitivo corre calle abajo entre puestos y cajas. Esquiva lo que arroja a su paso.','The fugitive runs down the street among stalls and crates. Dodge what he throws in your path.','Der Flüchtige rennt zwischen Ständen und Kisten die Straße hinunter. Weiche dem aus, was er dir in den Weg wirft.'],.6,
+  (t,l,d,f)=>mgLane({title:t,icon:'🏃',obs:['📦','🧺','🚲','🥫'],lanes:3,time:15,lives:2+Math.floor(l/3),speed:1.15+d*.1,lvl:l,intro:Tt(['Esquiva los estorbos que te lanza y no pierdas ritmo.','Dodge the clutter he throws and keep your pace.','Weiche dem Gerümpel aus, das er wirft, und halte das Tempo.'])},f)),
+ sp(['minijuego: salto entre tejados','minigame: rooftop leap','Minispiel: Sprung zwischen den Dächern'],['Hay un hueco entre los tejados. Salta en el instante exacto del impulso.','There is a gap between the rooftops. Jump at the exact instant of your run-up.','Zwischen den Dächern klafft eine Lücke. Springe im genauen Moment des Anlaufs.'],.67,
+  (t,l,d,f)=>mgStamp({title:t,rounds:3,margin:l,speed:1.7+d*.25,intro:Tt(['Pulsa cuando el indicador esté en la zona verde para impulsarte.','Press when the marker is in the green zone to push off.','Drücke, wenn der Marker in der grünen Zone ist, um abzuspringen.'])},f)),
+ sp(['minijuego: trepar la fachada','minigame: climbing the facade','Minispiel: Fassade erklimmen'],['Escala la fachada hasta la azotea. Las cornisas sueltas (⚠️) ceden bajo tu peso.','Climb the facade to the roof. Loose cornices (⚠️) give way under your weight.','Erklimme die Fassade bis zum Dach. Lose Gesimse (⚠️) geben unter deinem Gewicht nach.'],.6,
+  (t,l,d,f)=>mgClimb({title:t,icon:'🧗',top:'🏠',stamina:10+l-d,hint:l>=2?1:0,rows:6,cols:4,intro:Tt(['Toca un asidero contiguo para subir; no te quedes sin aliento.','Tap an adjacent handhold to climb; do not run out of breath.','Tippe einen angrenzenden Halt an; geh nicht die Luft aus.'])},f)),
+ sp(['minijuego: placaje','minigame: tackle','Minispiel: Tackling'],['Lo tienes a un paso. Anticipa hacia dónde intenta zafarse y corta su salida.','He is one step away. Anticipate where he tries to break free and cut off his escape.','Er ist nur einen Schritt entfernt. Errate, wohin er ausweichen will, und schneide ihm den Weg ab.'],.6,
+  (t,l,d,f)=>mgDuel({title:t,rounds:5,lvl:l,intro:Tt(['Cuando se mueva, pulsa la dirección hacia donde se lanza.','When he moves, press the direction he lunges toward.','Wenn er sich bewegt, drücke die Richtung, in die er springt.'])},f)),
+ sp(['minijuego: lanzamiento','minigame: throw','Minispiel: Wurf'],['Está a tiro, pero se mueve. Lanza cuando la mira lo cubra para frenarlo.','He is in range but moving. Throw when the reticle covers him to stop him.','Er ist in Reichweite, bewegt sich aber. Wirf, wenn das Fadenkreuz ihn deckt, um ihn zu stoppen.'],.67,
+  (t,l,d,f)=>mgHold({title:t,mode:'shoot',moving:true,shots:3,dim:2,icon:'✚',fire:TX('Lanzar','Throw','Werfen'),zone:.2-d*.02,drift:.012,intro:Tt(['La mira oscila y el blanco corre: corrige y lanza.','The reticle sways and the target runs: correct and throw.','Das Fadenkreuz schwankt und das Ziel rennt: Korrigiere und wirf.'])},f))],
+milicia:[
+ sp(['minijuego: demostración de tiro','minigame: shooting demonstration','Minispiel: Schießvorführung'],['Enseña con el ejemplo cómo se dispara: respira, centra la mira y aprieta el gatillo.','Teach by example how to shoot: breathe, center the sights and squeeze the trigger.','Zeige vor, wie man schießt: atmen, Visier zentrieren, abdrücken.'],.67,
+  (t,l,d,f)=>mgHold({title:t,mode:'shoot',shots:4,dim:2,icon:'✚',fire:TX('Disparar','Fire','Feuer'),zone:.19-d*.02,drift:.017,intro:Tt(['El pulso te baila: corrige la mira y dispara al centro del blanco.','Your aim sways: correct the sights and fire at the center of the target.','Dein Visier schwankt: Korrigiere und schieße auf die Mitte des Ziels.'])},f)),
+ sp(['minijuego: ganarte a los reclutas','minigame: winning the recruits over','Minispiel: Rekruten gewinnen'],['Cada recluta tiene su propio miedo. Elige qué decirle para que te siga.','Each recruit has a fear of his own. Choose what to say so he follows you.','Jeder Rekrut hat seine eigene Angst. Wähle, was du sagst, damit er dir folgt.'],1,
+  (t,l,d,f)=>mgTalk(cmTalk(t,Tt(['Lee a cada recluta y elige tus palabras.','Read each recruit and choose your words.','Lies jeden Rekruten und wähle deine Worte.']),l,[
+   ['😨',['Un recluta tiembla al ver el campo de tiro.','A recruit trembles at the sight of the firing range.','Ein Rekrut zittert beim Anblick des Schießstands.'],['Dispararle tú primero para darle confianza','Fire first yourself to give him confidence','Zuerst selbst schießen, um ihm Mut zu machen']],
+   ['😤',['Otro quiere volver a su granja.','Another wants to go back to his farm.','Ein anderer will zurück auf seinen Hof.'],['Recordarle a quién defiende','Remind him who he is defending','Ihn daran erinnern, wen er verteidigt']],
+   ['🙄',['Un tercero se burla de los demás.','A third one mocks the others.','Ein Dritter macht sich über die anderen lustig.'],['Ponerlo a enseñar a los novatos','Put him to teaching the rookies','Ihn die Anfänger unterrichten lassen']]]),f)),
+ sp(['minijuego: reparto de defensas','minigame: deploying the defense','Minispiel: Verteidigung verteilen'],['Reparte a los reclutas entre los accesos al pueblo según el peligro previsto (● = amenaza).','Split the recruits among the village approaches according to the expected danger (● = threat).','Verteile die Rekruten auf die Zugänge zum Dorf nach der erwarteten Gefahr (● = Bedrohung).'],.65,
+  (t,l,d,f)=>mgAlloc({title:t,total:10,unit:TX('Reclutas libres','Free recruits','Freie Rekruten'),hint:l>=3?1:0,items:[{e:'🌲',n:TX('Camino del bosque','Forest track','Waldweg'),need:2},{e:'🌉',n:TX('Puente','Bridge','Brücke'),need:4},{e:'⛰️',n:TX('Colina','Hill','Hügel'),need:1},{e:'🏘️',n:TX('Plaza','Square','Dorfplatz'),need:3}],intro:Tt(['Pulsa + y − para repartir; no hace falta usarlos todos.','Press + and − to allocate; you need not use them all.','Drücke + und −, um zu verteilen; du musst nicht alle einsetzen.'])},f)),
+ sp(['minijuego: preparar la emboscada','minigame: setting the ambush','Minispiel: Hinterhalt vorbereiten'],['Los exploradores han marcado la ruta del enemigo. Sitúa tus pelotones para batir el mayor tramo posible sin que te vean.','Scouts have marked the enemy’s route. Place your squads to cover the longest stretch without being seen.','Die Späher haben den Weg des Feindes markiert. Platziere deine Trupps so, dass sie den längsten Abschnitt abdecken, ohne gesehen zu werden.'],.7,
+  (t,l,d,f)=>mgAmbush({title:t,k:3+(l>=4?1:0),foe:'👹',unit:'🪖',intro:Tt(['Cada pelotón cubre su casilla y las contiguas. No puedes ponerlos sobre la ruta.','Each squad covers its cell and the adjacent ones. You cannot place them on the route.','Jeder Trupp deckt sein Feld und die angrenzenden ab. Du darfst sie nicht auf die Route stellen.'])},f)),
+ sp(['minijuego: intendencia','minigame: quartermaster','Minispiel: Versorgung'],['Los suministros no llegan para todo. Reparte las cajas según lo que más necesitan los reclutas.','Supplies will not cover everything. Split the crates by what the recruits need most.','Die Vorräte reichen nicht für alles. Verteile die Kisten danach, was die Rekruten am dringendsten brauchen.'],.65,
+  (t,l,d,f)=>mgAlloc({title:t,total:12,unit:TX('Cajas libres','Free crates','Freie Kisten'),hint:l>=3?1:0,items:[{e:'🔫',n:TX('Munición','Ammo','Munition'),need:4},{e:'🥫',n:TX('Raciones','Rations','Rationen'),need:3},{e:'💊',n:TX('Medicinas','Medicine','Medizin'),need:2},{e:'🧣',n:TX('Mantas','Blankets','Decken'),need:1}],intro:Tt(['Los puntos (●) indican la necesidad de cada cosa.','The dots (●) show how much of each is needed.','Die Punkte (●) zeigen den Bedarf an.'])},f)),
+ sp(['minijuego: sintonizar la red de radios','minigame: tuning the radio net','Minispiel: Funknetz einstellen'],['Sintoniza las tres radios del pueblo para que se oigan entre sí: la barra se llena cuando la señal es limpia.','Tune the village’s three radios so they can hear each other: the bar fills when the signal is clean.','Stimme die drei Funkgeräte des Dorfes aufeinander ab: Der Balken füllt sich, wenn das Signal sauber ist.'],.75,
+  (t,l,d,f)=>mgTune({title:t,n:3,range:34-d*4+l,names:[TX('Torre','Tower','Turm'),TX('Granja','Farm','Hof'),TX('Puente','Bridge','Brücke')],ok:TX('Transmitir','Transmit','Senden'),intro:Tt(['Mueve cada dial hasta que la barra se ponga verde.','Move each dial until the bar turns green.','Bewege jeden Regler, bis der Balken grün wird.'])},f))],
+bestia:[
+ sp(['minijuego: seguir el rastro','minigame: following the trail','Minispiel: der Spur folgen'],['Cada huella apunta hacia la siguiente. Síguelas hasta la guarida; los falsos rastros te hacen perder tiempo.','Each print points toward the next. Follow them to the lair; false trails cost you time.','Jeder Abdruck weist zum nächsten. Folge ihnen bis zum Bau; falsche Spuren kosten Zeit.'],.6,
+  (t,l,d,f)=>mgTrail({title:t,fails:4+Math.floor(l/2)-d,mark:'🐾',goal:'🐺',intro:Tt(['Toca la casilla a la que apunta la última huella.','Tap the cell the last print points to.','Tippe das Feld an, auf das der letzte Abdruck zeigt.'])},f)),
+ sp(['minijuego: guiar a los perros','minigame: guiding the dogs','Minispiel: die Hunde führen'],['Los perros de las granjas huelen a la bestia, pero cada uno responde a algo distinto. Elige cómo ayudarte de ellos.','The farm dogs can smell the beast, but each one responds to something different. Choose how to work with them.','Die Hofhunde wittern das Raubtier, doch jeder reagiert auf etwas anderes. Wähle, wie du sie einsetzt.'],1,
+  (t,l,d,f)=>mgTalk(cmTalk(t,Tt(['Lee a cada perro y elige cómo tratarlo.','Read each dog and choose how to handle it.','Lies jeden Hund und wähle, wie du ihn behandelst.']),l,[
+   ['🐕',['Un perro gruñe nervioso mirando al bosque.','A dog growls nervously toward the forest.','Ein Hund knurrt nervös zum Wald hin.'],['Soltarlo para que te guíe','Let it loose to guide you','Ihn loslassen, damit er dich führt']],
+   ['🐕‍🦺',['Otro ladra pero no se separa de su amo.','Another barks but will not leave its master.','Ein anderer bellt, weicht aber nicht von seinem Herrn.'],['Pedir al granjero que lo anime','Ask the farmer to urge it on','Den Bauern bitten, ihn anzutreiben']],
+   ['🐩',['Uno huele la huella y se queda quieto.','One sniffs the print and freezes.','Einer schnuppert am Abdruck und erstarrt.'],['Acercarle algo de la presa','Offer it something of the prey’s','Ihm etwas von der Beute hinhalten']]]),f)),
+ sp(['minijuego: tiro a la bestia','minigame: shooting the beast','Minispiel: Schuss auf das Raubtier'],['La bestia se acerca al cercado. Respira, centra la mira y dispara cuando la tengas.','The beast closes in on the fence. Breathe, center the sights and fire when you have it.','Das Raubtier nähert sich dem Zaun. Atme, zentriere das Visier und schieße, wenn du es im Visier hast.'],.67,
+  (t,l,d,f)=>mgHold({title:t,mode:'shoot',moving:true,shots:3,dim:2,icon:'✚',fire:TX('Disparar','Fire','Feuer'),zone:.17-d*.015,drift:.016,intro:Tt(['El pulso te baila y la bestia se mueve: corrige y dispara.','Your aim sways and the beast moves: correct and fire.','Dein Visier schwankt und das Raubtier bewegt sich: Korrigiere und schieße.'])},f)),
+ sp(['minijuego: el arpón','minigame: the harpoon','Minispiel: die Harpune'],['Espera a que cargue contra ti y arroja el arpón en el instante en que salte, ni antes ni después.','Wait for it to charge and hurl the harpoon the instant it leaps, neither sooner nor later.','Warte, bis es angreift, und wirf die Harpune genau im Sprung, weder früher noch später.'],.6,
+  (t,l,d,f)=>mgDuel({title:t,mode:'draw',rounds:3,lvl:l,intro:Tt(['Quieto hasta que salte; pulsa «¡Disparar!» en cuanto lo veas lanzarse.','Hold still until it leaps; press “Fire!” the moment you see it spring.','Halte still, bis es springt; drücke „Feuer!“, sobald du es springen siehst.'])},f)),
+ sp(['minijuego: calmar al ganado','minigame: calming the herd','Minispiel: Vieh beruhigen'],['El ganado está aterrado. Cada animal necesita un trato distinto: elige el gesto que lo calma.','The livestock is terrified. Each animal needs different handling: choose the gesture that calms it.','Das Vieh ist in Panik. Jedes Tier braucht eine andere Behandlung: Wähle die Geste, die es beruhigt.'],1,
+  (t,l,d,f)=>mgTalk(cmTalk(t,Tt(['Lee a cada animal y elige cómo tratarlo.','Read each animal and choose how to handle it.','Lies jedes Tier und wähle, wie du es behandelst.']),l,[
+   ['🐄',['Una vaca herida muge y patea.','A wounded cow bellows and kicks.','Eine verletzte Kuh brüllt und tritt aus.'],['Acercarte despacio por el costado','Approach slowly from the side','Dich langsam von der Seite nähern']],
+   ['🐑',['El rebaño se amontona contra la valla.','The flock crowds against the fence.','Die Herde drängt sich gegen den Zaun.'],['Abrir la puerta y guiarlo al establo','Open the gate and lead it to the barn','Das Tor öffnen und sie zum Stall führen']],
+   ['🐂',['El toro embiste contra el cercado.','The bull charges the fence.','Der Bulle rammt den Zaun.'],['Taparle los ojos y hablarle bajo','Cover its eyes and speak low','Ihm die Augen verdecken und leise sprechen']]]),f)),
+ sp(['minijuego: tranquilizar a los granjeros','minigame: reassuring the farmers','Minispiel: Bauern beruhigen'],['La gente de las granjas tiene miedo y rabia. Elige qué decirle a cada uno para que no estorbe.','The farm folk are scared and angry. Choose what to tell each one so they stay out of the way.','Die Leute von den Höfen haben Angst und Wut. Wähle, was du jedem sagst, damit sie nicht im Weg stehen.'],1,
+  (t,l,d,f)=>mgTalk(cmTalk(t,Tt(['Lee a cada granjero y elige tus palabras.','Read each farmer and choose your words.','Lies jeden Bauern und wähle deine Worte.']),l,[
+   ['😡',['Un granjero exige que mates a la bestia ya.','A farmer demands you kill the beast now.','Ein Bauer verlangt, dass du das Raubtier sofort tötest.'],['Prometerle que acabarás con ella','Promise him you will finish it','Ihm versprechen, dass du es erledigst']],
+   ['😢',['Una granjera llora por su ternera.','A farmer’s wife weeps for her calf.','Eine Bäuerin weint um ihr Kalb.'],['Escucharla y ofrecer ayuda','Listen to her and offer help','Ihr zuhören und Hilfe anbieten']],
+   ['😤',['Otro culpa a las autoridades.','Another blames the authorities.','Ein anderer gibt den Behörden die Schuld.'],['Reconocer su enfado con calma','Acknowledge his anger calmly','Seinen Zorn ruhig anerkennen']]]),f))]
 };
 function cm6Run(id,i){
-  const o=ES.op.st[ES.ph].o[i],lvl=es3Lvl(i),df=ES.of.df,title=LT(o[0]),end=(r,t)=>es3OptEnd(i,r,t),k=CM6_MG[id][ES.ph*2+i][0];
-  if(k==='stealth')mgStealth({title,lives:1+Math.floor(lvl/3),intro:TX(...CM6_INTRO.stealth[0])},r=>end(r,.6));
-  else if(k==='code')mgCode({title,tries:7+Math.floor(lvl/2)},r=>end(r,1));
-  else if(k==='simon')mgSimon({title,len:5+df-Math.floor(lvl/2),replay:lvl>=2?1:0,intro:TX(...CM6_INTRO.simon[0])},r=>end(r,1));
-  else if(k==='logs')mgLogs({title,n:4,time:20+lvl*2},r=>end(r,1));
-  else if(k==='stamp')mgStamp({title,rounds:3+(df>0?1:0),margin:lvl,speed:1.5+df*.25,intro:TX(...CM6_INTRO.stamp[0])},r=>end(r,.67));
-  else if(k==='stamp2')mgStamp({title,rounds:4,margin:lvl,speed:1.8+df*.25,intro:TX(...CM6_INTRO.stamp2[0])},r=>end(r,.7));
-  else if(k==='odd')mgOdd({title,time:24+lvl*2,rows:CM6_ODD[id],sub:TX(...CM6_INTRO.odd[0])},r=>end(r,.8));
-  else mgSpot({n:3,time:24+lvl*2,hint:lvl>=3?1:0,title},r=>end(r,1));
+  const o=ES.op.st[ES.ph].o[i],lvl=es3Lvl(i),df=ES.of.df,title=LT(o[0]),s=SP6[id][ES.ph*2+i];
+  s.run(title,lvl,df,r=>es3OptEnd(i,r,s.thr));
 }
 function cm6Hot(id,hid){
-  const m=ES.hot6[hid],k=CM6_MG[id][ES.ph*2+m][0],I=CM6_INTRO[k==='stamp2'?'stamp2':k];
-  ES.lastHot=hid;es3OptPanel(m,TX(...I[1]),TX(...I[0]));
+  const m=ES.hot6[hid],s=SP6[id][ES.ph*2+m];
+  ES.lastHot=hid;es3OptPanel(m,Tt(s.n),Tt(s.i));
 }
 function cm6Def(id,cfg){
   ES_SC[id]={

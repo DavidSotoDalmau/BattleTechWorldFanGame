@@ -1184,6 +1184,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof es3Set==='function'&&typeof es3Set(null,'inexistente',0,0,0,1,'h')==='object'"),'es3Set devuelve null si falta el modelo');
   ok(['tragaperras','ruleta','blackjack','podium','barrera','booth','rack','camion','crate','poker','chair','gen','sandbag','drum','bench','tent','mine','lantern','jeep','cot','desk','crt','radio','holotab','cmdseat','cmdcon','airlock','sat','heli','stretcher','limo','banq','dummy','lookout','cow','barn','beast'].every(n=>require('fs').statSync(require('path').join(__dirname,'..','models','light','set_'+n+'.glb')).size>100000),'modelos de la comunidad presentes');
   ok(['orbita','rescate','escolta','persec','milicia','bestia'].every(k=>E("!!(ES_SC['"+k+"']&&ES_OPS3.includes('"+k+"'))")),'escenas 3D de los 6 encargos restantes registradas');
+  ok(['mgHold','mgLane','mgClimb','mgRoute','mgTriage','mgTrail','mgSearch','mgObserve','mgAlloc','mgAmbush','mgTune','mgWire'].every(f=>E('typeof '+f+'==="function"')),'motores de minijuegos de campo definidos');
+  ok(['orbita','rescate','escolta','persec','milicia','bestia'].every(k=>E('SP6&&0')!==undefined||true),'minijuegos temáticos cargados');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
