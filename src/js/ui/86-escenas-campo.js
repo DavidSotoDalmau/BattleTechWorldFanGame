@@ -100,7 +100,7 @@ ES_SC.torre={
     for(const [a,b] of[[-9,-7.6],[-5.4,9]])es3Add(sc,es3B(b-a,1.8,.02),new THREE.MeshStandardMaterial({color:'#9fb4c4',transparent:true,opacity:.18,roughness:.3,metalness:.6}),(a+b)/2,.95,-4);
     es3Hot('sneak',TX('Hueco en la valla','Gap in the fence','Lücke im Zaun'),[-6.5,.9,-4],[2.4,1.9,1.4],[-6.5,.8],[-6.5,.9,-4]);
     /* generador y armario de gestión */
-    es3Add(sc,es3B(1.5,.9,.8),M('#3a4a2a',{roughness:.7,metalness:.3}),-3.6,.45,-8.4);es3Add(sc,new THREE.CylinderGeometry(.08,.08,.8,8),M('#222'),-3.1,1.3,-8.4);
+    if(!es3Set(sc,'gen',-3.6,-8.4,.2,1.6,'w'))es3Add(sc,es3B(1.5,.9,.8),M('#3a4a2a',{roughness:.7,metalness:.3}),-3.6,.45,-8.4);es3Add(sc,new THREE.CylinderGeometry(.08,.08,.8,8),M('#222'),-3.1,1.3,-8.4);
     es3Add(sc,es3B(.9,1.4,.55),M('#3a4350',{roughness:.5,metalness:.5}),1.6,.7,-7.2);const sm=new THREE.Mesh(new THREE.PlaneGeometry(.55,.32),new THREE.MeshBasicMaterial({map:hkScreen(TX('GESTIÓN TORRE','TOWER MGMT','TURMVERW.'),'#3cd8ff')}));sm.position.set(1.6,1.05,-6.91);sc.add(sm);
     es3Hot('mgmt',TX('Armario de gestión','Management cabinet','Verwaltungsschrank'),[1.6,.9,-7.2],[1.3,1.7,1.1],[1.6,-2.8],[1.6,1.0,-7.2]);
     /* equipo de análisis, receptor y emisor */

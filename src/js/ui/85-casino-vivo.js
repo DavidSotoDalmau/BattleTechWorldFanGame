@@ -73,7 +73,7 @@ ES_SC.casino={
     [3.4,4.3].forEach((px,i)=>es3Npc(sc,'#445',px,-3.7,Math.PI,{sit:true,model:['postorp','veterano'][i],anim:'sit',tint:'#ffffff'}));
     es3Hot('rul',TX('Ruleta','Roulette','Roulette'),[4.2,1.1,-5],[3.2,1.6,1.8],[4.2,-1.6],[4.4,1.0,-5]);
     /* póker redondo */
-    es3Add(sc,new THREE.CylinderGeometry(1.7,1.7,.9,28),wood,0,.45,-10.5);es3Add(sc,new THREE.CylinderGeometry(1.6,1.6,.05,28),felt,0,.93,-10.5);
+    if(!es3Set(sc,'poker',0,-10.5,0,3.0,'w')){es3Add(sc,new THREE.CylinderGeometry(1.7,1.7,.9,28),wood,0,.45,-10.5);es3Add(sc,new THREE.CylinderGeometry(1.6,1.6,.05,28),felt,0,.93,-10.5);}
     [[-1.9,-10.5,Math.PI/2,'tecnico'],[1.9,-10.5,-Math.PI/2,'postorr'],[0,-12.4,0,'postora']].forEach(([px,pz,ry,m])=>es3Npc(sc,'#445',px,pz,ry,{sit:true,model:m,anim:'sit',tint:'#ffffff'}));
     es3Hot('pok',TX('Póker','Poker','Poker'),[0,1.1,-10.5],[3.6,1.6,3.6],[0,-6.8],[0,1.0,-10.5]);
     /* tragaperras */

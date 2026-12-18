@@ -7,7 +7,7 @@ const ES_OPS3=['subasta','hack','sabot','contra'];
 const es3Can=id=>ES_OPS3.includes(id)&&typeof THREE!=='undefined'&&!(typeof mdOff==='function'&&mdOff());
 const es3Mat=(col,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.72,metalness:.25},o||{}));
 const es3B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
-function es3Set(sc,f,x,z,ry,sz,ax,yo){try{const t=glbParse(mdBytes('set_'+f+'.glb')),c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),k=sz/(ax==='h'?s.y:ax==='w'?s.x:ax==='d'?s.z:Math.max(s.x,s.y,s.z)),ct=bb.getCenter(new THREE.Vector3()),g=new THREE.Group();c.scale.multiplyScalar(k);c.position.set(-ct.x*k,-bb.min.y*k,-ct.z*k);g.add(c);g.position.set(x,yo||0,z);g.rotation.y=ry||0;if(typeof GFX3==='object')GFX3.mats(c,ES.r);sc.add(g);return g;}catch(e){return null;}}
+function es3Set(sc,f,x,z,ry,sz,ax,yo){try{const C=es3Set.c&&es3Set.c.s===ES.sc?es3Set.c:(es3Set.c={s:ES.sc,m:{}}),t=C.m[f]||(C.m[f]=glbParse(mdBytes('set_'+f+'.glb'))),c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),k=sz/(ax==='h'?s.y:ax==='w'?s.x:ax==='d'?s.z:Math.max(s.x,s.y,s.z)),ct=bb.getCenter(new THREE.Vector3()),g=new THREE.Group();c.scale.multiplyScalar(k);c.position.set(-ct.x*k,-bb.min.y*k,-ct.z*k);g.add(c);g.position.set(x,yo||0,z);g.rotation.y=ry||0;if(typeof GFX3==='object')GFX3.mats(c,ES.r);sc.add(g);return g;}catch(e){return null;}}
 function es3Add(g,geo,mat,x,y,z,ry){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;g.add(m);return m;}
 function es3Label(txt,col,w,h){const t=br3Tex(512,128,(g,W,H)=>{g.fillStyle='rgba(3,10,16,.95)';g.fillRect(0,0,W,H);g.strokeStyle=col;g.lineWidth=6;g.strokeRect(5,5,W-10,H-10);g.fillStyle=col;let fs=64;do{g.font='800 '+fs+'px "Big Shoulders Display","Arial Narrow",sans-serif';fs-=2;}while(g.measureText(txt).width>W-36&&fs>16);g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H/2+3);});
   return new THREE.Mesh(new THREE.PlaneGeometry(w||1.6,h||.4),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
@@ -174,7 +174,7 @@ ES_SC.subasta={
     const wood=M('#6b4a2c',{roughness:.6,metalness:.05});const pod=es3Set(sc,'podium',0,-7.3,0,1.3,'h');if(!pod){es3Add(sc,es3B(3.2,1.1,1.1),wood,0,.55,-7.4);es3Add(sc,es3B(3.4,.1,1.3),M('#3b2a18',{roughness:.5,metalness:.05}),0,1.12,-7.4);}
     es3Npc(sc,'#7a2630',0,-8.0,0,{model:'subastador',tint:'#ffffff'});if(!pod)es3Add(sc,es3B(.1,.06,.16),M('#2a1b0e'),.35,1.18,-7.2);
     /* sillas */
-    const chair=(x,z)=>{es3Add(sc,es3B(.45,.06,.45),M('#3a3f48',{roughness:.7}),x,.44,z);es3Add(sc,es3B(.45,.36,.06),M('#3a3f48',{roughness:.7}),x,.64,z+.22);es3Add(sc,es3B(.05,.42,.05),M('#1a1d22'),x,.21,z);};
+    const chair=(x,z)=>{if(es3Set(sc,'chair',x,z,(Math.random()-.5)*.25,.88,'h'))return;es3Add(sc,es3B(.45,.06,.45),M('#3a3f48',{roughness:.7}),x,.44,z);es3Add(sc,es3B(.45,.36,.06),M('#3a3f48',{roughness:.7}),x,.64,z+.22);es3Add(sc,es3B(.05,.42,.05),M('#1a1d22'),x,.21,z);};
     for(const z of[-3,-1.8,-.6,.6])for(const x of[-3,-1.8,-.6,.6,1.8,3])chair(x,z);
     /* rivales sentados con paleta */
     const seats=[[-1.8,-1.8,'#2d5a7a'],[1.8,-3,'#7a5a2d'],[3,-1.8,'#5a2d6a'],[-.6,-3,'#3a6a3a']];ES.pad={};
@@ -369,7 +369,7 @@ ES_SC.sabot={
     /* mecha en reparación sobre el caballete */
     const gr=M('#5b6470',{roughness:.6,metalness:.6});es3Add(sc,es3B(1.4,.5,3),M('#3a3f46'),-4.5,.25,-5);es3Add(sc,es3B(.9,2.4,.9),gr,-4.5,1.7,-5);es3Add(sc,es3B(1.6,1.4,1.4),gr,-4.5,3.4,-5);
     /* generador quemado */
-    const gen=M('#26221e',{roughness:.9,metalness:.3});es3Add(sc,es3B(2,1.5,1.4),gen,4.8,.75,-6);es3Add(sc,es3B(.5,1.2,.5),M('#15120f'),5.4,2.1,-6.2);
+    const gen=M('#26221e',{roughness:.9,metalness:.3});if(!es3Set(sc,'gen',4.8,-6,.3,2.3,'w'))es3Add(sc,es3B(2,1.5,1.4),gen,4.8,.75,-6);es3Add(sc,es3B(.5,1.2,.5),M('#15120f'),5.4,2.1,-6.2);
     const fire=new THREE.PointLight(0xff6a1a,1.8,6,1.6);fire.position.set(4.8,1.8,-5.2);sc.add(fire);ES.fire.push(fire);
     const sm=M('#ff8a2a',{emissive:'#ff5a10',emissiveIntensity:1.6,roughness:.5});es3Add(sc,es3B(.5,.12,.5),sm,4.4,1.55,-5.5);es3Add(sc,es3B(.3,.1,.3),sm,5.2,1.55,-5.6);
     es3Hot('debris',TX('Generador reventado','Blown generator','Zerstörter Generator'),[4.8,1.0,-6],[2.4,1.8,1.6],[3.2,-2.6],[4.8,1.2,-6]);
@@ -378,7 +378,7 @@ ES_SC.sabot={
     for(const [dx,c] of [[-.8,'#c2453a'],[-.2,'#3a7ac2'],[.5,'#d9a53a'],[1.0,'#7a8590']])es3Add(sc,es3B(.28,.1,.12),M(c),-6.5+dx,1.04,1.0);
     es3Hot('bench',TX('Banco de herramientas','Tool bench','Werkbank'),[-6.5,1.0,1.0],[2.8,1.4,1.2],[-4.6,3.2],[-6.5,1.0,1.0]);
     /* cajas y escondite */
-    const cr=M('#6a5636',{roughness:.8});for(const [x,z,s] of [[1.6,-9,1.4],[3,-9.4,1.7],[2.2,-9.6,1.1]])es3Add(sc,es3B(s,s,s),cr,x,s/2,z);
+    const cr=M('#6a5636',{roughness:.8});for(const [x,z,s,ry] of [[1.6,-9,1.4,.15],[3,-9.4,1.7,-.2],[2.2,-9.6,1.1,.5]])if(!es3Set(sc,'crate',x,z,ry,s*1.1,'w'))es3Add(sc,es3B(s,s,s),cr,x,s/2,z);
     es3Hot('culprit',TX('Tras las cajas','Behind the crates','Hinter den Kisten'),[2.3,1.2,-9],[3.4,2.2,1.6],[1.0,-4.2],[2.3,1.3,-9.2]);
     es3Hot('cover',TX('Parapeto del puente grúa','Crane gantry cover','Deckung am Kranträger'),[-1.5,1.0,-2],[1.4,2,1.4],[-1.5,-0.4],[2.3,1.3,-9.2]);
     es3Add(sc,es3B(1.2,1.1,.5),M('#4a4f58',{roughness:.6}),-1.5,.55,-2);
