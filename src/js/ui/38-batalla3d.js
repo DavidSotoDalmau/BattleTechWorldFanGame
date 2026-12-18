@@ -25,7 +25,7 @@ function init3(){
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,300);
     sc.add(new THREE.HemisphereLight(0xdfe8ff,0x3c3a40,.62));
     const dl=new THREE.DirectionalLight(0xfff2dd,.95);dl.castShadow=true;const ss=innerWidth<700?1024:2048;dl.shadow.mapSize.set(ss,ss);dl.shadow.bias=-.0006;sc.add(dl,dl.target);
-    GFX3.setup(r,sc,{exp:1.05});R3.r=r;R3.sc=sc;R3.cam=cam;R3.dl=dl;R3.dyn=new THREE.Group();R3.ovl=new THREE.Group();R3.map=new THREE.Group();sc.add(R3.map,R3.dyn,R3.ovl);
+    GFX3.setup(r,sc,{exp:.85});R3.r=r;R3.sc=sc;R3.cam=cam;R3.dl=dl;R3.dyn=new THREE.Group();R3.ovl=new THREE.Group();R3.map=new THREE.Group();sc.add(R3.map,R3.dyn,R3.ovl);
     R3.ray=new THREE.Raycaster();bind3(r.domElement);R3.ok=true;return true;
   }catch(e){R3.ok=false;R3.r=null;return false;}
 }

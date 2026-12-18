@@ -23,7 +23,7 @@ function ct3Init(){
     CT3.hemi=new THREE.HemisphereLight(0xffffff,0x4c4a50,.8);CT3.dl=new THREE.DirectionalLight(0xffffff,1);CT3.dl.castShadow=true;CT3.dl.shadow.mapSize.set(2048,2048);CT3.dl.shadow.bias=-.0006;
     CT3.al=new THREE.PointLight('#ffcf8a',0,7,1.6);
     sc.add(CT3.hemi,CT3.dl,CT3.dl.target,CT3.al);
-    GFX3.setup(r,sc,{exp:1.05});CT3.r=r;CT3.sc=sc;CT3.cam=cam;CT3.cv=r.domElement;CT3.map=new THREE.Group();CT3.dyn=new THREE.Group();sc.add(CT3.map,CT3.dyn);
+    GFX3.setup(r,sc,{exp:.85});CT3.r=r;CT3.sc=sc;CT3.cam=cam;CT3.cv=r.domElement;CT3.map=new THREE.Group();CT3.dyn=new THREE.Group();sc.add(CT3.map,CT3.dyn);
     ct3Bind(CT3.cv);CT3.ok=true;return true;
   }catch(e){CT3.ok=false;CT3.r=null;return false;}
 }

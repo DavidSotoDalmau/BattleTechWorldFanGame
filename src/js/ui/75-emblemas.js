@@ -24,7 +24,7 @@ function empFac(c){
   if(/comstar/i.test(e))return 'CS';if(/merc|regimiento|compañ|dragoon/i.test(e))return 'MERC';
   return 'IND';
 }
-const EMBCOL={LA:'#4f8dff',FS:'#ffd23d',DC:'#ff4a3a',CC:'#3fd16a',FWL:'#b06bff',FC:'#7fc0ff',FRR:'#27c9c0',TC:'#ff9a3c',MOC:'#e9d36a',OA:'#7ad0ff',HL:'#e8e8e8',MH:'#d7a45a',CS:'#e6edf2',MERC:'#ffb23d',IND:'#9fb2c0',CLAN:'#ff7a2a'};
+const EMBCOL={LA:'#4f8dff',FS:'#ffd23d',DC:'#ff4a3a',CC:'#3fd16a',FWL:'#b06bff',FC:'#7fc0ff',FRR:'#27c9c0',TC:'#ff9a3c',MOC:'#e9d36a',OA:'#7ad0ff',HL:'#e8e8e8',MH:'#d7a45a',CS:'#e6edf2',MERC:'#4dff9a',IND:'#9fb2c0',CLAN:'#ff7a2a'};
 function facEmblem(code,px){
   px=px||56;const col=EMBCOL[code]||(FAC[code]&&FAC[code].c)||'#9fb2c0',g=EMBL[code]||EMBL.IND;
   return `<svg class="emb" width="${px}" height="${px}" viewBox="-4 -4 72 72" role="img" aria-label="${esc(EMPN[code]||code)}" style="color:${col}">

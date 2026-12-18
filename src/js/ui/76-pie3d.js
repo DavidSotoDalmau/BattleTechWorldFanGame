@@ -91,7 +91,7 @@ function fc3Init(){
     FC3.hemi=new THREE.HemisphereLight(0xdfe8ff,0x4c4a50,.62);FC3.dl=new THREE.DirectionalLight(0xfff2dd,.8);FC3.dl.castShadow=true;FC3.dl.shadow.mapSize.set(2048,2048);FC3.dl.shadow.bias=-.0006;
     const d=FC3.dl.shadow.camera;d.left=-14;d.right=14;d.top=14;d.bottom=-14;d.near=1;d.far=60;
     sc.add(FC3.hemi,FC3.dl,FC3.dl.target);
-    GFX3.setup(r,sc,{exp:1.05});FC3.r=r;FC3.sc=sc;FC3.cam=cam;FC3.cv=r.domElement;FC3.map=new THREE.Group();FC3.dyn=new THREE.Group();FC3.ovl=new THREE.Group();sc.add(FC3.map,FC3.dyn,FC3.ovl);
+    GFX3.setup(r,sc,{exp:.85});FC3.r=r;FC3.sc=sc;FC3.cam=cam;FC3.cv=r.domElement;FC3.map=new THREE.Group();FC3.dyn=new THREE.Group();FC3.ovl=new THREE.Group();sc.add(FC3.map,FC3.dyn,FC3.ovl);
     fc3Bind(FC3.cv);FC3.ok=true;return true;
   }catch(e){FC3.ok=false;FC3.r=null;return false;}
 }
