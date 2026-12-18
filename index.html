@@ -9143,7 +9143,7 @@ ES_SC.subasta={
     es3Add(sc,es3B(15,3.6,.3),wm,0,1.8,-9.9);es3Add(sc,es3B(15,3.6,.3),wm,0,1.8,6);es3Add(sc,es3B(.3,3.6,16),wm,-7.4,1.8,-2);es3Add(sc,es3B(.3,3.6,16),wm,7.4,1.8,-2);
     for(const x of[-5.5,5.5])es3Add(sc,es3B(.5,3.6,.5),M('#2d3036',{roughness:.7}),x,1.8,-9.7);
     /* banner del fondo y pantalla del lote */
-    const bn=es3Label(TX('SUBASTA DE EXCEDENTES MILITARES','MILITARY SURPLUS AUCTION','VERSTEIGERUNG MILITÄRISCHER ÜBERSCHÜSSE'),'#4dff9a',6,.75);bn.position.set(0,3.0,-9.7);sc.add(bn);
+    const bn=es3Label(D.house?TX(D.ctx.out?'SUBASTA DE BOTÍN Y CHATARRA · ':'SUBASTA DE EXCEDENTES · ',D.ctx.out?'LOOT AND SCRAP AUCTION · ':'SURPLUS AUCTION · ',D.ctx.out?'BEUTE- UND SCHROTTAUKTION · ':'ÜBERSCHUSSAUKTION · ')+SYS[S.loc].n.toUpperCase():TX('SUBASTA DE EXCEDENTES MILITARES','MILITARY SURPLUS AUCTION','VERSTEIGERUNG MILITÄRISCHER ÜBERSCHÜSSE'),'#4dff9a',6,.75);bn.position.set(0,3.0,-9.7);sc.add(bn);
     const sct=br3Tex(512,256,()=>{}),scg=sct.image.getContext('2d');ES.scr={g:scg,t:sct};
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:sct}));scr.position.set(0,2.05,-9.7);sc.add(scr);subSetScreen(TX('EN ESPERA','STANDBY','BEREIT'),'—');
     /* estrado del subastador */
@@ -9191,7 +9191,7 @@ ES_SC.subasta={
   },
   p1panel(){
     const D=ES.d,a=es3Actor();
-    es3Panel(`<h3>${D.house?TX('Casa de subastas','Auction house','Auktionshaus'):esc(LT(ES.op.n))}</h3><p class="sub">${D.house?TX('Compras para tu unidad','Buying for your unit','Einkauf für deine Einheit'):TX('Cliente','Client','Kunde')+': '+esc(ES.of.cl)} · ${D.house?TX('tus fondos','your funds','deine Mittel'):TX('límite de puja','bid limit','Gebotslimit')}: <b>${mgMoney(D.cap)}</b></p>${es3ActorSel()}
+    es3Panel(`<h3>${D.house?TX('Casa de subastas','Auction house','Auktionshaus'):esc(LT(ES.op.n))}</h3><p class="sub">${D.house?TX('Compras para tu unidad en '+SYS[S.loc].n+(D.ctx.fac?' ('+D.ctx.fac+')':''),'Buying for your unit on '+SYS[S.loc].n+(D.ctx.fac?' ('+D.ctx.fac+')':''),'Einkauf für deine Einheit auf '+SYS[S.loc].n+(D.ctx.fac?' ('+D.ctx.fac+')':'')):TX('Cliente','Client','Kunde')+': '+esc(ES.of.cl)} · ${D.house?TX('tus fondos','your funds','deine Mittel'):TX('límite de puja','bid limit','Gebotslimit')}: <b>${mgMoney(D.cap)}</b></p>${es3ActorSel()}
     <div class="sub">${TX('Acciones de inspección','Inspection actions','Prüfaktionen')}: <b>${D.acts}</b></div>
     ${D.lots.map(l=>`<div class="lotc"><b>${TX('Lote ','Lot ','Los ')}${l.k}</b> <span class="sub">${esc(l.short)}</span>${l.reads.length?l.reads.map(r=>`<div class="rd">${mgMoney(r.lo)}–${mgMoney(r.hi)} <em>${esc(r.who)}</em> · ${esc(r.t)}</div>`).join(''):`<div class="sub">${TX('Sin tasar.','Not appraised.','Nicht geschätzt.')}</div>`}</div>`).join('')}
     <p class="sub">${TX('Cada lectura es una tirada: a veces el ojo (o el técnico) se equivoca. Compara varias.','Each reading is a roll: sometimes the eye (or the tech) is wrong. Compare several.','Jede Einschätzung ist ein Wurf: Auge oder Techniker irren manchmal. Vergleiche mehrere.')}</p>`);
@@ -9487,18 +9487,29 @@ const HOUSE_PACK=[
   ()=>({n:L3('Munición y equipo','Ammo and gear','Munition und Ausrüstung'),it:[['ieq',30+rnd(60)],['arm',60+rnd(120)]]})
 ];
 const houseVal=it=>it.reduce((a,[id,n])=>a+pmBase(id)*n,0);
-function houseLotOne(k,used){
+/* qué se subasta depende del mundo: población, dueño y si es zona sin ley */
+const HOUSE_OUTLAW=['PIR','IND','MH','OA','TC','RIM','ABN','UND','MERC','IP','ST','DD','SKC','DS'];
+function houseCtx(){
+  const o=OWN(S.loc),pop=POP(S.loc),tier=pop>=4e9?3:pop>=1.5e9?2:pop>=2e8?1:0,out=!o||HOUSE_OUTLAW.includes(o);
+  return {o,pop,tier,out,fac:o&&FNAME[o]?FNAME[o]:null,mechP:[.07,.15,.22,.30][tier]*(out?.7:1),maxT:[50,70,85,100][tier],aeroP:out?(tier>=2?.02:0):[0,.015,.04,.08][tier],usedP:out?.85:tier>=2?.4:.6,mult:out?.8:tier===3?1.1:1};
+}
+function houseOrigin(c,kind){
+  if(c.out)return kind==='mech'?TX('rescatado por chatarreros','salvaged by scrappers','von Schrotthändlern geborgen'):TX('botín y chatarra sin papeles','loot and scrap without papers','Beute und Schrott ohne Papiere');
+  return TX('excedentes de '+(c.fac||'las fuerzas locales'),'surplus of '+(c.fac||'the local forces'),'Überschüsse von '+(c.fac||'den lokalen Streitkräften'));
+}
+function houseLotOne(k,used,c){
+  c=c||houseCtx();
   const r=Math.random(),yr=Math.floor(dkey()/100),rd5=v=>Math.max(1000,Math.round(v/500)*500);
-  if(!used.aero&&r<.035){const ks=Object.keys(AFT).filter(x=>AFT[x].y<=yr);if(ks.length){used.aero=1;const a=pick(ks),d=AFT[a],T=rd5(d.c*(.55+Math.random()*.25));
-    return {k,kind:'aero',key:a,T,desc:TX('un caza aeroespacial '+d.n+' ('+d.v+') con su bodega de mantenimiento','an aerospace fighter '+d.n+' ('+d.v+') with its maintenance cradle','ein Raumjäger '+d.n+' ('+d.v+') samt Wartungsgestell'),short:d.n+' '+d.v,reads:[],start:rd5(T*.25)};}}
-  if(r<.035+.17){const ks=Object.keys(MECHS).filter(x=>!MECHS[x].clan&&!MECHS[x].custom&&mechAvail(x)&&MECHS[x].c<=9e6);if(ks.length){const m=pick(ks),u=Math.random()<.55,T=rd5(MECHS[m].c*(u?.6:.92)*(.9+Math.random()*.2));
-    return {k,kind:'mech',key:m,used:u,T,desc:TX('un BattleMech '+mechLabel(m)+(u?' usado, con desgaste':' en buen estado'),'a BattleMech '+mechLabel(m)+(u?', used and worn':' in good condition'),'ein BattleMech '+mechLabel(m)+(u?', gebraucht':' in gutem Zustand')),short:mechLabel(m),reads:[],start:rd5(T*.22)};}}
-  const p=pick(HOUSE_PACK)(),val=houseVal(p.it),T=rd5(val*(.8+Math.random()*.4));
-  return {k,kind:'parts',it:p.it,T,desc:p.it.map(([id,n])=>n+' × '+pmName(id)).join(', '),short:LT(p.n),reads:[],start:rd5(T*.2)};
+  if(!used.aero&&r<c.aeroP){const ks=Object.keys(AFT).filter(x=>AFT[x].y<=yr);if(ks.length){used.aero=1;const a=pick(ks),d=AFT[a],T=rd5(d.c*(.55+Math.random()*.25)*c.mult);
+    return {k,kind:'aero',key:a,T,desc:TX('un caza aeroespacial '+d.n+' ('+d.v+') con su bodega de mantenimiento','an aerospace fighter '+d.n+' ('+d.v+') with its maintenance cradle','ein Raumjäger '+d.n+' ('+d.v+') samt Wartungsgestell')+' · '+houseOrigin(c,'aero'),short:d.n+' '+d.v,reads:[],start:rd5(T*.25)};}}
+  if(r<c.aeroP+c.mechP){const ks=Object.keys(MECHS).filter(x=>!MECHS[x].clan&&!MECHS[x].custom&&mechAvail(x)&&MECHS[x].c<=9e6&&MECHS[x].t<=c.maxT);if(ks.length){const m=pick(ks),u=Math.random()<c.usedP,T=rd5(MECHS[m].c*(u?.6:.92)*(.9+Math.random()*.2)*c.mult);
+    return {k,kind:'mech',key:m,used:u,T,desc:TX('un BattleMech '+mechLabel(m)+(u?' usado, con desgaste':' en buen estado'),'a BattleMech '+mechLabel(m)+(u?', used and worn':' in good condition'),'ein BattleMech '+mechLabel(m)+(u?', gebraucht':' in gutem Zustand'))+' · '+houseOrigin(c,'mech'),short:mechLabel(m),reads:[],start:rd5(T*.22)};}}
+  const p=pick(HOUSE_PACK)(),val=houseVal(p.it),T=rd5(val*(.8+Math.random()*.4)*c.mult);
+  return {k,kind:'parts',it:p.it,T,desc:p.it.map(([id,n])=>n+' × '+pmName(id)).join(', ')+' · '+houseOrigin(c,'parts'),short:LT(p.n),reads:[],start:rd5(T*.2)};
 }
 function houseInit(e){
-  const used={},lots=['A','B','C'].map(k=>houseLotOne(k,used));
-  return {house:true,lots,acts:5,cap:Math.max(0,S.cb),chosen:null,best:Math.max(...lots.map(l=>l.T))};
+  const used={},c=houseCtx(),lots=['A','B','C'].map(k=>houseLotOne(k,used,c));
+  return {house:true,ctx:c,lots,acts:5,cap:Math.max(0,S.cb),chosen:null,best:Math.max(...lots.map(l=>l.T))};
 }
 /* ¿cabe lo comprado? */
 function houseFits(l){

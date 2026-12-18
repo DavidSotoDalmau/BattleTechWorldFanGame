@@ -166,7 +166,7 @@ ES_SC.subasta={
     es3Add(sc,es3B(15,3.6,.3),wm,0,1.8,-9.9);es3Add(sc,es3B(15,3.6,.3),wm,0,1.8,6);es3Add(sc,es3B(.3,3.6,16),wm,-7.4,1.8,-2);es3Add(sc,es3B(.3,3.6,16),wm,7.4,1.8,-2);
     for(const x of[-5.5,5.5])es3Add(sc,es3B(.5,3.6,.5),M('#2d3036',{roughness:.7}),x,1.8,-9.7);
     /* banner del fondo y pantalla del lote */
-    const bn=es3Label(TX('SUBASTA DE EXCEDENTES MILITARES','MILITARY SURPLUS AUCTION','VERSTEIGERUNG MILITÄRISCHER ÜBERSCHÜSSE'),'#4dff9a',6,.75);bn.position.set(0,3.0,-9.7);sc.add(bn);
+    const bn=es3Label(D.house?TX(D.ctx.out?'SUBASTA DE BOTÍN Y CHATARRA · ':'SUBASTA DE EXCEDENTES · ',D.ctx.out?'LOOT AND SCRAP AUCTION · ':'SURPLUS AUCTION · ',D.ctx.out?'BEUTE- UND SCHROTTAUKTION · ':'ÜBERSCHUSSAUKTION · ')+SYS[S.loc].n.toUpperCase():TX('SUBASTA DE EXCEDENTES MILITARES','MILITARY SURPLUS AUCTION','VERSTEIGERUNG MILITÄRISCHER ÜBERSCHÜSSE'),'#4dff9a',6,.75);bn.position.set(0,3.0,-9.7);sc.add(bn);
     const sct=br3Tex(512,256,()=>{}),scg=sct.image.getContext('2d');ES.scr={g:scg,t:sct};
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:sct}));scr.position.set(0,2.05,-9.7);sc.add(scr);subSetScreen(TX('EN ESPERA','STANDBY','BEREIT'),'—');
     /* estrado del subastador */
@@ -214,7 +214,7 @@ ES_SC.subasta={
   },
   p1panel(){
     const D=ES.d,a=es3Actor();
-    es3Panel(`<h3>${D.house?TX('Casa de subastas','Auction house','Auktionshaus'):esc(LT(ES.op.n))}</h3><p class="sub">${D.house?TX('Compras para tu unidad','Buying for your unit','Einkauf für deine Einheit'):TX('Cliente','Client','Kunde')+': '+esc(ES.of.cl)} · ${D.house?TX('tus fondos','your funds','deine Mittel'):TX('límite de puja','bid limit','Gebotslimit')}: <b>${mgMoney(D.cap)}</b></p>${es3ActorSel()}
+    es3Panel(`<h3>${D.house?TX('Casa de subastas','Auction house','Auktionshaus'):esc(LT(ES.op.n))}</h3><p class="sub">${D.house?TX('Compras para tu unidad en '+SYS[S.loc].n+(D.ctx.fac?' ('+D.ctx.fac+')':''),'Buying for your unit on '+SYS[S.loc].n+(D.ctx.fac?' ('+D.ctx.fac+')':''),'Einkauf für deine Einheit auf '+SYS[S.loc].n+(D.ctx.fac?' ('+D.ctx.fac+')':'')):TX('Cliente','Client','Kunde')+': '+esc(ES.of.cl)} · ${D.house?TX('tus fondos','your funds','deine Mittel'):TX('límite de puja','bid limit','Gebotslimit')}: <b>${mgMoney(D.cap)}</b></p>${es3ActorSel()}
     <div class="sub">${TX('Acciones de inspección','Inspection actions','Prüfaktionen')}: <b>${D.acts}</b></div>
     ${D.lots.map(l=>`<div class="lotc"><b>${TX('Lote ','Lot ','Los ')}${l.k}</b> <span class="sub">${esc(l.short)}</span>${l.reads.length?l.reads.map(r=>`<div class="rd">${mgMoney(r.lo)}–${mgMoney(r.hi)} <em>${esc(r.who)}</em> · ${esc(r.t)}</div>`).join(''):`<div class="sub">${TX('Sin tasar.','Not appraised.','Nicht geschätzt.')}</div>`}</div>`).join('')}
     <p class="sub">${TX('Cada lectura es una tirada: a veces el ojo (o el técnico) se equivoca. Compara varias.','Each reading is a roll: sometimes the eye (or the tech) is wrong. Compare several.','Jede Einschätzung ist ein Wurf: Auge oder Techniker irren manchmal. Vergleiche mehrere.')}</p>`);
