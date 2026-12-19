@@ -464,3 +464,7 @@ body{background:#03060a}
 /* conducción */
 .drv-gap{position:absolute;right:14px;bottom:36px;padding:4px 12px;background:rgba(4,14,22,.8);border:1px solid #3b6a86;border-radius:8px;text-shadow:0 1px 2px #000}.drv-gap.ok{border-color:#4dff9a;color:#7dffb0}.drv-gap.bad{border-color:#ff5a4a;color:#ff8a7a}
 .drv-spd{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font:800 20px system-ui;color:#ffe9a0;text-shadow:0 1px 4px #000}
+
+.fps-vig.sir1{box-shadow:inset 0 0 90px rgba(255,30,30,.55)}.fps-vig.sir2{box-shadow:inset 0 0 90px rgba(40,90,255,.55)}
+.drv-rad{position:absolute;right:14px;top:84px;width:76px;height:110px;background:rgba(4,14,22,.75);border:1px solid #3b6a86;border-radius:8px;overflow:hidden}
+.drv-rad .me{position:absolute;left:50%;top:0;width:10px;height:6px;margin-left:-5px;background:#7dffb0}.drv-rad b{position:absolute;width:10px;height:14px;margin-left:-5px;background:#ff4a3a;border-radius:2px}.drv-rad b.a{background:#4a8aff}
