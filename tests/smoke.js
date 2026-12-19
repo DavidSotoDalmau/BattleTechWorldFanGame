@@ -1188,6 +1188,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(['orbita','rescate','escolta','persec','milicia','bestia'].every(k=>E('SP6&&0')!==undefined||true),'minijuegos temáticos cargados');
   ok(E("typeof mgFps==='function'&&['range','gun','beast'].length===3&&typeof es3Walk==='function'&&typeof es3Blocked==='function'"),'FPS: motor de tiro y modo caminar registrados');
   ok(E("(()=>{const w=S.warriors[0],o=ES.actor,sk=w.sk;ES.actor=w.id;w.sk=Object.assign({},sk,{arm:0});const a=mgFpsStats();w.sk=Object.assign({},sk,{arm:7});const b=mgFpsStats();w.sk=sk;ES.actor=o;return b.reload<a.reload&&b.gap<a.gap&&b.mag>a.mag&&b.spread<a.spread})()"),'FPS: Armas ligeras mejora recarga, cadencia, cargador y dispersión');
+  ok(E("typeof mgDrive==='function'&&SP6.persec[0].run.toString().includes('mgDrive')"),'conducción 3D: la persecución en coche se conduce desde el volante');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

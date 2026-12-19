@@ -3,6 +3,7 @@
    La habilidad «Armas ligeras» del agente que actúa mejora el arma: cargador más grande, recarga más rápida,
    mayor cadencia y menor dispersión. Tres variantes: galería de tiro (range), tiroteo tras cobertura (gun) y fiera que carga (beast).
    Devuelve {score:0…1} con mgEnd, como el resto de minijuegos. */
+function es3Unsolid(o){if(!ES.solid)return;const i=ES.solid.findIndex(q=>q[5]===o);if(i>=0)ES.solid.splice(i,1);}
 function mgFpsStats(){
   const wl=(typeof es3Actor==='function'&&typeof skillLevel==='function')?skillLevel(es3Actor(),'arm'):0;
   return {wl,mag:Math.min(10,6+Math.floor(wl/2)),reload:Math.max(.8,2.6-.26*wl),gap:Math.max(.2,.5-.04*wl),spread:Math.max(.004,.022-.002*wl)};

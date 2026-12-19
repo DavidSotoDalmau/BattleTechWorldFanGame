@@ -95,7 +95,7 @@ function es3Walk(){
   return true;}
 function es3Key(e,down){if(!ES.on||!ES.cv)return;const t=e.target;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;
   const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'w',W:'w',s:'s',S:'s',a:'a',A:'a',d:'d',D:'d',Shift:'shift'}[e.key];
-  if(m&&ES.walk){ES.keys[m]=down;e.preventDefault();return;}
+  if(m&&(ES.walk||(MGX&&MGX.drive))){ES.keys[m]=down;e.preventDefault();return;}
   if(down&&(e.key==='f'||e.key==='F')){ACT.eswalk();e.preventDefault();return;}
   if(down&&ES.walk&&(e.key==='e'||e.key==='E'||e.key==='Enter')&&ES.use&&!MGX&&!ES.go){e.preventDefault();es3Hotspot(ES.use);}}
 function es3WalkSet(on){ES.walk=!!on;ES.keys={};const b=esEl('es3wk');if(b)b.classList.toggle('pri',ES.walk);const dp=esEl('es3dp');if(dp)dp.classList.toggle('on',ES.walk&&('ontouchstart' in window||navigator.maxTouchPoints>0));
@@ -106,11 +106,11 @@ function es3Loop(){
   if(!ES.r||!ES.cv||!ES.cv.isConnected){ES.raf=0;return;}
   ES.raf=requestAnimationFrame(es3Loop);const t=performance.now()/1000,cv=ES.cv,cam=ES.cam;
   if(cv.clientWidth&&(cv.width!==Math.round(cv.clientWidth*ES.r.getPixelRatio())||cv.height!==Math.round(cv.clientHeight*ES.r.getPixelRatio()))){ES.r.setSize(cv.clientWidth,cv.clientHeight,false);es3Fov();}
-  const wk=es3Walk();if(!wk){cam.position.x+=(ES.cx-cam.position.x)*.07;cam.position.z+=(ES.cz-cam.position.z)*.07;}
+  const wk=es3Walk()||!!(MGX&&MGX.drive);if(!wk){cam.position.x+=(ES.cx-cam.position.x)*.07;cam.position.z+=(ES.cz-cam.position.z)*.07;}
   if(ES.focus&&!wk){const f=ES.focus,dx=f[0]-cam.position.x,dz=f[2]-cam.position.z;let ty=Math.atan2(dx,-dz);const two=Math.PI*2;ty=ty-Math.round((ty-ES.yaw)/two)*two;ES.yaw+=(ty-ES.yaw)*.1;
     const tp=Math.atan2(f[1]-1.62,Math.max(.5,Math.hypot(dx,dz)))*.8;ES.pitch+=(tp-ES.pitch)*.1;}
-  ES.yaw+=ES.vy;ES.vy*=.93;cam.rotation.order='YXZ';cam.rotation.y=-ES.yaw;cam.rotation.x=ES.pitch+Math.sin(t*.5)*.005;cam.position.y=1.62+Math.sin(t*.8)*.01+(ES.walk&&wk?Math.sin(ES.bob||0)*.022:0);
-  for(const id in ES.hs){const h=ES.hs[id];h.mk.visible=h.on&&!ES.go&&!(MGX&&MGX.fps);if(h.mk.visible){h.mk.rotation.y=t*1.6;h.mk.position.y=h.my+Math.sin(t*2+id.length)*.05;const s=ES.hov===id?1.5:1;h.mk.scale.set(s,s,s);}}
+  ES.yaw+=ES.vy;ES.vy*=.93;cam.rotation.order='YXZ';cam.rotation.y=-ES.yaw;cam.rotation.x=ES.pitch+Math.sin(t*.5)*.005;cam.position.y=(MGX&&MGX.drive)?MGX.camY:1.62+Math.sin(t*.8)*.01+(ES.walk&&wk?Math.sin(ES.bob||0)*.022:0);
+  for(const id in ES.hs){const h=ES.hs[id];h.mk.visible=h.on&&!ES.go&&!(MGX&&(MGX.fps||MGX.drive));if(h.mk.visible){h.mk.rotation.y=t*1.6;h.mk.position.y=h.my+Math.sin(t*2+id.length)*.05;const s=ES.hov===id?1.5:1;h.mk.scale.set(s,s,s);}}
   for(const n of ES.anim)n.position.y=Math.sin(t*1.2+n.userData.ph)*.006;
   {const now=performance.now(),dt=Math.min(.1,(now-ES.clk)/1000);ES.clk=now;for(const m of ES.mix)m.update(dt);es3Roam(dt);if(MGX&&MGX.step)MGX.step(dt);}
   if(ES.tick)ES.tick(t);
@@ -236,7 +236,7 @@ ES_SC.subasta={
     es3Hot('desk',TX('Registro','Registry','Anmeldung'),[6.2,1.1,-.6],[1.4,1.6,2.8],[3.9,-.6],[6.2,1.2,-.6]);
     /* aduana */
     if(!es3Set(sc,'desk',6.0,-4.6,-Math.PI/2,2.5,'w')){es3Add(sc,es3B(1.2,1.0,2.6),M('#4a4f58',{roughness:.7}),6.2,.5,-4.6);es3Add(sc,es3B(1.3,.08,2.7),M('#2b3038',{roughness:.5}),6.2,1.02,-4.6);}else{es3Set(sc,'crate',6.0,-5.3,.4,.5,'w',1.12);es3Set(sc,'crate',5.9,-3.8,-.3,.42,'w',1.12);}
-    es3Npc(sc,'#6a6a2d',6.9,-4.6,-Math.PI/2,{model:'inspectora',tint:'#ffffff'});es3Npc(sc,'#222',7.5,-6.6,-Math.PI/2,{model:'guardiad',tint:'#ffffff'});es3Npc(sc,'#222',7.5,-2.7,-Math.PI/2,{model:'guardiai',tint:'#ffffff'});
+    es3Npc(sc,'#6a6a2d',6.5,-4.6,-Math.PI/2,{model:'inspectora',tint:'#ffffff'});es3Npc(sc,'#222',6.7,-6.6,-Math.PI/2,{model:'guardiad',tint:'#ffffff'});es3Npc(sc,'#222',6.7,-2.7,-Math.PI/2,{model:'guardiai',tint:'#ffffff'});
     const cl=es3Label(TX('ADUANA','CUSTOMS','ZOLL'),'#ffb23d',1.4,.34);cl.position.set(7.24,2.1,-4.6);cl.rotation.y=-Math.PI/2;sc.add(cl);
     es3Hot('customs',TX('Aduana','Customs','Zoll'),[6.2,1.1,-4.6],[1.4,1.6,2.8],[3.9,-4.6],[6.2,1.2,-4.6]);
     es3Hot('podium',TX('Estrado','Podium','Podium'),[0,1.0,-7.6],[3.4,2.0,1.4],[0,.6],[0,1.4,-7.6]);
