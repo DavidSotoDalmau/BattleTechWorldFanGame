@@ -381,7 +381,7 @@ body{background:#03060a}
 .es3bar{flex:0 0 100%;height:46px;display:flex;gap:6px;align-items:center;padding:0 10px;overflow-x:auto;background:#03080d;border-top:1px solid var(--line)}
 .es3mg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,11,.72);z-index:5;padding:10px;overflow:auto}
 .es3mg.on{display:flex}
-.mgb{width:min(640px,100%);background:var(--panel);border:1px solid var(--brass);border-radius:8px;padding:16px;box-shadow:0 0 30px rgba(77,255,154,.12)}
+.mgb{--bg:#05090e;--bg2:#0a141d;--panel:#0c1a26;--panel2:#16283a;--ink:#d8ebf2;--ink2:#9db9c6;--line:#2a5068;--brass:#4dff9a;color:var(--ink);width:min(640px,100%);background:var(--panel);border:1px solid var(--brass);border-radius:8px;padding:16px;box-shadow:0 0 30px rgba(77,255,154,.12)}
 .mgb h3{margin:0 0 4px}
 .mg-time{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0}.mg-time i{display:block;height:100%;width:100%;background:var(--brass)}
 .mg-docs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -428,7 +428,13 @@ body{background:#03060a}
 .mgx-lane .ln{position:absolute;left:0;right:0;border-bottom:1px dashed rgba(255,255,255,.14)}.mgx-lane span{position:absolute;font-size:26px;line-height:1}.mgx-lane .me{left:10%}.mgx-lane .me.hurt{filter:drop-shadow(0 0 8px #ff5a42)}.mgx-lane .ob.x{opacity:.35}
 .mgx-cl button,.mgx-rt button{font-size:16px}.mgx-rt button small{font-size:12px;color:#8fb8c8}.mgx-rt button sup{color:#ffd24a;font-size:11px}.mgx-rt button.vis2{background:rgba(77,255,154,.16)}.mgx-rt button{position:relative}
 .mgx-vit{display:grid;gap:6px;margin:8px 0}.mgx-vit .vt span{font-size:13px}.mgx-vit .mg-time{margin:3px 0}
-.mgx-guests{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.mgx-guests button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;background:#0a1620;border:1px solid var(--line);border-radius:6px;color:inherit;cursor:pointer;font:inherit;min-height:84px}.mgx-guests button b{font-size:28px}.mgx-guests button span{font-size:11px;text-align:center;color:var(--ink2)}.mgx-guests button.on{border-color:#ff5a42;background:rgba(255,90,66,.18)}
+.mgx-guests{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.mgx-guests button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;background:#0a1620;border:1px solid var(--line);border-radius:6px;color:inherit;cursor:pointer;font:inherit;min-height:84px}.mgx-guests button b{font-size:28px}.mgx-guests button span{font-size:13px;text-align:center;color:var(--ink2)}.mgx-guests button.on{border-color:#ff5a42;background:rgba(255,90,66,.18)}
 .mgx-al{display:grid;gap:6px;margin:8px 0}.mgx-al .al{display:grid;grid-template-columns:1fr auto auto auto auto;gap:8px;align-items:center}.mgx-al .al em{font-style:normal;color:var(--brass);letter-spacing:2px;font-size:11px}.mgx-al .al b{min-width:22px;text-align:center}
 .mgx-tune{display:grid;gap:10px;margin:10px 0}.mgx-tune>div{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center}.mgx-tune b{font-family:monospace;letter-spacing:1px}
 .mgx-wire{display:flex;justify-content:space-between;gap:80px;margin:10px 30px}.mgx-wire>div{display:grid;gap:8px;flex:1}.mgx-wire button{height:32px;border:1px solid rgba(255,255,255,.3);border-radius:4px;cursor:pointer;color:#000;font-weight:700}.mgx-wire button:disabled{opacity:.25}
+/* legibilidad de minijuegos: contraste y tamaños */
+.mg-grid{max-width:500px;margin:10px auto}.mg-grid button{border-color:#3b6a86;background:#0f2331;font-size:26px;line-height:1}.mg-grid button.vis{background:rgba(255,90,66,.5);border-color:#ff7a62}.mg-grid button.adj{outline:2px dashed var(--brass)}
+.mgx-cl{max-width:340px}.mgx-cl button{aspect-ratio:1.5}.mgx-cl button.adj{background:#17384a}
+.mgx-lane{height:210px;background:#0f2331;border-color:#3b6a86}.mgx-lane .ln{border-bottom:1px dashed rgba(255,255,255,.32)}.mgx-lane span{font-size:38px}
+.mgx-field{border-color:#3b6a86;background-color:#0f2331}.mgx-field .c{font-size:30px}
+.mgb .sub,.mgb p.sub{color:#b9d3df}

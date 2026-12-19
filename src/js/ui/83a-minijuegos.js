@@ -74,7 +74,7 @@ function mgSpot(p,done){
 function mgStamp(p,done){
   const h=mgHost();h.classList.add('on');const rounds=p.rounds||3,w=Math.min(.5,.17+(p.margin||0)*.035),sp=p.speed||1.7;let n=0,hits=0,over=false,zone=.2+Math.random()*.6,res=[];
   h.innerHTML=`<div class="mgb"><h3>${esc(p.title||TX('Sellar los papeles','Stamp the papers','Papiere stempeln'))}</h3><p class="sub">${esc(p.intro||TX('Pulsa «Sellar» cuando el cursor esté en la zona verde. Tres sellos sin que el inspector lo note.','Press “Stamp” when the cursor is in the green zone. Three stamps without the inspector noticing.','Drücke „Stempeln“, wenn der Cursor in der grünen Zone ist. Drei Stempel, ohne dass der Inspektor es merkt.'))}</p>
-  <div class="mg-bar"><i class="z" id="mgz"></i><i class="c" id="mgc"></i></div><div class="mg-pips" id="mgp"></div><div class="btns"><button class="btn pri" data-act="mgstamp">${TX('Sellar','Stamp','Stempeln')}</button></div></div>`;
+  <div class="mg-bar"><i class="z" id="mgz"></i><i class="c" id="mgc"></i></div><div class="mg-pips" id="mgp"></div><div class="btns"><button class="btn pri" data-act="mgstamp">${p.btn||TX('Sellar','Stamp','Stempeln')}</button></div></div>`;
   const z=document.getElementById('mgz'),c=document.getElementById('mgc'),pips=document.getElementById('mgp');
   const setZ=()=>{z.style.left=(zone-w/2)*100+'%';z.style.width=w*100+'%';};setZ();
   const t0=performance.now();let x=.5;
