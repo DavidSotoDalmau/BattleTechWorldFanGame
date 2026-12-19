@@ -1190,6 +1190,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const w=S.warriors[0],o=ES.actor,sk=w.sk;ES.actor=w.id;w.sk=Object.assign({},sk,{arm:0});const a=mgFpsStats();w.sk=Object.assign({},sk,{arm:7});const b=mgFpsStats();w.sk=sk;ES.actor=o;return b.reload<a.reload&&b.gap<a.gap&&b.mag>a.mag&&b.spread<a.spread})()"),'FPS: Armas ligeras mejora recarga, cadencia, cargador y dispersión');
   ok(E("typeof mgDrive==='function'&&SP6.persec[0].run.toString().includes('mgDrive')"),'conducción 3D: la persecución en coche se conduce desde el volante');
   ok(E("ES_SC.contra.run.toString().includes(\"mode:'flee'\")"),'conducción 3D: la huida en vehículo del contrabando se conduce y te persiguen');
+  console.log('ciudad fps');
+  ok(E("typeof cfStart==='function'&&typeof cfBuilding==='function'&&typeof CF==='object'&&cfSlotOf(0)===0&&cfSlotOf(400)===1&&cfSlotOf(900)===2&&cfHM(0)==='06:00'"),'CF engine');
+  ok(E("(()=>{const h=jobsCard();return h.indexOf('data-act=\"jobv\"')<0&&h.indexOf('data-act=\"encv\"')<0&&h.indexOf('data-act=\"city\"')>0})()"),'CF jobsCard sin botones sueltos');
+  ok(E("['cfmenu','cfwp','cfjob','cfenc','cfuse'].every(k=>typeof ACT[k]==='function')"),'CF acciones');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

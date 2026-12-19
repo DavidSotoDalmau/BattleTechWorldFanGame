@@ -55,8 +55,8 @@ function jobDesc(j){
 }
 function jobsCard(){
   const L=jobsEnsure(),best=L.reduce((a,j)=>Math.max(a,j.rew),0);
-  return `<div class="card"><div class="rowh"><div><h3>Trabajos locales</h3><div class="sub">${L.length} oferta(s) en ${esc(SYS[S.loc].n)} · hasta ${fmt(best)} C · sin viajar. Combate a pie por turnos.</div></div></div>
-  <div class="btns"><button class="btn pri" data-act="jobv">Ver trabajos</button><button class="btn" data-act="encv">Encargos de habilidad</button><button class="btn" data-act="armv">Armería</button></div></div>`;
+  return `<div class="card"><div class="rowh"><div><h3>Trabajos locales</h3><div class="sub">${L.length} oferta(s) en ${esc(SYS[S.loc].n)} · hasta ${fmt(best)} C · sin viajar. Los clientes te esperan en la calle: 📄 trabajo local, ❗ contrato de habilidad.</div></div></div>
+  <div class="btns"><button class="btn pri" data-act="city">Salir a la ciudad</button><button class="btn" data-act="armv">Armería</button></div></div>`;
 }
 function jobsModal(){
   const L=jobsEnsure(),pc=pcW();
