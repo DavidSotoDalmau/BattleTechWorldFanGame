@@ -124,6 +124,7 @@
     "js/ui/87-ciudad-estilos.js",
     "js/ui/87b-ciudad-fps.js",
     "js/ui/87c-ciudad-fps-ui.js",
+    "js/ui/87d-ciudad-accion.js",
     "js/ui/87-historias-nuevas.js",
     "js/ui/88-historias-mundo.js",
     "js/ui/89-negociacion.js",

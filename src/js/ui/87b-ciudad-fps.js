@@ -132,9 +132,9 @@ function cfSpawnPeds(){
     charLoad(p.mod,()=>{try{const c=charSpawn(p.mod,'walk',['#ffffff','#f0e0d0','#d6e2ff','#dcf5dc'][i%4],.93);g.remove(cap);g.add(c);CF.mix.push(c.userData.mix);}catch(e){}});}
 }
 function cfPeds(dt){
-  const m=CW.m;for(const p of CF.peds){const tn=m.nodes[p.to],tx=tn.wx*CFK+p.off[0],tz=tn.wz*CFK+p.off[1],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);
+  const m=CW.m;for(const p of CF.peds){if(p.dead)continue;const pn=p.panic>0;if(pn)p.panic-=dt;const spd=pn?p.sp*3.2:p.sp;const tn=m.nodes[p.to],tx=tn.wx*CFK+p.off[0],tz=tn.wz*CFK+p.off[1],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);
     if(d<.8){p.node=p.to;const nb=m.adj[p.node];if(nb.length)p.to=nb[Math.floor(Math.random()*nb.length)][0];}
-    else{const s=Math.min(d,p.sp*dt);p.x+=dx/d*s;p.z+=dz/d*s;p.g.position.set(p.x,0,p.z);p.g.rotation.y+=(((Math.atan2(dx,dz)-p.g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*5);}}
+    else{const s=Math.min(d,spd*dt);p.x+=dx/d*s;p.z+=dz/d*s;p.g.position.set(p.x,0,p.z);p.g.rotation.y+=(((Math.atan2(dx,dz)-p.g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*5);}}
 }
 /* ---------- cielo y luz según la hora ---------- */
 const CFSKY=[[6,'#e8b48a',.7,.6,'#ffcf9a',0,0],[9,'#a9c6da',.9,1,'#fff0d8',0,0],[14,'#8fb8e0',1,1.1,'#fff3df',0,0],[17.5,'#e8a070',.8,.8,'#ffb07a',0,.1],[19,'#2a2f55',.45,.25,'#8da4e0',.5,.6],[21,'#0c1226',.35,.15,'#8da4e0',1,1],[24,'#080c1c',.3,.1,'#8da4e0',1,1]];

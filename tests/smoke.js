@@ -1194,6 +1194,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof cfStart==='function'&&typeof cfBuilding==='function'&&typeof CF==='object'&&cfSlotOf(0)===0&&cfSlotOf(400)===1&&cfSlotOf(900)===2&&cfHM(0)==='06:00'"),'CF engine');
   ok(E("(()=>{const h=jobsCard();return h.indexOf('data-act=\"jobv\"')<0&&h.indexOf('data-act=\"encv\"')<0&&h.indexOf('data-act=\"city\"')>0})()"),'CF jobsCard sin botones sueltos');
   ok(E("['cfmenu','cfwp','cfjob','cfenc','cfuse'].every(k=>typeof ACT[k]==='function')"),'CF acciones');
+  ok(E("typeof cfaFire==='function'&&typeof cfaDrive==='function'&&typeof cfaCarMesh==='function'&&typeof CFA==='object'&&typeof cfaCops==='function'"),'CF coches y disparos registrados');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
