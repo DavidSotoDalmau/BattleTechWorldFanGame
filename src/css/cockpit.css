@@ -438,3 +438,11 @@ body{background:#03060a}
 .mgx-lane{height:210px;background:#0f2331;border-color:#3b6a86}.mgx-lane .ln{border-bottom:1px dashed rgba(255,255,255,.32)}.mgx-lane span{font-size:38px}
 .mgx-field{border-color:#3b6a86;background-color:#0f2331}.mgx-field .c{font-size:30px}
 .mgb .sub,.mgb p.sub{color:#b9d3df}
+
+/* primera persona */
+.es3pr{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);display:none;padding:8px 16px;background:rgba(4,14,22,.88);border:1px solid var(--brass,#4dff9a);border-radius:8px;color:#e8f6ee;font-weight:700;cursor:pointer;z-index:4;box-shadow:0 0 18px rgba(77,255,154,.25)}
+.es3pr kbd{background:#4dff9a;color:#04140a;border-radius:4px;padding:1px 8px;margin-right:8px;font:800 13px monospace}
+.es3tip.hot{color:#ffd24a;background:rgba(40,28,4,.85)}
+.es3dp{position:absolute;left:12px;bottom:46px;display:none;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:4px;z-index:4;touch-action:none}.es3dp.on{display:grid}
+.es3dp button{background:rgba(4,14,22,.7);border:1px solid #3b6a86;border-radius:8px;color:#e8f6ee;font-size:18px;touch-action:none}
+.es3dp [data-k=up]{grid-column:2;grid-row:1}.es3dp [data-k=left]{grid-column:1;grid-row:2}.es3dp [data-k=down]{grid-column:2;grid-row:2}.es3dp [data-k=right]{grid-column:3;grid-row:2}
