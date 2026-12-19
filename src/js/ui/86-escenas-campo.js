@@ -60,7 +60,7 @@ ES_SC.minas={
     for(const x of[-5.6,-.4,4.8]){const sg=es3Label(TX('¡MINAS!','MINES!','MINEN!'),'#ff4a3a',1.1,.5);sg.position.set(x,1.5,-1.1);sc.add(sg);}
     /* granja aislada al fondo */
     cmHouse(sc,-7.5,-17,5.2,2.6,3.6,'#8a7b64','#6a3a2a');cmHouse(sc,5.5,-17.5,4.4,3,3.4,'#7a6a52','#55382a');es3Add(sc,es3B(.1,1.8,3),M('#5a4630'),-3,.9,-14);
-    es3Npc(sc,'#8a6a3a',-4.8,-14.6,Math.PI*.9,{model:'civil',tint:'#ffffff'});
+    es3Npc(sc,'#8a6a3a',-4.8,-14.6,Math.PI*.9,{model:'granjero',tint:'#ffffff'});
     for(const [x,z,s] of[[-10,-6,1.2],[-11,-11,1.5],[10,-5,1.3],[11,-10,1.6],[9,-14,1.2],[-9,-13,1.1],[13,-14,1.4]])cmTree(sc,x,z,s);
     for(const [x,z,s] of[[-8,-3,1],[8.6,-3.4,1.2],[-6.6,-9.5,.8],[7,-8,.9],[-9.5,-8,1.1]])cmRock(sc,x,z,s);
     /* minas enterradas: apenas un bulto de tierra */

@@ -118,7 +118,7 @@ function cfBuildMarks(){
   encs.forEach(e=>{const c=pickSpot('e'+e.id),[cx,cz]=cfWorld(c),a=cfPlaceSeed('b'+e.id)%628/100;let x=cx+Math.cos(a)*3.2,z=cz+Math.sin(a)*3.2;if(!cfOK(x,z)){x=cx;z=cz;}
     cfAddMark({kind:'enc',id:e.id,enc:e,x,z,y:3.6,open:true,name:LT(encOp(e.op).n),ic:'❗',r:3.4,npc:1});});
   /* los clientes son personas de pie con el icono encima */
-  CF.marks.filter(o=>o.npc).forEach((o,k)=>{if(o.guy){CF.root.remove(o.guy);}const mod=['civil','mercader','empleada','inspectora','guardiad','veterano'][cfPlaceSeed(o.id)%6];
+  CF.marks.filter(o=>o.npc).forEach((o,k)=>{if(o.guy){CF.root.remove(o.guy);}const mod=(o.enc&&o.enc.op==='minas')?'granjero':['civil','mercader','empleada','inspectora','guardiad','veterano'][cfPlaceSeed(o.id)%6];
     const g=new THREE.Group(),cap=new THREE.Mesh(new THREE.CapsuleGeometry(.28,1.0,4,8),cfM(o.kind==='enc'?'#8a6a1c':'#1f4f9a',{roughness:.8}));cap.position.y=.9;g.add(cap);g.position.set(o.x,0,o.z);CF.root.add(g);o.guy=g;
     charLoad(mod,()=>{try{const c=charSpawn(mod,'stand','#ffffff',.93);g.remove(cap);g.add(c);CF.mix.push(c.userData.mix);o.char=c;}catch(e){}});});
 }
