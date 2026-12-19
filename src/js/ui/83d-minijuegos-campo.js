@@ -17,8 +17,9 @@ function mgHold(p,done){
   const h=mgxOpen(p,`<div class="mgx-field ${dim===1?'one':''}" id="mxf"><i class="z" id="mxz"></i><i class="c" id="mxc">${p.icon||'✚'}</i></div><div class="mg-time"><i id="mxt"></i></div><div class="sub" id="mgs"></div>${pad}${shoot?`<div class="btns">${mgxBtn('f',0,0,p.fire||TX('Disparar','Fire','Feuer'),'pri')}</div>`:''}`);
   const f=mg$('mxf'),z=mg$('mxz'),c=mg$('mxc');
   const dims=()=>{const r=f.getBoundingClientRect();return [r.width||560,r.height||(dim===2?220:46)];};
-  const draw=()=>{const [fw,fh]=dims(),rad=R*Math.min(fw,fh)/2*(dim===1?1.6:1);z.style.width=z.style.height=rad*2+'px';z.style.left=((tx+1)/2*fw-rad)+'px';z.style.top=((ty+1)/2*fh-rad)+'px';c.style.left=((x+1)/2*100)+'%';c.style.top=dim===2?((y+1)/2*100)+'%':'50%';};
-  const hitNow=()=>{const [fw,fh]=dims(),rad=R*Math.min(fw,fh)/2*(dim===1?1.6:1);return Math.hypot((x-tx)*fw/2,dim===2?(y-ty)*fh/2:0)<=rad;};
+  const rd=(fw,fh)=>dim===1?R*fw/2*.7:R*Math.min(fw,fh)/2*1.15;
+  const draw=()=>{const [fw,fh]=dims(),rad=rd(fw,fh);if(dim===1){z.style.width=rad*2+'px';z.style.height='100%';z.style.top='0';z.style.borderRadius='10px';}else{z.style.width=z.style.height=rad*2+'px';z.style.top=((ty+1)/2*fh-rad)+'px';}z.style.left=((tx+1)/2*fw-rad)+'px';c.style.left=((x+1)/2*100)+'%';c.style.top=dim===2?((y+1)/2*100)+'%':'50%';};
+  const hitNow=()=>{const [fw,fh]=dims(),rad=rd(fw,fh);return Math.hypot((x-tx)*fw/2,dim===2?(y-ty)*fh/2:0)<=rad;};
   const fin=()=>{if(over)return;over=true;clearInterval(MGX.iv);mgEnd(done,{score:shoot?hits/N:inside/Math.max(1,ticks),hits,shots});};
   const upd=()=>{mg$('mgs').textContent=shoot?TX('Impactos: ','Hits: ','Treffer: ')+hits+'/'+shots+' · '+N:'';};
   MGX={iv:setInterval(()=>{if(over)return;t+=50;vx+=(Math.random()-.5)*dr*2;vy+=dim===2?(Math.random()-.5)*dr*2:0;vx*=.97;vy*=.97;x+=vx;y+=vy;

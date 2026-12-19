@@ -3,9 +3,24 @@
    y un minijuego por punto cuya nota decide la tirada. */
 ES_OPS3.push('minas','torre','desertor');
 
-const cmTree=(sc,x,z,s,c)=>{const M=es3Mat;es3Add(sc,new THREE.CylinderGeometry(.08*s,.12*s,1.2*s,6),M('#4a3322'),x,.6*s,z);es3Add(sc,new THREE.ConeGeometry(.75*s,1.9*s,7),M(c||'#2f4a2a',{roughness:1}),x,1.9*s,z);es3Add(sc,new THREE.ConeGeometry(.55*s,1.5*s,7),M(c||'#2f4a2a',{roughness:1}),x,2.8*s,z);};
-const cmRock=(sc,x,z,s,c)=>{const m=es3Add(sc,new THREE.DodecahedronGeometry(.5*s,0),es3Mat(c||'#6b6a64',{roughness:1}),x,.2*s,z);m.scale.y=.65;m.rotation.y=x*3+z;return m;};
-const cmGround=(sc,w,d,col,z)=>{const g=new THREE.Mesh(new THREE.PlaneGeometry(w,d),es3Mat(col,{roughness:1}));g.rotation.x=-Math.PI/2;g.position.set(0,0,z);sc.add(g);return g;};
+/* ---- kit de realismo: texturas procedurales, árboles y rocas reales ---- */
+const CMTX={};
+function cmTex(col,kind){const key=col+'|'+(kind||'');if(CMTX[key])return CMTX[key];const base=new THREE.Color(col),hsl={};base.getHSL(hsl);
+  const grass=kind==='grass'||(!kind&&base.g>base.r*1.05&&base.g>base.b*1.1),snow=hsl.l>.8,dark=hsl.l<.2;let q=1234+col.length*77+(col.charCodeAt(1)||0)*13;const rnd=()=>{q=(q*16807)%2147483647;return q/2147483647;};
+  const sh=(dl,ds)=>'#'+new THREE.Color().setHSL(hsl.h,Math.max(0,Math.min(1,hsl.s+(ds||0))),Math.max(0,Math.min(1,hsl.l+dl))).getHexString();
+  const t=br3Tex(256,256,(g,W,H)=>{g.fillStyle=col;g.fillRect(0,0,W,H);
+    for(let i=0;i<46;i++){const r=18+rnd()*54,x=rnd()*W,y=rnd()*H,dl=(rnd()-.5)*(snow?.07:.2);g.fillStyle=sh(dl,(rnd()-.5)*.08);g.globalAlpha=.16+rnd()*.16;for(const ox of[-W,0,W])for(const oy of[-H,0,H]){g.beginPath();g.arc(x+ox,y+oy,r,0,6.283);g.fill();}}
+    g.globalAlpha=1;
+    const n=dark?3200:2600;for(let i=0;i<n;i++){const dl=(rnd()-.5)*(snow?.06:dark?.12:.3);g.fillStyle=sh(dl,(rnd()-.5)*.1);g.globalAlpha=.22+rnd()*.3;g.fillRect(rnd()*W,rnd()*H,1+rnd()*2.6,1+rnd()*2.6);}
+    if(grass){g.lineWidth=1;for(let i=0;i<1400;i++){const x=rnd()*W,y=rnd()*H,l=3+rnd()*7;g.strokeStyle=sh((rnd()-.4)*.22,.05);g.globalAlpha=.55;g.beginPath();g.moveTo(x,y);g.lineTo(x+(rnd()-.5)*3,y-l);g.stroke();}}
+    g.globalAlpha=1;});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;if(t.anisotropy!==undefined)t.anisotropy=4;return CMTX[key]=t;}
+const cmTree=(sc,x,z,s,c)=>{const M=es3Mat,dead=c&&/^#[5-9a-f][0-9a-f][2-5]/i.test(c)&&!/^#[0-4]/.test(c),pick=['@tree-pines','@tree-grove','@tree-birch'][Math.abs(Math.floor(x*7+z*3))%3],f=dead?'@tree-bare':(c&&/^#2c4a3a|^#2f4a2a|^#1/i.test(c)?'@tree-pines':pick),g=es3Set(sc,f,x,z,(x*1.7+z)%6.28,2.6*s,'h');
+  if(!g){es3Add(sc,new THREE.CylinderGeometry(.08*s,.12*s,1.2*s,6),M('#4a3322'),x,.6*s,z);es3Add(sc,new THREE.ConeGeometry(.75*s,1.9*s,7),M(c||'#2f4a2a',{roughness:1}),x,1.9*s,z);es3Add(sc,new THREE.ConeGeometry(.55*s,1.5*s,7),M(c||'#2f4a2a',{roughness:1}),x,2.8*s,z);}return g;};
+const cmRock=(sc,x,z,s,c)=>{const g=new THREE.IcosahedronGeometry(.5*s,2),pos=g.attributes.position;let q=Math.floor(Math.abs(x*131+z*71))+7;const rnd=()=>{q=(q*16807)%2147483647;return q/2147483647;};const mp=new Map();
+  for(let i=0;i<pos.count;i++){const k=pos.getX(i).toFixed(3)+pos.getY(i).toFixed(3)+pos.getZ(i).toFixed(3);let d=mp.get(k);if(!d){d=.82+rnd()*.38;mp.set(k,d);}pos.setXYZ(i,pos.getX(i)*d*(1+.25*Math.sin(i*0)),pos.getY(i)*d,pos.getZ(i)*d);}
+  g.computeVertexNormals();const m=es3Add(sc,g,new THREE.MeshStandardMaterial({color:'#ffffff',map:cmTex(c||'#6b6a64','rock'),roughness:1,flatShading:true}),x,.2*s,z);m.scale.set(1.15,.62,.95);m.rotation.y=x*3+z;return m;};
+const cmGround=(sc,w,d,col,z)=>{const m=new THREE.MeshStandardMaterial({color:'#ffffff',map:cmTex(col),roughness:1}),g=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);m.map=m.map.clone();m.map.needsUpdate=true;m.map.repeat.set(w/5,d/5);g.rotation.x=-Math.PI/2;g.position.set(0,0,z);sc.add(g);return g;};
 const cmFlag=(sc,x,z,c)=>{es3Add(sc,es3B(.03,1.1,.03),es3Mat('#d8d8d8'),x,.55,z);es3Add(sc,es3B(.34,.22,.02),es3Mat(c||'#ff7a1a',{emissive:c||'#ff7a1a',emissiveIntensity:.35}),x+.18,.98,z);};
 const cmHouse=(sc,x,z,w,h,d,wall,roof)=>{const M=es3Mat;es3Add(sc,es3B(w,h,d),M(wall,{roughness:.9}),x,h/2,z);const r=es3Add(sc,new THREE.ConeGeometry(Math.max(w,d)*.72,h*.55,4),M(roof,{roughness:.9}),x,h+h*.27,z);r.rotation.y=Math.PI/4;es3Add(sc,es3B(.5,.9,.06),M('#3a2a1c'),x,.45,z+d/2+.03);es3Add(sc,es3B(.5,.4,.06),M('#e7c97a',{emissive:'#a8782a',emissiveIntensity:.5}),x+w*.28,1.2,z+d/2+.03);};
 const cmPhase=(key,i,names,cams,titles)=>{const st=ES.op.st[i];ES.ph=i;ENC.i=i;const c=cams[i];ES.cx=c[0];ES.cz=c[1];ES.focus=c[2];es3On(names[i]);
@@ -79,7 +94,7 @@ const TORRE_EV=[['Sintonizar la frecuencia de la torre','Tune to the tower’s f
 ES_SC.torre={
   build(e){
     const sc=ES.sc,M=es3Mat;ES.d={};ES.beacons=[];
-    sc.background=new THREE.Color('#05080d');sc.fog=new THREE.Fog('#05080d',12,40);sc.add(new THREE.HemisphereLight(0x6f8fc8,0x10151c,.75));const mn=new THREE.DirectionalLight(0x9db8ff,.6);mn.position.set(-6,10,4);sc.add(mn);
+    sc.background=br3Tex(8,256,(g,W,H)=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#04070f');gr.addColorStop(.5,'#0d1a2e');gr.addColorStop(.62,'#1b2c44');gr.addColorStop(1,'#0a121c');g.fillStyle=gr;g.fillRect(0,0,W,H);});sc.fog=new THREE.Fog('#0b1624',12,44);sc.add(new THREE.HemisphereLight(0x8fb0e8,0x1c2430,1.25));const mn=new THREE.DirectionalLight(0xb4c8ff,1.0);mn.position.set(-6,10,4);sc.add(mn);
     cmGround(sc,60,50,'#1e2a22',-12);
     for(const [x,z,s] of[[-11,-4,1.3],[11,-6,1.5],[-12,-12,1.6],[12,-14,1.4],[-9,-18,1.2]])cmTree(sc,x,z,s,'#1c3320');
     for(const [x,z,s] of[[-8,-2,1],[8,-3,1.2],[-6,-15,1],[7,-16,1.3]])cmRock(sc,x,z,s,'#3a3d40');
@@ -150,7 +165,7 @@ ES_SC.desertor={
     /* sendero */
     const tr=cmGround(sc,2.4,40,'#7a6648',-10);tr.position.y=.012;
     for(let k=0;k<14;k++){const z=2-k*1.6;es3Add(sc,es3B(.14,.02,.28),M('#3c2f1e',{roughness:1}),-.35+(k%2)*.7+Math.sin(k)*.15,.03,z);}
-    for(const [x,z,s] of[[-6,-1,1.4],[-8,-6,1.7],[6,-3,1.5],[8,-8,1.8],[-7,-12,1.5],[7,-14,1.6],[-4,-17,1.3],[4,-19,1.5],[-10,-3,1.8],[10,-1,1.6],[-9,-16,1.7]])cmTree(sc,x,z,s,'#334a28');
+    for(const [x,z,s] of[[-9,-2,1.3],[-11,-7,1.5],[9,-4,1.4],[11.5,-9,1.6],[-10,-13,1.4],[10,-15,1.5],[-5,-18,1.2],[5,-20,1.4],[-13,-4,1.6],[13,-2,1.5],[-12,-17,1.5]])cmTree(sc,x,z,s,'#334a28');
     for(const [x,z,s] of[[-3,-6,1.2],[3.4,-7,1.4],[-4,-9.5,1.6],[3,-10.5,1.1],[0,-9,1.9],[-2,-11,1.3],[4,-12,1.7]])cmRock(sc,x,z,s,'#7b6f60');
     /* campamento abandonado */
     if(!es3Set(sc,'tent',-4.4,-3.4,.5,3.8,'w')){const tent=es3Add(sc,new THREE.ConeGeometry(1.5,1.5,4),M('#5a6a3a',{roughness:.9}),-4.2,.75,-3.2);tent.rotation.y=Math.PI/4;}

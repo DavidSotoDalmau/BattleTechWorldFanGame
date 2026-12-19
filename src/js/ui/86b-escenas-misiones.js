@@ -138,7 +138,9 @@ function cm6Def(id,cfg){
   };
 }
 const cm6Up=(g,y)=>{if(g)g.position.y=y;return g;};
-const cm6Fog=(sc,bg,near,far,hemi,gnd,dirCol,dirI)=>{sc.background=new THREE.Color(bg);sc.fog=new THREE.Fog(bg,near,far);sc.add(new THREE.HemisphereLight(hemi,gnd,1.35));const d=new THREE.DirectionalLight(dirCol||0xffffff,dirI==null?1:dirI);d.position.set(5,9,6);sc.add(d);};
+const cm6Sky=(bg)=>{const c=new THREE.Color(bg),h={};c.getHSL(h);const top=new THREE.Color().setHSL(h.h+(h.l>.3?.02:0),Math.min(1,h.s+(h.l>.3?.25:.1)),Math.max(.02,h.l*(h.l>.3?.62:.5))),low=new THREE.Color().setHSL(h.h,h.s*.7,Math.min(.95,h.l*1.12));
+  return br3Tex(8,256,(g,W,H)=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#'+top.getHexString());gr.addColorStop(.45,bg);gr.addColorStop(.62,'#'+low.getHexString());gr.addColorStop(1,bg);g.fillStyle=gr;g.fillRect(0,0,W,H);});};
+const cm6Fog=(sc,bg,near,far,hemi,gnd,dirCol,dirI)=>{sc.background=cm6Sky(bg);sc.fog=new THREE.Fog(bg,near,far);sc.add(new THREE.HemisphereLight(hemi,gnd,1.35));const d=new THREE.DirectionalLight(dirCol||0xffffff,dirI==null?1:dirI);d.position.set(5,9,6);sc.add(d);};
 const cm6Pt=(sc,col,i,d,x,y,z)=>{const l=new THREE.PointLight(col,i,d,1.6);l.position.set(x,y,z);sc.add(l);return l;};
 const cm6Fence=(sc,x0,x1,z,h)=>{const M=es3Mat;for(let x=x0;x<=x1+.01;x+=1.2)es3Add(sc,es3B(.1,h||1,.1),M('#6a4a2b'),x,(h||1)/2,z);for(const y of[.35,.75])es3Add(sc,es3B(x1-x0,.08,.06),M('#7a5a36'),(x0+x1)/2,y*(h||1),z);};
 
@@ -160,7 +162,7 @@ cm6Def('orbita',{
     /* esclusa al fondo, consolas y carga flotante */
     es3Set(sc,'airlock',3.2,-21.6,0,3.0,'w');
     es3Set(sc,'cmdcon',-4.2,-8.5,Math.PI*.5,2.3,'w');es3Set(sc,'cmdcon',4.2,-13,-Math.PI*.5,2.3,'w');
-    const deb=[];for(let k=0;k<9;k++){const m=es3Add(sc,es3B(.25+rg()*.4,.08+rg()*.2,.2+rg()*.3),M(k%3?'#6a737d':'#8a5a3a',{metalness:.5,roughness:.6}),(rg()-.5)*5,1.2+rg()*2.4,-4-rg()*5);m.userData.s=[rg()*2,rg()*2,rg()*2];deb.push(m);}
+    const deb=[];for(let k=0;k<9;k++){const gg=new THREE.IcosahedronGeometry(.3+rg()*.28,1),ps=gg.attributes.position,mp=new Map();for(let v=0;v<ps.count;v++){const kk=ps.getX(v).toFixed(2)+ps.getY(v).toFixed(2)+ps.getZ(v).toFixed(2);let d=mp.get(kk);if(!d){d=.7+rg()*.6;mp.set(kk,d);}ps.setXYZ(v,ps.getX(v)*d*1.7,ps.getY(v)*d*.22,ps.getZ(v)*d*1.2);}gg.computeVertexNormals();const m=es3Add(sc,gg,new THREE.MeshStandardMaterial({color:'#ffffff',map:br3Metal(2,2,k%3?'#6a737d':'#8a5a3a'),metalness:.55,roughness:.55,flatShading:true}),(rg()-.5)*5,1.2+rg()*2.4,-4-rg()*5);m.userData.s=[rg()*2,rg()*2,rg()*2];deb.push(m);}
     ES.anim6.push(t=>{for(const m of deb){m.rotation.x=t*m.userData.s[0]*.5;m.rotation.y=t*m.userData.s[1]*.5;m.position.y+=Math.sin(t+m.userData.s[2]*3)*.0015;}});
     es3Npc(sc,'#c8cdd2',-3.4,-9.4,Math.PI*.5,{model:'tecnico'});es3Npc(sc,'#c8cdd2',3,-14,-Math.PI*.5,{model:'piloto'});
     es3Set(sc,'crate',-2.6,-16,.4,1.1,'w');es3Set(sc,'drum',1,-18,0,1.0,'h');es3Set(sc,'crate',5.4,-6,.2,1.0,'w');
