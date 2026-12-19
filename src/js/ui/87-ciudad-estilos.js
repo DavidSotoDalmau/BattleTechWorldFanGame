@@ -87,7 +87,7 @@ const CF_GEN={
     for(const sx of[-1,1])for(const sz of[-1,1]){g.add(cfCyl(.55,.7,s.h*.7,cream,sx*r*.95,s.h*.35,sz*r*.95,10));const c=new THREE.Mesh(new THREE.ConeGeometry(.85,2.2,10),cfM(P.roof,{metalness:.6}));c.position.set(sx*r*.95,s.h*.7+1.1,sz*r*.95);g.add(c);g.add(cfCyl(.7,.7,.25,cfNeon(P.neon[(sx+sz+2)%3]),sx*r*.95,s.h*.62,sz*r*.95,10));}
     const ar=new THREE.Mesh(new THREE.TorusGeometry(1.7,.25,8,16,Math.PI),cfM(P.trim,{metalness:.7}));ar.position.set(0,2.6,r*1.0);g.add(ar);
     g.add(cfBox(2.6,2.6,.2,cfM('#1a2430'),0,1.3,r+.02));
-    g.add(cfBox(1.6,s.h*.9,1.6,cfFacmat('#d9d4ee'),r*.2,s.h*.45+5.6,-r*.2));
+    g.add(cfBox(1.8,s.h*.9+5,1.8,cfFacmat('#d9d4ee'),-r*.2,(s.h*.9+5)/2,-r*1.15));
   },
   block(g,s,P,rnd){
     const con=cfM(P.wall,{roughness:1,map:fc3Tex('concrete',2,2)});let y=0;const n=2+(rnd()*2|0);
