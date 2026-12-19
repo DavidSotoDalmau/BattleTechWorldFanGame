@@ -1199,6 +1199,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof mgDefuse==='function'&&/mgDefuse\\(/.test(String(ES_SC.minas.run))"),'minas: la desactivación es un minijuego manual en primera persona');
   ok(E("typeof mgSneak==='function'&&typeof _mgWire2D==='function'&&/mgSneak\\(/.test(String(ES_SC.minas.run))"),'minas: el maletín (cables 3D) y el cruce (andando) en primera persona');
   ok(E("typeof cfgPlan==='function'&&typeof cfgBuild==='function'&&CHAR_FILE.granjero==='npc_granjero.glb'"),'granja: carretera, granjero con modelo propio');
+  ok(E("typeof cfBldTpl==='function'&&BLD_N.pagoda===3&&BLD_N.colon===4&&BLD_N.dome===3&&BLD_N.tower===4"),'edificios realistas por estilo registrados');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
