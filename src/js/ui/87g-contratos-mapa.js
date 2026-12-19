@@ -1,0 +1,71 @@
+/* ====== Contratos de habilidad en el mapa: NPC → briefing → localización con baliza → ejecutar allí ====== */
+const CFC_SITE={
+  hack:['🖥️','Oficina de la compañía rival'],subasta:['🔨','Almacén de subastas'],sabot:['🔍','Instalación sabotada'],contra:['📦','Muelle de carga'],
+  minas:['💣','Campo de minas (granja)'],desertor:['🕵️','Último avistamiento del desertor'],escolta:['🛡️','Punto de recogida del diplomático'],persec:['🚗','Punto de partida de la persecución'],
+  rescate:['⛑️','Zona del rescate'],milicia:['🎯','Campo de instrucción'],torre:['📡','Torre de comunicaciones'],orbita:['🛰️','Terminal de enlace orbital'],bestia:['🐄','Pastos de la granja']};
+const cfcAcc=()=>{const L=(S.enc&&S.enc.list)||[];return S.enc&&S.enc.acc?L.find(e=>e.id===S.enc.acc):null;};
+function cfcSpot(e,npc){
+  if((e.op==='minas'||e.op==='bestia')&&typeof CFG!=='undefined'&&CFG.farmer){const f=CFG.farmer,a=cfPlaceSeed(e.id)%628/100;
+    let x=f.x+Math.cos(a)*(e.op==='minas'?14:20),z=f.z+Math.sin(a)*(e.op==='minas'?14:20);if(!cfOK(x,z)){x=f.x+4;z=f.z+4;}return {x,z};}
+  const m=CW.m,sp=m.cells.filter(c=>c.rd||c.t==='plaza'||c.t==='park').map(c=>{const [x,z]=cfWorld(c);return {x,z};}).filter(p=>cfOK(p.x,p.z));
+  const far=sp.filter(p=>Math.hypot(p.x-npc.x,p.z-npc.z)>110);const L=far.length?far:sp;return L[cfPlaceSeed('s'+e.id)%L.length];
+}
+function cfcBuildSite(e){
+  const npc=CF.marks.find(o=>o.kind==='enc'&&o.enc&&o.enc.id===e.id)||{x:CF.px,z:CF.pz};
+  const p=cfcSpot(e,npc),th=CFC_SITE[e.op]||['❗','Lugar del encargo'],nm=LT(encOp(e.op).n);
+  const o=cfAddMark({kind:'esite',id:'s'+e.id,enc:e,x:p.x,z:p.z,y:11,open:true,name:th[1]+' · '+nm,ic:th[0],r:5.5});
+  const col='#ffd23f',g=new THREE.Group();
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,60,16,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false,fog:false}));beam.position.y=30;g.add(beam);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.25,32),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35}));base.position.y=.14;g.add(base);
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.25,3.4,.25),cfM('#333',{roughness:.8}));post.position.set(0,1.7,0);g.add(post);
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.1),new THREE.MeshBasicMaterial({map:cfLabelTex(th[1],th[0],col),transparent:true,side:THREE.DoubleSide}));sg.position.set(0,4.1,0);g.add(sg);
+  g.position.set(p.x,0,p.z);CF.root.add(g);o.site=g;return o;
+}
+function cfcApply(){
+  CF.marks.filter(o=>o.kind==='esite').forEach(o=>{CF.root.remove(o.sp);CF.root.remove(o.ring);if(o.site)CF.root.remove(o.site);});
+  CF.marks=CF.marks.filter(o=>o.kind!=='esite');
+  const e=cfcAcc();if(!e)return null;
+  /* el cliente ya no ofrece el contrato */
+  CF.marks.filter(o=>o.kind==='enc'&&o.enc&&o.enc.id===e.id).forEach(o=>{CF.root.remove(o.sp);CF.root.remove(o.ring);if(o.guy)CF.root.remove(o.guy);});
+  CF.marks=CF.marks.filter(o=>!(o.kind==='enc'&&o.enc&&o.enc.id===e.id));
+  return cfcBuildSite(e);
+}
+{const _b=cfBuildMarks;cfBuildMarks=function(){_b.apply(this,arguments);try{cfcApply();}catch(x){console.warn('cfc',x);}};}
+/* animación de la baliza */
+{const _s=cfaStep;cfaStep=function(dt){_s.apply(this,arguments);const t=performance.now()/1000;for(const o of CF.marks)if(o.kind==='esite'&&o.site){o.site.children[0].material.opacity=.16+.1*Math.sin(t*3);}};}
+/* iconos */
+{const _i=cfIconTex;cfIconTex=function(kind,open){if(kind!=='esite')return _i(kind,open);
+  return br3Tex(128,128,(g)=>{g.clearRect(0,0,128,128);g.fillStyle='#ff5a1f';g.beginPath();g.moveTo(64,10);g.lineTo(118,64);g.lineTo(64,118);g.lineTo(10,64);g.closePath();g.fill();g.lineWidth=7;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(64,64,22,0,7);g.fill();g.fillStyle='#ff5a1f';g.beginPath();g.arc(64,64,11,0,7);g.fill();});};}
+{const _g=cfGlyph;cfGlyph=function(g,o){if(o.kind!=='esite')return _g(g,o);g.fillStyle='#ff5a1f';g.beginPath();g.moveTo(0,-9);g.lineTo(9,0);g.lineTo(0,9);g.lineTo(-9,0);g.closePath();g.fill();g.lineWidth=1.8;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(0,0,3.2,0,7);g.fill();};}
+/* briefing detallado */
+function cfcBrief(e){
+  const op=encOp(e.op),th=CFC_SITE[e.op]||['❗',''],pc=pcW();
+  const sk=[...new Set(op.st.flatMap(s=>s.o.map(o=>o[1])))];
+  const best=(k,d)=>{let b=null;for(const w of S.warriors){if(w.w>=4)continue;const p=rpgCheck(w,k,d).p;if(!b||p>b.p)b={w,p};}return b;};
+  const risk=op.st.some(s=>s.o.some(o=>o[3]))?TX('Hay opciones con riesgo de salir herido.','Some options risk injury.','Manche Optionen bergen Verletzungsrisiko.'):TX('Sin riesgo serio de heridas.','No serious injury risk.','Kein ernstes Verletzungsrisiko.');
+  return `<h2>${th[0]} ${esc(LT(op.n))}</h2><div class="sub">${TX('Cliente','Client','Kunde')}: <b>${esc(e.cl)}</b> · ${op.days} ${TX('día(s)','day(s)','Tag(e)')} · ${ENC_DF[e.df]} · <b>${fmt(e.rew)} C</b></div>
+  <p>${esc(LT(op.d))}</p>
+  <div class="sub"><b>${TX('Plan de trabajo','Work plan','Arbeitsplan')}</b></div>
+  ${op.st.map((s,i)=>`<div class="sub">${i+1}. ${esc(LT(s.x))}</div>`).join('')}
+  <div class="sub" style="margin-top:6px"><b>${TX('Habilidades útiles (tu mejor candidato)','Useful skills (your best candidate)','Nützliche Fähigkeiten')}</b></div>
+  ${sk.map(k=>{const b=best(k,e.df);return `<div class="sub">${SKL[k][0]}${b?` · ${esc(b.w.name)} ≈ ${Math.round(b.p*100)} %`:''}</div>`;}).join('')}
+  <div class="sub" style="margin-top:6px">${risk} ${TX('Paga completa con 2 éxitos; +25 % si no fallas ninguna fase.','Full pay with 2 successes; +25% for a clean run.','Volle Bezahlung bei 2 Erfolgen; +25 % ohne Fehler.')}</div>
+  <div class="sub">📍 ${TX('Al aceptar te daré la localización: tendrás que ir allí y ejecutar el encargo.','On accepting, I will give you the location: you must go there and carry out the job.','Nach Annahme nenne ich den Ort: dort führst du den Auftrag aus.')}</div>
+  <div class="btns last"><button class="btn pri" data-act="cfenc" data-id="${e.id}" ${pc&&pc.w>3?'disabled':''}>${TX('Aceptar contrato','Take the contract','Vertrag annehmen')}</button><button class="btn" data-act="close">${TX('Ahora no','Not now','Jetzt nicht')}</button></div>`;
+}
+ACT.cfenc=function(d){closeModal();const e=encOffers().find(x=>x.id==d.id);if(!e)return;
+  S.enc.acc=e.id;save();const o=cfcApply();
+  if(o){CF.wp=o;const dist=Math.round(Math.hypot(o.x-CF.px,o.z-CF.pz));
+    cfMsg(TX('Contrato aceptado. Destino marcado: ','Contract accepted. Destination marked: ','Vertrag angenommen. Ziel: ')+o.name+' · '+dist+' m',6000);}
+  try{cfRefreshMarks();cfMini();}catch(x){}};
+/* cfUse: el cliente muestra el briefing; el lugar lanza la escena; el cliente de un contrato aceptado recuerda dónde ir */
+{const _u=cfUse;cfUse=function(){
+  if(!CF.on||cfBusy()||CF.menu||CF.car||!CF.near)return _u.apply(this,arguments);const o=CF.near;
+  if(o.kind==='enc'){try{if(document.pointerLockElement===CF.cv)document.exitPointerLock();}catch(x){}
+    if(cfcAcc()){cfMsg(TX('Ya tienes un contrato aceptado: termínalo antes de coger otro.','You already hold a contract: finish it first.','Du hast schon einen Vertrag.'),3500);return;}
+    modal(cfcBrief(o.enc));return;}
+  if(o.kind==='esite'){try{if(document.pointerLockElement===CF.cv)document.exitPointerLock();}catch(x){}
+    S.out.t=(S.out.t||0)+20;save();const id=o.enc.id;cfStop();ACT.encgo({id});return;}
+  return _u.apply(this,arguments);};}
+/* al terminar el encargo se libera el contrato aceptado */
+{const _f=encFinish;encFinish=function(){const id=ENC&&ENC.of&&ENC.of.id;const r=_f.apply(this,arguments);if(S.enc&&S.enc.acc===id){S.enc.acc=null;save();}return r;};}

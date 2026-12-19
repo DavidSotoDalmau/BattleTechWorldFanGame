@@ -51,9 +51,9 @@ function cfMsg(t,ms){const e=cfEl('cfmsg');if(!e)return;e.textContent=t;e.classL
 function cfMenu(on){
   const m=cfEl('cfmenu');if(!m)return;CF.menu=on;if(!on){m.style.display='none';return;}
   try{if(document.pointerLockElement===CF.cv)document.exitPointerLock();}catch(e){}
-  const dist=o=>Math.round(Math.hypot(o.x-CF.px,o.z-CF.pz)),ord={poi:0,lm:0,job:1,enc:2},L=[...CF.marks].sort((a,b)=>ord[a.kind]-ord[b.kind]||dist(a)-dist(b));
-  const row=(o,i)=>{const ic=o.kind==='poi'?`<i class="dot ${o.open?'g':'r'}"></i>`:o.kind==='job'?'<i class="job">📄</i>':o.kind==='enc'?'<i class="enc">!</i>':'<i class="dot y">★</i>';
-    const sub=o.kind==='poi'?(o.open?TX('abierto','open','offen'):TX('cerrado a esta hora','closed now','jetzt zu')):o.kind==='job'?TX('Trabajo local · ','Local job · ','Lokaler Job · ')+fmt(o.job.rew)+' C':o.kind==='enc'?TX('Contrato de habilidad · ','Skill contract · ','Fähigkeitsvertrag · ')+fmt(o.enc.rew)+' C':o.open?TX('abierto','open','offen'):TX('requiere prestigio','needs standing','Ansehen nötig');
+  const dist=o=>Math.round(Math.hypot(o.x-CF.px,o.z-CF.pz)),ord={esite:-1,poi:0,lm:0,job:1,enc:2},L=[...CF.marks].sort((a,b)=>ord[a.kind]-ord[b.kind]||dist(a)-dist(b));
+  const row=(o,i)=>{const ic=o.kind==='poi'?`<i class="dot ${o.open?'g':'r'}"></i>`:o.kind==='job'?'<i class="job">📄</i>':o.kind==='enc'?'<i class="enc">!</i>':o.kind==='esite'?'<i class="enc">🎯</i>':'<i class="dot y">★</i>';
+    const sub=o.kind==='poi'?(o.open?TX('abierto','open','offen'):TX('cerrado a esta hora','closed now','jetzt zu')):o.kind==='job'?TX('Trabajo local · ','Local job · ','Lokaler Job · ')+fmt(o.job.rew)+' C':o.kind==='esite'?TX('Contrato aceptado · lugar del encargo · ','Accepted contract · job site · ','Angenommen · Einsatzort · ')+fmt(o.enc.rew)+' C':o.kind==='enc'?TX('Contrato de habilidad · ','Skill contract · ','Fähigkeitsvertrag · ')+fmt(o.enc.rew)+' C':o.open?TX('abierto','open','offen'):TX('requiere prestigio','needs standing','Ansehen nötig');
     return `<button class="cf-row${CF.wp===o?' on':''}" data-act="cfwp" data-i="${CF.marks.indexOf(o)}">${ic}<span><b>${esc(o.name)}</b><small>${sub}</small></span><em>${dist(o)} m</em></button>`;};
   m.innerHTML=`<div class="cf-card"><h3>${esc(SYS[S.loc].n)} · ${cfHM(S.out.t)} · ${CFSLOT[cfSlotOf(S.out.t)]}</h3><p class="sub">${TX('Toca un lugar para marcar la ruta en el minimapa.','Tap a place to mark the route on the minimap.','Tippe einen Ort an, um die Route zu markieren.')}</p>
     <div class="cf-list">${L.map(row).join('')}</div>
