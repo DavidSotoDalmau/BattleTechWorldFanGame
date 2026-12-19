@@ -1201,6 +1201,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof cfgPlan==='function'&&typeof cfgBuild==='function'&&CHAR_FILE.granjero==='npc_granjero.glb'"),'granja: carretera, granjero con modelo propio');
   ok(E("typeof cfBldTpl==='function'&&BLD_N.pagoda===3&&BLD_N.colon===4&&BLD_N.dome===3&&BLD_N.tower===4&&BLD_N.block===3&&BLD_N.castle===4"),'edificios realistas por estilo registrados');
   ok(E("typeof cfcBrief==='function'&&typeof cfcApply==='function'&&Object.keys(CFC_SITE).length===13&&ENC_OPS.every(o=>CFC_SITE[o.id])"),'contratos en el mapa');
+  ok(E("typeof mg3Board==='function'&&typeof mgOdd==='function'&&typeof mgStamp==='function'&&typeof cfcFacade==='function'"),'minijuegos en el mundo 3D y fachadas');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
