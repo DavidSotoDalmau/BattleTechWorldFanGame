@@ -9190,7 +9190,7 @@ const ES_OPS3=['subasta','hack','sabot','contra'];
 const es3Can=id=>ES_OPS3.includes(id)&&typeof THREE!=='undefined'&&!(typeof mdOff==='function'&&mdOff());
 const es3Mat=(col,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.72,metalness:.25},o||{}));
 const es3B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
-function es3Set(sc,f,x,z,ry,sz,ax,yo){try{const C=es3Set.c&&es3Set.c.s===ES.sc?es3Set.c:(es3Set.c={s:ES.sc,m:{}}),t=C.m[f]||(C.m[f]=glbParse(mdBytes('set_'+f+'.glb'))),c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),k=sz/(ax==='h'?s.y:ax==='w'?s.x:ax==='d'?s.z:Math.max(s.x,s.y,s.z)),ct=bb.getCenter(new THREE.Vector3()),g=new THREE.Group();c.scale.multiplyScalar(k);c.position.set(-ct.x*k,-bb.min.y*k,-ct.z*k);g.add(c);g.position.set(x,yo||0,z);g.rotation.y=ry||0;if(typeof GFX3==='object')GFX3.mats(c,ES.r);sc.add(g);return g;}catch(e){return null;}}
+function es3Set(sc,f,x,z,ry,sz,ax,yo){try{const C=es3Set.c&&es3Set.c.s===ES.sc?es3Set.c:(es3Set.c={s:ES.sc,m:{}}),t=C.m[f]||(C.m[f]=glbParse(mdBytes((f[0]==='@'?f.slice(1):'set_'+f)+'.glb'))),c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),k=sz/(ax==='h'?s.y:ax==='w'?s.x:ax==='d'?s.z:Math.max(s.x,s.y,s.z)),ct=bb.getCenter(new THREE.Vector3()),g=new THREE.Group();c.scale.multiplyScalar(k);c.position.set(-ct.x*k,-bb.min.y*k,-ct.z*k);g.add(c);g.position.set(x,yo||0,z);g.rotation.y=ry||0;if(typeof GFX3==='object')GFX3.mats(c,ES.r);sc.add(g);return g;}catch(e){return null;}}
 function es3Add(g,geo,mat,x,y,z,ry){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;g.add(m);return m;}
 function es3Label(txt,col,w,h){const t=br3Tex(512,128,(g,W,H)=>{g.fillStyle='rgba(3,10,16,.95)';g.fillRect(0,0,W,H);g.strokeStyle=col;g.lineWidth=6;g.strokeRect(5,5,W-10,H-10);g.fillStyle=col;let fs=64;do{g.font='800 '+fs+'px "Big Shoulders Display","Arial Narrow",sans-serif';fs-=2;}while(g.measureText(txt).width>W-36&&fs>16);g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H/2+3);});
   return new THREE.Mesh(new THREE.PlaneGeometry(w||1.6,h||.4),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
@@ -10399,16 +10399,30 @@ cm6Def('orbita',{
 });
 
 /* ---------- RESCATE EN LA MONTAÑA ---------- */
+/* cumbre irregular: cono con ruido y color por altura (roca → nieve) */
+function cm6Peak(sc,x,z,s,snowAt,seed){const g=new THREE.ConeGeometry(s*.95,s*2.6,14,9,true),pos=g.attributes.position,col=[],h=s*2.6;let q=seed||1;const rnd=()=>{q=(q*16807)%2147483647;return q/2147483647;};
+  const nz=new Map();for(let i=0;i<pos.count;i++){const px=pos.getX(i),py=pos.getY(i),pz=pos.getZ(i),k=Math.round(px*10)+','+Math.round(py*10)+','+Math.round(pz*10);let d=nz.get(k);if(!d){d=[(rnd()-.5)*s*.22,(rnd()-.5)*s*.16,(rnd()-.5)*s*.22];nz.set(k,d);}
+    const f=(h/2-py)/h;pos.setXYZ(i,px+d[0]*f,py+d[1]*(f>.02?1:0),pz+d[2]*f);}
+  g.computeVertexNormals();
+  const rock=new THREE.Color('#6a655e'),dark=new THREE.Color('#4a4640'),snow=new THREE.Color('#f4f8fc');
+  for(let i=0;i<pos.count;i++){const t=(pos.getY(i)+h/2)/h,n=(Math.sin(pos.getX(i)*3.1+pos.getZ(i)*2.3)+1)/2,c=(t>snowAt+n*.12)?snow:rock.clone().lerp(dark,n*.8);col.push(c.r,c.g,c.b);}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}));m.position.set(x,h/2-.4,z);m.rotation.y=seed*1.7;sc.add(m);return m;}
+function cm6Pine(sc,x,z,s,ry){const g=es3Set(sc,'@tree-pines',x,z,ry||0,s,'h');if(!g)cmTree(sc,x,z,s*.6,'#2c4a3a');return g;}
 cm6Def('rescate',{
   env(sc){const M=es3Mat;
     cm6Fog(sc,'#b9ccdb',16,52,0xeaf4ff,0x7a8a98,0xfff4e0,1.1);
     cmGround(sc,80,60,'#dfe8ee',-14);
-    /* pared de roca y cumbres */
-    for(const [x,z,s,c] of[[-8,-17,5,'#66625c'],[-3,-20,6.5,'#5a5650'],[4,-19,5.4,'#6c6862'],[10,-16,4.4,'#5e5a54'],[-12,-14,3.6,'#625e58']]){const m=es3Add(sc,new THREE.ConeGeometry(s*.9,s*2.4,6),M(c,{roughness:1}),x,s*1.2,z);m.rotation.y=x;es3Add(sc,new THREE.ConeGeometry(s*.45,s*.8,6),M('#f4f8fb',{roughness:.9}),x,s*2.15,z).rotation.y=x;}
-    for(const [x,z,s] of[[-9,-5,1.4],[10,-6,1.6],[-11,-10,1.3],[11,-12,1.5],[6,-17,1.2]])cmTree(sc,x,z,s,'#2c4a3a');
+    /* cordillera: cumbres rugosas con nieve en lo alto, varias capas */
+    [[-9,-19,5.2,.55],[-3,-22,7.2,.5],[4.5,-21,5.8,.52],[11,-18,4.8,.6],[-14,-15,4,.62],[16,-14,4.2,.6],[0,-28,9,.45],[-12,-26,6.5,.5],[10,-27,7,.5]].forEach(([x,z,s,sn],n)=>cm6Peak(sc,x,z,s,sn,n+3));
+    /* bosque de pinos */
+    [[-12,-5,2.8],[-13.5,-9,3.2],[12.5,-5.6,2.9],[14,-10,3.3],[-11,-14,3.2],[12,-15,3.2],[8.5,-18,3],[-7.5,-17.5,3],[15.5,-3,2.8],[-15.5,-4,2.9],[-3,-18.5,3.2],[14.5,-16,3.2]].forEach(([x,z,s],n)=>cm6Pine(sc,x,z,s,n*1.3));
     for(const [x,z,s] of[[-7,-3,1.2],[8,-3.4,1],[-4,-11,1.4],[2,-14,1.1],[-9,-8,.9]])cmRock(sc,x,z,s,'#7a7770');
     /* río helado */
-    const rv=es3Add(sc,new THREE.PlaneGeometry(40,2.6),M('#7fb8d8',{roughness:.2,metalness:.2}),0,.03,-3.2);rv.rotation.x=-Math.PI/2;
+    const rv=es3Add(sc,new THREE.PlaneGeometry(40,2.8),M('#3f86b8',{roughness:.15,metalness:.35,emissive:'#12354f',emissiveIntensity:.5}),0,.04,-3.2);rv.rotation.x=-Math.PI/2;
+    for(let k=0;k<3;k++){const bk=es3Add(sc,new THREE.PlaneGeometry(40,.5),M('#eef6fb',{roughness:.9}),0,.06,-4.9+k*0+(k?0:0));bk.rotation.x=-Math.PI/2;bk.visible=k===0;}
+    for(const zz of[-1.6,-4.9]){const bank=es3Add(sc,new THREE.BoxGeometry(40,.16,.5),M('#f4f8fc',{roughness:1}),0,.08,zz);}
+    for(let k=0;k<26;k++){const fl=es3Add(sc,new THREE.BoxGeometry(.5+Math.random()*.9,.05,.3+Math.random()*.4),M('#dff0fa',{roughness:.3}),-18+k*1.45,.07,-3.2+(Math.random()-.5)*2);fl.rotation.y=Math.random();}
     for(const x of[-2.4,2.6]){es3Add(sc,es3B(.04,.04,3),M('#e0c070'),x,.5,-3.2).rotation.y=Math.PI/2;}
     es3Add(sc,es3B(9,.05,.05),M('#e0c070'),0,.9,-2.2);
     /* campamento */
