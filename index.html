@@ -16134,7 +16134,7 @@ const CFC_SITE={
   rescate:['⛑️','Zona del rescate'],milicia:['🎯','Campo de instrucción'],torre:['📡','Torre de comunicaciones'],orbita:['🛰️','Terminal de enlace orbital'],bestia:['🐄','Pastos de la granja']};
 const cfcAcc=()=>{const L=(S.enc&&S.enc.list)||[];return S.enc&&S.enc.acc?L.find(e=>e.id===S.enc.acc):null;};
 function cfcSpot(e,npc){
-  if((e.op==='minas'||e.op==='bestia')&&typeof CFG!=='undefined'&&CFG.farmer){const f=CFG.farmer,a=cfPlaceSeed(e.id)%628/100;
+  if((e.op==='minas'||e.op==='bestia')&&typeof CFG!=='undefined'&&CFG.farmer){const f={x:CFG.farmer[0],z:CFG.farmer[1]},a=cfPlaceSeed(e.id)%628/100;
     let x=f.x+Math.cos(a)*(e.op==='minas'?14:20),z=f.z+Math.sin(a)*(e.op==='minas'?14:20);if(!cfOK(x,z)){x=f.x+4;z=f.z+4;}return {x,z};}
   const m=CW.m,sp=m.cells.filter(c=>c.rd||c.t==='plaza'||c.t==='park').map(c=>{const [x,z]=cfWorld(c);return {x,z};}).filter(p=>cfOK(p.x,p.z));
   const far=sp.filter(p=>Math.hypot(p.x-npc.x,p.z-npc.z)>110);const L=far.length?far:sp;return L[cfPlaceSeed('s'+e.id)%L.length];
@@ -16194,10 +16194,38 @@ ACT.cfenc=function(d){closeModal();const e=encOffers().find(x=>x.id==d.id);if(!e
     if(cfcAcc()){cfMsg(TX('Ya tienes un contrato aceptado: termínalo antes de coger otro.','You already hold a contract: finish it first.','Du hast schon einen Vertrag.'),3500);return;}
     modal(cfcBrief(o.enc));return;}
   if(o.kind==='esite'){try{if(document.pointerLockElement===CF.cv)document.exitPointerLock();}catch(x){}
-    S.out.t=(S.out.t||0)+20;save();const id=o.enc.id;cfStop();ACT.encgo({id});return;}
+    S.out.t=(S.out.t||0)+20;save();const id=o.enc.id;CFC.ret={x:o.x,z:o.z};ES.cityReq={x:o.x,z:o.z};cfStop();try{ACT.encgo({id});}finally{ES.cityReq=null;}return;}
   return _u.apply(this,arguments);};}
 /* al terminar el encargo se libera el contrato aceptado */
 {const _f=encFinish;encFinish=function(){const id=ENC&&ENC.of&&ENC.of.id;const r=_f.apply(this,arguments);if(S.enc&&S.enc.acc===id){S.enc.acc=null;save();}return r;};}
+
+/* ====== la escena se monta DENTRO del mundo de la ciudad: mismo renderer, mismo cielo, mismas calles ====== */
+const CFC={ret:null};
+{const _i=es3Init;es3Init=function(){
+  if(!ES.cityReq||!CF.r||!CF.sc)return _i.apply(this,arguments);
+  try{const q=ES.cityReq,room=new THREE.Group();room.position.set(q.x,.14,q.z);CF.sc.add(room);
+    const pr=Object.create(CF.r);pr.render=(sc,cam)=>CF.r.render(CF.sc,cam);pr.dispose=pr.forceContextLoss=()=>{};
+    const cam=new THREE.PerspectiveCamera(70,1.6,.05,600);room.add(cam);
+    const hid=[];for(const c of CF.root.children){if(!(c.isGroup||c.isSprite||(c.geometry&&c.geometry.type==='RingGeometry')))continue;
+      if(Math.hypot(c.position.x-q.x,c.position.z-(q.z-6))<26){if(c.visible!==false){c.visible=false;hid.push(c);}}}
+    CF.r.domElement.classList.add('es3cv');
+    Object.assign(ES,{r:pr,cv:CF.r.domElement,sc:room,cam,hs:{},pick:[],anim:[],mix:[],clk:performance.now(),yaw:0,pitch:-.05,vy:0,cx:0,cz:3.6,focus:null,go:null,hov:null,pad:{},solid:[],walk:false,keys:{},city:{room,hid}});
+    cam.position.set(0,1.62,3.6);if(!CF.esB){CF.esB=1;es3Bind(ES.cv);}return true;
+  }catch(e){console.warn('cfc room',e);ES.r=null;ES.city=null;return false;}};}
+{const _o=es3Open;es3Open=function(e){const had=!!ES.cityReq,ge=GFX3.env;if(had)GFX3.env=null;let ok;try{ok=_o.apply(this,arguments);}finally{GFX3.env=ge;}
+  if(ok&&ES.city){/* las luces propias de la sala no deben inundar la calle */
+    ES.sc.traverse(o=>{if(o.isHemisphereLight)o.intensity*=.3;else if(o.isDirectionalLight)o.intensity*=.4;});}
+  return ok;};}
+{const _d=es3Dispose;es3Dispose=function(){const c=ES.city;if(!c)return _d.apply(this,arguments);
+  cancelAnimationFrame(ES.raf);ES.raf=0;clearTimeout(ES.gt);
+  ES.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});
+  if(c.room.parent)c.room.parent.remove(c.room);c.hid.forEach(g=>g.visible=true);
+  try{CF.r.domElement.classList.remove('es3cv');}catch(x){}
+  ES.city=null;ES.r=null;ES.sc=null;ES.cv=null;ES.on=false;};}
+/* al terminar, se vuelve a la calle, junto al lugar del encargo */
+{const _e=ACT.encend;ACT.encend=function(){const r=CFC.ret;CFC.ret=null;
+  if(r&&S.out&&S.out.live&&typeof cityMap==='function'){closeModal();CF.px=r.x;CF.pz=r.z+5;CF.yaw=Math.PI;CF.pitch=-.03;cityMap();return;}
+  return _e.apply(this,arguments);};}
 /* ====== HISTORIAS NUEVAS: tregua con un archienemigo, contrabando, la clínica sin nombre y el silencio de la estación ======
    «tregua» se puede repetir cada vez que surge un archienemigo nuevo. */
 Object.assign(STORY,{
