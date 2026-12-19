@@ -1195,6 +1195,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("(()=>{const h=jobsCard();return h.indexOf('data-act=\"jobv\"')<0&&h.indexOf('data-act=\"encv\"')<0&&h.indexOf('data-act=\"city\"')>0})()"),'CF jobsCard sin botones sueltos');
   ok(E("['cfmenu','cfwp','cfjob','cfenc','cfuse'].every(k=>typeof ACT[k]==='function')"),'CF acciones');
   ok(E("typeof cfaFire==='function'&&typeof cfaDrive==='function'&&typeof cfaCarMesh==='function'&&typeof CFA==='object'&&typeof cfaCops==='function'"),'CF coches y disparos registrados');
+  ok(E("typeof mgMines==='function'&&/mgMines\\(/.test(String(ES_SC.minas.run))"),'minas: el detector es un minijuego en primera persona');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

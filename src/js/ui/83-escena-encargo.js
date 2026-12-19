@@ -60,7 +60,10 @@ function es3Dispose(){
 function es3Fov(){const cv=ES.cv,asp=Math.max(.4,(cv.clientWidth||600)/(cv.clientHeight||400)),hf=72*Math.PI/180,vf=2*Math.atan(Math.tan(hf/2)/asp);ES.cam.aspect=asp;ES.cam.fov=Math.min(78,Math.max(46,vf*180/Math.PI));ES.cam.updateProjectionMatrix();}
 function es3Bind(cv){
   let moved=0,last=null,id0=null;
-  cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);}catch(_){}last=[e.clientX,e.clientY,performance.now()];id0=e.pointerId;moved=0;ES.vy=0;});
+  if(!es3Bind.mm){es3Bind.mm=1;document.addEventListener('mousemove',e=>{if(!ES.on||!ES.cv||document.pointerLockElement!==ES.cv||!ES.walk||(MGX&&!MGX.look))return;ES.focus=null;ES.vy=0;ES.yaw+=e.movementX*.0024;ES.pitch=Math.max(-.9,Math.min(.8,ES.pitch-e.movementY*.0022));});}
+  cv.addEventListener('pointerdown',e=>{if(ES.walk&&e.pointerType==='mouse'&&(!MGX||MGX.look)){if(document.pointerLockElement===cv){if(MGX&&MGX.click)MGX.click();else if(!MGX&&ES.use&&!ES.go)es3Hotspot(ES.use);return;}
+      if(!ES.nolock){try{const r=cv.requestPointerLock&&cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{ES.nolock=true;});}catch(_){ES.nolock=true;}}}
+    try{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);}catch(_){}last=[e.clientX,e.clientY,performance.now()];id0=e.pointerId;moved=0;ES.vy=0;});
   cv.addEventListener('pointermove',e=>{
     if(last&&e.pointerId===id0){const dx=e.clientX-last[0],dy=e.clientY-last[1],dt=Math.max(8,performance.now()-last[2]);moved+=Math.abs(dx)+Math.abs(dy);
       if(moved>6){const k=ES.cam.fov*Math.PI/180/Math.max(200,cv.clientHeight);ES.focus=null;ES.yaw-=dx*k;ES.pitch=Math.max(ES.walk?-.9:-.45,Math.min(ES.walk?.8:.3,ES.pitch-dy*k*.7));ES.vy=-dx*k/dt*16;}last=[e.clientX,e.clientY,performance.now()];}
@@ -71,14 +74,14 @@ function es3Bind(cv){
 }
 function es3Ray(cx,cy){const rc=ES.cv.getBoundingClientRect(),ndc=new THREE.Vector2((cx-rc.left)/rc.width*2-1,-((cy-rc.top)/rc.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(ndc,ES.cam);
   const hit=ray.intersectObjects(ES.pick,false).find(h=>ES.hs[h.object.userData.hs]&&ES.hs[h.object.userData.hs].on);return hit?hit.object.userData.hs:null;}
-function es3Tap(id){if(ES.go||(MGX))return;if(ES.walk){const n=es3Near(id);if(n.d<=3.4)es3Hotspot(id);else es3Msg(TX('Acércate más a ','Get closer to ','Geh näher an ')+(ES.hs[id]?ES.hs[id].label:''));return;}es3Go(id,()=>es3Hotspot(id));}
+function es3Tap(id){try{if(document.pointerLockElement===ES.cv)document.exitPointerLock();}catch(_){}if(ES.go||(MGX))return;if(ES.walk){const n=es3Near(id);if(n.d<=3.4)es3Hotspot(id);else es3Msg(TX('Acércate más a ','Get closer to ','Geh näher an ')+(ES.hs[id]?ES.hs[id].label:''));return;}es3Go(id,()=>es3Hotspot(id));}
 /* ---------- primera persona: caminar con cursores / WASD ---------- */
 const ES_BND={subasta:[-6.8,6.8,-9.3,5.4],hack:[-7.4,7.4,-11.4,5.4],sabot:[-8.4,8.4,-11.4,5.4],casino:[-8.4,8.4,-15.4,5.4],escolta:[-9.8,20,-21,3.6],orbita:[-5.9,5.9,-21,4.6],persec:[-8,8,-26,6],contra:[-9,9,-16,6],minas:[-10,10,-15,6],torre:[-11,11,-16,6],desertor:[-10,10,-17,6],rescate:[-11,11,-13,5],milicia:[-11,11,-15,6],bestia:[-11,11,-13,5]};
 function es3Blocked(x,z){const b=ES.bnd||[-8,8,-12,6],r=.3;if(x<b[0]||x>b[1]||z<b[2]||z>b[3])return true;for(const q of ES.solid){if(q[5]&&q[5].visible===false)continue;if(x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r)return true;}return false;}
 function es3Near(id){const h=ES.hs[id],m=ES.pick.find(o=>o.userData.hs===id);if(!h||!m)return{d:99,a:3};const p=m.geometry.parameters,cam=ES.cam.position,hx=p.width/2,hz=p.depth/2,dx=Math.max(m.position.x-hx-cam.x,0,cam.x-(m.position.x+hx)),dz=Math.max(m.position.z-hz-cam.z,0,cam.z-(m.position.z+hz)),d=Math.hypot(dx,dz);
   const fx=Math.sin(ES.yaw),fz=-Math.cos(ES.yaw),vx=m.position.x-cam.x,vz=m.position.z-cam.z,l=Math.hypot(vx,vz)||1;return{d,a:Math.acos(Math.max(-1,Math.min(1,(fx*vx+fz*vz)/l)))};}
 function es3Msg(t){const e=esEl('es3tip');if(!e)return;e.textContent=t;e.classList.add('hot');clearTimeout(es3Msg.t);es3Msg.t=setTimeout(()=>{if(e){e.textContent=es3TipText();e.classList.remove('hot');}},2200);}
-function es3TipText(){return ES.walk?TX('↑↓ andar · ←→ girar · A/D lateral · Mayús correr · E interactuar','↑↓ walk · ←→ turn · A/D strafe · Shift run · E interact','↑↓ gehen · ←→ drehen · A/D seitlich · Umschalt rennen · E benutzen'):TX('Arrastra para mirar · toca un punto brillante · 🚶 para caminar','Drag to look · tap a glowing marker · 🚶 to walk','Ziehen zum Umsehen · leuchtenden Punkt antippen · 🚶 zum Gehen');}
+function es3TipText(){return ES.walk?TX('WASD andar · ratón mirar (clic para capturarlo) · Mayús correr · E o clic interactuar · Esc suelta el ratón','WASD walk · mouse look (click to capture) · Shift run · E or click interact · Esc frees the mouse','WASD gehen · Maus umsehen (Klick zum Erfassen) · Umschalt rennen · E oder Klick benutzen · Esc gibt die Maus frei'):TX('Arrastra para mirar · toca un punto brillante · 🚶 para caminar','Drag to look · tap a glowing marker · 🚶 to walk','Ziehen zum Umsehen · leuchtenden Punkt antippen · 🚶 zum Gehen');}
 function es3Walk(){
   const now=performance.now(),dt=Math.min(.08,(now-(ES.wt||now))/1000);ES.wt=now;const pr=esEl('es3pr');
   if(!ES.walk||ES.go||(MGX&&!MGX.fps)){if(pr)pr.style.display='none';return false;}
@@ -139,11 +142,11 @@ function es3Open(e){
   <div class="es3side" id="es3p"></div><div class="es3bar" id="es3bar"></div>`;
   document.body.appendChild(el);{const dp=el.querySelector('#es3dp');dp.querySelectorAll('button').forEach(b=>{const k=b.dataset.k,on=v=>ev=>{ev.preventDefault();ES.keys[k]=v;};b.addEventListener('pointerdown',on(true));b.addEventListener('pointerup',on(false));b.addEventListener('pointerleave',on(false));b.addEventListener('pointercancel',on(false));});}esEl('es3st').insertBefore(ES.cv,esEl('es3st').firstChild);
   ES.sc.background=new THREE.Color('#06090d');
-  ES.solid=[];ES.bnd=ES_BND[e.op]||null;ES.walk=false;ES.keys={};ES.kd=ev=>es3Key(ev,true);ES.ku=ev=>es3Key(ev,false);document.addEventListener('keydown',ES.kd);document.addEventListener('keyup',ES.ku);
+  ES.solid=[];ES.bnd=ES_BND[e.op]||null;ES.walk=false;ES.nolock=false;ES.keys={};ES.kd=ev=>es3Key(ev,true);ES.ku=ev=>es3Key(ev,false);document.addEventListener('keydown',ES.kd);document.addEventListener('keyup',ES.ku);
   ES_SC[e.op].build(e);
   GFX3.env&&GFX3.env(ES.r,ES.sc,'bay',.35);GFX3.mats&&GFX3.mats(ES.sc,ES.r,.35);
   ES.r.setSize(esEl('es3st').clientWidth||600,esEl('es3st').clientHeight||400,false);es3Fov();ES.raf=requestAnimationFrame(es3Loop);
-  ES_SC[e.op].phase(0);return true;
+  ES_SC[e.op].phase(0);es3WalkSet(true);return true;
 }
 function es3Close(){mgStop();if(ES.kd){document.removeEventListener('keydown',ES.kd);document.removeEventListener('keyup',ES.ku);ES.kd=ES.ku=null;}const el=esEl('es3');if(el)el.remove();es3Dispose();}
 /* una fase termina: se anota y se enseña el resultado en el panel */
@@ -164,7 +167,7 @@ function es3OptPanel(i,mgName,intro){
 function es3OptEnd(i,res,thr){const a=es3Actor(),st=ES.op.st[ES.ph],o=st.o[i],j=es3Judge(res.score,thr,o[1],o[2]+ES.of.df);
   es3PhaseEnd(j.ok,LT(j.ok?st.ok:st.ko)+(j.saved?' '+TX('Tu agente lo remata con oficio.','Your agent saves it with skill.','Dein Agent rettet es mit Können.'):''),!!o[3]);}
 const es3Lvl=(i)=>{const o=ES.op.st[ES.ph].o[i];return skillLevel(es3Actor(),o[1]);};
-function es3Hotspot(id){const sc=ES_SC[ES.of.op];if(sc&&sc.hot)sc.hot(id);}
+function es3Hotspot(id){try{if(document.pointerLockElement===ES.cv)document.exitPointerLock();}catch(_){}const sc=ES_SC[ES.of.op];if(sc&&sc.hot)sc.hot(id);}
 Object.assign(ACT,{
   esact(d,el){ES.actor=+el.value;const sc=ES_SC[ES.of.op];if(sc&&sc.refresh)sc.refresh();else if(sc&&sc.back)sc.back();},
   eshot(d){if(ES.go||MGX)return;es3Tap(d.id);},

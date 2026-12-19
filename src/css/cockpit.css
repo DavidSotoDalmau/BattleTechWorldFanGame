@@ -500,3 +500,5 @@ body{background:#03060a}
 .cf-st{position:absolute;right:12px;top:52px;text-align:right;color:#fff;text-shadow:0 1px 3px #000;font-weight:700}.cf-st .hp{width:150px;height:10px;background:rgba(0,0,0,.6);border:1px solid #fff5;margin-left:auto}.cf-st .hp i{display:block;height:100%;background:#e5383b}
 .cf-st .heat{font-size:20px;letter-spacing:2px;color:#556}.cf-st .heat.on{color:#4aa3ff;animation:cfh .5s infinite alternate}@keyframes cfh{to{color:#ff4a4a}}.cf-st .am{font-size:18px;margin-top:2px}
 .cf-dp{grid-template-columns:repeat(4,52px)}.cf-dp .f{grid-column:4;grid-row:2;background:#e5383b}
+.fps.mn .mn-pan{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);padding:6px;background:rgba(5,12,10,.85);border:2px solid #2c4a3c;border-radius:8px}.fps.mn .mn-pan .mn-scr{position:static;inset:auto;width:300px;height:150px;display:block;border-radius:4px}
+.fps.mn .mn-hint{position:absolute;left:0;right:0;bottom:232px;text-align:center;font-size:12px;color:#cfe;text-shadow:0 1px 3px #000}
