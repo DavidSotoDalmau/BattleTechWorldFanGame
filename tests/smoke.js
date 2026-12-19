@@ -1197,6 +1197,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof cfaFire==='function'&&typeof cfaDrive==='function'&&typeof cfaCarMesh==='function'&&typeof CFA==='object'&&typeof cfaCops==='function'"),'CF coches y disparos registrados');
   ok(E("typeof mgMines==='function'&&/mgMines\\(/.test(String(ES_SC.minas.run))"),'minas: el detector es un minijuego en primera persona');
   ok(E("typeof mgDefuse==='function'&&/mgDefuse\\(/.test(String(ES_SC.minas.run))"),'minas: la desactivación es un minijuego manual en primera persona');
+  ok(E("typeof mgSneak==='function'&&typeof _mgWire2D==='function'&&/mgSneak\\(/.test(String(ES_SC.minas.run))"),'minas: el maletín (cables 3D) y el cruce (andando) en primera persona');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
