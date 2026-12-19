@@ -76,7 +76,7 @@ persec:[
   (t,l,d,f)=>mgHold({title:t,mode:'shoot',moving:true,shots:3,dim:2,icon:'✚',fire:TX('Lanzar','Throw','Werfen'),zone:.2-d*.02,drift:.012,intro:Tt(['La mira oscila y el blanco corre: corrige y lanza.','The reticle sways and the target runs: correct and throw.','Das Fadenkreuz schwankt und das Ziel rennt: Korrigiere und wirf.'])},f))],
 milicia:[
  sp(['minijuego: demostración de tiro','minigame: shooting demonstration','Minispiel: Schießvorführung'],['Enseña con el ejemplo cómo se dispara: respira, centra la mira y aprieta el gatillo.','Teach by example how to shoot: breathe, center the sights and squeeze the trigger.','Zeige vor, wie man schießt: atmen, Visier zentrieren, abdrücken.'],.67,
-  (t,l,d,f)=>mgHold({title:t,mode:'shoot',shots:4,dim:2,icon:'✚',fire:TX('Disparar','Fire','Feuer'),zone:.19-d*.02,drift:.017,intro:Tt(['El pulso te baila: corrige la mira y dispara al centro del blanco.','Your aim sways: correct the sights and fire at the center of the target.','Dein Visier schwankt: Korrigiere und schieße auf die Mitte des Ziels.'])},f)),
+  (t,l,d,f)=>mgFps({title:t,kind:'range',n:10,df:d,time:45,intro:Tt(['Galería de tiro: las siluetas asoman unos segundos. Muévete, apunta y enseña a tus reclutas cómo se hace.','Firing range: silhouettes pop up for a few seconds. Move, aim and show your recruits how it is done.','Schießstand: Die Silhouetten tauchen nur kurz auf. Beweg dich, ziel und zeig deinen Rekruten, wie es geht.'])},f)),
  sp(['minijuego: ganarte a los reclutas','minigame: winning the recruits over','Minispiel: Rekruten gewinnen'],['Cada recluta tiene su propio miedo. Elige qué decirle para que te siga.','Each recruit has a fear of his own. Choose what to say so he follows you.','Jeder Rekrut hat seine eigene Angst. Wähle, was du sagst, damit er dir folgt.'],1,
   (t,l,d,f)=>mgTalk(cmTalk(t,Tt(['Lee a cada recluta y elige tus palabras.','Read each recruit and choose your words.','Lies jeden Rekruten und wähle deine Worte.']),l,[
    ['😨',['Un recluta tiembla al ver el campo de tiro.','A recruit trembles at the sight of the firing range.','Ein Rekrut zittert beim Anblick des Schießstands.'],['Dispararle tú primero para darle confianza','Fire first yourself to give him confidence','Zuerst selbst schießen, um ihm Mut zu machen']],
@@ -99,7 +99,7 @@ bestia:[
    ['🐕‍🦺',['Otro ladra pero no se separa de su amo.','Another barks but will not leave its master.','Ein anderer bellt, weicht aber nicht von seinem Herrn.'],['Pedir al granjero que lo anime','Ask the farmer to urge it on','Den Bauern bitten, ihn anzutreiben']],
    ['🐩',['Uno huele la huella y se queda quieto.','One sniffs the print and freezes.','Einer schnuppert am Abdruck und erstarrt.'],['Acercarle algo de la presa','Offer it something of the prey’s','Ihm etwas von der Beute hinhalten']]]),f)),
  sp(['minijuego: tiro a la bestia','minigame: shooting the beast','Minispiel: Schuss auf das Raubtier'],['La bestia se acerca al cercado. Respira, centra la mira y dispara cuando la tengas.','The beast closes in on the fence. Breathe, center the sights and fire when you have it.','Das Raubtier nähert sich dem Zaun. Atme, zentriere das Visier und schieße, wenn du es im Visier hast.'],.67,
-  (t,l,d,f)=>mgHold({title:t,mode:'shoot',moving:true,shots:3,dim:2,icon:'✚',fire:TX('Disparar','Fire','Feuer'),zone:.17-d*.015,drift:.016,intro:Tt(['El pulso te baila y la bestia se mueve: corrige y dispara.','Your aim sways and the beast moves: correct and fire.','Dein Visier schwankt und das Raubtier bewegt sich: Korrigiere und schieße.'])},f)),
+  (t,l,d,f)=>mgFps({title:t,kind:'beast',hp:6,df:d,time:40,intro:Tt(['La bestia carga contra ti. Muévete para ganar tiempo y apunta a la cabeza: dos impactos valen por uno.','The beast charges. Keep moving to buy time and aim for the head: a headshot counts double.','Das Tier greift an. Beweg dich, um Zeit zu gewinnen, und ziel auf den Kopf: Ein Kopftreffer zählt doppelt.'])},f)),
  sp(['minijuego: el arpón','minigame: the harpoon','Minispiel: die Harpune'],['Espera a que cargue contra ti y arroja el arpón en el instante en que salte, ni antes ni después.','Wait for it to charge and hurl the harpoon the instant it leaps, neither sooner nor later.','Warte, bis es angreift, und wirf die Harpune genau im Sprung, weder früher noch später.'],.6,
   (t,l,d,f)=>mgDuel({title:t,mode:'draw',rounds:3,lvl:l,intro:Tt(['Quieto hasta que salte; pulsa «¡Disparar!» en cuanto lo veas lanzarse.','Hold still until it leaps; press “Fire!” the moment you see it spring.','Halte still, bis es springt; drücke „Feuer!“, sobald du es springen siehst.'])},f)),
  sp(['minijuego: calmar al ganado','minigame: calming the herd','Minispiel: Vieh beruhigen'],['El ganado está aterrado. Cada animal necesita un trato distinto: elige el gesto que lo calma.','The livestock is terrified. Each animal needs different handling: choose the gesture that calms it.','Das Vieh ist in Panik. Jedes Tier braucht eine andere Behandlung: Wähle die Geste, die es beruhigt.'],1,
@@ -231,7 +231,7 @@ cm6Def('escolta',{
     es3Add(sc,es3B(22,5.2,.3),new THREE.MeshStandardMaterial({color:'#ffffff',map:wallT(4),roughness:.9}),0,2.6,-22);
     /* alfombra roja con ribete dorado */
     es3Add(sc,es3B(2.4,.02,15),M('#c9a24a',{roughness:.6,metalness:.4}),0,.028,-5.5);es3Add(sc,es3B(2.1,.025,15),M('#8a1d2a',{roughness:1}),0,.034,-5.5);
-    for(const s of[-1,1]){es3Add(sc,es3B(.3,5.2,26),new THREE.MeshStandardMaterial({color:'#ffffff',map:wallT(5),roughness:.9}),s*11,2.6,-9);
+    for(const s of[-1,1]){const wm=new THREE.MeshStandardMaterial({color:'#ffffff',map:wallT(5),roughness:.9});if(s<0)es3Add(sc,es3B(.3,5.2,26),wm,-11,2.6,-9);else{es3Add(sc,es3B(.3,5.2,17.2),wm,11,2.6,-13.4);es3Add(sc,es3B(.3,5.2,6.4),wm,11,2.6,.8);es3Add(sc,es3B(.3,2.5,2.4),wm,11,3.95,-3.6);ES.solid.push([10.85,11.15,-22,-4.8,5.2,null],[10.85,11.15,-2.4,4,5.2,null]);}
       for(let z=-2;z>-20;z-=4.5){const col=new THREE.Mesh(new THREE.CylinderGeometry(.26,.3,4.6,20),M('#e8e2d4',{roughness:.35,metalness:.1}));col.position.set(s*10.4,2.3,z);sc.add(col);es3Add(sc,new THREE.CylinderGeometry(.4,.34,.25,20),M('#c9a24a',{metalness:.7,roughness:.35}),s*10.4,4.55,z);es3Add(sc,new THREE.CylinderGeometry(.36,.4,.22,20),M('#c9a24a',{metalness:.7,roughness:.35}),s*10.4,.11,z);
         es3Add(sc,new THREE.CylinderGeometry(.05,.05,.38,8),M('#c9a24a',{metalness:.8}),s*10.0,3.0,z);es3Add(sc,new THREE.SphereGeometry(.09,10,8),M('#ffe3a0',{emissive:'#ffb84a',emissiveIntensity:1.5}),s*10.0,3.28,z);cm6Pt(sc,0xffc880,1.0,8,s*9.6,3.1,z);}
       /* ventanales con cortinas */
@@ -252,14 +252,30 @@ cm6Def('escolta',{
       for(const dx of[-.3,.3]){es3Add(sc,new THREE.CylinderGeometry(.018,.02,.22,8),gold,cx+dx,.9,cz);es3Add(sc,new THREE.CylinderGeometry(.012,.012,.1,6),M('#f4efe0'),cx+dx,1.07,cz);es3Add(sc,new THREE.SphereGeometry(.018,8,6),M('#fff0c0',{emissive:'#ffcf6a',emissiveIntensity:2.2}),cx+dx,1.13,cz);}
       for(let k=0;k<6;k++){const an=k*Math.PI/3+Math.PI/2;{const ch=new THREE.Group();ch.position.set(cx+Math.cos(an)*1.55,0,cz+Math.sin(an)*1.55);ch.rotation.y=-an+Math.PI/2;const wd=M('#c9a24a',{metalness:.5,roughness:.4}),cu=M('#7a1d2a',{roughness:.9});for(const [lx,lz] of[[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]])es3Add(ch,es3B(.04,.45,.04),wd,lx,.225,lz);es3Add(ch,es3B(.46,.07,.46),cu,0,.48,0);es3Add(ch,es3B(.46,.05,.46),wd,0,.44,0);es3Add(ch,es3B(.44,.5,.05),cu,0,.78,-.22);es3Add(ch,es3B(.04,.6,.04),wd,-.22,.74,-.22);es3Add(ch,es3B(.04,.6,.04),wd,.22,.74,-.22);es3Add(ch,es3B(.48,.05,.05),wd,0,1.04,-.22);sc.add(ch);}}};
     for(const [x,z] of[[-5.4,-9.5],[5.4,-9.5],[-2.6,-16],[2.8,-16]])table(x,z);
-    es3Set(sc,'limo',9,-3.6,-Math.PI/2+.25,4.7,'w');
+    /* puerta de servicio al patio exterior, con la limusina esperando */
+    {const wood=M('#4a2e1a',{roughness:.6}),g2=M('#c9a24a',{metalness:.7,roughness:.35});
+      for(const z of[-4.85,-2.35]){es3Add(sc,es3B(.2,2.9,.2),g2,11,1.45,z);}es3Add(sc,es3B(.22,.2,2.8),g2,11,2.85,-3.6);
+      es3Add(sc,es3B(1.15,2.7,.07),wood,11.7,1.35,-4.8);es3Add(sc,es3B(1.15,2.7,.07),wood,11.7,1.35,-2.4);
+      es3Add(sc,es3B(6.4,.02,1.7),g2,8,.026,-3.6);es3Add(sc,es3B(6.4,.025,1.45),M('#8a1d2a',{roughness:1}),8,.032,-3.6);
+      es3Add(sc,es3B(1.1,.12,2.6),M('#8a8d90',{roughness:1}),11.7,.06,-3.6);
+      const sg=es3Label(TX('SALIDA','EXIT','AUSGANG'),'#7dffb0',1.5,.36);sg.position.set(10.7,3.25,-3.6);sg.rotation.y=-Math.PI/2;sc.add(sg);
+      /* patio: asfalto, setos, farolas, valla y arbolado */
+      const yd=cmGround(sc,10,13,'#43474d',-3.75);yd.position.x=16;yd.position.y=.002;
+      es3Add(sc,es3B(8.6,.012,3.2),M('#2f3338',{roughness:1}),15.9,.02,-3.6);
+      for(const z of[-9.5,2.3]){es3Add(sc,es3B(9.6,1.1,.8),M('#2f5a2a',{roughness:1}),16,.55,z);}
+      es3Add(sc,es3B(.1,1.8,12),M('#2a2f36',{metalness:.6,roughness:.5}),20.4,.9,-3.75);for(let z=-9;z<=2;z+=1.1)es3Add(sc,es3B(.08,1.9,.08),M('#1a1d22',{metalness:.7}),20.4,.95,z);
+      for(const z of[-8,.6]){es3Add(sc,new THREE.CylinderGeometry(.06,.08,3.6,8),M('#2a2f36',{metalness:.6}),19.4,1.8,z);es3Add(sc,es3B(.5,.1,.14),M('#ffe3a0',{emissive:'#ffcf6a',emissiveIntensity:1}),19.1,3.6,z);cm6Pt(sc,0xffd890,1.1,9,18.6,3.4,z);}
+      cm6Pt(sc,0xffe0b0,1.3,10,14.5,3,-3.6);
+      for(const [x,z,k] of[[24,-10,1.4],[25,-2,1.5],[23,5,1.3],[24,-15,1.4]])cmTree(sc,x,z,k);
+      es3Set(sc,'limo',15.6,-3.6,-Math.PI/2+.1,4.7,'w');
+      ES.solid.push([11.15,20.8,-10,-9.1,1.1,null],[11.15,20.8,1.9,2.8,1.1,null],[20.2,20.8,-10,2.8,1.8,null]);}
     es3Set(sc,'podium',0,-20.4,0,1.9,'h');
     es3Npc(sc,'#2a2f3a',-5.4,-8.0,Math.PI,{model:'mercader',sit:true});es3Npc(sc,'#7a2a3a',5.4,-8.0,Math.PI,{model:'empleada',sit:true});es3Npc(sc,'#3a5a4a',-2.6,-14.4,Math.PI,{model:'inspectora'});es3Npc(sc,'#3a3a5a',0,-2.4,0,{model:'piloto'});es3Npc(sc,'#3a3a5a',-2,-3.4,.2,{model:'guardiai'});es3Npc(sc,'#3a3a5a',2,-3.4,-.2,{model:'guardiad'});es3Npc(sc,'#3a3a5a',8,-1.6,Math.PI/2,{model:'guardiad'});
     es3Add(sc,new THREE.TorusGeometry(1.2,.05,8,40),M('#ffd27a',{emissive:'#ffb84a',emissiveIntensity:1,metalness:.8}),0,4.3,-12).rotation.x=Math.PI/2;
   },
   spots:[[{id:'pro',pos:[0,.9,-3.6],size:[2.8,1.8,2.4],stand:[0,-1.4]},{id:'ldr',pos:[0,1.4,-19.4],size:[2.6,2.6,1.4],stand:[0,-17.6]}],
     [{id:'act',pos:[5.4,1.4,-10],size:[3.4,2,3],stand:[3.2,-7.6]},{id:'neg',pos:[-5.4,1.4,-10],size:[3.4,2,3],stand:[-3.2,-7.6]}],
-    [{id:'sec',pos:[8.6,1,-3.6],size:[2,1.8,5],stand:[6.6,-1.8]},{id:'prc',pos:[0,1.8,-16],size:[6.8,2.2,3.4],stand:[0,-13.2]}]],
+    [{id:'sec',pos:[15.6,1,-3.6],size:[2,1.8,4.8],stand:[8.2,-3.6]},{id:'prc',pos:[0,1.8,-16],size:[6.8,2.2,3.4],stand:[0,-13.2]}]],
   cams:[[0,2.6,[0,1.4,-9]],[0,-5,[0,1.2,-10.5]],[0,2.6,[1,1.4,-10]]],
   titles:[['La llegada a la corte','Arriving at court','Die Ankunft bei Hof'],['La cena','The banquet','Das Bankett'],['Algo no cuadra','Something is off','Etwas stimmt nicht']]
 });

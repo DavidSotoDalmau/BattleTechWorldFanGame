@@ -45,7 +45,7 @@ const aucScore=st=>!st.won?0:st.paid<=st.T?1:st.paid<=st.T*1.15?.6:.25;
 
 /* ---------- DOM de minijuegos: contenedor ---------- */
 let MGX=null;
-function mgStop(){if(MGX){clearInterval(MGX.iv);if(MGX.raf)cancelAnimationFrame(MGX.raf);(MGX.to||[]).forEach(clearTimeout);MGX=null;}}
+function mgStop(){if(MGX){if(MGX.off)MGX.off();clearInterval(MGX.iv);if(MGX.raf)cancelAnimationFrame(MGX.raf);(MGX.to||[]).forEach(clearTimeout);MGX=null;}}
 function mgHost(){return document.getElementById('es3mg');}
 function mgEnd(done,res){mgStop();const h=mgHost();if(h){h.innerHTML='';h.classList.remove('on','dock');}done(res);}
 

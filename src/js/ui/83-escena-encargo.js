@@ -60,7 +60,7 @@ function es3Dispose(){
 function es3Fov(){const cv=ES.cv,asp=Math.max(.4,(cv.clientWidth||600)/(cv.clientHeight||400)),hf=72*Math.PI/180,vf=2*Math.atan(Math.tan(hf/2)/asp);ES.cam.aspect=asp;ES.cam.fov=Math.min(78,Math.max(46,vf*180/Math.PI));ES.cam.updateProjectionMatrix();}
 function es3Bind(cv){
   let moved=0,last=null,id0=null;
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY,performance.now()];id0=e.pointerId;moved=0;ES.vy=0;});
+  cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);}catch(_){}last=[e.clientX,e.clientY,performance.now()];id0=e.pointerId;moved=0;ES.vy=0;});
   cv.addEventListener('pointermove',e=>{
     if(last&&e.pointerId===id0){const dx=e.clientX-last[0],dy=e.clientY-last[1],dt=Math.max(8,performance.now()-last[2]);moved+=Math.abs(dx)+Math.abs(dy);
       if(moved>6){const k=ES.cam.fov*Math.PI/180/Math.max(200,cv.clientHeight);ES.focus=null;ES.yaw-=dx*k;ES.pitch=Math.max(ES.walk?-.9:-.45,Math.min(ES.walk?.8:.3,ES.pitch-dy*k*.7));ES.vy=-dx*k/dt*16;}last=[e.clientX,e.clientY,performance.now()];}
@@ -73,7 +73,7 @@ function es3Ray(cx,cy){const rc=ES.cv.getBoundingClientRect(),ndc=new THREE.Vect
   const hit=ray.intersectObjects(ES.pick,false).find(h=>ES.hs[h.object.userData.hs]&&ES.hs[h.object.userData.hs].on);return hit?hit.object.userData.hs:null;}
 function es3Tap(id){if(ES.go||(MGX))return;if(ES.walk){const n=es3Near(id);if(n.d<=3.4)es3Hotspot(id);else es3Msg(TX('Acércate más a ','Get closer to ','Geh näher an ')+(ES.hs[id]?ES.hs[id].label:''));return;}es3Go(id,()=>es3Hotspot(id));}
 /* ---------- primera persona: caminar con cursores / WASD ---------- */
-const ES_BND={subasta:[-6.8,6.8,-9.3,5.4],hack:[-7.4,7.4,-11.4,5.4],sabot:[-8.4,8.4,-11.4,5.4],casino:[-8.4,8.4,-15.4,5.4],escolta:[-9.8,9.8,-21,3.6],orbita:[-5.9,5.9,-21,4.6],persec:[-8,8,-26,6],contra:[-9,9,-16,6],minas:[-10,10,-15,6],torre:[-11,11,-16,6],desertor:[-10,10,-17,6],rescate:[-11,11,-13,5],milicia:[-11,11,-15,6],bestia:[-11,11,-13,5]};
+const ES_BND={subasta:[-6.8,6.8,-9.3,5.4],hack:[-7.4,7.4,-11.4,5.4],sabot:[-8.4,8.4,-11.4,5.4],casino:[-8.4,8.4,-15.4,5.4],escolta:[-9.8,20,-21,3.6],orbita:[-5.9,5.9,-21,4.6],persec:[-8,8,-26,6],contra:[-9,9,-16,6],minas:[-10,10,-15,6],torre:[-11,11,-16,6],desertor:[-10,10,-17,6],rescate:[-11,11,-13,5],milicia:[-11,11,-15,6],bestia:[-11,11,-13,5]};
 function es3Blocked(x,z){const b=ES.bnd||[-8,8,-12,6],r=.3;if(x<b[0]||x>b[1]||z<b[2]||z>b[3])return true;for(const q of ES.solid){if(q[5]&&q[5].visible===false)continue;if(x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r)return true;}return false;}
 function es3Near(id){const h=ES.hs[id],m=ES.pick.find(o=>o.userData.hs===id);if(!h||!m)return{d:99,a:3};const p=m.geometry.parameters,cam=ES.cam.position,hx=p.width/2,hz=p.depth/2,dx=Math.max(m.position.x-hx-cam.x,0,cam.x-(m.position.x+hx)),dz=Math.max(m.position.z-hz-cam.z,0,cam.z-(m.position.z+hz)),d=Math.hypot(dx,dz);
   const fx=Math.sin(ES.yaw),fz=-Math.cos(ES.yaw),vx=m.position.x-cam.x,vz=m.position.z-cam.z,l=Math.hypot(vx,vz)||1;return{d,a:Math.acos(Math.max(-1,Math.min(1,(fx*vx+fz*vz)/l)))};}
@@ -81,13 +81,14 @@ function es3Msg(t){const e=esEl('es3tip');if(!e)return;e.textContent=t;e.classLi
 function es3TipText(){return ES.walk?TX('↑↓ andar · ←→ girar · A/D lateral · Mayús correr · E interactuar','↑↓ walk · ←→ turn · A/D strafe · Shift run · E interact','↑↓ gehen · ←→ drehen · A/D seitlich · Umschalt rennen · E benutzen'):TX('Arrastra para mirar · toca un punto brillante · 🚶 para caminar','Drag to look · tap a glowing marker · 🚶 to walk','Ziehen zum Umsehen · leuchtenden Punkt antippen · 🚶 zum Gehen');}
 function es3Walk(){
   const now=performance.now(),dt=Math.min(.08,(now-(ES.wt||now))/1000);ES.wt=now;const pr=esEl('es3pr');
-  if(!ES.walk||ES.go||MGX){if(pr)pr.style.display='none';return false;}
+  if(!ES.walk||ES.go||(MGX&&!MGX.fps)){if(pr)pr.style.display='none';return false;}
   const k=ES.keys,cam=ES.cam,run=k.shift?1.9:1;let fw=(k.up||k.w?1:0)-(k.down||k.s?1:0),st=(k.d?1:0)-(k.a?1:0),tr=(k.right?1:0)-(k.left?1:0);
   if(tr){ES.yaw+=tr*1.9*dt;ES.focus=null;}
   if(fw||st){ES.focus=null;const sp=2.3*run*dt,fx=Math.sin(ES.yaw),fz=-Math.cos(ES.yaw),rx=Math.cos(ES.yaw),rz=Math.sin(ES.yaw);let mx=(fx*fw+rx*st),mz=(fz*fw+rz*st);const l=Math.hypot(mx,mz)||1;mx=mx/l*sp;mz=mz/l*sp;
     const nx=cam.position.x+mx,nz=cam.position.z+mz;if(!es3Blocked(nx,cam.position.z))cam.position.x=nx;if(!es3Blocked(cam.position.x,nz))cam.position.z=nz;
     ES.bob=(ES.bob||0)+sp*6;}
   ES.cx=cam.position.x;ES.cz=cam.position.z;
+  if(MGX){if(pr)pr.style.display='none';return true;}
   /* indicador de interacción */
   let best=null,bd=9;for(const id in ES.hs){const h=ES.hs[id];if(!h.on)continue;const n=es3Near(id);if(n.d<=3.2&&n.a<1.25&&n.d<bd){bd=n.d;best=id;}}
   ES.use=best;if(pr){if(best){pr.style.display='block';pr.innerHTML='<kbd>E</kbd> '+esc(ES.hs[best].label);}else pr.style.display='none';}
@@ -109,9 +110,9 @@ function es3Loop(){
   if(ES.focus&&!wk){const f=ES.focus,dx=f[0]-cam.position.x,dz=f[2]-cam.position.z;let ty=Math.atan2(dx,-dz);const two=Math.PI*2;ty=ty-Math.round((ty-ES.yaw)/two)*two;ES.yaw+=(ty-ES.yaw)*.1;
     const tp=Math.atan2(f[1]-1.62,Math.max(.5,Math.hypot(dx,dz)))*.8;ES.pitch+=(tp-ES.pitch)*.1;}
   ES.yaw+=ES.vy;ES.vy*=.93;cam.rotation.order='YXZ';cam.rotation.y=-ES.yaw;cam.rotation.x=ES.pitch+Math.sin(t*.5)*.005;cam.position.y=1.62+Math.sin(t*.8)*.01+(ES.walk&&wk?Math.sin(ES.bob||0)*.022:0);
-  for(const id in ES.hs){const h=ES.hs[id];h.mk.visible=h.on&&!ES.go;if(h.mk.visible){h.mk.rotation.y=t*1.6;h.mk.position.y=h.my+Math.sin(t*2+id.length)*.05;const s=ES.hov===id?1.5:1;h.mk.scale.set(s,s,s);}}
+  for(const id in ES.hs){const h=ES.hs[id];h.mk.visible=h.on&&!ES.go&&!(MGX&&MGX.fps);if(h.mk.visible){h.mk.rotation.y=t*1.6;h.mk.position.y=h.my+Math.sin(t*2+id.length)*.05;const s=ES.hov===id?1.5:1;h.mk.scale.set(s,s,s);}}
   for(const n of ES.anim)n.position.y=Math.sin(t*1.2+n.userData.ph)*.006;
-  {const now=performance.now(),dt=Math.min(.1,(now-ES.clk)/1000);ES.clk=now;for(const m of ES.mix)m.update(dt);es3Roam(dt);}
+  {const now=performance.now(),dt=Math.min(.1,(now-ES.clk)/1000);ES.clk=now;for(const m of ES.mix)m.update(dt);es3Roam(dt);if(MGX&&MGX.step)MGX.step(dt);}
   if(ES.tick)ES.tick(t);
   ES.r.render(ES.sc,cam);
 }
@@ -458,7 +459,7 @@ ES_SC.sabot={
       states:[{e:'🤐',t:TX('Calla en cuanto hay gente cerca.','He shuts up when people are near.','Er schweigt, sobald Leute nahe sind.')},{e:'💰',t:TX('Mira de reojo tu cartera.','He eyes your wallet.','Er schielt auf deine Geldbörse.')},{e:'🍺',t:TX('Lleva un rato mirando un vaso vacío.','He has stared at an empty glass a while.','Er starrt schon länger auf ein leeres Glas.')}],
       tones:[TX('Hablar bajo, aparte','Talk low, aside','Leise, abseits reden'),TX('Pagar la información','Pay for it','Die Information bezahlen'),TX('Invitar a una copa','Buy a drink','Einen Drink ausgeben')]},r=>end(r,1));
     else if(key==='culprit')mgDuel({title,mode:'melee',rounds:5,lvl,intro:TX('Se lanza contra ti. Pulsa la flecha que indica hacia dónde ataca para pararlo.','He charges you. Press the arrow showing where he attacks to block it.','Er stürmt auf dich zu. Drücke den Pfeil, der zeigt, wohin er angreift.')},r=>end(r,.6));
-    else mgDuel({title,mode:'draw',rounds:5,lvl,intro:TX('Espera a que diga ¡YA! y dispara antes de que se acabe su ventana. Si te adelantas, fallas.','Wait for NOW! and fire before his window closes. Fire early and you miss.','Warte auf JETZT! und schieß, bevor sein Fenster schließt. Zu früh heißt Fehlschuss.')},r=>end(r,.6));
+    else mgFps({title,kind:'gun',n:6,df,time:45,intro:TX('Los saboteadores te disparan desde detrás de las cajas. Asoman un instante: abátelos antes de que disparen.','The saboteurs fire from behind the crates. They pop up for an instant: take them down before they shoot.','Die Saboteure schießen hinter den Kisten hervor. Sie tauchen kurz auf: Schalte sie aus, bevor sie schießen.')},r=>end(r,.6));
   }
 };
 

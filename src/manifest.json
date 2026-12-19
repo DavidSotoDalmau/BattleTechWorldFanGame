@@ -69,6 +69,7 @@
     "js/ui/82-encargos.js",
     "js/ui/83a-minijuegos.js",
     "js/ui/83d-minijuegos-campo.js",
+    "js/ui/83e-fps.js",
     "js/ui/83c-personajes.js",
     "js/ui/83-escena-encargo.js",
     "js/ui/84-casa-subastas.js",
