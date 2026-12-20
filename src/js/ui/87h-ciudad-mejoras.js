@@ -79,3 +79,19 @@ function cfcFurniture(){
   return n;
 }
 {const _w2=cfBuildWorld;cfBuildWorld=function(){const r=_w2.apply(this,arguments);try{cfcFurniture();}catch(e){console.warn('furn',e);}return r;};}
+
+/* ====== Coches 3D reales (jeep, limusina, camión) en vez de cajas ====== */
+const CFC_CARS=[['jeep',4.2],['limo',5.0],['camion',6.4],['jeep',4.2],['limo',5.0],['jeep',4.2]];
+function cfcCarTpl(f){
+  const C=cfcCarTpl.c||(cfcCarTpl.c={});if(C[f]!==undefined)return C[f];
+  try{const t=glbParse(mdBytes('set_'+f+'.glb'));if(typeof GFX3==='object'&&GFX3.mats&&CF.r)GFX3.mats(t,CF.r);return C[f]=t;}catch(e){return C[f]=null;}
+}
+const _cfaCarMesh=cfaCarMesh;
+cfaCarMesh=function(col){
+  const k=(cfaCarMesh.n=(cfaCarMesh.n||0)+1)%CFC_CARS.length,[f,len]=CFC_CARS[k],t=cfcCarTpl(f);
+  if(!t)return _cfaCarMesh(col);
+  try{const c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),ct=bb.getCenter(new THREE.Vector3()),sc=len/Math.max(s.x,s.z);
+    c.scale.multiplyScalar(sc);c.position.set(-ct.x*sc,-bb.min.y*sc,-ct.z*sc);
+    const inner=new THREE.Group();inner.add(c);inner.rotation.y=s.x>=s.z?-Math.PI/2:0;const g=new THREE.Group();inner.position.y=-.58;g.add(inner);g.userData.real=1;return g;
+  }catch(e){return _cfaCarMesh(col);}
+};
