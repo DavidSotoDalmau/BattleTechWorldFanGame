@@ -124,3 +124,36 @@ cfaStep=function(dt){
     if(!o.c.g.parent||!CFA.cops.includes(o.c)){CF.root.remove(o.pc);CFC_PCARS.splice(i,1);continue;}
     const s=o.pc.userData.sir;if(s){s[0].l.visible=ph===0;s[1].l.visible=ph===1;s[0].pl.intensity=ph===0?2.2:0;s[1].pl.intensity=ph===1?2.2:0;}}
 };
+
+/* ====== Persecución: patrullas que conducen tras el jugador, embisten y sueltan agentes ====== */
+const CFC_CHASE=[];
+function cfcSiren(pc,ph){const s=pc.userData.sir;if(s){s[0].l.visible=ph===0;s[1].l.visible=ph===1;s[0].pl.intensity=ph===0?2.2:0;s[1].pl.intensity=ph===1?2.2:0;}}
+function cfcChaseSpawn(){
+  if(!CW||!CW.m)return;const m=CW.m,nodes=m.nodes.filter(n=>{const d=Math.hypot(n.wx*CFK-CF.px,n.wz*CFK-CF.pz);return d>70&&d<120&&cfOK(n.wx*CFK,n.wz*CFK);});
+  if(!nodes.length)return;const n=nodes[Math.floor(Math.random()*nodes.length)],pc=cfcPolice();if(!pc)return;
+  const x=n.wx*CFK,z=n.wz*CFK;pc.position.set(x,.58,z);CF.root.add(pc);
+  CFC_CHASE.push({pc,x,z,yaw:Math.atan2(CF.px-x,CF.pz-z),v:0,hit:0,drop:0});
+}
+function cfcChaseClear(){CFC_CHASE.forEach(o=>CF.root.remove(o.pc));CFC_CHASE.length=0;}
+function cfcChaseStep(dt){
+  if(!CW||!CF.root)return;
+  const want=CFA.heat>=2?Math.min(3,Math.floor(CFA.heat-1)):0;
+  if(CFC_CHASE.length<want&&(cfcChaseStep.t=(cfcChaseStep.t||0)-dt)<=0){cfcChaseSpawn();cfcChaseStep.t=8;}
+  const ph=Math.floor(performance.now()/200)%2,inCar=!!CF.car;
+  for(let i=CFC_CHASE.length-1;i>=0;i--){const o=CFC_CHASE[i],dx=CF.px-o.x,dz=CF.pz-o.z,d=Math.hypot(dx,dz);
+    if(CFA.heat<=0||d>170){CF.root.remove(o.pc);CFC_CHASE.splice(i,1);continue;}
+    const ty=Math.atan2(dx,dz);let da=ty-o.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));o.yaw+=Math.max(-2.2*dt,Math.min(2.2*dt,da));
+    const stopD=inCar?4.5:9,vmax=inCar?15+CFA.heat:11;
+    const tv=d>stopD?vmax:0;o.v+=(tv-o.v)*Math.min(1,dt*1.6);
+    const nx=o.x+Math.sin(o.yaw)*o.v*dt,nz=o.z+Math.cos(o.yaw)*o.v*dt;
+    if(cfOK(nx,nz)){o.x=nx;o.z=nz;}else if(cfOK(nx,o.z))o.x=nx;else if(cfOK(o.x,nz))o.z=nz;else{o.v*=.4;o.yaw+=dt*1.5;}
+    o.pc.position.set(o.x,.58,o.z);o.pc.rotation.y=o.yaw;cfcSiren(o.pc,ph);
+    o.hit-=dt;
+    if(inCar&&d<5.5&&o.hit<=0){o.hit=1.4;if(CFA.hp>0)cfaDamage(6);CF.car.v*=.6;CF.miss=.2;}
+    if(!inCar&&d<=stopD+2&&o.v<1.5){o.drop-=dt;if(o.drop<=0&&CFA.cops.filter(c=>!c.dead).length<8){o.drop=7;const n0=CFA.cops.length;_cfaSpawnCop();const c=CFA.cops[CFA.cops.length-1];if(CFA.cops.length>n0&&c){c.x=o.x+2.5;c.z=o.z;c.g.position.set(c.x,0,c.z);}}}
+  }
+}
+const _cfaStep4=cfaStep;
+cfaStep=function(dt){_cfaStep4.apply(this,arguments);try{cfcChaseStep(dt);}catch(e){}};
+const _cfaDown2=cfaDown;
+cfaDown=function(){cfcChaseClear();return _cfaDown2.apply(this,arguments);};

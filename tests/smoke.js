@@ -1206,6 +1206,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof mgCode==='function'&&typeof mgOrder==='function'&&typeof mg3OK==='function'"),'minijuegos 3D tanda 3');
   ok(E("['mgLogs','mgRoute','mgTriage','mgAlloc','mgAuction'].every(f=>typeof eval(f)==='function')&&typeof mg3Run==='function'"),'minijuegos 3D tanda 4');
   ok(E("typeof cfOKFoot==='function'&&typeof cfGy==='function'&&typeof cfMain==='function'&&typeof cfcSkyBuild==='function'"),'aceras, cielo y celdas principales');
+  ok(E("typeof cfcChaseStep==='function'&&typeof cfcPolice==='function'&&typeof cfcChaseClear==='function'"),'persecución patrulla definida');
+  ok(E("typeof mg4Core==='function'&&typeof mgTrail==='function'&&typeof mgSearch==='function'&&typeof mgObserve==='function'&&typeof mg4Cell==='function'"),'minijuegos de campo 3D definidos');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
