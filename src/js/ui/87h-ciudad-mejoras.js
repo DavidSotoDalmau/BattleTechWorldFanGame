@@ -92,7 +92,7 @@ cfaCarMesh=function(col){
   if(!t)return _cfaCarMesh(col);
   try{const c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),ct=bb.getCenter(new THREE.Vector3()),sc=len/Math.max(s.x,s.z);
     c.scale.multiplyScalar(sc);c.position.set(-ct.x*sc,-bb.min.y*sc,-ct.z*sc);
-    const inner=new THREE.Group();inner.add(c);inner.rotation.y=s.x>=s.z?-Math.PI/2:0;const g=new THREE.Group();inner.position.y=-.58;g.add(inner);g.userData.real=1;return g;
+    const inner=new THREE.Group();inner.add(c);inner.rotation.y=s.x>=s.z?Math.PI/2:Math.PI;const g=new THREE.Group();inner.position.y=-.58;g.add(inner);g.userData.real=1;return g;
   }catch(e){return _cfaCarMesh(col);}
 };
 
@@ -101,7 +101,7 @@ function cfcPolice(){
   const t=cfcCarTpl('police');if(!t)return null;
   try{const c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),ct=bb.getCenter(new THREE.Vector3()),sc=4.9/Math.max(s.x,s.z);
     c.scale.multiplyScalar(sc);c.position.set(-ct.x*sc,-bb.min.y*sc,-ct.z*sc);
-    const g=new THREE.Group(),inner=new THREE.Group();inner.add(c);inner.rotation.y=s.x>=s.z?-Math.PI/2:0;g.add(inner);
+    const g=new THREE.Group(),inner=new THREE.Group();inner.add(c);inner.rotation.y=s.x>=s.z?Math.PI/2:Math.PI;g.add(inner);
     const mk=(col,x)=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.3),new THREE.MeshBasicMaterial({color:col}));l.position.set(x,1.62,.1);g.add(l);
       const pl=new THREE.PointLight(col,0,14);pl.position.set(x,1.9,.1);g.add(pl);return {l,pl};};
     g.userData.sir=[mk('#ff2a2a',-.4),mk('#2a6aff',.4)];return g;
