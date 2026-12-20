@@ -93,7 +93,7 @@ function cfStep(dt){
     if(k.left)CF.yaw-=1.9*dt;if(k.right)CF.yaw+=1.9*dt;
     const run=k.shift?1.8:1,fw=((k.up||k.w)?1:0)-((k.down||k.s)?1:0),st=(k.d?1:0)-(k.a?1:0),tgt=(fw||st)?4.2*run:0;CF.v+=(tgt-CF.v)*Math.min(1,dt*9);
     if(fw||st){const fx=Math.sin(CF.yaw),fz=-Math.cos(CF.yaw),rx=Math.cos(CF.yaw),rz=Math.sin(CF.yaw);let mx=fx*fw+rx*st,mz=fz*fw+rz*st;const l=Math.hypot(mx,mz)||1;mx=mx/l*CF.v*dt;mz=mz/l*CF.v*dt;
-      if(cfOK(CF.px+mx,CF.pz+mz)){CF.px+=mx;CF.pz+=mz;}else if(cfOK(CF.px+mx,CF.pz))CF.px+=mx;else if(cfOK(CF.px,CF.pz+mz))CF.pz+=mz;CF.bob+=CF.v*dt*1.8;}}
+      if(cfOKFoot(CF.px+mx,CF.pz+mz)){CF.px+=mx;CF.pz+=mz;}else if(cfOKFoot(CF.px+mx,CF.pz))CF.px+=mx;else if(cfOKFoot(CF.px,CF.pz+mz))CF.pz+=mz;CF.bob+=CF.v*dt*1.8;}}
     /* interacción: el marcador más cercano al alcance */
     let best=null,bd=1e9;for(const m of CF.marks){const d=Math.hypot(m.x-CF.px,m.z-CF.pz);if(d<m.r&&d<bd){bd=d;best=m;}}
     if(CF.car)best=null;CF.near=best;const cp=cfaPrompt(best),pr=cfEl('cfpr');if(pr){if(cp){pr.innerHTML=cp;pr.style.display='block';}else if(best){const tx=best.kind==='poi'||best.kind==='lm'?`${best.ic||'★'} ${esc(best.name)} · ${best.open?TX('abierto','open','offen'):TX('cerrado','closed','zu')}`:best.kind==='job'?`📄 ${esc(best.name)} · ${fmt(best.job.rew)} C`:`❗ ${esc(best.name)} · ${fmt(best.enc.rew)} C`;pr.innerHTML=`<kbd>E</kbd> ${tx}`;pr.style.display='block';}else pr.style.display='none';}
@@ -102,9 +102,9 @@ function cfStep(dt){
     if(!(CF.sk=(CF.sk||0)+dt)||CF.sk>1){CF.sk=0;cfSky();}
   }
   for(const s of CF.spin)s.rotation.y+=dt*.8;
-  const tt=performance.now()/1000;for(const mk of CF.marks){mk.sp.position.y=(mk.y||8)+Math.sin(tt*2+mk.x)*.25;mk.ring.rotation.z=tt;const dd=Math.hypot(mk.x-CF.px,mk.z-CF.pz),sc=Math.max(1,Math.min(3.2,dd/22))*(mk.kind==='poi'?1.6:1.9);mk.sp.scale.set(sc,sc,1);}
+  const tt=performance.now()/1000;for(const mk of CF.marks){mk.sp.position.y=(mk.y||8)+Math.sin(tt*2+mk.x)*.25;mk.ring.rotation.z=tt;const dd=Math.hypot(mk.x-CF.px,mk.z-CF.pz),sc=Math.max(.75,Math.min(2.6,dd/26))*(mk.kind==='poi'?1.3:1.5);mk.sp.scale.set(sc,sc,1);}
   /* cámara */
-  if(!cfaCam(cam)){cam.position.set(CF.px,1.7+Math.sin(CF.bob)*.035,CF.pz);cam.rotation.y=-CF.yaw;cam.rotation.x=CF.pitch;}
+  if(!cfaCam(cam)){cam.position.set(CF.px,1.7+cfGy()+Math.sin(CF.bob)*.035,CF.pz);cam.rotation.y=-CF.yaw;cam.rotation.x=CF.pitch;}
   /* luces dinámicas: las 5 farolas más cercanas */
   if(CF.lamps.length){const arr=CF.lamps.map(l=>[(l[0]-CF.px)**2+(l[2]-CF.pz)**2,l]).sort((a,b)=>a[0]-b[0]).slice(0,CF.lpool.length),night=CF.sc.background?(CF.hemi.intensity<.6?1:0):0;CF.lpool.forEach((pl,i)=>{const e=arr[i];if(e){pl.position.set(e[1][0],e[1][1]-.3,e[1][2]);pl.intensity=night*2.2;}else pl.intensity=0;});}
   const t=cfEl('cft');if(t)t.innerHTML=`${TX('Día','Day','Tag')} ${S.day} · <b>${cfHM(o.t)}</b> · ${CFSLOT[cfSlotOf(o.t)]} · ${fmt(S.cb)} C${CF.wp?' · '+TX('Ruta','Route','Route')+' '+Math.round(Math.hypot(CF.wp.x-CF.px,CF.wp.z-CF.pz))+' m':''}`;

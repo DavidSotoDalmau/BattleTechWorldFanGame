@@ -9,6 +9,10 @@ const CFSLOT=['Mañana','Tarde','Noche'];
 const cfSlotOf=t=>Math.max(0,Math.min(2,Math.floor(t/360)));
 const cfHour=t=>6+t/60;
 const cfHM=t=>{const h=cfHour(t),hh=Math.floor(h)%24,mm=Math.floor((h-Math.floor(h))*60);return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');};
+/* celdas caminables conectadas con el centro: los bolsillos aislados (parques rodeados de edificios) no sirven para colocar a nadie */
+function cfMain(m){if(m.__main)return m.__main;const st=[m.hub&&cfWalk(m.hub)?m.hub:m.cells.find(cfWalk)],seen=new Set(st.map(c=>c&&c.i));
+  while(st.length){const a=st.pop();if(!a)break;for(let d=0;d<6;d++){const q=m.at[hk(a.q+DIRS[d][0],a.r+DIRS[d][1])];if(q&&cfWalk(q)&&!seen.has(q.i)){seen.add(q.i);st.push(q);}}}
+  return m.__main=seen;}
 const cfWalk=c=>!!c&&(c.rd||c.t==='plaza'||c.t==='park');
 const cfWorld=c=>[c.wx*CFK,c.wz*CFK];
 function cfCell(m,x,z){const xs=x/CFK,zs=z/CFK,q=xs/1.5,r=zs/Math.sqrt(3)-q/2;let rx=Math.round(q),rz=Math.round(r),ry=Math.round(-q-r);const dx=Math.abs(rx-q),dz=Math.abs(rz-r),dy=Math.abs(ry+q+r);if(dx>dz&&dx>dy)rx=-rz-ry;else if(dz>dy)rz=-rx-ry;return m.at[hk(rx,rz)]||null;}
@@ -109,7 +113,7 @@ function cfBuildMarks(){
     const open=lm?effRep()>=c.lm.rep:p.s.includes(slot);
     cfAddMark({kind:lm?'lm':'poi',id:c.id,cell:c,x:ax*.34+bx*.66,z:az*.34+bz*.66,y:7.8,open,name:p.n,ic:p.ic,p,r:5.2});});
   /* trabajos locales y contratos: un cliente en una calle o plaza */
-  const spots=m.cells.filter(c=>c.rd||c.t==='plaza'||c.t==='park'),used=new Set();
+  const mainSet=cfMain(m),spots=m.cells.filter(c=>(c.rd||c.t==='plaza'||c.t==='park')&&mainSet.has(c.i)),used=new Set();
   const pickSpot=(id)=>{let k=cfPlaceSeed(id)%spots.length,tries=0;while(used.has(spots[k].i)&&tries++<spots.length)k=(k+1)%spots.length;used.add(spots[k].i);return spots[k];};
   const jobs=(typeof jobsEnsure==='function'?jobsEnsure():[]);
   jobs.forEach(j=>{const c=pickSpot('j'+j.id),[cx,cz]=cfWorld(c),a=cfPlaceSeed('a'+j.id)%628/100;let x=cx+Math.cos(a)*3.2,z=cz+Math.sin(a)*3.2;if(!cfOK(x,z)){x=cx;z=cz;}

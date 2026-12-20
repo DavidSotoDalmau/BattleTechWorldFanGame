@@ -1205,6 +1205,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof mg3Game==='function'&&typeof mgSimon==='function'&&typeof mgTalk==='function'&&typeof mgDuel==='function'"),'minijuegos 3D tanda 2');
   ok(E("typeof mgCode==='function'&&typeof mgOrder==='function'&&typeof mg3OK==='function'"),'minijuegos 3D tanda 3');
   ok(E("['mgLogs','mgRoute','mgTriage','mgAlloc','mgAuction'].every(f=>typeof eval(f)==='function')&&typeof mg3Run==='function'"),'minijuegos 3D tanda 4');
+  ok(E("typeof cfOKFoot==='function'&&typeof cfGy==='function'&&typeof cfMain==='function'&&typeof cfcSkyBuild==='function'"),'aceras, cielo y celdas principales');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
