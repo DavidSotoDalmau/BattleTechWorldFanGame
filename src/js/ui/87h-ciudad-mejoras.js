@@ -58,7 +58,7 @@ rd3Canvas=function(mask){
 /* ====== Mobiliario urbano: bancos, papeleras, hidrantes, bolardos, árboles, quioscos y carteles de neón ====== */
 function cfcFurniture(){
   const m=CW.m,K=CFK,H=(a,b,c)=>hash2(a,b,c),neon=['#35e0ff','#ff4fd8','#ffcf4a','#7dff6a'];let n=0;
-  const add=o=>{CF.root.add(o);n++;return o;};
+  const add=o=>{CF.root.add(o);n++;CF.props.push({x:o.position.x,z:o.position.z,parts:[o],kind:'furn'});return o;};
   const bench=(x,z,ry)=>{const g=new THREE.Group(),w=cfM('#6a4a2a',{roughness:.9}),mt=cfM('#2a2f36',{metalness:.6});g.add(cfBox(1.7,.08,.5,w,0,.46,0,1,1),cfBox(1.7,.5,.07,w,0,.78,-.22,1,1),cfBox(.07,.46,.45,mt,-.75,.23,0,1,1),cfBox(.07,.46,.45,mt,.75,.23,0,1,1));g.position.set(x,.28,z);g.rotation.y=ry;return add(g);};
   const bin=(x,z)=>{const g=new THREE.Group();g.add(cfCyl(.28,.24,.8,cfM('#2d4a3a',{roughness:.7}),0,.4,0,10),cfCyl(.3,.3,.08,cfM('#1c1f24'),0,.84,0,10));g.position.set(x,.28,z);return add(g);};
   const hyd=(x,z)=>{const g=new THREE.Group(),rd=cfM('#c0382b',{roughness:.5});g.add(cfCyl(.14,.17,.6,rd,0,.3,0,10),cfCyl(.17,.17,.07,rd,0,.62,0,10),cfCyl(.05,.05,.5,rd,0,.28,0,6));g.children[2].rotation.z=Math.PI/2;g.position.set(x,.28,z);return add(g);};
@@ -174,10 +174,10 @@ function cfcCity2(){
     const at=(t,o)=>[cx+nx*(base+(o||0))+tx*t,cz+nz*(base+(o||0))+tz*t];
     if(h<.1){const [x,z]=at(-1.2,.1),g=new THREE.Group(),col=h<.05?trim:neon[0];g.add(cfCyl(.05,.06,4.2,cfM('#2a2f36',{metalness:.6}),0,2.1,0,6));
       const fl=new THREE.Mesh(new THREE.PlaneGeometry(.75,1.1,6,1),new THREE.MeshStandardMaterial({color:col,side:THREE.DoubleSide,roughness:.8,emissive:col,emissiveIntensity:.18}));fl.position.set(.42,3.5,0);fl.rotation.y=Math.PI/2;g.add(fl);
-      g.position.set(x,.28,z);g.rotation.y=yaw;CF.root.add(g);flags.push({fl,ph:Math.random()*6});n++;}
-    else if(h<.2){const [x,z]=at(-1.6,.2);for(let i=0;i<3;i++){const bar=cfCyl(.3,.3,.85,cfM(i===1?'#7a2f2a':'#4a5560',{metalness:.4,roughness:.6}),x+(i-1)*.62+tx*0,.7,z+(i-1)*.0,12);bar.position.x=x+tx*(i-1)*.62;bar.position.z=z+tz*(i-1)*.62;CF.root.add(bar);}n++;}
-    else if(h<.3){const [x,z]=at(1.9,.2),bx=cfBox(.9,.9,.9,cfM('#7a5a34',{roughness:.9}),x,.74,z,1,1);bx.rotation.y=h*20;const b2=cfBox(.7,.7,.7,cfM('#8a6a40',{roughness:.9}),x+.15,1.55,z,1,1);b2.rotation.y=h*33;CF.root.add(bx,b2);n++;}
-    else if(h<.36){const [x,z]=at(0,.4);for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,10),cfM('#ff7a1a',{roughness:.7}));cone.position.set(x+tx*(i-1)*1.2,.56,z+tz*(i-1)*1.2);CF.root.add(cone);}n++;}
+      g.position.set(x,.28,z);g.rotation.y=yaw;CF.root.add(g);flags.push({fl,ph:Math.random()*6});CF.props.push({x,z,parts:[g],flag:fl,kind:'flag'});n++;}
+    else if(h<.2){const [x,z]=at(-1.6,.2);for(let i=0;i<3;i++){const bar=cfCyl(.3,.3,.85,cfM(i===1?'#7a2f2a':'#4a5560',{metalness:.4,roughness:.6}),x+(i-1)*.62+tx*0,.7,z+(i-1)*.0,12);bar.position.x=x+tx*(i-1)*.62;bar.position.z=z+tz*(i-1)*.62;CF.root.add(bar);CF.props.push({x:bar.position.x,z:bar.position.z,parts:[bar],kind:'barrel'});}n++;}
+    else if(h<.3){const [x,z]=at(1.9,.2),bx=cfBox(.9,.9,.9,cfM('#7a5a34',{roughness:.9}),x,.74,z,1,1);bx.rotation.y=h*20;const b2=cfBox(.7,.7,.7,cfM('#8a6a40',{roughness:.9}),x+.15,1.55,z,1,1);b2.rotation.y=h*33;CF.root.add(bx,b2);CF.props.push({x,z,parts:[bx,b2],kind:'crate'});n++;}
+    else if(h<.36){const [x,z]=at(0,.4);for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,10),cfM('#ff7a1a',{roughness:.7}));cone.position.set(x+tx*(i-1)*1.2,.56,z+tz*(i-1)*1.2);CF.root.add(cone);CF.props.push({x:cone.position.x,z:cone.position.z,parts:[cone],kind:'cone'});}n++;}
   }});
   CF.flags=flags;return n;
 }
@@ -218,3 +218,21 @@ function cfcTrees(){
 {const _w5=cfBuildWorld;cfBuildWorld=function(){const r=_w5.apply(this,arguments);try{cfcTrees();}catch(e){console.warn('trees',e);}return r;};}
 
 {const _a6=cfaStep;cfaStep=function(dt){_a6.apply(this,arguments);if(CF.treeIM){const tk=(cfaStep.k=(cfaStep.k||0)+1)%10;if(!tk)CF.treeIM.forEach(im=>{im.visible=Math.hypot(im.userData.cx-CF.px,im.userData.cz-CF.pz)<230;});}};}
+
+
+/* ====== Saneado: nada tapa puertas ni puntos de misión, nada dentro de paredes ====== */
+function cfcDoors(){const m=CW.m,out=[];m.cells.filter(c=>c.t==='poi'||c.t==='lm').forEach(c=>{try{const dn=m.nodes[c.door].cell,[ax,az]=cfWorld(c),[bx,bz]=cfWorld(dn);out.push({x:ax*.34+bx*.66,z:az*.34+bz*.66,r:3.6});out.push({x:(ax+bx)/2,z:(az+bz)/2,r:3.2});}catch(e){}});
+  (CF.marks||[]).forEach(o=>{if(o.x!=null)out.push({x:o.x,z:o.z,r:o.kind==='poi'||o.kind==='lm'?3.6:2.4});});return out;}
+function cfcBuildingBoxes(){const pr=new Set();CF.props.forEach(p=>p.parts.forEach(o=>pr.add(o)));const bs=[];
+  CF.root.children.forEach(o=>{if(!o.isGroup||pr.has(o)||o.isInstancedMesh)return;const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3());if(s.y>4&&s.x>3.5&&s.z>3.5)bs.push(b.expandByVector(new THREE.Vector3(-.25,0,-.25)));});return bs;}
+function cfcSanitize(){
+  if(!CF.props||!CF.root)return {door:0,wall:0};const doors=cfcDoors(),bb=cfcBuildingBoxes();let nd=0,nw=0;const keep=[];
+  CF.props.forEach(p=>{let bad=null;for(const d of doors){if(Math.hypot(p.x-d.x,p.z-d.z)<d.r){bad='door';break;}}
+    if(!bad){const pb=new THREE.Box3();p.parts.forEach(o=>pb.expandByObject(o));pb.min.y=Math.max(pb.min.y,.3);for(const b of bb){if(b.intersectsBox(pb)){bad='wall';break;}}}
+    if(!bad){keep.push(p);return;}
+    p.parts.forEach(o=>{if(o.parent)o.parent.remove(o);});if(p.bulb){const i=CF.bulbs.indexOf(p.bulb);if(i>=0)CF.bulbs.splice(i,1);}if(p.lamp){const i=CF.lamps.indexOf(p.lamp);if(i>=0)CF.lamps.splice(i,1);}
+    if(p.flag&&CF.flags){const i=CF.flags.findIndex(f=>f.fl===p.flag);if(i>=0)CF.flags.splice(i,1);}
+    bad==='door'?nd++:nw++;});
+  CF.props=keep;CF.sanit=CF.sanit||{door:0,wall:0};CF.sanit.door+=nd;CF.sanit.wall+=nw;return {door:nd,wall:nw};}
+{const _w7=cfBuildWorld;cfBuildWorld=function(){const r=_w7.apply(this,arguments);try{cfcSanitize();}catch(e){console.warn('sanit',e);}return r;};}
+{const _m7=cfBuildMarks;cfBuildMarks=function(){const r=_m7.apply(this,arguments);try{cfcSanitize();}catch(e){}return r;};}

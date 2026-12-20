@@ -46,7 +46,7 @@ function cfIconTex(kind,open){
 function cfBuildWorld(){
   const m=CW.m,K=CFK,code=OWN(S.loc)||'def',styles=cfStyleOf(code),P=cfPalOf(code);
   if(CF.root){CF.sc.remove(CF.root);fc3Clear(CF.root);}
-  CF.root=new THREE.Group();CF.sc.add(CF.root);CF.win=[];CF.bulbs=[];CF.spin=[];CF.facm=null;CF.mats=null;CF.neon=null;CF.lamps=[];CF.peds=[];CF.marks=[];CF.anim=[];
+  CF.root=new THREE.Group();CF.sc.add(CF.root);CF.win=[];CF.bulbs=[];CF.spin=[];CF.facm=null;CF.mats=null;CF.neon=null;CF.lamps=[];CF.props=[];CF.sanit=null;CF.peds=[];CF.marks=[];CF.anim=[];
   const by={res:[],park:[],plaza:[],w:[],road:[],br:[]};
   m.cells.forEach(c=>{if(c.br)by.br.push(c);else if(c.t==='w')by.w.push(c);else if(c.t==='road')by.road.push(c);else if(c.t==='plaza')by.plaza.push(c);else if(c.t==='park')by.park.push(c);else by.res.push(c);});
   cfTiles(by.res,new THREE.MeshStandardMaterial({color:'#9aa0a8',map:fc3Tex('concrete',4,4),roughness:.95}),.28,.6);
@@ -81,7 +81,7 @@ function cfBuildWorld(){
       else{[[-3.6,-1.5],[3.6,-1.5],[0,2.5]].forEach(([x,z],k)=>mk(styles[Math.floor(hash2(c.i,9+k,5)*styles.length)],5.6,5.4,h0*(.55+.2*k),x,z-1,true));}}
   });
   /* parques, plaza y farolas */
-  const lamp=(x,z)=>{const pole=cfCyl(.07,.1,5,cfM('#2a2f36',{metalness:.6}),x,2.5,z,6),b=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:'#ffe3a0'}));b.position.set(x,5.1,z);CF.root.add(pole,b);CF.bulbs.push(b);CF.lamps.push([x,5,z]);};
+  const lamp=(x,z)=>{const pole=cfCyl(.07,.1,5,cfM('#2a2f36',{metalness:.6}),x,2.5,z,6),b=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:'#ffe3a0'}));b.position.set(x,5.1,z);CF.root.add(pole,b);CF.bulbs.push(b);const lp=[x,5,z];CF.lamps.push(lp);CF.props.push({x,z,parts:[pole,b],bulb:b,lamp:lp,kind:'lamp'});};
   by.park.forEach(c=>{const [cx,cz]=cfWorld(c);for(let k=0;k<7;k++){const a=hash2(c.i,k,11)*6.28,rr=2+hash2(c.i,k,12)*5.2,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr,s=.8+hash2(c.i,k,13)*.7,tr=new THREE.Group();
       tr.add(cfCyl(.22*s,.3*s,3*s,cfM('#5a3f28'),0,1.5*s,0,6));const f=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7*s,0),cfM(k%3?'#2f7a3a':'#3f9a4a',{roughness:1}));f.position.y=3.8*s;f.scale.y=1.2;tr.add(f);tr.position.set(x,.12,z);CF.root.add(tr);}
     const b=cfBox(2,.12,.6,cfM('#6a4a2a'),cx+1.5,.5,cz-1,1,1);CF.root.add(b);});
