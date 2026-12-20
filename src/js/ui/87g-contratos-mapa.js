@@ -109,10 +109,11 @@ function cfcFacade(e){
   bx(sw,6,.5,-(dw/2+sw/2),3,zf,wall);bx(sw,6,.5,dw/2+sw/2,3,zf,wall);bx(dw,6-3.1,.5,0,3.1+(6-3.1)/2,zf,wall);
   bx(w,.25,.7,0,6.1,zf,M('#161a20'));bx(.15,3.1,.6,-dw/2,1.55,zf,new THREE.MeshBasicMaterial({color:col}));bx(.15,3.1,.6,dw/2,1.55,zf,new THREE.MeshBasicMaterial({color:col}));bx(dw+.3,.15,.6,0,3.1,zf,new THREE.MeshBasicMaterial({color:col}));
   const dm=M('#8b97a6',{roughness:.5,metalness:.5}),dl=bx(dw/2,3.05,.2,-dw/4,1.52,zf-.05,dm),dr=bx(dw/2,3.05,.2,dw/4,1.52,zf-.05,dm);
-  const sg=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.4),new THREE.MeshBasicMaterial({map:cfLabelTex(LT(encOp(e.op).n),th[0],col),transparent:true}));sg.position.set(0,4.5,zf+.3);g.add(sg);
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.4),new THREE.MeshBasicMaterial({map:cfLabelTex(LT(encOp(e.op).n),th[0],col),transparent:true}));sg.position.set(0,5.4,zf+.3);g.add(sg);
+  try{cfcFacadeDeco(g,w,zf,col,e,dw);}catch(x){console.warn('facdeco',x);}
   ES.sc.add(g);ES.city.fac=g;
   /* el jugador empieza fuera, mirando la puerta; al cruzar entra con un fundido */
-  ES.cam.position.set(0,1.62,zf+8);ES.yaw=0;ES.pitch=-.03;ES.bnd=[b[0]-2,b[1]+2,zf+.9,zf+14];ES.city.in=b;
+  ES.cam.position.set(0,1.62,zf+11);ES.yaw=0;ES.pitch=.16;ES.bnd=[b[0]-2,b[1]+2,zf+.9,zf+14];ES.city.in=b;
   const fl=document.createElement('div');fl.style.cssText='position:fixed;inset:0;background:#000;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99999';document.body.appendChild(fl);
   const iv=setInterval(()=>{if(!ES.city||ES.city.fac!==g){clearInterval(iv);fl.remove();return;}
     const p=ES.cam.position,near=Math.abs(p.x)<dw/2+3&&p.z-zf<7,k=near?dw/2-.1:0;

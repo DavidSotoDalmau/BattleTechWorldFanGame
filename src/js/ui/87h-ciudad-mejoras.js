@@ -236,3 +236,48 @@ function cfcSanitize(){
   CF.props=keep;CF.sanit=CF.sanit||{door:0,wall:0};CF.sanit.door+=nd;CF.sanit.wall+=nw;return {door:nd,wall:nw};}
 {const _w7=cfBuildWorld;cfBuildWorld=function(){const r=_w7.apply(this,arguments);try{cfcSanitize();}catch(e){console.warn('sanit',e);}return r;};}
 {const _m7=cfBuildMarks;cfBuildMarks=function(){const r=_m7.apply(this,arguments);try{cfcSanitize();}catch(e){}return r;};}
+
+
+/* ====== Fachadas de encargo: edificio completo (bloque alto, ventanas, marquesina, escalones, farolas, maceteros) ====== */
+function cfcFacadeDeco(g,w,zf,col,e,dw){
+  const rnd=(i)=>hash2(i,(e.id||'x').length*7+(e.op||'').length,77),M=(c,o)=>cfM(c,o||{roughness:.8,metalness:.15});
+  const bx=(W,H,D,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),m);q.position.set(x,y,z);g.add(q);return q;};
+  const tone={hack:'#4a5a70',subasta:'#7a6a52',sabot:'#6e5a58',contra:'#5d6a5a'}[e.op]||'#66707e',dark=M(new THREE.Color(tone).multiplyScalar(.6).getStyle()),wall=M(tone);
+  const W=w+26,H=15;
+  /* bloque alto que enmarca la entrada */
+  bx(W,H-6,.5,0,6+(H-6)/2,zf-.02,wall);
+  bx(10,6,.5,-(w/2+5),3,zf-.02,wall);bx(10,6,.5,w/2+5,3,zf-.02,wall);
+  [-1,1].forEach(sd=>{for(let k=0;k<3;k++){const x=sd*(w/2+2.5+k*3.6);bx(.45,H,.8,x,H/2,zf+.2,dark);}});
+  /* cornisa y antepecho */
+  bx(W+1,.5,1.1,0,H+.25,zf+.25,dark);bx(W,.35,.5,0,H-1,zf+.35,dark);
+  /* bandas horizontales */
+  for(const y of [6.3,10.5])bx(W,.18,.35,0,y,zf+.3,dark);
+  /* ventanas: filas con luz variable */
+  const glassOff=new THREE.MeshStandardMaterial({color:'#1b2633',roughness:.2,metalness:.7}),glassOn=new THREE.MeshBasicMaterial({color:'#ffd9a0'}),glassCy=new THREE.MeshBasicMaterial({color:'#8fe6ff'});
+  let n=0;
+  for(const [y,hh] of [[8.3,1.9],[12.3,1.9]])for(let x=-W/2+2.6;x<W/2-1;x+=3.6){if(Math.abs(x)<2.2&&y<9)continue;
+    const r=rnd(n++),m=r<.4?glassOn:r<.55?glassCy:glassOff;bx(2.2,hh,.1,x,y,zf+.32,m);bx(2.4,.12,.25,x,y-hh/2-.06,zf+.4,dark);}
+  for(const sd of [-1,1])for(let k=0;k<3;k++){const x=sd*(w/2+3.2+k*3.4),r=rnd(100+k+sd*9);bx(2.0,2.2,.1,x,3.1,zf+.32,r<.5?glassOn:glassOff);}
+  /* marquesina sobre la puerta con luz */
+  bx(dw+3.4,.15,1.8,0,3.5,zf+.9,dark);bx(dw+3.4,.12,.1,0,3.42,zf+1.8,new THREE.MeshBasicMaterial({color:col}));
+  [-1,1].forEach(sd=>bx(.14,3.5,.14,sd*(dw/2+1.55),1.75,zf+1.7,dark));
+  const spot=new THREE.PointLight(col,1.3,14);spot.position.set(0,3.2,zf+2);g.add(spot);
+  /* escalones y felpudo */
+  bx(dw+2.4,.14,1.6,0,.07,zf+1.4,M('#9aa1aa',{roughness:.9}));bx(dw+1.6,.28,.9,0,.14,zf+.85,M('#8d949e',{roughness:.9}));
+  /* farolas laterales a la entrada, maceteros, bolardos y banco */
+  [-1,1].forEach(sd=>{const x=sd*(dw/2+5.2),z=zf+3.2;
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,4.6,8),M('#2a2f36',{metalness:.6}));pole.position.set(x,2.3,z);g.add(pole);
+    const arm=bx(.9,.08,.08,x-sd*.4,4.6,z,M('#2a2f36',{metalness:.6}));const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:'#ffe3a0'}));bulb.position.set(x-sd*.8,4.5,z);g.add(bulb);
+    const pl=new THREE.PointLight('#ffd9a0',.9,12);pl.position.set(x-sd*.8,4.3,z);g.add(pl);
+    const pot=new THREE.Mesh(new THREE.CylinderGeometry(.5,.4,.7,10),M('#51473e',{roughness:.9}));pot.position.set(sd*(dw/2+1.9),.35,zf+1.6);g.add(pot);
+    const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),M('#2f5a34',{roughness:1}));bush.position.set(sd*(dw/2+1.9),1.0,zf+1.6);g.add(bush);
+    for(let i=0;i<3;i++)bx(.22,.9,.22,sd*(dw/2+7+i*1.6),.45,zf+3.8,M('#d6a82a',{roughness:.6}));});
+  bx(2.2,.1,.6,-(dw/2+9),.5,zf+.9,M('#6a4a2c',{roughness:.9}));bx(2.2,.5,.1,-(dw/2+9),.8,zf+.65,M('#6a4a2c',{roughness:.9}));
+  bx(.1,.5,.5,-(dw/2+8.0),.25,zf+.9,dark);bx(.1,.5,.5,-(dw/2+10.0),.25,zf+.9,dark);
+  /* antena/aire acondicionado en el borde del tejado */
+  for(let i=0;i<4;i++){const x=-W/2+4+i*(W/4.2);bx(1.6,.9,1.2,x,H+.9,zf-.2,M('#7d8791',{metalness:.5}));}
+  /* edificios vecinos como siluetas para cerrar el horizonte */
+  for(const sd of [-1,1])for(let k=0;k<3;k++){const bw=10+rnd(40+k+sd)*8,bh=20+rnd(50+k+sd*3)*26,x=sd*(W/2+bw/2+k*14+2);
+    const q=bx(bw,bh,12,x,bh/2,zf-3,M(['#394250','#43394a','#33414a'][k%3],{roughness:.9}));
+    for(let r=0;r<Math.floor(bh/3.2);r++)for(let c=0;c<Math.floor(bw/3);c++){if(rnd(r*31+c+k*7+sd)<.35)bx(1.3,1.5,.05,x-bw/2+1.6+c*3,2.4+r*3.2,zf+3.04,glassOn);}}
+}
