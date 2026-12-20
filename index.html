@@ -16654,6 +16654,35 @@ cfaCarMesh=function(col){
     const inner=new THREE.Group();inner.add(c);inner.rotation.y=s.x>=s.z?-Math.PI/2:0;const g=new THREE.Group();inner.position.y=-.58;g.add(inner);g.userData.real=1;return g;
   }catch(e){return _cfaCarMesh(col);}
 };
+
+/* ====== Coche patrulla real con sirena: llega con los agentes cuando hay búsqueda ====== */
+function cfcPolice(){
+  const t=cfcCarTpl('police');if(!t)return null;
+  try{const c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),ct=bb.getCenter(new THREE.Vector3()),sc=4.9/Math.max(s.x,s.z);
+    c.scale.multiplyScalar(sc);c.position.set(-ct.x*sc,-bb.min.y*sc,-ct.z*sc);
+    const g=new THREE.Group(),inner=new THREE.Group();inner.add(c);inner.rotation.y=s.x>=s.z?-Math.PI/2:0;g.add(inner);
+    const mk=(col,x)=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.3),new THREE.MeshBasicMaterial({color:col}));l.position.set(x,1.62,.1);g.add(l);
+      const pl=new THREE.PointLight(col,0,14);pl.position.set(x,1.9,.1);g.add(pl);return {l,pl};};
+    g.userData.sir=[mk('#ff2a2a',-.4),mk('#2a6aff',.4)];return g;
+  }catch(e){return null;}
+}
+const _cfaSpawnCop=cfaSpawnCop;
+cfaSpawnCop=function(){
+  const n0=CFA.cops.length;_cfaSpawnCop();
+  if(CFA.cops.length>n0&&CFA.heat>=1.5&&(CFA.cops.length%2===0)){
+    const c=CFA.cops[CFA.cops.length-1],pc=cfcPolice();
+    if(pc){pc.position.set(c.x+2.2,.58,c.z);pc.rotation.y=Math.random()*6.28;CF.root.add(pc);c.pcar=pc;CFC_PCARS.push({pc,c});}
+  }
+};
+const CFC_PCARS=[];
+const _cfaStep3=cfaStep;
+cfaStep=function(dt){
+  _cfaStep3.apply(this,arguments);
+  const tm=performance.now()/1000,ph=Math.floor(tm*5)%2;
+  for(let i=CFC_PCARS.length-1;i>=0;i--){const o=CFC_PCARS[i];
+    if(!o.c.g.parent||!CFA.cops.includes(o.c)){CF.root.remove(o.pc);CFC_PCARS.splice(i,1);continue;}
+    const s=o.pc.userData.sir;if(s){s[0].l.visible=ph===0;s[1].l.visible=ph===1;s[0].pl.intensity=ph===0?2.2:0;s[1].pl.intensity=ph===1?2.2:0;}}
+};
 /* ====== HISTORIAS NUEVAS: tregua con un archienemigo, contrabando, la clínica sin nombre y el silencio de la estación ======
    «tregua» se puede repetir cada vez que surge un archienemigo nuevo. */
 Object.assign(STORY,{
