@@ -1203,6 +1203,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof cfcBrief==='function'&&typeof cfcApply==='function'&&Object.keys(CFC_SITE).length===13&&ENC_OPS.every(o=>CFC_SITE[o.id])"),'contratos en el mapa');
   ok(E("typeof mg3Board==='function'&&typeof mgOdd==='function'&&typeof mgStamp==='function'&&typeof cfcFacade==='function'"),'minijuegos en el mundo 3D y fachadas');
   ok(E("typeof mg3Game==='function'&&typeof mgSimon==='function'&&typeof mgTalk==='function'&&typeof mgDuel==='function'"),'minijuegos 3D tanda 2');
+  ok(E("typeof mgCode==='function'&&typeof mgOrder==='function'&&typeof mg3OK==='function'"),'minijuegos 3D tanda 3');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
