@@ -57,7 +57,7 @@ function cfgBuild(){
   const dome=new THREE.Mesh(new THREE.SphereGeometry(3,18,10,0,7,0,Math.PI/2),cfM('#b43a2a',{roughness:.6}));dome.position.set(slx,14,slz);CF.root.add(dome);
   for(let i=0;i<5;i++){const [bx,bz]=cfgP(P,P.L-10+i*2.6,24+(i%2)*2),b=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,1.2,14),cfM('#cdb05c',{roughness:1}));b.rotation.z=Math.PI/2;b.position.set(bx,.65,bz);CF.root.add(b);}
   /* árboles de relleno junto a la carretera */
-  for(let i=0;i<22;i++){const a=20+i*5.5,b=(i%2?1:-1)*(9+hash2(i,3,5)*9),[tx,tz]=cfgP(P,a,b),h=3+hash2(i,4,5)*3,tr=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,h*.5,6),cfM('#5a3d22'));tr.position.set(tx,h*.25,tz);const cn=new THREE.Mesh(new THREE.ConeGeometry(1.6+hash2(i,5,6),h,8),cfM(i%3?'#2f6b34':'#3d7a38',{roughness:1}));cn.position.set(tx,h*.5+h*.4,tz);CF.root.add(tr,cn);}
+  for(let i=0;i<22;i++){const a=20+i*5.5,b=(i%2?1:-1)*(9+hash2(i,3,5)*9),[tx,tz]=cfgP(P,a,b),h=3+hash2(i,4,5)*3,tg=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,h*.5,6),cfM('#5a3d22'));tr.position.y=h*.25;const cn=new THREE.Mesh(new THREE.IcosahedronGeometry(h*.3,0),cfM(i%3?'#2f6b34':'#3d7a38',{roughness:1}));cn.position.y=h*.8;tg.add(tr,cn);tg.position.set(tx,0,tz);CF.root.add(tg);}
   /* punto del granjero junto al patio y farolas de la entrada */
   const [fx,fz]=cfgP(P,P.L-6,-3);CFG.farmer=[fx,fz];
   const [lx,lz]=cfgP(P,P.L-14,0);const lp=new THREE.PointLight(0xffd9a0,.0,30,1.5);lp.position.set(lx,5,lz);CF.root.add(lp);

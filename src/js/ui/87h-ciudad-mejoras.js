@@ -173,7 +173,7 @@ function cfcCity2(){
     const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,base=K*.86-.35,h=H(c.i,d,77),yaw=Math.atan2(-nx,-nz);
     const at=(t,o)=>[cx+nx*(base+(o||0))+tx*t,cz+nz*(base+(o||0))+tz*t];
     if(h<.1){const [x,z]=at(-1.2,.1),g=new THREE.Group(),col=h<.05?trim:neon[0];g.add(cfCyl(.05,.06,4.2,cfM('#2a2f36',{metalness:.6}),0,2.1,0,6));
-      const fl=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.5,6,1),new THREE.MeshStandardMaterial({color:col,side:THREE.DoubleSide,roughness:.8,emissive:col,emissiveIntensity:.18}));fl.position.set(.5,3.4,0);fl.rotation.y=Math.PI/2;g.add(fl);
+      const fl=new THREE.Mesh(new THREE.PlaneGeometry(.75,1.1,6,1),new THREE.MeshStandardMaterial({color:col,side:THREE.DoubleSide,roughness:.8,emissive:col,emissiveIntensity:.18}));fl.position.set(.42,3.5,0);fl.rotation.y=Math.PI/2;g.add(fl);
       g.position.set(x,.28,z);g.rotation.y=yaw;CF.root.add(g);flags.push({fl,ph:Math.random()*6});n++;}
     else if(h<.2){const [x,z]=at(-1.6,.2);for(let i=0;i<3;i++){const bar=cfCyl(.3,.3,.85,cfM(i===1?'#7a2f2a':'#4a5560',{metalness:.4,roughness:.6}),x+(i-1)*.62+tx*0,.7,z+(i-1)*.0,12);bar.position.x=x+tx*(i-1)*.62;bar.position.z=z+tz*(i-1)*.62;CF.root.add(bar);}n++;}
     else if(h<.3){const [x,z]=at(1.9,.2),bx=cfBox(.9,.9,.9,cfM('#7a5a34',{roughness:.9}),x,.74,z,1,1);bx.rotation.y=h*20;const b2=cfBox(.7,.7,.7,cfM('#8a6a40',{roughness:.9}),x+.15,1.55,z,1,1);b2.rotation.y=h*33;CF.root.add(bx,b2);n++;}
@@ -183,3 +183,38 @@ function cfcCity2(){
 }
 {const _w3=cfBuildWorld;cfBuildWorld=function(){const r=_w3.apply(this,arguments);try{cfcCity2();}catch(e){console.warn('city2',e);}return r;};}
 {const _a3=cfaStep;cfaStep=function(dt){_a3.apply(this,arguments);if(CF.flags){const t=performance.now()/1000;CF.flags.forEach(f=>{f.fl.rotation.z=Math.sin(t*2.2+f.ph)*.12;f.fl.scale.x=1+Math.sin(t*3+f.ph)*.05;});}};}
+
+/* ====== Marcadores: sin burbujas verdes/rojas; el cartel flotante solo si el lugar está abierto ====== */
+function cfcMarkVis(){if(!CF.marks)return;CF.marks.forEach(o=>{if(o.kind!=='poi')return;o.sp.visible=false;o.ring.visible=false;if(o.cell&&o.cell.cfHolo)o.cell.cfHolo.visible=!!o.open;});}
+{const _m1=cfBuildMarks;cfBuildMarks=function(){const r=_m1.apply(this,arguments);try{cfRefreshMarks();cfcMarkVis();}catch(e){}return r;};}
+{const _m2=cfRefreshMarks;cfRefreshMarks=function(){const r=_m2.apply(this,arguments);try{cfcMarkVis();}catch(e){}return r;};}
+
+/* ====== Aerodeslizadores con modelo real (Meshy CC0) y árboles realistas instanciados ====== */
+const _cfaHover0=cfaHover;
+cfaHover=function(){
+  _cfaHover0.apply(this,arguments);
+  try{const P=cfPalOf(OWN(S.loc)||'def');(CFA.hv||[]).forEach((h,i)=>{const t=cfcCarTpl(i%2?'hover2':'hover1');if(!t)return;
+    while(h.g.children.length)h.g.remove(h.g.children[0]);
+    const c=t.clone(true),bb=new THREE.Box3().setFromObject(c),s=bb.getSize(new THREE.Vector3()),ct=bb.getCenter(new THREE.Vector3()),sc=(4.6+(i%3)*.5)/Math.max(s.x,s.z);
+    c.scale.multiplyScalar(sc);c.position.set(-ct.x*sc,-bb.min.y*sc,-ct.z*sc);const inner=new THREE.Group();inner.add(c);inner.rotation.y=s.x>=s.z?Math.PI/2:Math.PI;h.g.add(inner);
+    const col=P.neon[i%3],gl=new THREE.Mesh(new THREE.PlaneGeometry(1.0,2.4),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));gl.rotation.x=-Math.PI/2;gl.position.y=-.15;h.g.add(gl);});}catch(e){console.warn('hover',e);}
+};
+
+function cfcTreeTpl(f){const C=cfcTreeTpl.c||(cfcTreeTpl.c={});if(C[f])return C[f];const t=cfcCarTpl(f);if(!t)return null;
+  const bb=new THREE.Box3().setFromObject(t),s=bb.getSize(new THREE.Vector3()),ct=bb.getCenter(new THREE.Vector3()),k=1/s.y,base=new THREE.Matrix4().makeScale(k,k,k).multiply(new THREE.Matrix4().makeTranslation(-ct.x,-bb.min.y,-ct.z));
+  t.updateMatrixWorld(true);const parts=[];t.traverse(o=>{if(o.isMesh)parts.push({geo:o.geometry,mat:o.material,m:new THREE.Matrix4().copy(base).multiply(o.matrixWorld)});});
+  return C[f]={parts};}
+function cfcTrees(){
+  if(!CF.root)return 0;const found=[];
+  CF.root.children.slice().forEach(g=>{if(!g.isGroup||g.children.length<2)return;const f=g.children.find(o=>o.isMesh&&o.geometry&&o.geometry.type==='IcosahedronGeometry');if(!f)return;
+    found.push({g,x:g.position.x,z:g.position.z,y:g.position.y,H:(f.position.y+f.geometry.parameters.radius*1.2)*1.45});});
+  if(!found.length)return 0;const tpls=['tree1','tree2'].map(cfcTreeTpl).filter(Boolean);if(!tpls.length)return 0;
+  const buckets={};found.forEach((t,i)=>{CF.root.remove(t.g);const v=i%tpls.length,key=v+':'+Math.floor(t.x/70)+':'+Math.floor(t.z/70);(buckets[key]||(buckets[key]={v,list:[]})).list.push(t);});
+  const d=new THREE.Object3D(),mt=new THREE.Matrix4();
+  for(const k in buckets){const {v,list}=buckets[k];tpls[v].parts.forEach(pt=>{const im=new THREE.InstancedMesh(pt.geo,pt.mat,list.length);
+      list.forEach((t,i)=>{d.position.set(t.x,t.y,t.z);d.rotation.set(0,hash2(Math.round(t.x),Math.round(t.z),9)*6.283,0);const sc=t.H*(.85+hash2(Math.round(t.z),Math.round(t.x),4)*.35);d.scale.set(sc,sc,sc);d.updateMatrix();mt.copy(d.matrix).multiply(pt.m);im.setMatrixAt(i,mt);});
+      im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.userData.cx=list[0].x;im.userData.cz=list[0].z;(CF.treeIM||(CF.treeIM=[])).push(im);CF.root.add(im);});}
+  return found.length;}
+{const _w5=cfBuildWorld;cfBuildWorld=function(){const r=_w5.apply(this,arguments);try{cfcTrees();}catch(e){console.warn('trees',e);}return r;};}
+
+{const _a6=cfaStep;cfaStep=function(dt){_a6.apply(this,arguments);if(CF.treeIM){const tk=(cfaStep.k=(cfaStep.k||0)+1)%10;if(!tk)CF.treeIM.forEach(im=>{im.visible=Math.hypot(im.userData.cx-CF.px,im.userData.cz-CF.pz)<230;});}};}
