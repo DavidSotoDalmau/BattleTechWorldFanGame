@@ -21,7 +21,7 @@ function mg5Core(p,done,o){
   const start=()=>{if(started)return;started=true;if(host){host.innerHTML='';host.classList.remove('on','dock');}
     es3WalkSet(false);ES.yaw=0;ES.pitch=o.pitch||0;ES.focus=null;ES.vy=0;stage.appendChild(hud);cv.addEventListener('pointerdown',dn);cv.addEventListener('pointermove',mv);document.addEventListener('keydown',kd,true);o.start(api);};
   o.build(api);
-  mgxOpen(p,`<div class="sub">${esc(p.intro||'')}</div><div class="btns">${mgxBtn('go',0,0,TX('Empezar','Start','Los')+' ▶','pri')}</div>`);
+  mgxOpen(p,`<div class="btns">${mgxBtn('go',0,0,TX('Empezar','Start','Los')+' ▶','pri')}</div>`);
   MGX={iv:0,drive:true,camY:1.6,to,on(k){if(k==='go')start();},step(dt){if(!started||over)return;el+=dt;o.step(api,dt);},off,dbg:{start,click:(x,y)=>o.click(api,x,y),key:k=>o.key&&o.key(api,k),api}};
 }
 

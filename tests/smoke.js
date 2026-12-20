@@ -1210,6 +1210,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof mg4Core==='function'&&typeof mgTrail==='function'&&typeof mgSearch==='function'&&typeof mgObserve==='function'&&typeof mg4Cell==='function'"),'minijuegos de campo 3D definidos');
   ok(E("typeof mg6Hit==='function'&&typeof mgSimon==='function'&&typeof mgCode==='function'&&typeof mgOrder==='function'&&typeof mgOdd==='function'&&typeof mgStamp==='function'&&typeof mgWire==='function'&&typeof mgDuel==='function'&&typeof mgLane==='function'&&typeof mgClimb==='function'"),'minijuegos con objetos reales definidos');
   ok(E("typeof cfcSanitize==='function'&&typeof cfcDoors==='function'"),'saneado puertas/paredes');
+  ok(E("typeof cfcAlley==='function'&&typeof cfcFacadeDeco==='function'"),'callejón y fachadas');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}

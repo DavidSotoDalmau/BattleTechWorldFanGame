@@ -56,7 +56,7 @@ function mgMines(p,done){
     say(why||(found>=N?TX('Campo cartografiado','Field mapped','Feld kartiert'):TX('Sin tiempo: faltaron minas','Out of time: mines missed','Zeit um: Minen übersehen')),2200);
     to.push(setTimeout(()=>mgEnd(done,{score,found,flags,bad,lives}),2300));};
   /* ---- bucle ---- */
-  const onKey=e=>{if(!started||over)return;if(e.key==='e'||e.key==='E'||e.key===' '){e.preventDefault();mark();}};
+  ES.nojump=true;const onKey=e=>{if(!started||over)return;if(e.key==='e'||e.key==='E'||e.key===' '){e.preventDefault();mark();}};
   const step=dt=>{
     if(!started||over){if(started)draw();return;}
     el+=dt;sweep+=dt;const wob=Math.sin(sweep*2.1)*.32,sway=Math.sin(sweep*1.05)*.1;det.rotation.y=-.05+wob*.35;loop.rotation.z=wob*.2;det.position.y=-.36+Math.sin(sweep*2.1)*.012;det.rotation.x=.02+sway*.15;
@@ -67,7 +67,7 @@ function mgMines(p,done){
       if(lives<=0){finish(false,TX('La mina te ha alcanzado','The mine got you','Die Mine hat dich erwischt'));}}}
     if(el>=T)finish(false);draw();upd();
   };
-  const off=()=>{document.removeEventListener('keydown',onKey);to.forEach(clearTimeout);cam.remove(det);(items.fl||[]).forEach(g=>sc.remove(g));if(!prevCamParent&&cam.parent===sc)sc.remove(cam);if(hud.parentNode)hud.remove();
+  const off=()=>{ES.nojump=false;document.removeEventListener('keydown',onKey);to.forEach(clearTimeout);cam.remove(det);(items.fl||[]).forEach(g=>sc.remove(g));if(!prevCamParent&&cam.parent===sc)sc.remove(cam);if(hud.parentNode)hud.remove();
     try{if(document.pointerLockElement===cv)document.exitPointerLock();}catch(e){}if(started){ES.cx=cam.position.x;ES.cz=cam.position.z;ES.focus=null;es3WalkSet(prevWalk);}ES.keys={};try{ac&&ac.close();}catch(e){}};
   const start=()=>{if(started)return;started=true;if(host){host.innerHTML='';host.classList.remove('on','dock');}
     for(const id in ES.hs){const h=ES.hs[id];if(h.mk)h.mk.visible=false;}

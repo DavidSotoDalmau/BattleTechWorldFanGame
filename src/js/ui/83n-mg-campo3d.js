@@ -24,7 +24,7 @@ function mg4Core(p,done,o){
     cam.position.set(0,cam.position.y,1.6);ES.cx=0;ES.cz=1.6;ES.yaw=0;ES.pitch=-.4;ES.focus=null;ES.vy=0;es3WalkSet(true);stage.appendChild(hud);
     cv.addEventListener('pointerdown',act);document.addEventListener('keydown',kd);o.start(api);};
   o.build(api);
-  mgxOpen(p,`<div class="sub">${esc(p.intro||'')}</div><div class="btns">${mgxBtn('go',0,0,TX('Empezar','Start','Los')+' ▶','pri')}</div>`);
+  mgxOpen(p,`<div class="btns">${mgxBtn('go',0,0,TX('Empezar','Start','Los')+' ▶','pri')}</div>`);
   MGX={iv:0,fps:true,look:true,to,on(k){if(k==='go')start();},step(dt){if(!started||over)return;el+=dt;o.step(api,dt);},off,
     dbg:{start,click:(x,y)=>{o.click(api,x||0,y||0);},key:k=>{o.key&&o.key(api,k);},api}};
 }

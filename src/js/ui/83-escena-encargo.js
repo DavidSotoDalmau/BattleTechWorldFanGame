@@ -74,7 +74,7 @@ function es3Bind(cv){
 }
 function es3Ray(cx,cy){const rc=ES.cv.getBoundingClientRect(),ndc=new THREE.Vector2((cx-rc.left)/rc.width*2-1,-((cy-rc.top)/rc.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(ndc,ES.cam);
   const hit=ray.intersectObjects(ES.pick,false).find(h=>ES.hs[h.object.userData.hs]&&ES.hs[h.object.userData.hs].on);return hit?hit.object.userData.hs:null;}
-function es3Tap(id){try{if(document.pointerLockElement===ES.cv)document.exitPointerLock();}catch(_){}if(ES.go||(MGX))return;if(ES.walk){const n=es3Near(id);if(n.d<=3.4)es3Hotspot(id);else es3Msg(TX('Acércate más a ','Get closer to ','Geh näher an ')+(ES.hs[id]?ES.hs[id].label:''));return;}es3Go(id,()=>es3Hotspot(id));}
+function es3Tap(id){if(ES.go||(MGX))return;if(ES.walk){const n=es3Near(id);if(n.d<=3.4)es3Hotspot(id);else es3Msg(TX('Acércate más a ','Get closer to ','Geh näher an ')+(ES.hs[id]?ES.hs[id].label:''));return;}es3Go(id,()=>es3Hotspot(id));}
 /* ---------- primera persona: caminar con cursores / WASD ---------- */
 const ES_BND={subasta:[-6.8,6.8,-9.3,5.4],hack:[-7.4,7.4,-11.4,5.4],sabot:[-8.4,8.4,-11.4,5.4],casino:[-8.4,8.4,-15.4,5.4],escolta:[-9.8,20,-21,3.6],orbita:[-5.9,5.9,-21,4.6],persec:[-8,8,-26,6],contra:[-9,9,-16,6],minas:[-10,10,-15,6],torre:[-11,11,-16,6],desertor:[-10,10,-17,6],rescate:[-11,11,-13,5],milicia:[-11,11,-15,6],bestia:[-11,11,-13,5]};
 function es3Blocked(x,z){const b=ES.bnd||[-8,8,-12,6],r=.3;if(x<b[0]||x>b[1]||z<b[2]||z>b[3])return true;for(const q of ES.solid){if(q[5]&&q[5].visible===false)continue;if(x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r)return true;}return false;}
@@ -112,7 +112,8 @@ function es3Loop(){
   const wk=es3Walk()||!!(MGX&&MGX.drive);if(!wk){cam.position.x+=(ES.cx-cam.position.x)*.07;cam.position.z+=(ES.cz-cam.position.z)*.07;}
   if(ES.focus&&!wk){const f=ES.focus,dx=f[0]-cam.position.x,dz=f[2]-cam.position.z;let ty=Math.atan2(dx,-dz);const two=Math.PI*2;ty=ty-Math.round((ty-ES.yaw)/two)*two;ES.yaw+=(ty-ES.yaw)*.1;
     const tp=Math.atan2(f[1]-1.62,Math.max(.5,Math.hypot(dx,dz)))*.8;ES.pitch+=(tp-ES.pitch)*.1;}
-  ES.yaw+=ES.vy;ES.vy*=.93;cam.rotation.order='YXZ';cam.rotation.y=-ES.yaw;cam.rotation.x=ES.pitch+Math.sin(t*.5)*.005;cam.position.y=(MGX&&MGX.drive)?MGX.camY:1.62+Math.sin(t*.8)*.01+(ES.walk&&wk?Math.sin(ES.bob||0)*.022:0);
+  ES.yaw+=ES.vy;ES.vy*=.93;cam.rotation.order='YXZ';cam.rotation.y=-ES.yaw;cam.rotation.x=ES.pitch+Math.sin(t*.5)*.005;{const jn=performance.now(),jd=Math.min(.05,(jn-(ES.jt||jn))/1000);ES.jt=jn;if(ES.jy>0||ES.jv>0){ES.jv-=14*jd;ES.jy=Math.max(0,(ES.jy||0)+ES.jv*jd);if(ES.jy===0)ES.jv=0;}}
+  cam.position.y=(MGX&&MGX.drive)?MGX.camY:1.62+(ES.jy||0)+Math.sin(t*.8)*.01+(ES.walk&&wk?Math.sin(ES.bob||0)*.022:0);{const el=esEl('es3');if(el)el.classList.toggle('mgon',!!MGX);}
   for(const id in ES.hs){const h=ES.hs[id];h.mk.visible=h.on&&!ES.go&&!(MGX&&(MGX.fps||MGX.drive));if(h.mk.visible){h.mk.rotation.y=t*1.6;h.mk.position.y=h.my+Math.sin(t*2+id.length)*.05;const s=ES.hov===id?1.5:1;h.mk.scale.set(s,s,s);}}
   for(const n of ES.anim)n.position.y=Math.sin(t*1.2+n.userData.ph)*.006;
   {const now=performance.now(),dt=Math.min(.1,(now-ES.clk)/1000);ES.clk=now;for(const m of ES.mix)m.update(dt);es3Roam(dt);if(MGX&&MGX.step)MGX.step(dt);}
@@ -167,13 +168,13 @@ function es3OptPanel(i,mgName,intro){
 function es3OptEnd(i,res,thr){const a=es3Actor(),st=ES.op.st[ES.ph],o=st.o[i],j=es3Judge(res.score,thr,o[1],o[2]+ES.of.df);
   es3PhaseEnd(j.ok,LT(j.ok?st.ok:st.ko)+(j.saved?' '+TX('Tu agente lo remata con oficio.','Your agent saves it with skill.','Dein Agent rettet es mit Können.'):''),!!o[3]);}
 const es3Lvl=(i)=>{const o=ES.op.st[ES.ph].o[i];return skillLevel(es3Actor(),o[1]);};
-function es3Hotspot(id){try{if(document.pointerLockElement===ES.cv)document.exitPointerLock();}catch(_){}const sc=ES_SC[ES.of.op];if(sc&&sc.hot)sc.hot(id);}
+function es3Hotspot(id){const sc=ES_SC[ES.of.op];if(sc&&sc.hot)sc.hot(id);}
 Object.assign(ACT,{
   esact(d,el){ES.actor=+el.value;const sc=ES_SC[ES.of.op];if(sc&&sc.refresh)sc.refresh();else if(sc&&sc.back)sc.back();},
   eshot(d){if(ES.go||MGX)return;es3Tap(d.id);},
   eswalk(){es3WalkSet(!ES.walk);},
   esuse(){if(ES.walk&&ES.use&&!MGX&&!ES.go)es3Hotspot(ES.use);},
-  esrun(d){const sc=ES_SC[ES.of.op];if(sc&&sc.run)sc.run(+d.i);},
+  esrun(d){const sc=ES_SC[ES.of.op];if(sc&&sc.run)sc.run(+d.i);try{if(document.pointerLockElement===ES.cv&&!(MGX&&(MGX.look||MGX.fps)))document.exitPointerLock();}catch(_){}},
   esback(){const sc=ES_SC[ES.of.op];if(sc&&sc.back)sc.back();},
   esskip(){if(!ES.on)return;if(ES.d&&ES.d.casino){csLeave(false);return;}if(isHouse()){es3Close();ENC=null;cityBack();return;}es3Close();ENC.i=ES.ph;const st=encOp(ENC.of.op).st[ENC.i];ENC.actor=encActor(st.o[0],st.o[0][2]+ENC.of.df).id;ENC.pend=null;encStageView();},
   esnext(){ES.ph++;ENC.i=ES.ph;if(ES.ph>=3||ES.stop){if(isHouse()){houseFinish();return;}es3Close();encFinish();return;}ES_SC[ES.of.op].phase(ES.ph);}
