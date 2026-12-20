@@ -17089,6 +17089,32 @@ const _cfaStep4=cfaStep;
 cfaStep=function(dt){_cfaStep4.apply(this,arguments);try{cfcChaseStep(dt);}catch(e){}};
 const _cfaDown2=cfaDown;
 cfaDown=function(){cfcChaseClear();return _cfaDown2.apply(this,arguments);};
+
+/* ====== Pasada de ciudad: pasos de cebra, banderas de facción, barriles/cajas y conos de obra ====== */
+function cfcCity2(){
+  const m=CW.m,K=CFK,H=(a,b,c)=>hash2(a,b,c),P=cfPalOf(OWN(S.loc)||'def'),neon=(P&&P.neon)||['#ffcf4a'],trim=(P&&P.trim)||'#c0392b',roof=(P&&P.roof)||'#2b3b55';let n=0;
+  /* pasos de cebra en los cruces (una sola malla instanciada) */
+  const mats=[],dummy=new THREE.Object3D();
+  m.cells.filter(c=>c.rd).forEach(c=>{const nbs=[];for(let d=0;d<6;d++){const nb=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(nb&&nb.rd)nbs.push(d);}if(nbs.length<3)return;
+    const [cx,cz]=cfWorld(c);nbs.forEach(d=>{const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,yaw=Math.atan2(nx,nz);
+      for(let t=-2.8;t<=2.81;t+=.62){dummy.position.set(cx+nx*K*.6+tx*t,.03,cz+nz*K*.6+tz*t);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();mats.push(dummy.matrix.clone());}});});
+  if(mats.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.34,.03,1.5),new THREE.MeshStandardMaterial({color:'#e8e6da',roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),mats.length);mats.forEach((mx,i)=>im.setMatrixAt(i,mx));im.instanceMatrix.needsUpdate=true;CF.root.add(im);n+=mats.length;}
+  /* banderas, barriles, cajas y conos */
+  const flags=[];
+  m.cells.filter(c=>c.rd).forEach(c=>{const [cx,cz]=cfWorld(c);for(let d=0;d<6;d++){const nb=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(nb&&nb.rd)continue;if(nb&&(nb.br||nb.t==='w'))continue;
+    const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,base=K*.86-.35,h=H(c.i,d,77),yaw=Math.atan2(-nx,-nz);
+    const at=(t,o)=>[cx+nx*(base+(o||0))+tx*t,cz+nz*(base+(o||0))+tz*t];
+    if(h<.1){const [x,z]=at(-1.2,.1),g=new THREE.Group(),col=h<.05?trim:neon[0];g.add(cfCyl(.05,.06,4.2,cfM('#2a2f36',{metalness:.6}),0,2.1,0,6));
+      const fl=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.5,6,1),new THREE.MeshStandardMaterial({color:col,side:THREE.DoubleSide,roughness:.8,emissive:col,emissiveIntensity:.18}));fl.position.set(.5,3.4,0);fl.rotation.y=Math.PI/2;g.add(fl);
+      g.position.set(x,.28,z);g.rotation.y=yaw;CF.root.add(g);flags.push({fl,ph:Math.random()*6});n++;}
+    else if(h<.2){const [x,z]=at(-1.6,.2);for(let i=0;i<3;i++){const bar=cfCyl(.3,.3,.85,cfM(i===1?'#7a2f2a':'#4a5560',{metalness:.4,roughness:.6}),x+(i-1)*.62+tx*0,.7,z+(i-1)*.0,12);bar.position.x=x+tx*(i-1)*.62;bar.position.z=z+tz*(i-1)*.62;CF.root.add(bar);}n++;}
+    else if(h<.3){const [x,z]=at(1.9,.2),bx=cfBox(.9,.9,.9,cfM('#7a5a34',{roughness:.9}),x,.74,z,1,1);bx.rotation.y=h*20;const b2=cfBox(.7,.7,.7,cfM('#8a6a40',{roughness:.9}),x+.15,1.55,z,1,1);b2.rotation.y=h*33;CF.root.add(bx,b2);n++;}
+    else if(h<.36){const [x,z]=at(0,.4);for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,10),cfM('#ff7a1a',{roughness:.7}));cone.position.set(x+tx*(i-1)*1.2,.56,z+tz*(i-1)*1.2);CF.root.add(cone);}n++;}
+  }});
+  CF.flags=flags;return n;
+}
+{const _w3=cfBuildWorld;cfBuildWorld=function(){const r=_w3.apply(this,arguments);try{cfcCity2();}catch(e){console.warn('city2',e);}return r;};}
+{const _a3=cfaStep;cfaStep=function(dt){_a3.apply(this,arguments);if(CF.flags){const t=performance.now()/1000;CF.flags.forEach(f=>{f.fl.rotation.z=Math.sin(t*2.2+f.ph)*.12;f.fl.scale.x=1+Math.sin(t*3+f.ph)*.05;});}};}
 /* ====== HISTORIAS NUEVAS: tregua con un archienemigo, contrabando, la clínica sin nombre y el silencio de la estación ======
    «tregua» se puede repetir cada vez que surge un archienemigo nuevo. */
 Object.assign(STORY,{
