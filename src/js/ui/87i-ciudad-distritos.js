@@ -2,12 +2,16 @@
 const CFC_DN={centro:['Distrito financiero','Business district','Geschäftsviertel'],casco:['Casco antiguo','Old town','Altstadt'],industrial:['Zona industrial','Industrial zone','Industriegebiet'],
   lujo:['Barrio residencial de lujo','Wealthy suburb','Villenviertel'],barrio:['Barrio residencial','Residential area','Wohngebiet'],humilde:['Barrio humilde','Slums','Armenviertel'],
   comercial:['Zona comercial','Shopping district','Einkaufsviertel'],residencial:['Bloques de apartamentos','Apartment blocks','Wohnblöcke']};
+Object.assign(CFC_DN,{museos:['Distrito de museos','Museum district','Museumsviertel'],sol_ou:['Los suburbios (The Reaches)','The Reaches (suburbs)','Die Vororte (The Reaches)'],
+  sol_ko:['Kobe · Barrios bajos','Kobe · Slums','Kobe · Slums'],sol_ko2:['Kobe · Distrito del Loto Blanco','Kobe · White Lotus District','Kobe · Weißer-Lotus-Viertel'],
+  sol_iz:['Zona Internacional','International Zone','Internationale Zone'],sol_bh:['Black Hills · Colinas y barrios bajos','Black Hills','Black Hills'],
+  sol_ca:['Cathay','Cathay','Cathay'],sol_mo:['Montenegro · Fábricas en ruinas','Montenegro · Ruined factories','Montenegro · Fabrikruinen'],sol_si:['Silesia','Silesia','Silesia']});
 const cfcDnName=k=>{const a=CFC_DN[k];return a?TX(a[0],a[1],a[2]):'';};
 const cfcTint=(P,age,rnd)=>{const old=['#c9b9a2','#b6a18a','#c8a98c','#a99a86'],nw=['#e2e8ef','#d3dce6','#dde6e0','#e6e0ee'];const L=age>.55?old:nw;return L[Math.floor(rnd()*L.length)%L.length];};
 const cfcShade=(h,k)=>new THREE.Color(h).multiplyScalar(k).getStyle();
 Object.assign(CF_GEN,{
   apt(g,s,P,rnd){const {w,d,h}=s,tint=cfcTint(P,s.age||0,rnd),dark=cfM('#2a2f38',{metalness:.5,roughness:.6});
-    g.add(cfBox(w,h,d,cfFacmat(tint),0,h/2,0));g.add(cfBox(w+.3,.5,d+.3,dark,0,h+.25,0));
+    g.add(cfBox(w,h,d,cfFacmat(tint),0,h/2,0,6,12));g.add(cfBox(w+.3,.5,d+.3,dark,0,h+.25,0));
     g.add(cfBox(w*.96,3.1,.12,cfM('#1a2230',{metalness:.5,roughness:.3}),0,1.6,d/2+.05));g.add(cfBox(w*.9,.22,.14,cfNeon(P.neon[(rnd()*3)|0]),0,3.3,d/2+.1));
     if((s.age||0)<.55){for(let y=6;y<h-1;y+=3){g.add(cfBox(w*.82,.14,1.1,dark,0,y,d/2+.55));g.add(cfBox(w*.82,.5,.05,cfM('#8aa0b0',{roughness:.2,metalness:.6}),0,y+.3,d/2+1.08));}}
     else{g.add(cfCyl(.9,.9,1.8,cfM('#6a5a48'),w*.25,h+1.3,-d*.15,10));g.add(cfCyl(.95,.05,.5,cfM('#3a3028'),w*.25,h+2.4,-d*.15,10));g.add(cfBox(.4,1.6,.4,cfM('#7a6a5a'),-w*.3,h+1.3,d*.1));}
@@ -44,17 +48,17 @@ function cfcBuildRes(c,grp,mk,rnd,code,styles,dt){
   if(u==='house'||u==='villa'){const lux=u==='villa';
     if(lux){gen('villa',10,8.6,7,0,-.6);}
     else{const n=2+(rnd()<.5?1:0),pos=n===2?[[-3.7,-1.2],[3.7,-1.2]]:[[-3.8,-1.8],[3.8,-1.8],[0,2.6]];pos.forEach(([x,z])=>gen('house',5.2+rnd()*1.2,5+rnd()*1,0,x,z,(rnd()-.5)*.25));}
-    const [cx,cz]=[c.wx*CFK,c.wz*CFK];for(let k=0;k<(lux?6:4);k++){const a=H(k,1,11)*6.28,r=4.6+H(k,2,12)*3,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+    const [cx,cz]=[c.wx*CFK,c.wz*CFK];for(let k=0;k<(lux?4:4);k++){const a=H(k,1,11)*6.28,r=4.6+H(k,2,12)*3,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
       const tr=new THREE.Group();tr.add(cfCyl(.2,.28,2.6,cfM('#5a3f28'),0,1.3,0,6));const f=new THREE.Mesh(new THREE.IcosahedronGeometry(1.4,0),cfM('#2f7a3a',{roughness:1}));f.position.y=3.4;f.scale.y=1.2;tr.add(f);tr.position.set(x,.3,z);CF.root.add(tr);}
     return true;}
   if(u==='slum'){const n=5+(rnd()*3|0);for(let k=0;k<n;k++){const a=H(k,3,21)*6.28,r=k?H(k,4,22)*5.2:0,x=Math.cos(a)*r*1.1,z=Math.sin(a)*r*.9-.6,w=2.4+rnd()*2.4,d=2.4+rnd()*2.2,h=2.6+rnd()*(k%3?2.2:4.5);gen('shack',w,d,h,x,z,rnd()*3.14);}return true;}
-  if(u==='ind'){const h=6+rnd()*4;gen('warehouse',9.2,7.4,h,0,-.5);return true;}
+  if(u==='ind'){const h=4.5+rnd()*2;gen('warehouse',11,8.2,h,0,-.4);return true;}
   return false;
 }
 /* suelo propio de cada distrito + aviso de entrada */
-{const _w=cfBuildWorld;cfBuildWorld=function(){const r=_w.apply(this,arguments);try{const m=CW.m,L={lawn:[],dirt:[],ind:[]};
+{const _w=cfBuildWorld;cfBuildWorld=function(){const r=_w.apply(this,arguments);CF.cityMsg=0;CF.dnLast=null;try{const m=CW.m,L={lawn:[],dirt:[],ind:[]};
   m.cells.forEach(c=>{if(c.t!=='res')return;if(c.use==='villa'||c.use==='house')L.lawn.push(c);else if(c.use==='slum')L.dirt.push(c);else if(c.use==='ind')L.ind.push(c);});
   cfTiles(L.lawn,new THREE.MeshStandardMaterial({map:fc3Tex('grass',5,5),color:'#cfe8c4',roughness:1}),.31,.05);
   cfTiles(L.dirt,new THREE.MeshStandardMaterial({color:'#6a5a46',roughness:1}),.31,.05);
   cfTiles(L.ind,new THREE.MeshStandardMaterial({color:'#44484e',roughness:.95}),.31,.05);}catch(e){console.warn('distritos',e);}return r;};}
-{const _s=cfStep;cfStep=function(dt){const r=_s.apply(this,arguments);try{if(CW&&CW.m&&CF.on&&!CF.car){const c=cfCell(CW.m,CF.px,CF.pz),k=c&&c.dn;if(k&&k!==CF.dnLast){CF.dnLast=k;if(typeof cfMsg==='function')cfMsg('📍 '+cfcDnName(k),2200);}}}catch(e){}return r;};}
+{const _s=cfStep;cfStep=function(dt){const r=_s.apply(this,arguments);try{if(CW&&CW.m&&CF.on&&!CF.car){const c=cfCell(CW.m,CF.px,CF.pz),k=c&&c.dn;if(!CF.cityMsg&&CW.m.refName){CF.cityMsg=1;if(typeof cfMsg==='function')cfMsg('🏙️ '+CW.m.refName,2600);}else if(k&&k!==CF.dnLast){CF.dnLast=k;if(typeof cfMsg==='function')cfMsg('📍 '+cfcDnName(k),2200);}}}catch(e){}return r;};}

@@ -12048,26 +12048,53 @@ function cityEnc(len,force){
    los edificios ocupan casillas contiguas a una calle y la puerta es la calle vecina. */
 const CHS=26;                                    // escala mundo → coordenadas del mapa (px)
 const cityNb=(m,c)=>DIRS.map(d=>m.at[hk(c.q+d[0],c.r+d[1])]||null);
+/* ---- referencias del universo: ciudades reales (Sarna BattleTechWiki) que fijan nombre, trazado, río y distritos ---- */
+const CITY_REF={
+  solaris:{name:'Solaris City',topo:'grid',river:'center',size:[15,11],
+    /* el río Solaris parte la ciudad en dos; Zona Internacional (SO, espaciopuerto), Black Hills (colinas: ricos arriba, barrios bajos), Cathay, Kobe (NO), Montenegro (NE, industrial), Silesia (E) y los suburbios (The Reaches) */
+    fix(m,cells,hub,rng){const sx=1.5,sz=1.732;cells.forEach(c=>{if(c.t!=='res')return;const dx=(c.wx-hub.wx)/sx,dz=(c.wz-hub.wz)/sz,n=hash2(c.i,3,91);
+      if(c.dc>.82){c.use='house';c.dn='sol_ou';c.rich=.5;return;}
+      if(dx<0){
+        if(dz<-1.2){c.dn='sol_ko';if(n<.5){c.use='villa';c.rich=.9;c.dnx='sol_ko2';}else{c.use='slum';c.rich=.1;}}
+        else if(dz>1.6&&dx>-5){c.dn='sol_iz';c.use=n<.5?'shop':'office';}
+        else if(dx<-2.5&&dz>.2){c.dn='sol_bh';if(n<.45){c.use='villa';c.rich=.9;}else{c.use='slum';c.rich=.15;}}
+        else{c.dn='sol_ca';c.use=n<.3?'slum':n<.55?'villa':'apt';}}
+      else{
+        if(dz<-.4){c.dn='sol_mo';c.use=n<.55?'ind':'slum';c.age=.7;}
+        else{c.dn='sol_si';c.use=n<.35?'villa':n<.7?'apt':'shop';}}});}},
+  luthien:{name:'Imperial City',topo:'radial',size:[14,11],parks:.3,
+    /* "joya de la corona", rodeada de jardines y bosques */
+    fix(m,cells,hub){cells.forEach(c=>{if(c.t!=='res')return;if(c.dc<.45){c.use=c.dc<.18?'villa':'old';c.dn=c.dc<.18?'lujo':'casco';c.rich=.9;}else if(c.dc>.7){c.use='villa';c.dn='lujo';c.rich=.85;}});}},
+  terra:{name:'Unity City',topo:'grid',river:'east',size:[14,10],parks:.25,
+    /* ciudad planificada junto al Puget Sound: parques en la costa este y distrito de museos */
+    fix(m,cells,hub){cells.forEach(c=>{if(c.t!=='res')return;if(c.dc<.45&&c.use!=='office'){c.use='shop';c.dn='museos';c.rich=.8;c.age=.3;}});}},
+  tharkad:{name:'Tharkad City',topo:'radial',size:[14,11]},
+  newavalon:{name:'Avalon City',topo:'mixed',size:[14,11]},
+  atreusfwl:{name:'Atreus City',topo:'grid',size:[14,10]}
+};
 function cityGen(id){
   const cap=CAPS[id],pop=POP(id),rng=GFX.rng(GFX.hashStr('city3'+id));
   /* tamaño: del pueblo a la megalópolis; la capital es siempre grande */
   const J=n=>Math.floor(rng()*(n+1));
-  let C,R;if(cap){C=14+J(2);R=10+J(2);}else if(pop>=1e8){C=12+J(2);R=9+J(1);}else if(pop>=1e7){C=10+J(2);R=8+J(1);}else if(pop>=1e6){C=9+J(1);R=7+J(1);}else if(pop>=2e5){C=8+J(1);R=6+J(1);}else{C=7+J(1);R=5+J(1);}
+  const REF=CITY_REF[id]||null,sc=Math.log10(Math.max(pop,1e5))+(rng()-.5)*2.2;
+  let C,R;if(cap){C=14+J(2);R=10+J(2);}else if(sc>=9.4){C=13+J(2);R=10+J(1);}else if(sc>=8.7){C=11+J(1);R=9+J(1);}else if(sc>=7.9){C=10+J(1);R=8;}else if(sc>=7){C=9;R=7+J(1);}else if(sc>=6.2){C=8;R=6+J(1);}else{C=7;R=5+J(1);}
+  if(REF&&REF.size){C=REF.size[0];R=REF.size[1];}
   const cells=[],at={};
   for(let y=0;y<R;y++)for(let x=0;x<C;x++){const a=fromOff(x,y),p=toPx(a.q,a.r),c={gx:x,gy:y,q:a.q,r:a.r,wx:p[0],wz:p[1],t:'res',i:cells.length};cells.push(c);at[hk(a.q,a.r)]=c;}
   const m={id,C,R,cells,at,blocks:cells,cap},nb=c=>cityNb(m,c),shuf=a=>{for(let k=a.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[a[k],a[r]]=[a[r],a[k]];}return a;};
   const hx=C>>1,hy=R>>1;let hub=cells[hy*C+hx];
   /* río: una banda vertical que serpentea, lejos del centro */
-  const hasR=pop>=1e7||!!cap||(pop>=2e6&&rng()<.4)||(pop>=3e5&&rng()<.2);
+  const hasR=!!cap||!!(REF&&REF.river)||sc>=8.3||(sc>=6.8&&rng()<.35);
   if(hasR){const opts=[];for(let x=1;x<=C-2;x++)if(Math.abs(x-hx)>=2)opts.push(x);
-    const xr=opts[Math.floor(rng()*opts.length)],fr=.8+rng()*.8,ph=rng()*6.28;let prev=xr;
+    const xr=REF&&REF.river==='center'?hx:REF&&REF.river==='east'?C-3:opts[Math.floor(rng()*opts.length)],fr=.8+rng()*.8,ph=rng()*6.28;let prev=xr;
     for(let y=0;y<R;y++){const cx=clamp(Math.round(xr+Math.sin(y*fr+ph)*1.2),1,C-2);for(let x=Math.min(prev,cx);x<=Math.max(prev,cx);x++)cells[y*C+x].t='w';prev=cx;}
     [hub,...nb(hub)].forEach(c=>{if(c&&c.t==='w')c.t='res';});}
   /* topología del viario: radial, cuadrícula de manzanas, orgánica, lineal o mixta (cuadrícula + avenidas diagonales) */
   const line=(a,b)=>[a,...hexLine(a,b),b],road=h=>{const c=at[hk(h.q,h.r)];if(c)c.rd=true;};
   const border=cells.filter(c=>c.gx===0||c.gy===0||c.gx===C-1||c.gy===R-1).sort((a,b)=>Math.atan2(a.wz-hub.wz,a.wx-hub.wx)-Math.atan2(b.wz-hub.wz,b.wx-hub.wx));
-  const TOPO=['radial','grid','organic','linear','mixed'],tw=cap?[3,3,1,1,3]:pop>=1e7?[3,3,2,1,2]:[2,2,3,2,1];
+  const TOPO=['radial','grid','organic','linear','mixed'],tw=cap?[3,3,1,1,3]:sc>=8.3?[3,3,2,1,2]:[2,2,3,2,1];
   let tk=rng()*tw.reduce((a,b)=>a+b,0),topo=TOPO[0];for(let i=0;i<TOPO.length;i++){tk-=tw[i];if(tk<=0){topo=TOPO[i];break;}}
+  if(REF&&REF.topo)topo=REF.topo;
   const radial=()=>{const NRAD=cap?6:pop>=1e7?5:4,off=J(border.length-1);
     for(let k=0;k<NRAD;k++)line(hub,border[(off+Math.floor(k*border.length/NRAD)+J(2))%border.length]).forEach(road);
     const ringR=C>=9?3:2;cells.forEach(c=>{const d=hdist(c,hub);if(d===ringR||(C>=13&&d===ringR+3))c.rd=true;});};
@@ -12110,7 +12137,9 @@ function cityGen(id){
       else if(c.dc>.6){if(c.rich>.58){use='villa';dn='lujo';}else if(c.rich<.32){use='slum';dn='humilde';}else{use='house';dn='barrio';}}
       else{if(c.rich<.26){use='slum';dn='humilde';}else if(c.rich>.72){use='apt';dn='residencial';c.age=Math.min(c.age,.5);}else{use=rng()<.35?'shop':'apt';dn=use==='shop'?'comercial':'residencial';}}
       c.use=use;c.dn=dn;});}
-  cells.forEach(c=>{if(c.t==='res'&&c.use!=='office'&&rng()<.07+(c.rich||.4)*.22*(c.dc>.45?1.3:.6))c.t='park';});
+  if(REF&&REF.fix)REF.fix(m,cells,hub,rng);
+  m.refName=REF&&REF.name||null;
+  cells.forEach(c=>{if(c.t==='res'&&c.use!=='office'&&rng()<.07+(REF&&REF.parks||0)+(c.rich||.4)*.22*(c.dc>.45?1.3:.6))c.t='park';});
   /* geometría en coordenadas de mapa */
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;cells.forEach(c=>{x0=Math.min(x0,c.wx);x1=Math.max(x1,c.wx);z0=Math.min(z0,c.wz);z1=Math.max(z1,c.wz);});
   m.ox=x0-1.1;m.oz=z0-1;m.W=Math.round((x1-x0+2.2)*CHS);m.H=Math.round((z1-z0+2)*CHS);
@@ -16473,7 +16502,7 @@ function cfSky(){
 function cfMiniBase(){
   const m=CW.m,e=CF.ext,S2=2,W=Math.ceil((e[2]-e[0])*S2),H=Math.ceil((e[3]-e[1])*S2),cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   g.fillStyle='#0d121a';g.fillRect(0,0,W,H);
-  m.cells.forEach(c=>{const col=c.br?'#7a8089':c.t==='w'?'#2d6a98':c.rd?'#6a7078':c.t==='plaza'?'#9aa0aa':c.t==='park'?'#2f6b3c':(c.t==='poi'||c.t==='lm')?'#3c4453':'#262c38';
+  m.cells.forEach(c=>{const col=c.br?'#7a8089':c.t==='w'?'#2d6a98':c.rd?'#6a7078':c.t==='plaza'?'#9aa0aa':c.t==='park'?'#2f6b3c':(c.t==='poi'||c.t==='lm')?'#3c4453':({centro:'#3a4a6a',museos:'#4a4a7a',sol_ko:'#4a3030',sol_ko2:'#2f4a3a',sol_iz:'#3a4a6a',sol_bh:'#3a3a2a',sol_ca:'#4a3a5a',sol_mo:'#4a4a3a',sol_si:'#34384a',sol_ou:'#2c3a36',casco:'#5a4636',industrial:'#4a4a3a',lujo:'#2f4a3a',barrio:'#2c3a36',humilde:'#4a3030',comercial:'#4a3a5a',residencial:'#34384a'}[c.dn]||'#262c38');
     g.fillStyle=col;g.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3,x=(c.wx*CFK+Math.cos(a)*CFK*.98-e[0])*S2,y=(c.wz*CFK+Math.sin(a)*CFK*.98-e[1])*S2;i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();g.fill();});
   CF.mb=cv;CF.mbS=S2;
 }
@@ -17151,8 +17180,9 @@ function cfcCity2(){
   const m=CW.m,K=CFK,H=(a,b,c)=>hash2(a,b,c),P=cfPalOf(OWN(S.loc)||'def'),neon=(P&&P.neon)||['#ffcf4a'],trim=(P&&P.trim)||'#c0392b',roof=(P&&P.roof)||'#2b3b55';let n=0;
   /* pasos de cebra en los cruces (una sola malla instanciada) */
   const mats=[],dummy=new THREE.Object3D();
-  m.cells.filter(c=>c.rd).forEach(c=>{const nbs=[];for(let d=0;d<6;d++){const nb=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(nb&&nb.rd)nbs.push(d);}if(nbs.length<3)return;
-    const [cx,cz]=cfWorld(c);nbs.forEach(d=>{const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,yaw=Math.atan2(nx,nz);
+  m.cells.filter(c=>c.rd).forEach(c=>{const nbs=[];for(let d=0;d<6;d++){const nb=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(nb&&nb.rd)nbs.push(d);}if(nbs.length<3||nbs.length>4)return;
+    const rn=h=>{let k=0;for(let e=0;e<6;e++){const q=m.at[hk(h.q+DIRS[e][0],h.r+DIRS[e][1])];if(q&&q.rd)k++;}return k;};
+    const [cx,cz]=cfWorld(c);nbs.forEach(d=>{const nn=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(rn(nn)>2)return;const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,yaw=Math.atan2(nx,nz);
       for(let t=-2.8;t<=2.81;t+=.62){dummy.position.set(cx+nx*K*.6+tx*t,.03,cz+nz*K*.6+tz*t);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();mats.push(dummy.matrix.clone());}});});
   if(mats.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.34,.03,1.5),new THREE.MeshStandardMaterial({color:'#e8e6da',roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),mats.length);mats.forEach((mx,i)=>im.setMatrixAt(i,mx));im.instanceMatrix.needsUpdate=true;CF.root.add(im);n+=mats.length;}
   /* banderas, barriles, cajas y conos */
@@ -17363,12 +17393,16 @@ function cfcMgMark(){const h=mgHost();if(!h)return;let n=0;h.querySelectorAll('b
 const CFC_DN={centro:['Distrito financiero','Business district','Geschäftsviertel'],casco:['Casco antiguo','Old town','Altstadt'],industrial:['Zona industrial','Industrial zone','Industriegebiet'],
   lujo:['Barrio residencial de lujo','Wealthy suburb','Villenviertel'],barrio:['Barrio residencial','Residential area','Wohngebiet'],humilde:['Barrio humilde','Slums','Armenviertel'],
   comercial:['Zona comercial','Shopping district','Einkaufsviertel'],residencial:['Bloques de apartamentos','Apartment blocks','Wohnblöcke']};
+Object.assign(CFC_DN,{museos:['Distrito de museos','Museum district','Museumsviertel'],sol_ou:['Los suburbios (The Reaches)','The Reaches (suburbs)','Die Vororte (The Reaches)'],
+  sol_ko:['Kobe · Barrios bajos','Kobe · Slums','Kobe · Slums'],sol_ko2:['Kobe · Distrito del Loto Blanco','Kobe · White Lotus District','Kobe · Weißer-Lotus-Viertel'],
+  sol_iz:['Zona Internacional','International Zone','Internationale Zone'],sol_bh:['Black Hills · Colinas y barrios bajos','Black Hills','Black Hills'],
+  sol_ca:['Cathay','Cathay','Cathay'],sol_mo:['Montenegro · Fábricas en ruinas','Montenegro · Ruined factories','Montenegro · Fabrikruinen'],sol_si:['Silesia','Silesia','Silesia']});
 const cfcDnName=k=>{const a=CFC_DN[k];return a?TX(a[0],a[1],a[2]):'';};
 const cfcTint=(P,age,rnd)=>{const old=['#c9b9a2','#b6a18a','#c8a98c','#a99a86'],nw=['#e2e8ef','#d3dce6','#dde6e0','#e6e0ee'];const L=age>.55?old:nw;return L[Math.floor(rnd()*L.length)%L.length];};
 const cfcShade=(h,k)=>new THREE.Color(h).multiplyScalar(k).getStyle();
 Object.assign(CF_GEN,{
   apt(g,s,P,rnd){const {w,d,h}=s,tint=cfcTint(P,s.age||0,rnd),dark=cfM('#2a2f38',{metalness:.5,roughness:.6});
-    g.add(cfBox(w,h,d,cfFacmat(tint),0,h/2,0));g.add(cfBox(w+.3,.5,d+.3,dark,0,h+.25,0));
+    g.add(cfBox(w,h,d,cfFacmat(tint),0,h/2,0,6,12));g.add(cfBox(w+.3,.5,d+.3,dark,0,h+.25,0));
     g.add(cfBox(w*.96,3.1,.12,cfM('#1a2230',{metalness:.5,roughness:.3}),0,1.6,d/2+.05));g.add(cfBox(w*.9,.22,.14,cfNeon(P.neon[(rnd()*3)|0]),0,3.3,d/2+.1));
     if((s.age||0)<.55){for(let y=6;y<h-1;y+=3){g.add(cfBox(w*.82,.14,1.1,dark,0,y,d/2+.55));g.add(cfBox(w*.82,.5,.05,cfM('#8aa0b0',{roughness:.2,metalness:.6}),0,y+.3,d/2+1.08));}}
     else{g.add(cfCyl(.9,.9,1.8,cfM('#6a5a48'),w*.25,h+1.3,-d*.15,10));g.add(cfCyl(.95,.05,.5,cfM('#3a3028'),w*.25,h+2.4,-d*.15,10));g.add(cfBox(.4,1.6,.4,cfM('#7a6a5a'),-w*.3,h+1.3,d*.1));}
@@ -17405,20 +17439,20 @@ function cfcBuildRes(c,grp,mk,rnd,code,styles,dt){
   if(u==='house'||u==='villa'){const lux=u==='villa';
     if(lux){gen('villa',10,8.6,7,0,-.6);}
     else{const n=2+(rnd()<.5?1:0),pos=n===2?[[-3.7,-1.2],[3.7,-1.2]]:[[-3.8,-1.8],[3.8,-1.8],[0,2.6]];pos.forEach(([x,z])=>gen('house',5.2+rnd()*1.2,5+rnd()*1,0,x,z,(rnd()-.5)*.25));}
-    const [cx,cz]=[c.wx*CFK,c.wz*CFK];for(let k=0;k<(lux?6:4);k++){const a=H(k,1,11)*6.28,r=4.6+H(k,2,12)*3,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+    const [cx,cz]=[c.wx*CFK,c.wz*CFK];for(let k=0;k<(lux?4:4);k++){const a=H(k,1,11)*6.28,r=4.6+H(k,2,12)*3,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
       const tr=new THREE.Group();tr.add(cfCyl(.2,.28,2.6,cfM('#5a3f28'),0,1.3,0,6));const f=new THREE.Mesh(new THREE.IcosahedronGeometry(1.4,0),cfM('#2f7a3a',{roughness:1}));f.position.y=3.4;f.scale.y=1.2;tr.add(f);tr.position.set(x,.3,z);CF.root.add(tr);}
     return true;}
   if(u==='slum'){const n=5+(rnd()*3|0);for(let k=0;k<n;k++){const a=H(k,3,21)*6.28,r=k?H(k,4,22)*5.2:0,x=Math.cos(a)*r*1.1,z=Math.sin(a)*r*.9-.6,w=2.4+rnd()*2.4,d=2.4+rnd()*2.2,h=2.6+rnd()*(k%3?2.2:4.5);gen('shack',w,d,h,x,z,rnd()*3.14);}return true;}
-  if(u==='ind'){const h=6+rnd()*4;gen('warehouse',9.2,7.4,h,0,-.5);return true;}
+  if(u==='ind'){const h=4.5+rnd()*2;gen('warehouse',11,8.2,h,0,-.4);return true;}
   return false;
 }
 /* suelo propio de cada distrito + aviso de entrada */
-{const _w=cfBuildWorld;cfBuildWorld=function(){const r=_w.apply(this,arguments);try{const m=CW.m,L={lawn:[],dirt:[],ind:[]};
+{const _w=cfBuildWorld;cfBuildWorld=function(){const r=_w.apply(this,arguments);CF.cityMsg=0;CF.dnLast=null;try{const m=CW.m,L={lawn:[],dirt:[],ind:[]};
   m.cells.forEach(c=>{if(c.t!=='res')return;if(c.use==='villa'||c.use==='house')L.lawn.push(c);else if(c.use==='slum')L.dirt.push(c);else if(c.use==='ind')L.ind.push(c);});
   cfTiles(L.lawn,new THREE.MeshStandardMaterial({map:fc3Tex('grass',5,5),color:'#cfe8c4',roughness:1}),.31,.05);
   cfTiles(L.dirt,new THREE.MeshStandardMaterial({color:'#6a5a46',roughness:1}),.31,.05);
   cfTiles(L.ind,new THREE.MeshStandardMaterial({color:'#44484e',roughness:.95}),.31,.05);}catch(e){console.warn('distritos',e);}return r;};}
-{const _s=cfStep;cfStep=function(dt){const r=_s.apply(this,arguments);try{if(CW&&CW.m&&CF.on&&!CF.car){const c=cfCell(CW.m,CF.px,CF.pz),k=c&&c.dn;if(k&&k!==CF.dnLast){CF.dnLast=k;if(typeof cfMsg==='function')cfMsg('📍 '+cfcDnName(k),2200);}}}catch(e){}return r;};}
+{const _s=cfStep;cfStep=function(dt){const r=_s.apply(this,arguments);try{if(CW&&CW.m&&CF.on&&!CF.car){const c=cfCell(CW.m,CF.px,CF.pz),k=c&&c.dn;if(!CF.cityMsg&&CW.m.refName){CF.cityMsg=1;if(typeof cfMsg==='function')cfMsg('🏙️ '+CW.m.refName,2600);}else if(k&&k!==CF.dnLast){CF.dnLast=k;if(typeof cfMsg==='function')cfMsg('📍 '+cfcDnName(k),2200);}}}catch(e){}return r;};}
 /* ====== HISTORIAS NUEVAS: tregua con un archienemigo, contrabando, la clínica sin nombre y el silencio de la estación ======
    «tregua» se puede repetir cada vez que surge un archienemigo nuevo. */
 Object.assign(STORY,{

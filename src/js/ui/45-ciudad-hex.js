@@ -3,26 +3,53 @@
    los edificios ocupan casillas contiguas a una calle y la puerta es la calle vecina. */
 const CHS=26;                                    // escala mundo → coordenadas del mapa (px)
 const cityNb=(m,c)=>DIRS.map(d=>m.at[hk(c.q+d[0],c.r+d[1])]||null);
+/* ---- referencias del universo: ciudades reales (Sarna BattleTechWiki) que fijan nombre, trazado, río y distritos ---- */
+const CITY_REF={
+  solaris:{name:'Solaris City',topo:'grid',river:'center',size:[15,11],
+    /* el río Solaris parte la ciudad en dos; Zona Internacional (SO, espaciopuerto), Black Hills (colinas: ricos arriba, barrios bajos), Cathay, Kobe (NO), Montenegro (NE, industrial), Silesia (E) y los suburbios (The Reaches) */
+    fix(m,cells,hub,rng){const sx=1.5,sz=1.732;cells.forEach(c=>{if(c.t!=='res')return;const dx=(c.wx-hub.wx)/sx,dz=(c.wz-hub.wz)/sz,n=hash2(c.i,3,91);
+      if(c.dc>.82){c.use='house';c.dn='sol_ou';c.rich=.5;return;}
+      if(dx<0){
+        if(dz<-1.2){c.dn='sol_ko';if(n<.5){c.use='villa';c.rich=.9;c.dnx='sol_ko2';}else{c.use='slum';c.rich=.1;}}
+        else if(dz>1.6&&dx>-5){c.dn='sol_iz';c.use=n<.5?'shop':'office';}
+        else if(dx<-2.5&&dz>.2){c.dn='sol_bh';if(n<.45){c.use='villa';c.rich=.9;}else{c.use='slum';c.rich=.15;}}
+        else{c.dn='sol_ca';c.use=n<.3?'slum':n<.55?'villa':'apt';}}
+      else{
+        if(dz<-.4){c.dn='sol_mo';c.use=n<.55?'ind':'slum';c.age=.7;}
+        else{c.dn='sol_si';c.use=n<.35?'villa':n<.7?'apt':'shop';}}});}},
+  luthien:{name:'Imperial City',topo:'radial',size:[14,11],parks:.3,
+    /* "joya de la corona", rodeada de jardines y bosques */
+    fix(m,cells,hub){cells.forEach(c=>{if(c.t!=='res')return;if(c.dc<.45){c.use=c.dc<.18?'villa':'old';c.dn=c.dc<.18?'lujo':'casco';c.rich=.9;}else if(c.dc>.7){c.use='villa';c.dn='lujo';c.rich=.85;}});}},
+  terra:{name:'Unity City',topo:'grid',river:'east',size:[14,10],parks:.25,
+    /* ciudad planificada junto al Puget Sound: parques en la costa este y distrito de museos */
+    fix(m,cells,hub){cells.forEach(c=>{if(c.t!=='res')return;if(c.dc<.45&&c.use!=='office'){c.use='shop';c.dn='museos';c.rich=.8;c.age=.3;}});}},
+  tharkad:{name:'Tharkad City',topo:'radial',size:[14,11]},
+  newavalon:{name:'Avalon City',topo:'mixed',size:[14,11]},
+  atreusfwl:{name:'Atreus City',topo:'grid',size:[14,10]}
+};
 function cityGen(id){
   const cap=CAPS[id],pop=POP(id),rng=GFX.rng(GFX.hashStr('city3'+id));
   /* tamaño: del pueblo a la megalópolis; la capital es siempre grande */
   const J=n=>Math.floor(rng()*(n+1));
-  let C,R;if(cap){C=14+J(2);R=10+J(2);}else if(pop>=1e8){C=12+J(2);R=9+J(1);}else if(pop>=1e7){C=10+J(2);R=8+J(1);}else if(pop>=1e6){C=9+J(1);R=7+J(1);}else if(pop>=2e5){C=8+J(1);R=6+J(1);}else{C=7+J(1);R=5+J(1);}
+  const REF=CITY_REF[id]||null,sc=Math.log10(Math.max(pop,1e5))+(rng()-.5)*2.2;
+  let C,R;if(cap){C=14+J(2);R=10+J(2);}else if(sc>=9.4){C=13+J(2);R=10+J(1);}else if(sc>=8.7){C=11+J(1);R=9+J(1);}else if(sc>=7.9){C=10+J(1);R=8;}else if(sc>=7){C=9;R=7+J(1);}else if(sc>=6.2){C=8;R=6+J(1);}else{C=7;R=5+J(1);}
+  if(REF&&REF.size){C=REF.size[0];R=REF.size[1];}
   const cells=[],at={};
   for(let y=0;y<R;y++)for(let x=0;x<C;x++){const a=fromOff(x,y),p=toPx(a.q,a.r),c={gx:x,gy:y,q:a.q,r:a.r,wx:p[0],wz:p[1],t:'res',i:cells.length};cells.push(c);at[hk(a.q,a.r)]=c;}
   const m={id,C,R,cells,at,blocks:cells,cap},nb=c=>cityNb(m,c),shuf=a=>{for(let k=a.length-1;k>0;k--){const r=Math.floor(rng()*(k+1));[a[k],a[r]]=[a[r],a[k]];}return a;};
   const hx=C>>1,hy=R>>1;let hub=cells[hy*C+hx];
   /* río: una banda vertical que serpentea, lejos del centro */
-  const hasR=pop>=1e7||!!cap||(pop>=2e6&&rng()<.4)||(pop>=3e5&&rng()<.2);
+  const hasR=!!cap||!!(REF&&REF.river)||sc>=8.3||(sc>=6.8&&rng()<.35);
   if(hasR){const opts=[];for(let x=1;x<=C-2;x++)if(Math.abs(x-hx)>=2)opts.push(x);
-    const xr=opts[Math.floor(rng()*opts.length)],fr=.8+rng()*.8,ph=rng()*6.28;let prev=xr;
+    const xr=REF&&REF.river==='center'?hx:REF&&REF.river==='east'?C-3:opts[Math.floor(rng()*opts.length)],fr=.8+rng()*.8,ph=rng()*6.28;let prev=xr;
     for(let y=0;y<R;y++){const cx=clamp(Math.round(xr+Math.sin(y*fr+ph)*1.2),1,C-2);for(let x=Math.min(prev,cx);x<=Math.max(prev,cx);x++)cells[y*C+x].t='w';prev=cx;}
     [hub,...nb(hub)].forEach(c=>{if(c&&c.t==='w')c.t='res';});}
   /* topología del viario: radial, cuadrícula de manzanas, orgánica, lineal o mixta (cuadrícula + avenidas diagonales) */
   const line=(a,b)=>[a,...hexLine(a,b),b],road=h=>{const c=at[hk(h.q,h.r)];if(c)c.rd=true;};
   const border=cells.filter(c=>c.gx===0||c.gy===0||c.gx===C-1||c.gy===R-1).sort((a,b)=>Math.atan2(a.wz-hub.wz,a.wx-hub.wx)-Math.atan2(b.wz-hub.wz,b.wx-hub.wx));
-  const TOPO=['radial','grid','organic','linear','mixed'],tw=cap?[3,3,1,1,3]:pop>=1e7?[3,3,2,1,2]:[2,2,3,2,1];
+  const TOPO=['radial','grid','organic','linear','mixed'],tw=cap?[3,3,1,1,3]:sc>=8.3?[3,3,2,1,2]:[2,2,3,2,1];
   let tk=rng()*tw.reduce((a,b)=>a+b,0),topo=TOPO[0];for(let i=0;i<TOPO.length;i++){tk-=tw[i];if(tk<=0){topo=TOPO[i];break;}}
+  if(REF&&REF.topo)topo=REF.topo;
   const radial=()=>{const NRAD=cap?6:pop>=1e7?5:4,off=J(border.length-1);
     for(let k=0;k<NRAD;k++)line(hub,border[(off+Math.floor(k*border.length/NRAD)+J(2))%border.length]).forEach(road);
     const ringR=C>=9?3:2;cells.forEach(c=>{const d=hdist(c,hub);if(d===ringR||(C>=13&&d===ringR+3))c.rd=true;});};
@@ -65,7 +92,9 @@ function cityGen(id){
       else if(c.dc>.6){if(c.rich>.58){use='villa';dn='lujo';}else if(c.rich<.32){use='slum';dn='humilde';}else{use='house';dn='barrio';}}
       else{if(c.rich<.26){use='slum';dn='humilde';}else if(c.rich>.72){use='apt';dn='residencial';c.age=Math.min(c.age,.5);}else{use=rng()<.35?'shop':'apt';dn=use==='shop'?'comercial':'residencial';}}
       c.use=use;c.dn=dn;});}
-  cells.forEach(c=>{if(c.t==='res'&&c.use!=='office'&&rng()<.07+(c.rich||.4)*.22*(c.dc>.45?1.3:.6))c.t='park';});
+  if(REF&&REF.fix)REF.fix(m,cells,hub,rng);
+  m.refName=REF&&REF.name||null;
+  cells.forEach(c=>{if(c.t==='res'&&c.use!=='office'&&rng()<.07+(REF&&REF.parks||0)+(c.rich||.4)*.22*(c.dc>.45?1.3:.6))c.t='park';});
   /* geometría en coordenadas de mapa */
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;cells.forEach(c=>{x0=Math.min(x0,c.wx);x1=Math.max(x1,c.wx);z0=Math.min(z0,c.wz);z1=Math.max(z1,c.wz);});
   m.ox=x0-1.1;m.oz=z0-1;m.W=Math.round((x1-x0+2.2)*CHS);m.H=Math.round((z1-z0+2)*CHS);

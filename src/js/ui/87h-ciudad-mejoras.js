@@ -163,8 +163,9 @@ function cfcCity2(){
   const m=CW.m,K=CFK,H=(a,b,c)=>hash2(a,b,c),P=cfPalOf(OWN(S.loc)||'def'),neon=(P&&P.neon)||['#ffcf4a'],trim=(P&&P.trim)||'#c0392b',roof=(P&&P.roof)||'#2b3b55';let n=0;
   /* pasos de cebra en los cruces (una sola malla instanciada) */
   const mats=[],dummy=new THREE.Object3D();
-  m.cells.filter(c=>c.rd).forEach(c=>{const nbs=[];for(let d=0;d<6;d++){const nb=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(nb&&nb.rd)nbs.push(d);}if(nbs.length<3)return;
-    const [cx,cz]=cfWorld(c);nbs.forEach(d=>{const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,yaw=Math.atan2(nx,nz);
+  m.cells.filter(c=>c.rd).forEach(c=>{const nbs=[];for(let d=0;d<6;d++){const nb=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(nb&&nb.rd)nbs.push(d);}if(nbs.length<3||nbs.length>4)return;
+    const rn=h=>{let k=0;for(let e=0;e<6;e++){const q=m.at[hk(h.q+DIRS[e][0],h.r+DIRS[e][1])];if(q&&q.rd)k++;}return k;};
+    const [cx,cz]=cfWorld(c);nbs.forEach(d=>{const nn=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(rn(nn)>2)return;const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,yaw=Math.atan2(nx,nz);
       for(let t=-2.8;t<=2.81;t+=.62){dummy.position.set(cx+nx*K*.6+tx*t,.03,cz+nz*K*.6+tz*t);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();mats.push(dummy.matrix.clone());}});});
   if(mats.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.34,.03,1.5),new THREE.MeshStandardMaterial({color:'#e8e6da',roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),mats.length);mats.forEach((mx,i)=>im.setMatrixAt(i,mx));im.instanceMatrix.needsUpdate=true;CF.root.add(im);n+=mats.length;}
   /* banderas, barriles, cajas y conos */

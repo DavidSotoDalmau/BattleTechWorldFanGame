@@ -156,7 +156,7 @@ function cfSky(){
 function cfMiniBase(){
   const m=CW.m,e=CF.ext,S2=2,W=Math.ceil((e[2]-e[0])*S2),H=Math.ceil((e[3]-e[1])*S2),cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   g.fillStyle='#0d121a';g.fillRect(0,0,W,H);
-  m.cells.forEach(c=>{const col=c.br?'#7a8089':c.t==='w'?'#2d6a98':c.rd?'#6a7078':c.t==='plaza'?'#9aa0aa':c.t==='park'?'#2f6b3c':(c.t==='poi'||c.t==='lm')?'#3c4453':'#262c38';
+  m.cells.forEach(c=>{const col=c.br?'#7a8089':c.t==='w'?'#2d6a98':c.rd?'#6a7078':c.t==='plaza'?'#9aa0aa':c.t==='park'?'#2f6b3c':(c.t==='poi'||c.t==='lm')?'#3c4453':({centro:'#3a4a6a',museos:'#4a4a7a',sol_ko:'#4a3030',sol_ko2:'#2f4a3a',sol_iz:'#3a4a6a',sol_bh:'#3a3a2a',sol_ca:'#4a3a5a',sol_mo:'#4a4a3a',sol_si:'#34384a',sol_ou:'#2c3a36',casco:'#5a4636',industrial:'#4a4a3a',lujo:'#2f4a3a',barrio:'#2c3a36',humilde:'#4a3030',comercial:'#4a3a5a',residencial:'#34384a'}[c.dn]||'#262c38');
     g.fillStyle=col;g.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3,x=(c.wx*CFK+Math.cos(a)*CFK*.98-e[0])*S2,y=(c.wz*CFK+Math.sin(a)*CFK*.98-e[1])*S2;i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();g.fill();});
   CF.mb=cv;CF.mbS=S2;
 }
