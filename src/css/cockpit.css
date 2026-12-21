@@ -527,3 +527,7 @@ body{background:#03060a}
 .es3side h3{color:#e6f4ec}.es3side p,.es3side .sub{color:#c4dbd0}.es3side .l{color:#e6f4ec}
 .es3mg button[data-k="go"]::before{content:"Enter";display:inline-block;margin-right:7px;padding:0 5px;border:1px solid #06210f;border-radius:4px;font:700 11px/16px monospace;background:rgba(255,255,255,.35)}
 .es3side .lotc b,.es3side b{color:#e6f4ec}
+
+.es3mg button[data-kn]::before{content:attr(data-kn);display:inline-block;margin-right:6px;min-width:16px;padding:0 4px;border:1px solid currentColor;border-radius:4px;font:700 10px/15px monospace;opacity:.8;text-align:center}
+.es3mg .kf{outline:2px solid #ffd24d;outline-offset:2px;box-shadow:0 0 12px rgba(255,210,77,.6)}
+.es3mg .mgk{margin-top:8px;font-size:11px;color:var(--ink2)}
