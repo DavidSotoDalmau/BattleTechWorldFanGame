@@ -25,7 +25,28 @@ const CITY_REF={
     fix(m,cells,hub){cells.forEach(c=>{if(c.t!=='res')return;if(c.dc<.45&&c.use!=='office'){c.use='shop';c.dn='museos';c.rich=.8;c.age=.3;}});}},
   tharkad:{name:'Tharkad City',topo:'radial',size:[14,11]},
   newavalon:{name:'Avalon City',topo:'mixed',size:[14,11]},
-  atreusfwl:{name:'Atreus City',topo:'grid',size:[14,10]}
+  atreusfwl:{name:'Atreus City',topo:'grid',size:[14,10]},
+  /* capitales según Sarna BattleTechWiki (campo "Capital" de cada mundo) y pistas de su geografía */
+  sian:{name:'Zi-Jin Cheng (Ciudad Prohibida)',topo:'grid',size:[14,11]},
+  sirius:{name:'Tiantan',topo:'grid'},
+  capella:{name:'Memorial City',topo:'radial',size:[14,10]},
+  outreach:{name:'New Kearny',topo:'organic',size:[13,10]},
+  galatea:{name:'Galatea City',topo:'mixed'},
+  dieron:{name:'Tahlwynn',topo:'linear'},
+  robinson:{name:'Bueller'},
+  hesperusii:{name:"Maria's Elegy",topo:'mixed'},
+  northwind:{name:'Tara'},
+  sadurni:{name:'Southerton'},
+  alnair:{name:'Homai-Zaki'},
+  towne:{name:'Port Howard'},
+  sadalbari:{name:'Ramolia'},
+  santana:{name:'Amapa'},
+  defiance:{name:'Jerseyville'},
+  sadachbia:{name:"Jalna'ir"},
+  sarmaxa:{name:'Bellings'},
+  alpheratz:{name:'Famindas'},
+  alphardmh:{name:'Nova Roma',topo:'radial'},
+  newhome:{name:'Findler',river:'east'}
 };
 function cityGen(id){
   const cap=CAPS[id],pop=POP(id),rng=GFX.rng(GFX.hashStr('city3'+id));
