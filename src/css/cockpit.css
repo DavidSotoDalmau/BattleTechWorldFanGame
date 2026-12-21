@@ -533,3 +533,4 @@ body{background:#03060a}
 .es3mg .mgk{margin-top:8px;font-size:11px;color:var(--ink2)}
 
 .es3side .rd{color:#e6f4ec;font-size:12px}.es3side .rd em{color:#9fe8c0}.es3side .lotc{border-color:rgba(230,244,236,.35);color:#c4dbd0}.es3side .lotc .sub{color:#c4dbd0}.es3side .btn:not(.pri){color:#e6f4ec}.es3side .btn .sub{color:#c4dbd0}
+.es3side .btn:not(.pri){background:rgba(18,30,38,.9);border-color:#3a5262;color:#e6f4ec}.es3side .btn:not(.pri):disabled{opacity:.45}

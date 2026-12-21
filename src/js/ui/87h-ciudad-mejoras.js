@@ -327,8 +327,8 @@ function cfcAlley(c){
 {const _p=es3Panel;es3Panel=function(h){_p.apply(this,arguments);const p=esEl('es3p');if(!p)return;
   const bs=[...p.querySelectorAll('button')];let n=0;
   /* Enter = botón principal; Q/Retroceso = «Volver»/«Cancelar»; opciones numeradas 1-9 (tienen prioridad sobre los chips del mundo) */
-  const hb=bs.some(b=>/back$|cancel|close$/i.test(b.dataset.act||'')),fq={d:0};
-  bs.forEach(b=>{if(b.querySelector('kbd'))return;const pri=b.classList.contains('pri'),bk=hb?/back$|cancel|close$/i.test(b.dataset.act||''):(!pri&&!fq.d++);let k;
+  const hb=bs.some(b=>/back$|cancel|close$|quit$/i.test(b.dataset.act||'')),fq={d:0};
+  bs.forEach(b=>{if(b.querySelector('kbd'))return;const pri=b.classList.contains('pri'),bk=hb?/back$|cancel|close$|quit$/i.test(b.dataset.act||''):(!pri&&!fq.d++);let k;
     if(pri)k='Enter';else if(bk)k='Q';else k=String(++n);b.dataset.key=pri?'Enter':bk?'q':String(n);b.insertAdjacentHTML('afterbegin','<kbd>'+k+'</kbd>');});
   const sel=p.querySelector('select[data-act="esact"]');if(sel){const l=sel.closest('label');if(l)l.insertAdjacentHTML('afterbegin','<kbd>Tab</kbd>');}
   if(sel||bs.length)p.insertAdjacentHTML('beforeend','<div class="kh">'+TX('WASD moverte · Espacio saltar · F caminar/ratón','WASD move · Space jump · F walk/mouse','WASD bewegen · Leertaste springen · F gehen/Maus')+'</div>');};}

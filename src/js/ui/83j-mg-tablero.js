@@ -4,9 +4,9 @@
 function mg3Board(W,H,cw,ch){
   const cam=ES.cam,y=ES.yaw,tf=Math.tan((cam.fov||70)*Math.PI/360),asp=cam.aspect||1.4,D=Math.max(1.6,(W/2+.2)/(tf*asp),(H/2+.2)/tf),c=document.createElement('canvas');c.width=cw;c.height=ch;
   const g=c.getContext('2d'),tx=new THREE.CanvasTexture(c);if(THREE.SRGBColorSpace)tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:tx,toneMapped:false,fog:false}));
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:tx,toneMapped:false,fog:false,depthTest:false}));m.renderOrder=30;
   m.position.set(cam.position.x+Math.sin(y)*D,cam.position.y-.02,cam.position.z-Math.cos(y)*D);m.rotation.y=-y;ES.sc.add(m);
-  const fr=new THREE.Mesh(new THREE.PlaneGeometry(W+.16,H+.16),new THREE.MeshBasicMaterial({color:'#0b0f14',fog:false}));fr.position.copy(m.position);fr.rotation.y=-y;
+  const fr=new THREE.Mesh(new THREE.PlaneGeometry(W+.16,H+.16),new THREE.MeshBasicMaterial({color:'#0b0f14',fog:false,depthTest:false}));fr.renderOrder=29;fr.position.copy(m.position);fr.rotation.y=-y;
   fr.translateZ(-.01);ES.sc.add(fr);
   const hit=ev=>{const rc=ES.cv.getBoundingClientRect(),n=new THREE.Vector2((ev.clientX-rc.left)/rc.width*2-1,-((ev.clientY-rc.top)/rc.height)*2+1),rg=new THREE.Raycaster();
     rg.setFromCamera(n,ES.cam);const h=rg.intersectObject(m,false)[0];return h&&h.uv?{x:h.uv.x*cw,y:(1-h.uv.y)*ch}:null;};

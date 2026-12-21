@@ -114,7 +114,7 @@ function es3Loop(){
   if(ES.focus&&!wk){const f=ES.focus,dx=f[0]-cam.position.x,dz=f[2]-cam.position.z;let ty=Math.atan2(dx,-dz);const two=Math.PI*2;ty=ty-Math.round((ty-ES.yaw)/two)*two;ES.yaw+=(ty-ES.yaw)*.1;
     const tp=Math.atan2(f[1]-1.62,Math.max(.5,Math.hypot(dx,dz)))*.8;ES.pitch+=(tp-ES.pitch)*.1;}
   ES.yaw+=ES.vy;ES.vy*=.93;cam.rotation.order='YXZ';cam.rotation.y=-ES.yaw;cam.rotation.x=ES.pitch+Math.sin(t*.5)*.005;{const jn=performance.now(),jd=Math.min(.05,(jn-(ES.jt||jn))/1000);ES.jt=jn;const F=es3Floor();ES.fl=F;ES.jy=ES.jy||0;if(ES.jy<F)ES.jy=F;if(ES.jy>F+.001||ES.jv>0){ES.jv=(ES.jv||0)-14*jd;ES.jy=Math.max(F,ES.jy+ES.jv*jd);if(ES.jy===F)ES.jv=0;}ES.jc=(ES.jc||0)+(ES.jy-(ES.jc||0))*.4;}
-  cam.position.y=(MGX&&MGX.drive)?MGX.camY:1.62+(ES.jc||0)+Math.sin(t*.8)*.01+(ES.walk&&wk?Math.sin(ES.bob||0)*.022:0);{const el=esEl('es3');if(el)el.classList.toggle('mgon',!!MGX);}
+  cam.position.y=(MGX&&MGX.drive)?MGX.camY:1.62+(ES.jc||0)+Math.sin(t*.8)*.01+(ES.walk&&wk?Math.sin(ES.bob||0)*.022:0);{const el=esEl('es3');if(el)el.classList.toggle('mgon',!!(MGX&&!MGX.hud));}
   for(const id in ES.hs){const h=ES.hs[id];h.mk.visible=h.on&&!ES.go&&!(MGX&&(MGX.fps||MGX.drive));if(h.mk.visible){h.mk.rotation.y=t*1.6;h.mk.position.y=h.my+Math.sin(t*2+id.length)*.05;const s=ES.hov===id?1.5:1;h.mk.scale.set(s,s,s);}}
   for(const n of ES.anim)n.position.y=Math.sin(t*1.2+n.userData.ph)*.006;
   {const now=performance.now(),dt=Math.min(.1,(now-ES.clk)/1000);ES.clk=now;for(const m of ES.mix)m.update(dt);es3Roam(dt);if(MGX&&MGX.step)MGX.step(dt);}
