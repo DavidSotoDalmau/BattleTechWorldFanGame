@@ -82,7 +82,13 @@ function cfBuildWorld(){
       else{[[-3.6,-1.5],[3.6,-1.5],[0,2.5]].forEach(([x,z],k)=>mk(styles[Math.floor(hash2(c.i,9+k,5)*styles.length)],5.6,5.4,h0*(.55+.2*k),x,z-1,true));}}
   });
   /* parques, plaza y farolas */
-  const lamp=(x,z)=>{const pole=cfCyl(.07,.1,5,cfM('#2a2f36',{metalness:.6}),x,2.5,z,6),b=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:'#ffe3a0'}));b.position.set(x,5.1,z);CF.root.add(pole,b);CF.bulbs.push(b);const lp=[x,5,z];CF.lamps.push(lp);CF.props.push({x,z,parts:[pole,b],bulb:b,lamp:lp,kind:'lamp'});};
+  const lampM=(x,z)=>{const t=(typeof cfcTpl==='function')?cfcTpl('bld_lamp'):null;if(!t)return false;
+    if(!t.pole){t.g.updateMatrixWorld(true);const V=[];t.g.traverse(o=>{if(o.isMesh){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)V.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld));}});
+      let sx=0,sz=0,n=0;V.forEach(v=>{if(v.y<t.sz.y*.08){sx+=v.x;sz+=v.z;n++;}});const px=sx/Math.max(1,n),pz=sz/Math.max(1,n);let hx=0;V.forEach(v=>{if(v.y>t.sz.y*.8&&Math.abs(v.x-px)>Math.abs(hx))hx=v.x-px;});t.pole={x:px,z:pz,hx};}
+    const k=5.6/t.sz.y,yaw=Math.round(((x*7.3+z*3.1)%4+4)%4)*Math.PI/2,c2=t.g.clone(true),g=new THREE.Group(),w=new THREE.Group();c2.scale.setScalar(k);c2.position.set(-t.pole.x*k,0,-t.pole.z*k);w.add(c2);w.rotation.y=yaw;g.add(w);g.position.set(x,0,z);
+    const hx=t.pole.hx*k,b=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:'#ffe3a0'}));b.position.set(Math.cos(yaw)*hx,5.25,-Math.sin(yaw)*hx);g.add(b);
+    CF.root.add(g);CF.bulbs.push(b);const lp=[x+Math.cos(yaw)*hx,5.2,z-Math.sin(yaw)*hx];CF.lamps.push(lp);CF.props.push({x,z,parts:[g],bulb:b,lamp:lp,kind:'lamp'});return true;};
+  const lamp=(x,z)=>{if(lampM(x,z))return;const pole=cfCyl(.07,.1,5,cfM('#2a2f36',{metalness:.6}),x,2.5,z,6),b=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:'#ffe3a0'}));b.position.set(x,5.1,z);CF.root.add(pole,b);CF.bulbs.push(b);const lp=[x,5,z];CF.lamps.push(lp);CF.props.push({x,z,parts:[pole,b],bulb:b,lamp:lp,kind:'lamp'});};
   by.park.forEach(c=>{const [cx,cz]=cfWorld(c);for(let k=0;k<7;k++){const a=hash2(c.i,k,11)*6.28,rr=2+hash2(c.i,k,12)*5.2,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr,s=.8+hash2(c.i,k,13)*.7,tr=new THREE.Group();
       tr.add(cfCyl(.22*s,.3*s,3*s,cfM('#5a3f28'),0,1.5*s,0,6));const f=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7*s,0),cfM(k%3?'#2f7a3a':'#3f9a4a',{roughness:1}));f.position.y=3.8*s;f.scale.y=1.2;tr.add(f);tr.position.set(x,.12,z);CF.root.add(tr);}
     const b=cfBox(2,.12,.6,cfM('#6a4a2a'),cx+1.5,.5,cz-1,1,1);CF.root.add(b);});
