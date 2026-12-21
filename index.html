@@ -17456,9 +17456,23 @@ Object.assign(CF_GEN,{
     g.add(cfCyl(.7,.7,h*1.5,cfM('#6a5a50'),w*.38,h*.75+h*.4,-d*.3,10));g.add(cfCyl(1.6,1.6,h*.8,cfM('#aeb4b8',{metalness:.6,roughness:.4}),-w*.55,h*.4,-d*.1,14));}
 });
 /* disposición de cada parcela según su uso; devuelve true si la ha construido */
+/* modelos 3D reales (Meshy, CC0) para los edificios de distrito; si falta alguno se usa el generador procedural */
+const CFC_MDL={apt:['bld-brick-apartment','bld-soviet-block','bld_block1','bld-brick-apartment'],aptp:['bld-tenement-abandoned','bld-soviet-block'],shop:['bld_block2','bld_block1'],house:['bld_house1'],villa:['bld_house1'],shack:['bld_shack1'],warehouse:['bld_block3','bld_block2']};
+const CFC_TPL={};
+function cfcTpl(f){if(f in CFC_TPL)return CFC_TPL[f];let r=null;
+  try{const b=mdBytes(f+'.glb');if(!b)throw 0;const root=glbParse(b),g=new THREE.Group();g.add(root);g.updateMatrixWorld(true);
+    const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3()),ct=bb.getCenter(new THREE.Vector3());root.position.set(-ct.x,-bb.min.y,-ct.z);g.updateMatrixWorld(true);
+    if(typeof GFX3==='object'&&CF.r)GFX3.mats(g,CF.r);r={g,sz};}catch(e){r=null;}
+  return CFC_TPL[f]=r;}
+function cfcModel(grp,name,w,d,h,c,rnd){
+  const L=CFC_MDL[name==='apt'&&(c.rich||.5)<.3?'aptp':name];if(!L)return false;
+  const t=cfcTpl(L[Math.floor(rnd()*L.length)%L.length]);if(!t)return false;
+  if(t.reg!==CF.root){t.reg=CF.root;t.g.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(!m)return;if(m.map&&!m.userData.nl){m.userData.nl=1;m.emissiveMap=m.map;m.emissive=new THREE.Color(0xffffff);m.emissiveIntensity=0;}if(m.userData.nl)CF.win.push({set emissiveIntensity(v){m.emissiveIntensity=v*.2;}});});});}
+  const s=t.sz,k=Math.min(w/s.x,d/s.z),tall=name==='apt'||name==='shop'||name==='warehouse'?Math.max(.75,Math.min(2.3,h/(s.y*k))):1,c2=t.g.clone(true);
+  c2.scale.set(k,k*tall,k);grp.add(c2);grp.userData.real=1;return true;}
 function cfcBuildRes(c,grp,mk,rnd,code,styles,dt){
   const u=c.use;if(!u||u==='old')return false;const P=cfPalOf(code),dc=c.dc||0,H=(a,b,k)=>hash2(c.i,a*7+b,k),add=(st,w,d,h,x,z,age,ry)=>{const b=cfBuilding(st,w,d,h,code,rnd,false);if(age!=null)b.userData.age=age;b.position.set(x,0,z);if(ry)b.rotation.y=ry;grp.add(b);return b;};
-  const gen=(name,w,d,h,x,z,ry)=>{const b=new THREE.Group();CF_GEN[name](b,{w,d,h,age:c.age},P,rnd);b.position.set(x,0,z);if(ry)b.rotation.y=ry;grp.add(b);return b;};
+  const gen=(name,w,d,h,x,z,ry)=>{const b=new THREE.Group();if(!cfcModel(b,name,w,d,h,c,rnd))CF_GEN[name](b,{w,d,h,age:c.age},P,rnd);b.position.set(x,0,z);if(ry)b.rotation.y=ry;grp.add(b);return b;};
   if(u==='office'){const h=30+rnd()*38*(1-dc*.8),st=rnd()<.7?'tower':(styles[0]||'tower');const b=cfBuilding(st==='tower'?'tower':st,8.4,7.6,h,code,rnd,true);b.position.set(0,0,-.6);grp.add(b);
     if(rnd()<.5)gen('apt',4.4,4.4,10+rnd()*8,-5.8,3.4);return true;}
   if(u==='apt'){const h=15+rnd()*16*(c.rich>.6?1.2:1)*(1-dc*.5),two=rnd()<.45;if(two){gen('apt',6.6,7.6,h,-3.4,-.7);gen('apt',6.2,7.2,h*(.7+rnd()*.3),3.5,-.7);}else gen('apt',9.4,8.4,h,0,-.7);return true;}
