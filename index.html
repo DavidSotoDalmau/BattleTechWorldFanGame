@@ -17416,6 +17416,19 @@ function cfcMgMark(){const h=mgHost();if(!h)return;let n=0;h.querySelectorAll('b
       if(/^[1-9]$/.test(e.key)){const b=h.querySelector('button[data-kn="'+e.key+'"]');if(b){e.preventDefault();b.click();return;}}
     }}}
   return _k2.apply(this,arguments);};}
+
+/* ====== Iconos de encargo/contrato: flotan sobre la cabeza del PNJ y solo se ven al acercarse ====== */
+function cfcNpcIcons(){
+  if(!CF.marks)return;const t=performance.now()/1000;
+  CF.marks.forEach(o=>{
+    if(!o.sp||!(o.kind==='job'||o.kind==='enc'||o.kind==='esite'))return;
+    const d=Math.hypot(o.x-CF.px,o.z-CF.pz),npc=o.kind!=='esite',near=npc?9:34,far=npc?16:60,a=d<=near?1:d>=far?0:1-(d-near)/(far-near);
+    const m=o.sp.material;m.depthTest=true;m.depthWrite=false;m.opacity=a;o.sp.visible=a>.02;
+    if(npc){o.sp.position.set(o.guy?o.guy.position.x:o.x,2.5+Math.sin(t*2+o.x)*.07,o.guy?o.guy.position.z:o.z);const s=.62+Math.min(.5,d/40*.5);o.sp.scale.set(s,s,1);o.ring.visible=false;}
+    else o.ring.visible=a>.02;
+  });
+}
+{const _cs=cfStep;cfStep=function(dt){const r=_cs.apply(this,arguments);try{cfcNpcIcons();}catch(e){}return r;};}
 /* ====== Distritos 3D: oficinas y apartamentos en el centro, casas aisladas en barrios ricos, chabolas, industria, casco antiguo ====== */
 const CFC_DN={centro:['Distrito financiero','Business district','Geschäftsviertel'],casco:['Casco antiguo','Old town','Altstadt'],industrial:['Zona industrial','Industrial zone','Industriegebiet'],
   lujo:['Barrio residencial de lujo','Wealthy suburb','Villenviertel'],barrio:['Barrio residencial','Residential area','Wohngebiet'],humilde:['Barrio humilde','Slums','Armenviertel'],
