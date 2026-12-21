@@ -1212,6 +1212,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("typeof cfcSanitize==='function'&&typeof cfcDoors==='function'"),'saneado puertas/paredes');
   ok(E("typeof cfcAlley==='function'&&typeof cfcFacadeDeco==='function'"),'callejón y fachadas');
   ok(E("typeof cfcObst==='function'&&typeof cfcMgItems==='function'&&typeof es3Floor==='function'"),'saltar/trepar y minijuegos con teclado');
+  ok(E("(()=>{const ks=Object.keys(SYS).slice(0,60);const t=new Set();for(const k of ks){const c=cityGen(k);t.add(c.topo);if(!c.cells.find(x=>x.id==='puerto')||!c.cells.some(x=>x.dn))return false;}return t.size>=3&&typeof cfcBuildRes==='function';})()"),'ciudades: topologias y distritos');
   E("B=null;__pm.key=__k0;closeModal();");
   console.log('idiomas');
   for(const lg of ['en','de','es']){E(`I18N.set('${lg}')`);E("TAB='ma';hubView()");await sleep(40);ok(text('view').length>20,'render '+lg);}
