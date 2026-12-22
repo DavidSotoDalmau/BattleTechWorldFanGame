@@ -61,7 +61,7 @@ function cfaFire(){
   CFA.ammo--;CFA.gap=CFA.st.gap;CFA.flash=.07;const r=cfaRay();
   const end=r.o.clone().add(r.d.clone().multiplyScalar(Math.min(r.t,60))),s=r.o.clone().add(new THREE.Vector3(0,-.25,0));
   const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([s.add(r.d.clone().multiplyScalar(.8)),end]),new THREE.LineBasicMaterial({color:'#ffe9a0',transparent:true,opacity:.9}));CF.root.add(ln);CFA.tr.push({ln,t:.08});
-  if(r.hit){if(r.hit.k==='ped'){cfaKill(r.hit.p,'gun');}else{r.hit.p.hp-=1+Math.floor(CFA.st.wl/3);if(r.hit.p.hp<=0)cfaCopDown(r.hit.p);}CFA.hit=0;CF.hitm=.18;}
+  if(r.hit){if(r.hit.k==='ped'){cfaKill(r.hit.p,'gun');}else{r.hit.p.hp-=1+Math.floor(CFA.st.wl/3);if(r.hit.p.hp<=0)cfaCopDown(r.hit.p);else cfaCopHit(r.hit.p);}CFA.hit=0;CF.hitm=.18;}
   cfaScare(CF.px,CF.pz,26);if(CFA.ammo<=0)CFA.reload=CFA.st.reload;
 }
 function cfaScare(x,z,rad){for(const p of CF.peds){if(!p.dead&&Math.hypot(p.x-x,p.z-z)<rad)p.panic=7;}}
@@ -81,14 +81,16 @@ function cfaSpawnCop(){
   const fb=setTimeout(()=>{if(!got){cap.visible=vs.visible=true;}},2500);
   if(typeof charLoad==='function')charLoad('civil',()=>{});
   if(typeof charLoad==='function')charLoad(key,()=>{try{const ch=charSpawn(key,'stand','#ffffff',.96);try{const A=ch.userData.acts;c.walk=A.cc0_sprint||A.cc0_jog||null;c.idle=A.cc0_pistol||A.idle_de_pie||null;c.hitA=A.cc0_hit||null;if(c.walk&&c.idle){c.walk.setLoop(THREE.LoopRepeat,Infinity);c.idle.setLoop(THREE.LoopRepeat,Infinity);c.walk.timeScale=4/4.2;c.idle.reset().play();c.mv=false;}
-      let hb=null;{const J=charM(key).J,ix=J?J.nodes.findIndex(n=>/RightHand$/.test(n.name)):-1;if(ix>=0)hb=ch.getObjectByName('n'+ix);}if(hb&&c.idle===A.cc0_pistol){const gun=new THREE.Group();gun.add(cfBox(.05,.07,.22,cfM('#15181c',{metalness:.5,roughness:.4}),0,0,0,1,1));hb.updateWorldMatrix(true,false);const ws=Math.max(1e-4,hb.getWorldScale(new THREE.Vector3()).x);gun.scale.setScalar(1/ws);gun.position.set(0,.09/ws,.03/ws);hb.add(gun);c.gun=gun;}}catch(e){}got=true;clearTimeout(fb);g.remove(cap);g.remove(vs);lt.scale.setScalar(.001);g.add(ch);CF.mix.push(ch.userData.mix);c.body=ch;}catch(e){cap.visible=vs.visible=true;}});else{cap.visible=vs.visible=true;}
+      let hb=null;{const J=charM(key).J,ix=J?J.nodes.findIndex(n=>/RightHand$/.test(n.name)):-1;if(ix>=0)hb=ch.getObjectByName('n'+ix);}if(hb&&c.idle===A.cc0_pistol){const gun=new THREE.Group();{const mt=cfM('#15181c',{metalness:.5,roughness:.4});gun.add(cfBox(.032,.04,.17,mt,0,.02,.07,1,1),cfBox(.03,.075,.04,mt,0,-.035,.0,1,1));}hb.updateWorldMatrix(true,false);const ws=Math.max(1e-4,hb.getWorldScale(new THREE.Vector3()).x);gun.scale.setScalar(1/ws);gun.position.set(0,.075/ws,0);hb.add(gun);c.gun=gun;}}catch(e){}got=true;clearTimeout(fb);g.remove(cap);g.remove(vs);lt.scale.setScalar(.001);g.add(ch);CF.mix.push(ch.userData.mix);c.body=ch;}catch(e){cap.visible=vs.visible=true;}});else{cap.visible=vs.visible=true;}
 }
+function cfaCopHit(c){if(!c.hitA||c.stun>0)return;c.stun=.55;const cur=c.mv?c.walk:c.idle;if(cur)cur.fadeOut(.08);c.hitA.reset();c.hitA.setLoop(THREE.LoopOnce,1);c.hitA.clampWhenFinished=true;c.hitA.fadeIn(.08).play();c.mv=null;}
 function cfaDamage(n){CFA.hp-=n;CFA.hit=.4;}
 function cfaCops(dt){
   const want=CFA.heat>=1?Math.min(6,1+Math.floor(CFA.heat*1.5)):0;let alive=CFA.cops.filter(c=>!c.dead);
   if(alive.length<want&&(CFA.spw=(CFA.spw||0)-dt)<=0){cfaSpawnCop();CFA.spw=3.5;}
   CFA.sirt+=dt;
   for(const c of alive){const dx=CF.px-c.x,dz=CF.pz-c.z,d=Math.hypot(dx,dz);
+    if(c.stun>0){c.stun-=dt;if(c.stun<=0&&c.hitA)c.hitA.fadeOut(.2);c.g.position.set(c.x,0,c.z);c.g.rotation.y=Math.atan2(dx,dz);continue;}
     if(d>14){const s=(CF.car?0:1)*0+4.0*dt,nx=c.x+dx/d*s,nz=c.z+dz/d*s;if(cfOK(nx,nz)){c.x=nx;c.z=nz;}else if(cfOK(nx,c.z))c.x=nx;else if(cfOK(c.x,nz))c.z=nz;}
     if(c.walk&&c.idle){const mvn=d>14;if(mvn!==c.mv){c.mv=mvn;const a=mvn?c.walk:c.idle,b=mvn?c.idle:c.walk;a.reset().fadeIn(.25).play();b.fadeOut(.25);}}
     c.g.position.set(c.x,0,c.z);c.g.rotation.y=Math.atan2(dx,dz);
