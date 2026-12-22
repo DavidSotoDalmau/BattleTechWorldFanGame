@@ -16456,7 +16456,7 @@ function cfBuildWorld(){
     if(!t.pole){t.g.updateMatrixWorld(true);const V=[];t.g.traverse(o=>{if(o.isMesh){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)V.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld));}});
       let sx=0,sz=0,n=0;V.forEach(v=>{if(v.y<t.sz.y*.08){sx+=v.x;sz+=v.z;n++;}});const px=sx/Math.max(1,n),pz=sz/Math.max(1,n);let hx=0;V.forEach(v=>{if(v.y>t.sz.y*.8&&Math.abs(v.x-px)>Math.abs(hx))hx=v.x-px;});t.pole={x:px,z:pz,hx};}
     const k=5.6/t.sz.y,yaw=Math.round(((x*7.3+z*3.1)%4+4)%4)*Math.PI/2,c2=t.g.clone(true),g=new THREE.Group(),w=new THREE.Group();c2.scale.setScalar(k);c2.position.set(-t.pole.x*k,0,-t.pole.z*k);w.add(c2);w.rotation.y=yaw;g.add(w);g.position.set(x,0,z);
-    const hx=t.pole.hx*k,b=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:'#ffe3a0'}));b.position.set(Math.cos(yaw)*hx,5.25,-Math.sin(yaw)*hx);g.add(b);
+    const hx=t.pole.hx*k,b=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),new THREE.MeshBasicMaterial({color:'#ffe3a0'}));b.position.set(Math.cos(yaw)*hx,5.25,-Math.sin(yaw)*hx);g.add(b);
     CF.root.add(g);CF.bulbs.push(b);const lp=[x+Math.cos(yaw)*hx,5.2,z-Math.sin(yaw)*hx];CF.lamps.push(lp);CF.props.push({x,z,parts:[g],bulb:b,lamp:lp,kind:'lamp'});return true;};
   const lamp=(x,z)=>{if(lampM(x,z))return;const pole=cfCyl(.07,.1,5,cfM('#2a2f36',{metalness:.6}),x,2.5,z,6),b=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:'#ffe3a0'}));b.position.set(x,5.1,z);CF.root.add(pole,b);CF.bulbs.push(b);const lp=[x,5,z];CF.lamps.push(lp);CF.props.push({x,z,parts:[pole,b],bulb:b,lamp:lp,kind:'lamp'});};
   by.park.forEach(c=>{const [cx,cz]=cfWorld(c);for(let k=0;k<7;k++){const a=hash2(c.i,k,11)*6.28,rr=2+hash2(c.i,k,12)*5.2,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr,s=.8+hash2(c.i,k,13)*.7,tr=new THREE.Group();
@@ -16506,7 +16506,7 @@ function cfBuildMarks(){
 function cfRefreshMarks(){const slot=cfSlotOf(S.out.t||0);CF.marks.forEach(o=>{if(o.kind==='poi'){const op=o.p.s.includes(slot);if(op!==o.open){o.open=op;o.sp.material.map=cfIconTex('poi',op);o.sp.material.needsUpdate=true;o.ring.material.color.set(op?'#2fd36a':'#e5383b');}if(o.cell.cfDoor)o.cell.cfDoor.material.color.set(op?(o.p.col||'#ffd166'):'#552222');}});}
 /* ---------- peatones ---------- */
 function cfSpawnPeds(){
-  const m=CW.m,N=Math.min(16,Math.max(8,Math.floor(m.cells.length/8)));CF.peds=[];CF.mix=CF.mix.filter(x=>x);
+  const m=CW.m,N=(typeof cfmSmall==='function'&&cfmSmall())?Math.min(16,Math.max(8,Math.floor(m.cells.length/8))):Math.min(32,Math.max(16,Math.floor(m.cells.length/5)));CF.peds=[];CF.mix=CF.mix.filter(x=>x);
   const kinds=['civil','mercader','empleada','inspectora','veterano','piloto'];
   for(let i=0;i<N;i++){const ni=Math.floor(hash2(i,7,77)*m.nodes.length),nd=m.nodes[ni],g=new THREE.Group(),cap=new THREE.Mesh(new THREE.CapsuleGeometry(.26,1.0,4,8),cfM(['#6a5a4a','#3a4a6b','#7a2a3a','#2d6a5a'][i%4],{roughness:.9}));cap.position.y=.85;g.add(cap);
     const p={g,node:ni,to:ni,x:nd.wx*CFK+(hash2(i,1,1)-.5)*6,z:nd.wz*CFK+(hash2(i,2,2)-.5)*6,sp:1.1+hash2(i,3,3)*.5,off:[(hash2(i,4,4)-.5)*5,(hash2(i,5,5)-.5)*5],mod:kinds[i%kinds.length]};
