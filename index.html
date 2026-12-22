@@ -16518,10 +16518,10 @@ function cfBuildWorld(){
     const ry=dirTo(c,d0),rnd=rndOf(c.i*131+7),poi=c.t!=='res',dt=Math.max(0,5-hdist(c,m.hub)),
       grp=new THREE.Group();grp.position.set(c.wx*K,.58,c.wz*K);grp.rotation.y=ry;CF.root.add(grp);
     const mk=(style,w,d,h,x,z,real)=>{const b=cfBuilding(style,w,d,h,code,rnd,real);b.position.set(x,0,z);grp.add(b);return b;};
-    if(poi){const st=styles[Math.floor(hash2(c.i,4,4)*styles.length)],h=16+dt*3+rnd()*6;mk(st,9.5,8.5,h,0,-.8,true);
+    if(poi){const st=styles[Math.floor(hash2(c.i,4,4)*styles.length)],h=16+dt*3+rnd()*6,pbld=mk(st,9.5,8.5,h,0,-.8,true);
       const p=c.t==='lm'?{n:LT(c.lm.n),ic:c.lm.ic,col:c.lm.col}:POIS.find(q=>q.id===c.id);
       if(p){const sg=new THREE.Mesh(new THREE.PlaneGeometry(6.4,1.6),new THREE.MeshBasicMaterial({map:cfLabelTex(p.n,p.ic,p.col||'#ffd166'),side:THREE.DoubleSide}));sg.position.set(0,5.6,4.0);grp.add(sg);
-        const dr=new THREE.Mesh(new THREE.BoxGeometry(2.6,3.6,.3),new THREE.MeshBasicMaterial({color:p.col||'#ffd166'}));dr.position.set(0,1.8,3.5);grp.add(dr);c.cfDoor=dr;
+        const dr=(typeof cfDoorMesh==='function')?cfDoorMesh(p.col||'#ffd166',pbld,grp,c.i):new THREE.Mesh(new THREE.BoxGeometry(2.6,3.6,.3),new THREE.MeshBasicMaterial({color:p.col||'#ffd166'}));if(!dr.userData.strip){dr.position.set(0,1.8,3.5);}grp.add(dr);c.cfDoor=dr;
         const ht=br3Tex(128,128,(g,W,H)=>{g.clearRect(0,0,W,H);g.font='84px system-ui';g.textAlign='center';g.textBaseline='middle';g.shadowColor=p.col||'#7cf5ff';g.shadowBlur=18;g.fillText(p.ic||'★',64,70);g.strokeStyle=p.col||'#7cf5ff';g.lineWidth=3;g.strokeRect(6,6,116,116);}),hl=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({map:ht,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false,fog:false}));hl.position.set(0,h+4.5,-.8);grp.add(hl);CF.spin.push(hl);c.cfHolo=hl;}}
     else if(typeof cfcBuildRes==='function'&&cfcBuildRes(c,grp,mk,rnd,code,styles,dt)){}
     else{const r=hash2(c.i,2,5),n=r<.4?1:r<.75?2:3,h0=10+dt*5+hash2(c.i,3,6)*14;
@@ -16581,7 +16581,7 @@ function cfBuildMarks(){
     const g=new THREE.Group(),cap=new THREE.Mesh(new THREE.CapsuleGeometry(.28,1.0,4,8),cfM(o.kind==='enc'?'#8a6a1c':'#1f4f9a',{roughness:.8}));cap.position.y=.9;g.add(cap);g.position.set(o.x,0,o.z);CF.root.add(g);o.guy=g;
     charLoad(mod,()=>{try{const c=charSpawn(mod,'stand','#ffffff',.93);g.remove(cap);g.add(c);CF.mix.push(c.userData.mix);o.char=c;}catch(e){}});});
 }
-function cfRefreshMarks(){const slot=cfSlotOf(S.out.t||0);CF.marks.forEach(o=>{if(o.kind==='poi'){const op=o.p.s.includes(slot);if(op!==o.open){o.open=op;o.sp.material.map=cfIconTex('poi',op);o.sp.material.needsUpdate=true;o.ring.material.color.set(op?'#2fd36a':'#e5383b');}if(o.cell.cfDoor)o.cell.cfDoor.material.color.set(op?(o.p.col||'#ffd166'):'#552222');}});}
+function cfRefreshMarks(){const slot=cfSlotOf(S.out.t||0);CF.marks.forEach(o=>{if(o.kind==='poi'){const op=o.p.s.includes(slot);if(op!==o.open){o.open=op;o.sp.material.map=cfIconTex('poi',op);o.sp.material.needsUpdate=true;o.ring.material.color.set(op?'#2fd36a':'#e5383b');}{const dd=o.cell.cfDoor,dm=dd&&(dd.material||(dd.userData.strip&&dd.userData.strip.material));if(dm)dm.color.set(op?(o.p.col||'#ffd166'):'#552222');}}});}
 /* ---------- peatones ---------- */
 function cfSpawnPeds(){
   const m=CW.m,N=(typeof cfmSmall==='function'&&cfmSmall())?Math.min(16,Math.max(8,Math.floor(m.cells.length/8))):Math.min(32,Math.max(16,Math.floor(m.cells.length/5)));CF.peds=[];CF.mix=CF.mix.filter(x=>x);
@@ -17530,6 +17530,22 @@ function cfcNpcIcons(){
   });
 }
 {const _cs=cfStep;cfStep=function(dt){const r=_cs.apply(this,arguments);try{cfcNpcIcons();}catch(e){}return r;};}
+
+/* Puerta de edificio con marco, hojas con paneles, tiradores y luz de color; se apoya sobre la fachada real (rayo contra el modelo) y queda empotrada */
+function cfDoorMesh(col,bld,grp,seed){
+  let zf=3.5;try{if(bld){grp.updateMatrixWorld(true);const o=new THREE.Vector3(0,1.8,10),d=new THREE.Vector3(0,0,-1);o.applyMatrix4(grp.matrixWorld);d.transformDirection(grp.matrixWorld);
+    const rc=new THREE.Raycaster(o,d,0,12),hits=rc.intersectObject(bld,true).filter(h=>h.object.isMesh&&!h.object.material.transparent);if(hits.length){const lp=grp.worldToLocal(hits[0].point.clone());if(lp.z>1&&lp.z<9.5)zf=lp.z;}}}catch(e){}
+  const g=new THREE.Group(),metal=hash2(seed,8,3)<.4,leaf=metal?cfM('#3b434d',{roughness:.5,metalness:.6}):cfM('#5b3b24',{roughness:.85}),pan=metal?cfM('#2c333b',{roughness:.6,metalness:.5}):cfM('#4a2f1c',{roughness:.9}),fr=cfM('#25282d',{roughness:.7,metalness:.4}),brass=cfM('#c9a24a',{roughness:.35,metalness:.8});
+  const bx=(w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);g.add(q);return q;};
+  bx(2.7,3.4,.2,0,1.7,-.12,cfM('#0d0b09',{roughness:1}));                       /* hueco oscuro empotrado */
+  bx(.26,3.75,.5,-1.4,1.87,.05,fr);bx(.26,3.75,.5,1.4,1.87,.05,fr);bx(3.06,.36,.58,0,3.72,.07,fr);   /* marco y dintel */
+  g.userData.strip=bx(2.4,.07,.1,0,3.5,.28,new THREE.MeshBasicMaterial({color:col}));            /* friso luminoso del color del local */
+  [-1,1].forEach(sd=>{bx(1.1,3.3,.1,sd*.57,1.65,.02,leaf);
+    for(let r=0;r<2;r++)for(let c=0;c<1;c++)bx(.8,1.2,.04,sd*.57,.95+r*1.5,.09,pan);
+    bx(.07,.34,.09,sd*.15,1.65,.14,brass);});
+  bx(.04,3.3,.12,0,1.65,.07,cfM('#050505'));                                    /* junta entre hojas */
+  bx(3.0,.14,.9,0,.07,.5,cfM('#8d949e',{roughness:.9}));                        /* escalón */
+  g.position.set(0,.0,zf+.02);return g;}
 /* ====== Distritos 3D: oficinas y apartamentos en el centro, casas aisladas en barrios ricos, chabolas, industria, casco antiguo ====== */
 const CFC_DN={centro:['Distrito financiero','Business district','Geschäftsviertel'],casco:['Casco antiguo','Old town','Altstadt'],industrial:['Zona industrial','Industrial zone','Industriegebiet'],
   lujo:['Barrio residencial de lujo','Wealthy suburb','Villenviertel'],barrio:['Barrio residencial','Residential area','Wohngebiet'],humilde:['Barrio humilde','Slums','Armenviertel'],
@@ -17703,6 +17719,10 @@ mgAuction=function(p,done){
   paint();panel();
   MGX={iv:0,hud:true,drive:true,camY:L.s.py,look:false,bid:wrap(X.bid),hag:wrap(X.hag),bl:wrap(X.bl),rd:wrap(X.rd),quit:X.quit,off(){MGX&&(MGX.dead=true);A.done();Bd.done();gv.done();}};MGX.raf=requestAnimationFrame(tick);
 };
+
+/* Asienta sobre el suelo real de cada baldosa (res .28, parque .12, plaza .06, calle 0) todo lo que se colocó a la altura de acera */
+function cfGroundY(x,z){const h=(a,b)=>{const c=cfCell(CW.m,a,b);if(!c||c.t==='w')return .28;return c.br?0:c.t==='park'?.12:c.t==='plaza'?.06:c.t==='road'?0:.28;};return Math.max(h(x,z),h(x+.6,z),h(x-.6,z),h(x,z+.6),h(x,z-.6));}
+{const _w3=cfBuildWorld;cfBuildWorld=function(){const r=_w3.apply(this,arguments);try{let n=0;CF.root.children.forEach(o=>{if(o.isInstancedMesh||o.isLight||!o.position)return;const y=o.position.y;if(Math.abs(y-.28)<1e-4||Math.abs(y-.12)<1e-4){const g=cfGroundY(o.position.x,o.position.z);if(Math.abs(g-y)>1e-4){o.position.y=g;n++;}}});CF.grounded=n;}catch(e){console.warn('ground',e);}return r;};}
 /* ====== HISTORIAS NUEVAS: tregua con un archienemigo, contrabando, la clínica sin nombre y el silencio de la estación ======
    «tregua» se puede repetir cada vez que surge un archienemigo nuevo. */
 Object.assign(STORY,{

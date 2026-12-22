@@ -62,3 +62,7 @@ mgAuction=function(p,done){
   paint();panel();
   MGX={iv:0,hud:true,drive:true,camY:L.s.py,look:false,bid:wrap(X.bid),hag:wrap(X.hag),bl:wrap(X.bl),rd:wrap(X.rd),quit:X.quit,off(){MGX&&(MGX.dead=true);A.done();Bd.done();gv.done();}};MGX.raf=requestAnimationFrame(tick);
 };
+
+/* Asienta sobre el suelo real de cada baldosa (res .28, parque .12, plaza .06, calle 0) todo lo que se colocó a la altura de acera */
+function cfGroundY(x,z){const h=(a,b)=>{const c=cfCell(CW.m,a,b);if(!c||c.t==='w')return .28;return c.br?0:c.t==='park'?.12:c.t==='plaza'?.06:c.t==='road'?0:.28;};return Math.max(h(x,z),h(x+.6,z),h(x-.6,z),h(x,z+.6),h(x,z-.6));}
+{const _w3=cfBuildWorld;cfBuildWorld=function(){const r=_w3.apply(this,arguments);try{let n=0;CF.root.children.forEach(o=>{if(o.isInstancedMesh||o.isLight||!o.position)return;const y=o.position.y;if(Math.abs(y-.28)<1e-4||Math.abs(y-.12)<1e-4){const g=cfGroundY(o.position.x,o.position.z);if(Math.abs(g-y)>1e-4){o.position.y=g;n++;}}});CF.grounded=n;}catch(e){console.warn('ground',e);}return r;};}

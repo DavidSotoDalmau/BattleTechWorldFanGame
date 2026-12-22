@@ -393,3 +393,19 @@ function cfcNpcIcons(){
   });
 }
 {const _cs=cfStep;cfStep=function(dt){const r=_cs.apply(this,arguments);try{cfcNpcIcons();}catch(e){}return r;};}
+
+/* Puerta de edificio con marco, hojas con paneles, tiradores y luz de color; se apoya sobre la fachada real (rayo contra el modelo) y queda empotrada */
+function cfDoorMesh(col,bld,grp,seed){
+  let zf=3.5;try{if(bld){grp.updateMatrixWorld(true);const o=new THREE.Vector3(0,1.8,10),d=new THREE.Vector3(0,0,-1);o.applyMatrix4(grp.matrixWorld);d.transformDirection(grp.matrixWorld);
+    const rc=new THREE.Raycaster(o,d,0,12),hits=rc.intersectObject(bld,true).filter(h=>h.object.isMesh&&!h.object.material.transparent);if(hits.length){const lp=grp.worldToLocal(hits[0].point.clone());if(lp.z>1&&lp.z<9.5)zf=lp.z;}}}catch(e){}
+  const g=new THREE.Group(),metal=hash2(seed,8,3)<.4,leaf=metal?cfM('#3b434d',{roughness:.5,metalness:.6}):cfM('#5b3b24',{roughness:.85}),pan=metal?cfM('#2c333b',{roughness:.6,metalness:.5}):cfM('#4a2f1c',{roughness:.9}),fr=cfM('#25282d',{roughness:.7,metalness:.4}),brass=cfM('#c9a24a',{roughness:.35,metalness:.8});
+  const bx=(w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);g.add(q);return q;};
+  bx(2.7,3.4,.2,0,1.7,-.12,cfM('#0d0b09',{roughness:1}));                       /* hueco oscuro empotrado */
+  bx(.26,3.75,.5,-1.4,1.87,.05,fr);bx(.26,3.75,.5,1.4,1.87,.05,fr);bx(3.06,.36,.58,0,3.72,.07,fr);   /* marco y dintel */
+  g.userData.strip=bx(2.4,.07,.1,0,3.5,.28,new THREE.MeshBasicMaterial({color:col}));            /* friso luminoso del color del local */
+  [-1,1].forEach(sd=>{bx(1.1,3.3,.1,sd*.57,1.65,.02,leaf);
+    for(let r=0;r<2;r++)for(let c=0;c<1;c++)bx(.8,1.2,.04,sd*.57,.95+r*1.5,.09,pan);
+    bx(.07,.34,.09,sd*.15,1.65,.14,brass);});
+  bx(.04,3.3,.12,0,1.65,.07,cfM('#050505'));                                    /* junta entre hojas */
+  bx(3.0,.14,.9,0,.07,.5,cfM('#8d949e',{roughness:.9}));                        /* escalón */
+  g.position.set(0,.0,zf+.02);return g;}
