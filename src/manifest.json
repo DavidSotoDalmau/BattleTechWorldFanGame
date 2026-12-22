@@ -75,6 +75,8 @@
     "js/ui/83h-desactivar.js",
     "js/ui/83i-cables-sigilo.js","js/ui/83j-mg-tablero.js","js/ui/83k-mg-tablero2.js","js/ui/83l-mg-tablero3.js","js/ui/83m-mg-tablero4.js","js/ui/83n-mg-campo3d.js","js/ui/83o-mg-campo3d2.js","js/ui/83p-mg-objetos.js",
     "js/ui/83c-personajes.js",
+    "js/ui/83d-anim-cc0-data.js",
+    "js/ui/83d-anim-cc0.js",
     "js/ui/83-escena-encargo.js",
     "js/ui/84-casa-subastas.js",
     "js/ui/85-casino-vivo.js",

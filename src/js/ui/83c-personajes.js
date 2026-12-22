@@ -41,7 +41,7 @@ function charParse(buf){
     for(const c of a.channels){const s=a.samplers[c.sampler],t=acc(s.input),v=acc(s.output),nm='n'+c.target.node+'.';
       if(c.target.path==='translation')tr.push(new THREE.VectorKeyframeTrack(nm+'position',t,v));else if(c.target.path==='rotation')tr.push(new THREE.QuaternionKeyframeTrack(nm+'quaternion',t,v));else if(c.target.path==='scale')tr.push(new THREE.VectorKeyframeTrack(nm+'scale',t,v));}
     clips[a.name]=new THREE.AnimationClip(a.name,-1,tr);}
-  return {root,clips,height:1.9};
+  return {root,clips,height:1.9,J};
 }
 /* SkeletonUtils.clone mínimo */
 function charClone(src){
@@ -53,7 +53,7 @@ function charClone(src){
 /* carga la plantilla de un modelo una vez; llama a cb cuando está lista (o nunca si no hay modelo) */
 function charLoad(k,cb){
   const m=charM(k);if(m.tpl){cb();return;}if(m.fail)return;m.wait.push(cb);if(m.pend)return;m.pend=true;
-  setTimeout(()=>{try{const b=typeof mdBytes==='function'&&mdBytes(CHAR_FILE[k]);if(!b)throw 0;const r=charParse(b.buffer?b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength):b);m.tpl=r.root;m.clips=r.clips;}catch(e){m.fail=true;m.wait=[];return;}
+  setTimeout(()=>{try{const b=typeof mdBytes==='function'&&mdBytes(CHAR_FILE[k]);if(!b)throw 0;const r=charParse(b.buffer?b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength):b);m.tpl=r.root;m.clips=r.clips;try{if(typeof cc0Retarget==='function')Object.assign(m.clips,cc0Retarget(r.J));}catch(e){m.cc0err=String(e&&e.stack||e);}}catch(e){m.fail=true;m.wait=[];return;}
     const w=m.wait;m.wait=[];w.forEach(f=>{try{f();}catch(e){}});},30);
 }
 /* una persona animada: anim ∈ sit | crouch | walk | stand; tint multiplica la ropa/piel; devuelve el grupo con .userData.mix/.act */
@@ -68,6 +68,7 @@ const CHAR_ANIM={arms:'Sit_on_Chair_Arms_Crossed',clap:'Sitting_Clap',sit:'Chair
 function charPlay(g,anim,t0,once){
   const a=g.userData.acts,name=CHAR_ANIM[anim];let act=(anim==='cheer'&&a.levantar_paleta)||a[name]||(anim==='arms'||anim==='clap'||anim==='sit'?(a.Chair_Sit_Idle_M||a.idle_sentado||a.Sit_Cross_Legged):null);
   if(anim==='stand'&&a.idle_de_pie){act=a.idle_de_pie;act.reset();act.play();}
+  else if(anim==='stand'&&a.cc0_idle){act=a.cc0_idle;act.reset();act.play();if(t0)act.time=t0%Math.max(.1,act.getClip().duration);}
   else if(anim==='stand'){act=a.Walking;act.reset();act.play();act.time=.26;act.paused=true;}
   else if(act){act.reset();act.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);act.clampWhenFinished=!!once;act.play();if(t0)act.time=t0%Math.max(.1,act.getClip().duration);}
   if(g.userData.cur&&g.userData.cur!==act)g.userData.cur.fadeOut(.25);if(act&&g.userData.cur!==act)act.fadeIn(.25);g.userData.cur=act;

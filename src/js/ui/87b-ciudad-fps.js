@@ -141,11 +141,19 @@ function cfSpawnPeds(){
   for(let i=0;i<N;i++){const ni=Math.floor(hash2(i,7,77)*m.nodes.length),nd=m.nodes[ni],g=new THREE.Group(),cap=new THREE.Mesh(new THREE.CapsuleGeometry(.26,1.0,4,8),cfM(['#6a5a4a','#3a4a6b','#7a2a3a','#2d6a5a'][i%4],{roughness:.9}));cap.position.y=.85;g.add(cap);
     const p={g,node:ni,to:ni,x:nd.wx*CFK+(hash2(i,1,1)-.5)*6,z:nd.wz*CFK+(hash2(i,2,2)-.5)*6,sp:1.1+hash2(i,3,3)*.5,off:[(hash2(i,4,4)-.5)*5,(hash2(i,5,5)-.5)*5],mod:kinds[i%kinds.length]};
     g.position.set(p.x,0,p.z);CF.root.add(g);CF.peds.push(p);
-    charLoad(p.mod,()=>{try{const c=charSpawn(p.mod,'walk',['#ffffff','#f0e0d0','#d6e2ff','#dcf5dc'][i%4],.93);g.remove(cap);g.add(c);CF.mix.push(c.userData.mix);}catch(e){}});}
+    p.style=hash2(i,8,8)<.3?'walkf':'walk';p.wait=0;p.cur=null;p.t0=hash2(i,9,9)*3;
+    charLoad(p.mod,()=>{try{const c=charSpawn(p.mod,'walk',['#ffffff','#f0e0d0','#d6e2ff','#dcf5dc'][i%4],.93);g.remove(cap);g.add(c);CF.mix.push(c.userData.mix);p.c=c;cfPedAnim(p,p.style,p.sp);}catch(e){}});}
 }
+/* animación de un peatón: nombre del clip CC0 (walk, walkf, jog, sprint, idle, talk…), cruza suave y ajusta la velocidad del ciclo al paso real */
+function cfPedAnim(p,name,spd){const c=p.c;if(!c||!c.userData.acts)return;const A=c.userData.acts,a=A['cc0_'+name]||(name==='idle'||name==='talk'?A.cc0_idle:null)||(/walk|jog|sprint/.test(name)?A.Walking:null);if(!a)return;
+  const ts=CC0_SPEED[name]?Math.max(.5,Math.min(2.2,spd/CC0_SPEED[name])):1;
+  if(p.cur!==name||p.act!==a){const o=p.act;if(o&&o!==a)o.fadeOut(.3);a.reset();a.setLoop(THREE.LoopRepeat,Infinity);a.fadeIn(.3).play();a.time=(p.t0||0)%Math.max(.1,a.getClip().duration);p.act=a;p.cur=name;}
+  a.timeScale=ts;}
 function cfPeds(dt){
-  const m=CW.m;for(const p of CF.peds){if(p.dead)continue;const pn=p.panic>0;if(pn)p.panic-=dt;const spd=pn?p.sp*3.2:p.sp;const tn=m.nodes[p.to],tx=tn.wx*CFK+p.off[0],tz=tn.wz*CFK+p.off[1],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);
-    if(d<.8){p.node=p.to;const nb=m.adj[p.node];if(nb.length)p.to=nb[Math.floor(Math.random()*nb.length)][0];}
+  const m=CW.m;for(const p of CF.peds){if(p.dead)continue;const pn=p.panic>0;if(pn)p.panic-=dt;const spd=pn?p.sp*3.2:p.sp;
+    if(p.wait>0&&!pn){p.wait-=dt;cfPedAnim(p,p.talk?'talk':'idle',1);continue;}
+    cfPedAnim(p,pn?(spd>3.4?'sprint':'jog'):p.style,spd);const tn=m.nodes[p.to],tx=tn.wx*CFK+p.off[0],tz=tn.wz*CFK+p.off[1],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);
+    if(d<.8){p.node=p.to;const nb=m.adj[p.node];if(nb.length)p.to=nb[Math.floor(Math.random()*nb.length)][0];if(!pn&&Math.random()<.35){p.wait=3+Math.random()*9;p.talk=Math.random()<.5;p.t0=Math.random()*4;}}
     else{const s=Math.min(d,spd*dt);p.x+=dx/d*s;p.z+=dz/d*s;p.g.position.set(p.x,0,p.z);p.g.rotation.y+=(((Math.atan2(dx,dz)-p.g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*5);}}
 }
 /* ---------- cielo y luz según la hora ---------- */
