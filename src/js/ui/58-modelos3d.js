@@ -35,6 +35,34 @@ function mdKey(u){
   if(k&&!f&&!u.d.custom)f=mdFallback('mechs',k,u.d);return f?{f,c:'mechs'}:null;
 }
 /* ---- lector mínimo de GLB (mallas estáticas, texturas incrustadas, jerarquía de nodos) ---- */
+/* Suaviza las normales de mallas ruidosas (las de imagen-a-3D salen "arrugadas"): suelda por posición, promedia con los vecinos
+   (solo los de ángulo parecido, para no redondear aristas vivas) y repite. */
+function md3SmoothNormals(geo,iters){
+  const P=geo.attributes.position,I=geo.index;if(!P||!I||P.count<400||P.count>260000||geo.attributes.skinIndex)return;
+  const n=P.count,key=new Map(),rep=new Int32Array(n);let w=0;const pa=P.array;
+  for(let i=0;i<n;i++){const k=Math.round(pa[i*3]*2e3)+','+Math.round(pa[i*3+1]*2e3)+','+Math.round(pa[i*3+2]*2e3);let r=key.get(k);if(r===undefined){r=w++;key.set(k,r);}rep[i]=r;}
+  const ia=I.array,nt=ia.length/3,N=new Float32Array(w*3);
+  /* normales de cara ponderadas por área, sumadas por vértice soldado */
+  const fn=new Float32Array(nt*3);
+  for(let t=0;t<nt;t++){const a=ia[t*3],b=ia[t*3+1],c=ia[t*3+2],ux=pa[b*3]-pa[a*3],uy=pa[b*3+1]-pa[a*3+1],uz=pa[b*3+2]-pa[a*3+2],vx=pa[c*3]-pa[a*3],vy=pa[c*3+1]-pa[a*3+1],vz=pa[c*3+2]-pa[a*3+2];
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;fn[t*3]=x;fn[t*3+1]=y;fn[t*3+2]=z;
+    for(const q of [a,b,c]){const r=rep[q]*3;N[r]+=x;N[r+1]+=y;N[r+2]+=z;}}
+  const nrm=A=>{for(let i=0;i<A.length;i+=3){const l=Math.hypot(A[i],A[i+1],A[i+2])||1;A[i]/=l;A[i+1]/=l;A[i+2]/=l;}};nrm(N);
+  /* adyacencia entre vértices soldados */
+  const adj=Array.from({length:w},()=>[]);
+  for(let t=0;t<nt;t++){const a=rep[ia[t*3]],b=rep[ia[t*3+1]],c=rep[ia[t*3+2]];adj[a].push(b,c);adj[b].push(a,c);adj[c].push(a,b);}
+  let cur=N;for(let it=0;it<(iters||3);it++){const nx=new Float32Array(w*3);
+    for(let v=0;v<w;v++){let x=cur[v*3]*2,y=cur[v*3+1]*2,z=cur[v*3+2]*2;const L=adj[v];
+      for(let k=0;k<L.length;k++){const u=L[k]*3;if(cur[u]*cur[v*3]+cur[u+1]*cur[v*3+1]+cur[u+2]*cur[v*3+2]>.55){x+=cur[u];y+=cur[u+1];z+=cur[u+2];}}
+      nx[v*3]=x;nx[v*3+1]=y;nx[v*3+2]=z;}
+    nrm(nx);cur=nx;}
+  /* sin duplicar vértices: cada vértice original toma la normal suavizada de su posición, salvo en aristas vivas (se conserva la propia) */
+  const old=geo.attributes.normal,out=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const r=rep[i]*3,ox=old?old.array[i*3]:cur[r],oy=old?old.array[i*3+1]:cur[r+1],oz=old?old.array[i*3+2]:cur[r+2];
+    const d=ox*cur[r]+oy*cur[r+1]+oz*cur[r+2];if(d>.6){out[i*3]=cur[r];out[i*3+1]=cur[r+1];out[i*3+2]=cur[r+2];}else{out[i*3]=ox;out[i*3+1]=oy;out[i*3+2]=oz;}}
+  geo.setAttribute('normal',new THREE.BufferAttribute(out,3));
+}
+
 function glbParse(buf){
   const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)throw new Error('glb');
   let off=12,J=null,BIN=null;
@@ -62,7 +90,7 @@ function glbParse(buf){
       if(p.attributes.NORMAL)geo.setAttribute('normal',new THREE.BufferAttribute(acc(p.attributes.NORMAL),3));
       if(p.attributes.TEXCOORD_0){const a=J.accessors[p.attributes.TEXCOORD_0];let u=acc(p.attributes.TEXCOORD_0);if(a.componentType!==5126){const s=a.componentType===5123?65535:255;u=Float32Array.from(u,v=>v/s);}geo.setAttribute('uv',new THREE.BufferAttribute(u,2));}
       if(p.indices!=null)geo.setIndex(new THREE.BufferAttribute(acc(p.indices),1));
-      if(!p.attributes.NORMAL)geo.computeVertexNormals();geo.userData.keep=1;
+      if(!p.attributes.NORMAL)geo.computeVertexNormals();try{md3SmoothNormals(geo);}catch(e){}geo.userData.keep=1;
       let mm=mat(p.material);if(p.attributes.COLOR_0){const ca=J.accessors[p.attributes.COLOR_0];let cc=acc(p.attributes.COLOR_0);if(ca.componentType===5121)cc=Float32Array.from(cc,v=>v/255);else if(ca.componentType===5123)cc=Float32Array.from(cc,v=>v/65535);geo.setAttribute('color',new THREE.BufferAttribute(cc,ca.type==='VEC4'?4:3));mm=mm.clone();mm.vertexColors=true;}
       g.add(new THREE.Mesh(geo,mm));}
     return(meshCache[i]=g);};
