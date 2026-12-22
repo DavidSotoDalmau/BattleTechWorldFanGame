@@ -16570,7 +16570,7 @@ function cfBuildMarks(){
   encs.forEach(e=>{const c=pickSpot('e'+e.id),[cx,cz]=cfWorld(c),a=cfPlaceSeed('b'+e.id)%628/100;let x=cx+Math.cos(a)*3.2,z=cz+Math.sin(a)*3.2;if(!cfOK(x,z)){x=cx;z=cz;}
     cfAddMark({kind:'enc',id:e.id,enc:e,x,z,y:3.6,open:true,name:LT(encOp(e.op).n),ic:'❗',r:3.4,npc:1});});
   /* los clientes son personas de pie con el icono encima */
-  CF.marks.filter(o=>o.npc).forEach((o,k)=>{if(o.guy){CF.root.remove(o.guy);}const mod=(o.enc&&o.enc.op==='minas')?'granjero':(a=>a[cfPlaceSeed(o.id)%a.length])(['civil','mercader','empleada','inspectora','guardiad','veterano','ejecutiva','tactico','granjera','oficinista','resuelto']);
+  CF.marks.filter(o=>o.npc).forEach((o,k)=>{if(o.guy){CF.root.remove(o.guy);}const mod=(o.enc&&o.enc.op==='minas')?'granjero':(a=>a[cfPlaceSeed(o.id)%a.length])(['civil','mercader','empleada','inspectora','guardiad','veterano','ejecutiva','tactico','granjera','oficinista','resuelto','camisa','polo']);
     const g=new THREE.Group(),cap=new THREE.Mesh(new THREE.CapsuleGeometry(.28,1.0,4,8),cfM(o.kind==='enc'?'#8a6a1c':'#1f4f9a',{roughness:.8}));cap.position.y=.9;g.add(cap);g.position.set(o.x,0,o.z);CF.root.add(g);o.guy=g;
     charLoad(mod,()=>{try{const c=charSpawn(mod,'stand','#ffffff',.93);g.remove(cap);g.add(c);CF.mix.push(c.userData.mix);o.char=c;}catch(e){}});});
 }
@@ -16578,7 +16578,7 @@ function cfRefreshMarks(){const slot=cfSlotOf(S.out.t||0);CF.marks.forEach(o=>{i
 /* ---------- peatones ---------- */
 function cfSpawnPeds(){
   const m=CW.m,N=(typeof cfmSmall==='function'&&cfmSmall())?Math.min(16,Math.max(8,Math.floor(m.cells.length/8))):Math.min(32,Math.max(16,Math.floor(m.cells.length/5)));CF.peds=[];CF.mix=CF.mix.filter(x=>x);
-  const kinds=['civil','ejecutiva','mercader','tactico','granjera','empleada','resuelto','oficinista','inspectora','veterano','piloto'];
+  const kinds=['civil','ejecutiva','mercader','tactico','granjera','empleada','resuelto','camisa','oficinista','polo','inspectora','veterano','piloto'];
   for(let i=0;i<N;i++){const ni=Math.floor(hash2(i,7,77)*m.nodes.length),nd=m.nodes[ni],g=new THREE.Group(),cap=new THREE.Mesh(new THREE.CapsuleGeometry(.26,1.0,4,8),cfM(['#6a5a4a','#3a4a6b','#7a2a3a','#2d6a5a'][i%4],{roughness:.9}));cap.position.y=.85;g.add(cap);
     const p={g,node:ni,to:ni,x:nd.wx*CFK+(hash2(i,1,1)-.5)*6,z:nd.wz*CFK+(hash2(i,2,2)-.5)*6,sp:1.1+hash2(i,3,3)*.5,off:[(hash2(i,4,4)-.5)*5,(hash2(i,5,5)-.5)*5],mod:kinds[i%kinds.length]};
     g.position.set(p.x,0,p.z);CF.root.add(g);CF.peds.push(p);
@@ -16904,7 +16904,7 @@ function cfaHoverStep(dt){
 /* Granja a las afueras de la ciudad: una carretera sale del borde del mapa y se llega conduciendo.
    Allí vive el granjero que ofrece el contrato del campo de minas. */
 /* granjero: persona realista de la comunidad de Meshy (CC0) con el esqueleto y las animaciones de los demás personajes (tools/rig-glb.py) */
-CHAR_FILE.granjero='npc_granjero.glb';CHAR_FILE.ejecutiva='npc_ejecutiva.glb';CHAR_FILE.granjera='npc_granjera.glb';CHAR_FILE.oficinista='npc_oficinista.glb';CHAR_FILE.tactico='npc_tactico.glb';CHAR_FILE.resuelto='npc_resuelto.glb';
+CHAR_FILE.granjero='npc_granjero.glb';CHAR_FILE.ejecutiva='npc_ejecutiva.glb';CHAR_FILE.granjera='npc_granjera.glb';CHAR_FILE.oficinista='npc_oficinista.glb';CHAR_FILE.tactico='npc_tactico.glb';CHAR_FILE.resuelto='npc_resuelto.glb';CHAR_FILE.camisa='npc_camisa.glb';CHAR_FILE.polo='npc_polo.glb';
 const CFG={on:false};
 /* ¿dónde sale la carretera? : el tramo de calle más lejano del centro que da al exterior */
 function cfgPlan(){
