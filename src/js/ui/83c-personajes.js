@@ -53,7 +53,7 @@ function charClone(src){
 /* carga la plantilla de un modelo una vez; llama a cb cuando está lista (o nunca si no hay modelo) */
 function charLoad(k,cb){
   const m=charM(k);if(m.tpl){cb();return;}if(m.fail)return;m.wait.push(cb);if(m.pend)return;m.pend=true;
-  setTimeout(()=>{try{const b=typeof mdBytes==='function'&&mdBytes(CHAR_FILE[k]);if(!b)throw 0;const r=charParse(b.buffer?b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength):b);m.tpl=r.root;m.clips=r.clips;try{if(typeof cc0Retarget==='function')Object.assign(m.clips,cc0Retarget(r.J));}catch(e){m.cc0err=String(e&&e.stack||e);}}catch(e){m.fail=true;m.wait=[];return;}
+  setTimeout(()=>{try{const b=typeof mdBytes==='function'&&mdBytes(CHAR_FILE[k]);if(!b)throw 0;const r=charParse(b.buffer?b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength):b);m.tpl=r.root;m.clips=r.clips;m.J=r.J;try{if(typeof cc0Retarget==='function')Object.assign(m.clips,cc0Retarget(r.J));}catch(e){m.cc0err=String(e&&e.stack||e);}}catch(e){m.fail=true;m.wait=[];return;}
     const w=m.wait;m.wait=[];w.forEach(f=>{try{f();}catch(e){}});},30);
 }
 /* una persona animada: anim ∈ sit | crouch | walk | stand; tint multiplica la ropa/piel; devuelve el grupo con .userData.mix/.act */

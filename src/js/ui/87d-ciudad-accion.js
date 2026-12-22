@@ -80,7 +80,8 @@ function cfaSpawnCop(){
   const key=['guardiad','guardiai','inspectora'][Math.floor(Math.random()*3)];cap.visible=vs.visible=false;let got=false;
   const fb=setTimeout(()=>{if(!got){cap.visible=vs.visible=true;}},2500);
   if(typeof charLoad==='function')charLoad('civil',()=>{});
-  if(typeof charLoad==='function')charLoad(key,()=>{try{const ch=charSpawn(key,'stand','#ffffff',.96);try{const wc=charM('civil').clips&&charM('civil').clips.Walking;if(wc){const w=ch.userData.mix.clipAction(wc);ch.userData.acts.Walking=w;c.walk=w;c.idle=ch.userData.acts.idle_de_pie;}}catch(e){}got=true;clearTimeout(fb);g.remove(cap);g.remove(vs);lt.scale.setScalar(.001);g.add(ch);CF.mix.push(ch.userData.mix);c.body=ch;}catch(e){cap.visible=vs.visible=true;}});else{cap.visible=vs.visible=true;}
+  if(typeof charLoad==='function')charLoad(key,()=>{try{const ch=charSpawn(key,'stand','#ffffff',.96);try{const A=ch.userData.acts;c.walk=A.cc0_sprint||A.cc0_jog||null;c.idle=A.cc0_pistol||A.idle_de_pie||null;c.hitA=A.cc0_hit||null;if(c.walk&&c.idle){c.walk.setLoop(THREE.LoopRepeat,Infinity);c.idle.setLoop(THREE.LoopRepeat,Infinity);c.walk.timeScale=4/4.2;c.idle.reset().play();c.mv=false;}
+      let hb=null;{const J=charM(key).J,ix=J?J.nodes.findIndex(n=>/RightHand$/.test(n.name)):-1;if(ix>=0)hb=ch.getObjectByName('n'+ix);}if(hb&&c.idle===A.cc0_pistol){const gun=new THREE.Group();gun.add(cfBox(.05,.07,.22,cfM('#15181c',{metalness:.5,roughness:.4}),0,0,0,1,1));hb.updateWorldMatrix(true,false);const ws=Math.max(1e-4,hb.getWorldScale(new THREE.Vector3()).x);gun.scale.setScalar(1/ws);gun.position.set(0,.09/ws,.03/ws);hb.add(gun);c.gun=gun;}}catch(e){}got=true;clearTimeout(fb);g.remove(cap);g.remove(vs);lt.scale.setScalar(.001);g.add(ch);CF.mix.push(ch.userData.mix);c.body=ch;}catch(e){cap.visible=vs.visible=true;}});else{cap.visible=vs.visible=true;}
 }
 function cfaDamage(n){CFA.hp-=n;CFA.hit=.4;}
 function cfaCops(dt){
@@ -90,7 +91,8 @@ function cfaCops(dt){
   for(const c of alive){const dx=CF.px-c.x,dz=CF.pz-c.z,d=Math.hypot(dx,dz);
     if(d>14){const s=(CF.car?0:1)*0+4.0*dt,nx=c.x+dx/d*s,nz=c.z+dz/d*s;if(cfOK(nx,nz)){c.x=nx;c.z=nz;}else if(cfOK(nx,c.z))c.x=nx;else if(cfOK(c.x,nz))c.z=nz;}
     if(c.walk&&c.idle){const mvn=d>14;if(mvn!==c.mv){c.mv=mvn;const a=mvn?c.walk:c.idle,b=mvn?c.idle:c.walk;a.reset().fadeIn(.25).play();b.fadeOut(.25);}}
-    c.g.position.set(c.x,0,c.z);c.g.rotation.y=Math.atan2(dx,dz);c.lt.visible=((CFA.sirt*4|0)%2)===0;
+    c.g.position.set(c.x,0,c.z);c.g.rotation.y=Math.atan2(dx,dz);
+    if(c.gun&&c.gun.parent&&d<=14){const pq=new THREE.Quaternion();c.gun.parent.getWorldQuaternion(pq);const hw=new THREE.Vector3();c.gun.parent.getWorldPosition(hw);const dir=new THREE.Vector3(CF.px-hw.x,(1.4-hw.y)*.6,CF.pz-hw.z).normalize();c.gun.quaternion.copy(pq.invert().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),dir)));c.gun.visible=true;}else if(c.gun)c.gun.visible=false;c.lt.visible=((CFA.sirt*4|0)%2)===0;
     c.t-=dt;if(d<28&&c.t<=0&&CFA.hp>0){c.t=1.1+Math.random()*.7;if(Math.random()<.4)cfaDamage(7);else CF.miss=.2;}}
   if(CFA.heat>0&&!alive.length)CFA.heat=Math.max(0,CFA.heat-dt*.03);else if(CFA.heat>0&&!CFA.cops.some(c=>!c.dead&&Math.hypot(CF.px-c.x,CF.pz-c.z)<60))CFA.heat=Math.max(0,CFA.heat-dt*.08);
   CFA.cops=CFA.cops.filter(c=>!c.dead||c.g.parent);
