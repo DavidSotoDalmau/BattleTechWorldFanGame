@@ -109,27 +109,33 @@ mgOdd=function(p,done){
   });
 };
 
+/* despeja de gente y mobiliario la zona donde se monta una mesa de minijuego (se restaura al terminar) */
+function mg3Clear(a,x0,x1,z0,z1){const hid=[];ES.sc.updateMatrixWorld(true);
+  ES.sc.children.forEach(c=>{if(!c.visible||c.isLight||c.isSprite)return;const b=new THREE.Box3().setFromObject(c);if(!isFinite(b.min.x))return;const sz=b.getSize(new THREE.Vector3());if(sz.x>5||sz.z>5||sz.y>6)return;
+    if(b.max.x<x0||b.min.x>x1||b.max.z<z0||b.min.z>z1||b.min.y>2.6)return;if(b.min.y>1.5)return;c.visible=false;hid.push(c);});
+  const o=MGX&&MGX.off;const wrap=()=>{if(MGX&&MGX.off&&!MGX.off.__w){const f=MGX.off;MGX.off=function(){hid.forEach(c=>c.visible=true);return f.apply(this,arguments);};MGX.off.__w=1;}};
+  a.to.push(setTimeout(()=>{},0));a.__hid=hid;setTimeout(wrap,0);}
 /* ---------- SELLOS: mesa con tres documentos; el sello se desliza y lo hundes sobre la zona verde ---------- */
 const _mgStampP=mgStamp;
 mgStamp=function(p,done){
   if(!mg3OK())return _mgStampP(p,done);
-  const rounds=p.rounds||3,w=Math.min(.5,.17+(p.margin||0)*.035),sp=p.speed||1.7,PW=1.25;let n=0,hits=0,zone=.2+Math.random()*.6,x=.5,busy=false;const papers=[],zones=[];let stamp,knob,t0=0;
+  const rounds=p.rounds||3,w=Math.min(.5,.17+(p.margin||0)*.035),sp=p.speed||1.7,PW=1.25;const ZS=-.5;let n=0,hits=0,zone=.2+Math.random()*.6,x=.5,busy=false;const papers=[],zones=[];let stamp,knob,t0=0;
   const px=i=>(i-(rounds-1)/2)*1.55;
   mg4Core(p,done,{
     hint:p.intro||TX('Cuando el sello esté sobre la zona verde del documento, hazle clic para sellar','When the stamp is over the green zone, click to press it','Stempel über grüner Zone anklicken'),
-    build(a){const d=new THREE.Mesh(new THREE.BoxGeometry(rounds*1.6+1,.1,2),mg6M('#5a3c26'));d.position.set(0,.9,-3.6);a.add(d);[-1,1].forEach(sx=>[-1,1].forEach(sz=>{const lg=new THREE.Mesh(new THREE.BoxGeometry(.1,.9,.1),mg6M('#3a281a'));lg.position.set(sx*(rounds*.8+.4),.45,-3.6+sz*.9);a.add(lg);}));
-      for(let i=0;i<rounds;i++){const pg=new THREE.Mesh(new THREE.PlaneGeometry(PW,1.5),new THREE.MeshStandardMaterial({color:'#f2eddc',roughness:.9}));pg.rotation.x=-Math.PI/2;pg.position.set(px(i),.96,-3.6);a.add(pg);papers.push(pg);
-        const zn=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#3fe07a',transparent:true,opacity:.8}));zn.rotation.x=-Math.PI/2;zn.position.set(px(i),.965,-3.6);zn.visible=false;a.add(zn);zones.push(zn);
-        for(let k=0;k<5;k++){const ln=new THREE.Mesh(new THREE.PlaneGeometry(PW*.8,.03),new THREE.MeshBasicMaterial({color:'#9a948a'}));ln.rotation.x=-Math.PI/2;ln.position.set(px(i),.962,-3.6-.5+k*.18);a.add(ln);}}
+    build(a){mg3Clear(a,-3.4,3.4,ZS-1.3,ZS+1.3);const d=new THREE.Mesh(new THREE.BoxGeometry(rounds*1.6+1,.1,2),mg6M('#5a3c26'));d.position.set(0,.9,ZS);a.add(d);[-1,1].forEach(sx=>[-1,1].forEach(sz=>{const lg=new THREE.Mesh(new THREE.BoxGeometry(.1,.9,.1),mg6M('#3a281a'));lg.position.set(sx*(rounds*.8+.4),.45,ZS+sz*.9);a.add(lg);}));
+      for(let i=0;i<rounds;i++){const pg=new THREE.Mesh(new THREE.PlaneGeometry(PW,1.5),new THREE.MeshStandardMaterial({color:'#f2eddc',roughness:.9}));pg.rotation.x=-Math.PI/2;pg.position.set(px(i),.96,ZS);a.add(pg);papers.push(pg);
+        const zn=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#3fe07a',transparent:true,opacity:.8}));zn.rotation.x=-Math.PI/2;zn.position.set(px(i),.965,ZS);zn.visible=false;a.add(zn);zones.push(zn);
+        for(let k=0;k<5;k++){const ln=new THREE.Mesh(new THREE.PlaneGeometry(PW*.8,.03),new THREE.MeshBasicMaterial({color:'#9a948a'}));ln.rotation.x=-Math.PI/2;ln.position.set(px(i),.962,ZS-.5+k*.18);a.add(ln);}}
       stamp=new THREE.Group();const head=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,.5),mg6M('#7a1f1f'));head.position.y=.09;const han=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.35,12),mg6M('#2a2a2a'));han.position.y=.34;
-      knob=new THREE.Mesh(new THREE.SphereGeometry(.15,14,10),mg6M('#a02020','#a02020',.35));knob.position.y=.58;stamp.add(head,han,knob);mg6Tag(stamp,'s');a.add(stamp);},
+      knob=new THREE.Mesh(new THREE.SphereGeometry(.15,14,10),mg6M('#a02020','#a02020',.35));knob.position.y=.58;stamp.add(head,han,knob);stamp.position.y=.97;mg6Tag(stamp,'s');a.add(stamp);},
     start(a){t0=a.el;setZ();a.top('0/'+rounds,1);},
     click(a,cx,cy){if(busy)return;busy=true;const ok=Math.abs(x-zone)<=w/2;if(ok)hits++;n++;const pg=papers[n-1];
-      const ink=new THREE.Mesh(new THREE.CircleGeometry(.2,24),new THREE.MeshBasicMaterial({color:ok?'#2b7a3a':'#a02020',transparent:true,opacity:.85}));ink.rotation.x=-Math.PI/2;ink.position.set(stamp.position.x,.97,-3.6);a.add(ink);
-      const s=mg4Emoji(ok?'✔':'✘',.34);s.position.set(stamp.position.x,1.08,-3.6);a.add(s);stamp.position.y=-.06;setTimeout(()=>{stamp.position.y=0;},160);zones[n-1].visible=false;
+      const ink=new THREE.Mesh(new THREE.CircleGeometry(.2,24),new THREE.MeshBasicMaterial({color:ok?'#2b7a3a':'#a02020',transparent:true,opacity:.85}));ink.rotation.x=-Math.PI/2;ink.position.set(stamp.position.x,.97,ZS);a.add(ink);
+      const s=mg4Emoji(ok?'✔':'✘',.34);s.position.set(stamp.position.x,1.08,ZS);a.add(s);stamp.position.y=.9;setTimeout(()=>{stamp.position.y=.97;},160);zones[n-1].visible=false;
       a.top(hits+'/'+n+' · '+rounds,1-n/rounds);
       if(n>=rounds)a.to.push(setTimeout(()=>a.fin({score:hits/rounds,hits,n:rounds},TX('Documentos sellados','Papers stamped','Papiere gestempelt')),500));else a.to.push(setTimeout(()=>{zone=.2+Math.random()*.6;busy=false;setZ();},550));},
-    step(a,dt){if(!stamp||n>=rounds)return;x=.5+.5*Math.sin((a.el-t0)*sp*Math.PI*(1+n*.18));if(!busy||true){stamp.position.x=px(n)-PW/2+x*PW;stamp.position.z=-3.6;}}
+    step(a,dt){if(!stamp||n>=rounds)return;x=.5+.5*Math.sin((a.el-t0)*sp*Math.PI*(1+n*.18));if(!busy||true){stamp.position.x=px(n)-PW/2+x*PW;stamp.position.z=ZS;}}
   });
   function setZ(){if(n>=rounds)return;const zn=zones[n];zn.visible=true;zn.scale.set(w*PW,1.45,1);zn.position.x=px(n)-PW/2+zone*PW;}
 };

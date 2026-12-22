@@ -181,7 +181,8 @@ function cfcCity2(){
       g.position.set(x,.28,z);g.rotation.y=yaw;CF.root.add(g);flags.push({fl,ph:Math.random()*6});CF.props.push({x,z,parts:[g],flag:fl,kind:'flag'});n++;}
     else if(h<.2){const [x,z]=at(-1.6,.2);for(let i=0;i<3;i++){const bar=cfCyl(.3,.3,.85,cfM(i===1?'#7a2f2a':'#4a5560',{metalness:.4,roughness:.6}),x+(i-1)*.62+tx*0,.7,z+(i-1)*.0,12);bar.position.x=x+tx*(i-1)*.62;bar.position.z=z+tz*(i-1)*.62;CF.root.add(bar);CF.props.push({x:bar.position.x,z:bar.position.z,parts:[bar],kind:'barrel'});}n++;}
     else if(h<.3){const [x,z]=at(1.9,.2),bx=cfBox(.9,.9,.9,cfM('#7a5a34',{roughness:.9}),x,.74,z,1,1);bx.rotation.y=h*20;const b2=cfBox(.7,.7,.7,cfM('#8a6a40',{roughness:.9}),x+.15,1.55,z,1,1);b2.rotation.y=h*33;CF.root.add(bx,b2);CF.props.push({x,z,parts:[bx,b2],kind:'crate'});n++;}
-    else if(h<.36){const [x,z]=at(0,.4);for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,10),cfM('#ff7a1a',{roughness:.7}));cone.position.set(x+tx*(i-1)*1.2,.56,z+tz*(i-1)*1.2);CF.root.add(cone);CF.props.push({x:cone.position.x,z:cone.position.z,parts:[cone],kind:'cone'});}n++;}
+    else if(h<.36){const [x,z]=at(0,-.9);for(let i=0;i<3;i++){const cone=new THREE.Group(),cx=x+tx*(i-1)*1.2,cz=z+tz*(i-1)*1.2,og=cfM('#ff6a10',{roughness:.7}),wh=cfM('#f2f2ee',{roughness:.6});
+      cone.add(cfBox(.5,.04,.5,cfM('#1f2328',{roughness:.8}),0,.02,0,1,1),cfCyl(.05,.2,.7,og,0,.39,0,12),cfCyl(.122,.148,.1,wh,0,.4,0,12),cfCyl(.085,.108,.07,wh,0,.55,0,12));cone.position.set(cx,.28,cz);CF.root.add(cone);CF.props.push({x:cx,z:cz,parts:[cone],kind:'cone'});}n++;}
   }});
   CF.flags=flags;return n;
 }
