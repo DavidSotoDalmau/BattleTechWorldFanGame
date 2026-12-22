@@ -1,7 +1,7 @@
 /* Granja a las afueras de la ciudad: una carretera sale del borde del mapa y se llega conduciendo.
    Allí vive el granjero que ofrece el contrato del campo de minas. */
 /* granjero: persona realista de la comunidad de Meshy (CC0) con el esqueleto y las animaciones de los demás personajes (tools/rig-glb.py) */
-CHAR_FILE.granjero='npc_granjero.glb';
+CHAR_FILE.granjero='npc_granjero.glb';CHAR_FILE.ejecutiva='npc_ejecutiva.glb';CHAR_FILE.granjera='npc_granjera.glb';CHAR_FILE.oficinista='npc_oficinista.glb';CHAR_FILE.tactico='npc_tactico.glb';CHAR_FILE.resuelto='npc_resuelto.glb';
 const CFG={on:false};
 /* ¿dónde sale la carretera? : el tramo de calle más lejano del centro que da al exterior */
 function cfgPlan(){

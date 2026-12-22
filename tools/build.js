@@ -16,7 +16,7 @@ const models=()=>{
   return js+'};';
 };
 /* personajes animados (npc_*.glb) en un segundo fichero: cada archivo del artefacto admite como mucho 32 MiB */
-const NPC2=['npc_granjero.glb'];   /* personajes nuevos en models-npc2.js: models-npc.js ya roza el límite de 32 MiB */
+const NPC2=['npc_granjero.glb','npc_ejecutiva.glb','npc_granjera.glb','npc_oficinista.glb','npc_tactico.glb','npc_resuelto.glb'];   /* personajes nuevos en models-npc2.js: models-npc.js ya roza el límite de 32 MiB */
 const modelsNpc=(part)=>{const ld=path.join(MD,'light');if(!fs.existsSync(ld))return '';let js='Object.assign(MODELS_LIGHT,{';for(const f of fs.readdirSync(ld).filter(x=>(x.startsWith('npc_')||x.startsWith('prop_'))&&x.endsWith('.glb')&&(NPC2.includes(x)?part===1:part!==1)).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
 /* Por defecto los modelos ligeros van en un fichero aparte (models-light.js, junto al HTML) para que index.html quede pequeño;
    con --embed se incrustan en el HTML (un solo archivo). */
