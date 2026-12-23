@@ -66,3 +66,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 8 (puentes y torres)
 - Puentes rectos (las cadenas de tramos de puente se funden en un único tramo), con tablero con grosor, pretiles de color de facción, postes, asfalto y pilares.
 - Ventanas de torres en teselas 4×4 con encendido pseudoaleatorio (adiós rayas diagonales).
+
+## Pulido 9 (edificios altos)
+- `tower()` con tres variantes (losa con bandas y aletas, escalonada art déco, torres gemelas con pasarela), coronación y aguja.
+- Vidrio más claro y reflectante (textura con degradado azul, roughness .14, metalness .7) para que las fachadas se lean de día.

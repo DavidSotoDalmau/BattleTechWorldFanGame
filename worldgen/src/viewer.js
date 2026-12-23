@@ -29,9 +29,9 @@ function winTex(kind) { // 'c' color, 'e' emisiva, 'rm' rugosidad(G)/metal(B)
     g.fillStyle = '#b8b8b4'; g.fillRect(X + W / 2 - 1.5, Y, 3, H); g.fillRect(X, Y + H * .38, W, 3); g.fillStyle = '#6e6e6a'; g.fillRect(X - 8, Y + H + 5, W + 16, 5); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = kind === 'c' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }
 
-function glassTex(emissive) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = emissive ? '#000' : '#9fb4c4'; g.fillRect(0, 0, 128, 128);
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const lit = ((x * 5 + y * 3) % 4) === 0; if (emissive) { if (lit) { g.fillStyle = '#ffe0a0'; g.fillRect(x * 32 + 2, y * 16 + 2, 28, 12); } } else { g.fillStyle = (x + y) % 3 ? '#3d5a72' : '#4c6e88'; g.fillRect(x * 32 + 2, y * 16 + 2, 28, 12); } }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = emissive ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function glassTex(emissive) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = emissive ? '#000' : '#cfd6dc'; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const lit = ((x * 5 + y * 3 + (x ^ y)) % 5) === 0; if (emissive) { if (lit) { g.fillStyle = '#ffe0a0'; g.fillRect(x * 64 + 3, y * 32 + 3, 58, 26); } } else { const gr = g.createLinearGradient(0, y * 32, 0, y * 32 + 32); gr.addColorStop(0, (x + y) % 3 ? '#a9c8de' : '#8fb4cf'); gr.addColorStop(1, '#6f97b8'); g.fillStyle = gr; g.fillRect(x * 64 + 3, y * 32 + 3, 58, 26); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = emissive ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const SKY_VS = 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const SKY_FS = 'uniform vec3 top,hor,sunC,sunD;varying vec3 vP;void main(){float h=clamp(vP.y,0.,1.);vec3 c=mix(hor,top,pow(h,.55));float s=max(dot(normalize(vP),normalize(sunD)),0.);c+=sunC*(pow(s,600.)*2.+pow(s,8.)*.25);gl_FragColor=vec4(c,1.);}';
 export class Viewer {
@@ -41,7 +41,7 @@ export class Viewer {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x6a645c, 1); this.sun = new THREE.DirectionalLight(0xffffff, 2); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048);
     const sc = this.sun.shadow.camera; sc.left = sc.bottom = -300; sc.right = sc.top = 300; sc.near = 10; sc.far = 1400; this.scene.add(this.hemi, this.sun, this.sun.target);
     this.mats = { win: new THREE.MeshStandardMaterial({ vertexColors: true, map: winTex('c'), emissiveMap: winTex('e'), roughnessMap: winTex('rm'), metalnessMap: winTex('rm'), emissive: 0xffffff, emissiveIntensity: 0, roughness: 1, metalness: 1 }),
-      plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), glass: new THREE.MeshStandardMaterial({ vertexColors: true, map: glassTex(false), emissiveMap: glassTex(true), emissive: 0xffffff, emissiveIntensity: 0, roughness: .22, metalness: .55 }), roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .05 }) };
+      plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), glass: new THREE.MeshStandardMaterial({ vertexColors: true, map: glassTex(false), emissiveMap: glassTex(true), emissive: 0xffffff, emissiveIntensity: 0, roughness: .14, metalness: .7 }), roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .05 }) };
     this.pmrem = new THREE.PMREMGenerator(this.r); this.wet = { value: .5 }; this.neon = { value: 0 };
     this.orbit = new OrbitControls(this.cam, canvas); this.orbit.maxPolarAngle = 1.5;
     this.keys = {}; this.yaw = 0; this.pitch = 0; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.onGround = false; this.mode = 'aerial'; this.worldGroup = null; this.canvas = canvas;
