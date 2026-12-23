@@ -187,7 +187,15 @@ function cfoPlat(o){/* terrazas: cada parcela se nivela a la cota de su fachada 
     for(let z=Math.floor((r.z-R2-o.z0)*RS);z<=Math.ceil((r.z+R2-o.z0)*RS);z++)for(let x=Math.floor((r.x-R2-o.x0)*RS);x<=Math.ceil((r.x+R2-o.x0)*RS);x++){
       if(x<0||z<0||x>=o.w||z>=o.h)continue;const i=z*o.w+x;if(o.side[i]>.3||o.asph[i]>.3||o.park[i]>.2||o.plaza[i]>.2||o.water[i]>.2)continue;
       const wx=o.x0+x/RS-r.x,wz=o.z0+z/RS-r.z,a=wx*r.tx+wz*r.tz,b=-wx*r.tz+wz*r.tx;if(Math.abs(a)<=ex&&Math.abs(b)<=ez)o.hh[i]=y;}
-    l.y0=y;l.y1=y;});}
+    l.y0=y;l.y1=y;});
+  /* emplazamiento del castillo: punto alto, libre de parcelas, calles y agua */
+  const R=cfoRng(o.id+'|castle');let best=null,bs=-1e9;
+  for(let z=o.z0+30;z<o.z1-30;z+=6)for(let x=o.x0+30;x<o.x1-30;x+=6){if(!o.inside(x,z,.8))continue;const i=cfoIdx(o,x,z);if(i<0||o.sdf[i]<9||o.water[i]>.02||o.park[i]>.1||o.plaza[i]>.1)continue;
+    let ok=true;for(const l of o.lots){if(Math.hypot(l.rc.x-x,l.rc.z-z)<24){ok=false;break;}}if(!ok)continue;const sc=cfoH(x,z)+R()*2-Math.hypot(x-o.hub[0],z-o.hub[1])*.01;if(sc>bs){bs=sc;best={x,z};}}
+  if(best&&cfoH(best.x,best.z)>5){const y=cfoH(best.x,best.z),RR=15;best.y=y;o.castle=best;
+    for(let zz=Math.floor((best.z-RR-o.z0)*RS);zz<=Math.ceil((best.z+RR-o.z0)*RS);zz++)for(let xx=Math.floor((best.x-RR-o.x0)*RS);xx<=Math.ceil((best.x+RR-o.x0)*RS);xx++){if(xx<0||zz<0||xx>=o.w||zz>=o.h)continue;const d=Math.hypot(o.x0+xx/RS-best.x,o.z0+zz/RS-best.z);if(d>RR||o.side[zz*o.w+xx]>.3)continue;o.hh[zz*o.w+xx]=y;}
+    best.fx=o.hub[0]-best.x;best.fz=o.hub[1]-best.z;const fl=Math.hypot(best.fx,best.fz)||1;best.fx/=fl;best.fz/=fl;}
+}
 function cfoBld(c){if(c.ox==null)return null;return {x:c.ox,z:c.oz,ry:c.ory,y:(c.y0!=null?c.y0:cfoH(c.ox,c.oz))+.3};}
 function cfoDoor(c){return c.fx!=null?[c.fx,c.fz]:[c.wx*CFK,c.wz*CFK];}
 function cfoCell(m,x,z){let b=null,bd=900;for(const l of m.org.lots){const d=(l.ox-x)**2+(l.oz-z)**2;if(d<bd){bd=d;b=l;}}return b;}
@@ -312,6 +320,26 @@ function cfoLook(m){
     mk(new THREE.CylinderGeometry(.12,.2,1,7),new THREE.MeshStandardMaterial({color:0x4a3426,roughness:1}),trunk);
     mk(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,emissive:0x40142a,emissiveIntensity:.35}),pk);
     const pet=new THREE.CircleGeometry(1,9);pet.rotateX(-Math.PI/2);mk(pet,new THREE.MeshBasicMaterial({color:0xf6b8cc,transparent:true,opacity:.55,depthWrite:false}),ptl);}
+  /* castillo en lo alto */
+  if(o.castle){const c=o.castle,g=new THREE.Group(),stone=new THREE.MeshStandardMaterial({color:0x7c7a76,roughness:.95}),wall=new THREE.MeshStandardMaterial({color:0xece8dc,roughness:.8}),roof=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:.55,metalness:.2}),gold=new THREE.MeshStandardMaterial({color:0xd8b04a,roughness:.4,metalness:.6});
+    const add=(geo,mat,x,y,z)=>{const m2=new THREE.Mesh(geo,mat);m2.position.set(x,y,z);g.add(m2);return m2;};
+    add(new THREE.CylinderGeometry(11,14,3,4,1),stone,0,1.5,0).rotation.y=.785;add(new THREE.CylinderGeometry(8.4,10.6,3,4,1),stone,0,4.5,0).rotation.y=.785;
+    let y=6,w=11;[[w,4.2],[w*.76,3.8],[w*.54,3.4]].forEach(([ww,hh2],k)=>{add(new THREE.BoxGeometry(ww,hh2,ww),wall,0,y+hh2/2,0);
+      const rf=add(new THREE.CylinderGeometry(ww*.62,ww*1.02,1.5,4,1),roof,0,y+hh2+.55,0);rf.rotation.y=.785;const rf2=add(new THREE.CylinderGeometry(ww*.36,ww*.7,1.1,4,1),roof,0,y+hh2+1.5,0);rf2.rotation.y=.785;y+=hh2+1.3;w=w;});
+    add(new THREE.ConeGeometry(2.4,2.2,4),roof,0,y+.9,0).rotation.y=.785;add(new THREE.SphereGeometry(.5,8,6),gold,0,y+2.3,0);
+    g.position.set(c.x,c.y,c.z);g.rotation.y=Math.atan2(c.fx,c.fz);
+    /* escalinata hacia la ciudad */
+    const st=[];for(let k=0;k<9;k++)st.push({x:c.x+c.fx*(13.5+k*1.1),y:c.y+3-k*.38,z:c.z+c.fz*(13.5+k*1.1),ry:Math.atan2(c.fx,c.fz),sx:5-k*.1,sy:.4,sz:1.1});
+    mk(new THREE.BoxGeometry(1,1,1),stone,st);g.userData.org=1;root.add(g);CF.lookObjs.push(g);
+    const pl=new THREE.Mesh(new THREE.CylinderGeometry(12,17,3.2,24),stone);pl.position.set(c.x,c.y-1.4,c.z);pl.userData.org=1;root.add(pl);
+    for(const q of [[1,1],[-1,1],[1,-1],[-1,-1]]){const lp=new THREE.Mesh(new THREE.SphereGeometry(.34,8,6).scale(1,1.3,1),new THREE.MeshBasicMaterial({color:0xff7a3a}));lp.position.set(c.x+q[0]*9,c.y+3.8,c.z+q[1]*9);lp.userData.org=1;root.add(lp);}}
+  /* puentes: barandilla de neon y pilares */
+  if(o.river){const br=[],pi=[],bp=[];o.E.forEach(e=>{const A2=o.V[e.a],B2=o.V[e.b],len=Math.hypot(B2.x-A2.x,B2.z-A2.z),ux=(B2.x-A2.x)/len,uz=(B2.z-A2.z)/len;
+      for(let t=0;t<len;t+=3){const x=A2.x+ux*(t+1.5),z=A2.z+uz*(t+1.5);if(o.rdist(x,z)>o.HW+1.5)continue;const h=cfoH(x,z);
+        for(const sd of [1,-1]){const off=e.hw+.4;br.push({x:x-uz*sd*off,y:h+1,z:z+ux*sd*off,ry:-Math.atan2(uz,ux),c:neon});}
+        bp.push({x,y:h-.2,z,ry:-Math.atan2(uz,ux),sx:3.2,sy:.5,sz:e.hw*2+1});
+        if(Math.round(t/3)%4===0){for(const sd of [1,-1])pi.push({x:x-uz*sd*(e.hw-1),y:h-3.2,z:z+ux*sd*(e.hw-1),sx:1.4,sy:6.4,sz:1.4});}}});
+    mk(new THREE.BoxGeometry(3,.12,.12),new THREE.MeshBasicMaterial({color:0xffffff}),br);mk(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x3b3d42,roughness:.8}),bp);mk(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x6e6c68,roughness:.95}),pi);}
   /* naves en el cielo */
   CF.fly=[];const nF=sm?3:7;for(let i=0;i<nF;i++){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(9,.9,3),new THREE.MeshStandardMaterial({color:0x2a2e38,roughness:.5,metalness:.5}));g.add(body);
     const st=new THREE.Mesh(new THREE.BoxGeometry(8.4,.16,.2),new THREE.MeshBasicMaterial({color:i%2?0xff4a6a:0x4ae0ff}));st.position.set(0,-.2,1.52);g.add(st);const nose=new THREE.Mesh(new THREE.BoxGeometry(1.4,.5,1.8),new THREE.MeshBasicMaterial({color:0xffe9b0}));nose.position.set(4.6,0,0);g.add(nose);
