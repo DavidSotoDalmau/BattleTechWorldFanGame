@@ -25,7 +25,7 @@ const setFiles=()=>{const ld=path.join(MD,'light');return fs.existsSync(ld)?fs.r
 const modelsSet=(part)=>{const ld=path.join(MD,'light'),fl=setFiles();if(!fl.length)return '';const tot=fl.reduce((a,f)=>a+fs.statSync(path.join(ld,f)).size,0);const bk=[0,0,0],asg={};for(const f of fl.slice().sort((a,b)=>fs.statSync(path.join(ld,b)).size-fs.statSync(path.join(ld,a)).size)){const k=bk.indexOf(Math.min(...bk));bk[k]+=fs.statSync(path.join(ld,f)).size;asg[f]=k;}let pick=[];for(const f of fl){if(part==null||asg[f]===part)pick.push(f);}
   let js='Object.assign(MODELS_LIGHT,{';for(const f of pick)js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
 /* edificios realistas de la ciudad (bld_*.glb) en models-bld.js */
-const modelsBld=()=>{const ld=path.join(MD,'light');if(!fs.existsSync(ld))return '';let js='Object.assign(MODELS_LIGHT,{';for(const f of fs.readdirSync(ld).filter(x=>x.startsWith('bld_')&&x.endsWith('.glb')).sort())js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
+const modelsBld=(part)=>{const ld=path.join(MD,'light');if(!fs.existsSync(ld))return '';let js='Object.assign(MODELS_LIGHT,{';for(const f of fs.readdirSync(ld).filter(x=>x.startsWith('bld_')&&x.endsWith('.glb')).sort().filter((x,i)=>part===undefined||i%2===part))js+=JSON.stringify(f)+':"'+fs.readFileSync(path.join(ld,f)).toString('base64')+'",';return js+'});';};
 const EMBED=process.argv.includes('--embed'),OUTARG=process.argv.slice(2).find(a=>!a.startsWith('--'));
 const outPath=OUTARG||path.join(__dirname,'..','index.html');
 const modelsTag=()=>{const js=models();if(!js)return '';
@@ -33,11 +33,12 @@ const modelsTag=()=>{const js=models();if(!js)return '';
   const f=path.join(path.dirname(outPath),'models-light.js');fs.writeFileSync(f,js);console.log('OK',f,(js.length/1024).toFixed(0)+' KB');
   const g=path.join(path.dirname(outPath),'models-npc.js'),jn=modelsNpc(0);fs.writeFileSync(g,jn);console.log('OK',g,(jn.length/1024).toFixed(0)+' KB');
   const g2=path.join(path.dirname(outPath),'models-npc2.js'),jn2=modelsNpc(1);fs.writeFileSync(g2,jn2);console.log('OK',g2,(jn2.length/1024).toFixed(0)+' KB');
-  const gb=path.join(path.dirname(outPath),'models-bld.js'),jb=modelsBld();fs.writeFileSync(gb,jb);console.log('OK',gb,(jb.length/1024).toFixed(0)+' KB');
+  const gb=path.join(path.dirname(outPath),'models-bld.js'),jb=modelsBld(0);fs.writeFileSync(gb,jb);console.log('OK',gb,(jb.length/1024).toFixed(0)+' KB');
+  const gb2=path.join(path.dirname(outPath),'models-bld2.js'),jb2=modelsBld(1);fs.writeFileSync(gb2,jb2);console.log('OK',gb2,(jb2.length/1024).toFixed(0)+' KB');
   const h=path.join(path.dirname(outPath),'models-set.js'),js3=modelsSet(0);fs.writeFileSync(h,js3);console.log('OK',h,(js3.length/1024).toFixed(0)+' KB');
   const h2=path.join(path.dirname(outPath),'models-set2.js'),js4=modelsSet(1);fs.writeFileSync(h2,js4);console.log('OK',h2,(js4.length/1024).toFixed(0)+' KB');
   const h3=path.join(path.dirname(outPath),'models-set3.js'),js5=modelsSet(2);fs.writeFileSync(h3,js5);console.log('OK',h3,(js5.length/1024).toFixed(0)+' KB');
-  return '<script src="models-light.js"></script>\n<script src="models-npc.js"></script>\n<script src="models-npc2.js"></script>\n<script src="models-bld.js"></script>\n<script src="models-set.js"></script>\n<script src="models-set2.js"></script>\n<script src="models-set3.js"></script>\n';};
+  return '<script src="models-light.js"></script>\n<script src="models-npc.js"></script>\n<script src="models-npc2.js"></script>\n<script src="models-bld.js"></script>\n<script src="models-bld2.js"></script>\n<script src="models-set.js"></script>\n<script src="models-set2.js"></script>\n<script src="models-set3.js"></script>\n';};
 const html=rd('index.template.html')
   .replace('{{CSS}}',()=>rd('css/main.css')+rd('css/cockpit.css'))
   .replace('{{I18N}}',()=>jsonTag('i18n','data/i18n.json'))

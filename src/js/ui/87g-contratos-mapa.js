@@ -80,8 +80,12 @@ const CFC={ret:null};
     const hid=[];for(const c of CF.root.children){if(!(c.isGroup||c.isSprite||(c.geometry&&c.geometry.type==='RingGeometry')))continue;
       if(Math.hypot(c.position.x-q.x,c.position.z-(q.z-6))<26){if(c.visible!==false){c.visible=false;hid.push(c);}}}
     for(const o of CF.marks||[])for(const k of ['sp','ring','guy','site']){const c=o[k];if(c&&c.visible!==false&&Math.hypot(c.position.x-q.x,c.position.z-(q.z-6))<26&&!hid.includes(c)){c.visible=false;hid.push(c);}}
+    const imh=[];/* arboles instanciados: ocultar los cercanos a la sala */
+    for(const im of CF.treeIM||[]){const ar=im.instanceMatrix.array,sv=ar.slice(),n=im.count;let ch=0;
+      for(let i=0;i<n;i++){const o=i*16,x=ar[o+12],z=ar[o+14];if(Math.hypot(x-q.x,z-(q.z-6))<30){for(let k=0;k<12;k++)ar[o+k]=0;ch++;}}
+      if(ch){im.instanceMatrix.needsUpdate=true;imh.push([im,sv]);}}
     CF.r.domElement.classList.add('es3cv');
-    Object.assign(ES,{r:pr,cv:CF.r.domElement,sc:room,cam,hs:{},pick:[],anim:[],mix:[],clk:performance.now(),yaw:0,pitch:-.05,vy:0,cx:0,cz:3.6,focus:null,go:null,hov:null,pad:{},solid:[],walk:false,keys:{},city:{room,hid}});
+    Object.assign(ES,{r:pr,cv:CF.r.domElement,sc:room,cam,hs:{},pick:[],anim:[],mix:[],clk:performance.now(),yaw:0,pitch:-.05,vy:0,cx:0,cz:3.6,focus:null,go:null,hov:null,pad:{},solid:[],walk:false,keys:{},city:{room,hid,imh}});
     cam.position.set(0,1.62,3.6);if(!CF.esB){CF.esB=1;es3Bind(ES.cv);}return true;
   }catch(e){console.warn('cfc room',e);ES.r=null;ES.city=null;return false;}};}
 {const _o=es3Open;es3Open=function(e){const had=!!ES.cityReq,ge=GFX3.env;if(had)GFX3.env=null;let ok;try{ok=_o.apply(this,arguments);}finally{GFX3.env=ge;}
@@ -91,7 +95,7 @@ const CFC={ret:null};
 {const _d=es3Dispose;es3Dispose=function(){const c=ES.city;if(!c)return _d.apply(this,arguments);
   cancelAnimationFrame(ES.raf);ES.raf=0;clearTimeout(ES.gt);
   ES.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});
-  if(c.room.parent)c.room.parent.remove(c.room);c.hid.forEach(g=>g.visible=true);
+  if(c.room.parent)c.room.parent.remove(c.room);c.hid.forEach(g=>g.visible=true);(c.imh||[]).forEach(([im,sv])=>{im.instanceMatrix.array.set(sv);im.instanceMatrix.needsUpdate=true;});
   try{CF.r.domElement.classList.remove('es3cv');}catch(x){}
   ES.city=null;ES.r=null;ES.sc=null;ES.cv=null;ES.on=false;};}
 /* al terminar, se vuelve a la calle, junto al lugar del encargo */
