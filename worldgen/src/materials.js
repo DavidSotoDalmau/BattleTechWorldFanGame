@@ -51,9 +51,10 @@ export function procTex(kind) {
 
 /* Detalle triplanar en espacio mundo con texturas reales (albedo normalizado + rugosidad, normal GL).
    o: { a:id, b:id (caras empinadas o, con selB, zonas claras del vertex color), scaleA, scaleB, str, nk (fuerza normal), streak, fade, wet, selB } */
+let UID = 0;
 export function addDetail(mat, o) {
   const macro = procTex('plaster');
-  const u = { dA: { value: realTex(o.a, 'd') }, nA: { value: realTex(o.a, 'n') }, dB: { value: realTex(o.b || o.a, 'd') }, nB: { value: realTex(o.b || o.a, 'n') }, dM: { value: macro }, sA: { value: o.scaleA || .4 }, sB: { value: o.scaleB || .3 }, str: { value: o.str ?? .9 }, nk: { value: o.nk ?? 1 }, streak: { value: o.streak ?? 0 }, fadeD: { value: o.fade ?? 260 }, wet: o.wet || { value: 0 } };
+  const u = { dA: { value: realTex(o.a, 'd') }, nA: { value: realTex(o.a, 'n') }, dB: { value: realTex(o.b || o.a, 'd') }, nB: { value: realTex(o.b || o.a, 'n') }, dM: { value: macro }, sA: { value: o.scaleA || .4 }, sB: { value: o.scaleB || .3 }, str: { value: o.str ?? .9 }, nk: { value: o.nk ?? 1 }, streak: { value: o.streak ?? 0 }, fadeD: { value: o.fade ?? 260 }, wet: o.wet || { value: 0 }, neon: o.neon || { value: 0 } };
   mat.userData.detail = u;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -61,17 +62,17 @@ export function addDetail(mat, o) {
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
     const defs = (o.b ? '#define DETAIL_B\n' : '') + (o.selB ? '#define SEL_B\n' : '');
     sh.fragmentShader = defs + sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vWP;varying vec3 vWN;uniform sampler2D dA,nA,dB,nB,dM;uniform float sA,sB,str,nk,streak,fadeD,wet;
+varying vec3 vWP;varying vec3 vWN;uniform sampler2D dA,nA,dB,nB,dM;uniform float sA,sB,str,nk,streak,fadeD,wet,neon;
 vec4 tri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s)*w.x+texture2D(t,p.xz*s)*w.y+texture2D(t,p.xy*s)*w.z;}
 vec3 triN(sampler2D t,vec3 p,vec3 w,float s,vec3 n){
 vec3 tx=texture2D(t,p.zy*s).xyz*2.-1.,ty=texture2D(t,p.xz*s).xyz*2.-1.,tz=texture2D(t,p.xy*s).xyz*2.-1.;
 tx=vec3(tx.xy+n.zy,abs(tx.z)*n.x);ty=vec3(ty.xy+n.xz,abs(ty.z)*n.y);tz=vec3(tz.xy+n.xy,abs(tz.z)*n.z);
 return normalize(tx.zyx*w.x+ty.xzy*w.y+tz.xyz*w.z);}
-float sel;vec3 wN;vec3 tw;float fdist;`)
+float sel;float pdv;vec3 wN;vec3 tw;float fdist;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 wN=normalize(vWN);tw=pow(abs(wN),vec3(4.));tw/=(tw.x+tw.y+tw.z);
 float dist=length(vViewPosition);fdist=1.-smoothstep(fadeD*.4,fadeD,dist);
-sel=0.;
+sel=0.;pdv=0.;
 #ifdef DETAIL_B
 #ifdef SEL_B
 sel=step(.42,dot(diffuseColor.rgb,vec3(.33)));
@@ -89,7 +90,9 @@ diffuseColor.rgb*=alb*(.8+mac*.4);
 if(streak>0.){float sk=texture2D(dM,vec2((vWP.x+vWP.z)*.05,vWP.y*.012)).r;float wall=1.-abs(wN.y);diffuseColor.rgb*=1.-streak*wall*smoothstep(.45,.8,sk)*.5;}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor=clamp(roughnessFactor*mix(1.,dd.a*1.25,.9),.05,1.);
-if(wet>0.){float pd=smoothstep(.5,.66,mac+dd.r*.1);roughnessFactor=mix(roughnessFactor,.07,pd*wet);diffuseColor.rgb*=1.-.3*pd*wet;}`)
+if(wet>0.){float pd=smoothstep(.56,.68,mac+dd.r*.1);pdv=pd;roughnessFactor=mix(roughnessFactor,.07,pd*wet);diffuseColor.rgb*=1.-.3*pd*wet;}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if(neon>0.&&wet>0.){vec2 q=vWP.xz*.045;float h1=sin(q.x*3.1+sin(q.y*2.3)*2.)*.5+.5,h2=sin(q.y*2.7-q.x*1.9+1.7)*.5+.5;vec3 nc=mix(vec3(1.,.15,.5),vec3(.1,.85,1.),h1);nc=mix(nc,vec3(1.,.65,.15),smoothstep(.55,.9,h2));totalEmissiveRadiance+=nc*pdv*wet*neon*fdist*smoothstep(.5,.85,h1*h2+.35)*.22;}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {vec3 wn=triN(nA,vWP,tw,sA,wN);
 #ifdef DETAIL_B
@@ -98,6 +101,6 @@ wn=normalize(mix(wn,triN(nB,vWP,tw,sB,wN),sel));
 vec3 vn=normalize((viewMatrix*vec4(wn,0.)).xyz);
 normal=normalize(mix(normal,vn,clamp(nk*fdist,0.,1.)));}`);
   };
-  mat.customProgramCacheKey = () => 'det' + (o.b ? 'B' : '') + (o.selB ? 'L' : '') + (o.streak ? 'S' : '');
+  const uid = 'det' + (++UID); mat.customProgramCacheKey = () => uid + (o.b ? 'B' : '') + (o.selB ? 'L' : '') + (o.streak ? 'S' : '');
   return mat;
 }

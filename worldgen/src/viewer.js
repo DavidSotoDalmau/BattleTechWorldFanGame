@@ -4,16 +4,28 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildParts, mk } from './buildingGeo.js';
 import { FACTIONS } from './factions.js';
 import { addDetail } from './materials.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { SSAOPass } from 'three/examples/jsm/postprocessing/SSAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const TOD = {
   morning: { zen: '#5d8fc4', sky: '#9ec3e0', fog: '#b9cfe0', sun: '#ffe2b8', si: 2.2, sp: [-300, 220, 200], hemi: .9, win: 0 },
   noon: { zen: '#3f7fd0', sky: '#7fb2e6', fog: '#c7dcef', sun: '#fff6e6', si: 3, sp: [100, 480, 120], hemi: 1.1, win: 0 },
   sunset: { zen: '#3a4f8a', sky: '#d98a62', fog: '#d9a37e', sun: '#ffb070', si: 2.6, sp: [380, 230, 200], hemi: 1.1, win: .35, hc: '#e8e4ee' },
-  night: { zen: '#02040c', sky: '#070b18', fog: '#0b1022', sun: '#6a82c8', si: .35, sp: [-200, 300, 100], hemi: .25, win: 1.2 },
+  night: { zen: '#050a1c', sky: '#0d1530', fog: '#141c38', sun: '#7f98e0', si: .9, sp: [-200, 300, 100], hemi: .55, hc: '#44507a', win: .55 },
 };
-function winTex(emissive) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = emissive ? '#000' : '#ffffff'; g.fillRect(0, 0, 128, 128);
-  for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { const lit = ((x * 7 + y * 3 + 1) % 3) !== 0; g.fillStyle = emissive ? (lit ? '#ffd58a' : '#000') : '#26323d'; g.fillRect(x * 64 + 14, y * 64 + 12, 36, 34); if (!emissive) { g.fillStyle = '#4e6377'; g.fillRect(x * 64 + 14, y * 64 + 12, 36, 6); } }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = emissive ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function winTex(kind) { // 'c' color, 'e' emisiva, 'rm' rugosidad(G)/metal(B)
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  g.fillStyle = kind === 'e' ? '#000' : kind === 'rm' ? 'rgb(0,235,0)' : '#ffffff'; g.fillRect(0, 0, S, S);
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { const X = x * 128 + 26, Y = y * 128 + 22, W = 76, H = 74, lit = ((x * 7 + y * 3 + 1) % 3) !== 0;
+    if (kind === 'e') { if (lit) { const gr = g.createLinearGradient(0, Y, 0, Y + H); gr.addColorStop(0, '#ffe3a6'); gr.addColorStop(1, '#e0a460'); g.fillStyle = gr; g.fillRect(X + 3, Y + 3, W - 6, H - 6); g.fillStyle = '#000'; g.fillRect(X + W / 2 - 1.5, Y, 3, H); g.fillRect(X, Y + H * .38, W, 3); } continue; }
+    if (kind === 'rm') { g.fillStyle = 'rgb(0,18,200)'; g.fillRect(X, Y, W, H); continue; }
+    g.fillStyle = '#9a9a98'; g.fillRect(X - 5, Y - 5, W + 10, H + 10); // marco
+    const gr = g.createLinearGradient(X, Y, X + W, Y + H); gr.addColorStop(0, '#41566b'); gr.addColorStop(.5, '#1d2a37'); gr.addColorStop(1, '#2d4054'); g.fillStyle = gr; g.fillRect(X, Y, W, H);
+    g.fillStyle = '#b8b8b4'; g.fillRect(X + W / 2 - 1.5, Y, 3, H); g.fillRect(X, Y + H * .38, W, 3); g.fillStyle = '#6e6e6a'; g.fillRect(X - 8, Y + H + 5, W + 16, 5); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = kind === 'c' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }
 
 function glassTex(emissive) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = emissive ? '#000' : '#9fb4c4'; g.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const lit = ((x * 5 + y * 3) % 4) === 0; if (emissive) { if (lit) { g.fillStyle = '#ffe0a0'; g.fillRect(x * 32 + 2, y * 16 + 2, 28, 12); } } else { g.fillStyle = (x + y) % 3 ? '#3d5a72' : '#4c6e88'; g.fillRect(x * 32 + 2, y * 16 + 2, 28, 12); } }
@@ -26,9 +38,9 @@ export class Viewer {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, .5, 6000);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x6a645c, 1); this.sun = new THREE.DirectionalLight(0xffffff, 2); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048);
     const sc = this.sun.shadow.camera; sc.left = sc.bottom = -300; sc.right = sc.top = 300; sc.near = 10; sc.far = 1400; this.scene.add(this.hemi, this.sun, this.sun.target);
-    this.mats = { win: new THREE.MeshStandardMaterial({ vertexColors: true, map: winTex(false), emissiveMap: winTex(true), emissive: 0xffffff, emissiveIntensity: 0, roughness: .75, metalness: .05 }),
+    this.mats = { win: new THREE.MeshStandardMaterial({ vertexColors: true, map: winTex('c'), emissiveMap: winTex('e'), roughnessMap: winTex('rm'), metalnessMap: winTex('rm'), emissive: 0xffffff, emissiveIntensity: 0, roughness: 1, metalness: 1 }),
       plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), glass: new THREE.MeshStandardMaterial({ vertexColors: true, map: glassTex(false), emissiveMap: glassTex(true), emissive: 0xffffff, emissiveIntensity: 0, roughness: .22, metalness: .55 }), roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .05 }) };
-    this.pmrem = new THREE.PMREMGenerator(this.r); this.wet = { value: .5 };
+    this.pmrem = new THREE.PMREMGenerator(this.r); this.wet = { value: .5 }; this.neon = { value: 0 };
     this.orbit = new OrbitControls(this.cam, canvas); this.orbit.maxPolarAngle = 1.5;
     this.keys = {}; this.yaw = 0; this.pitch = 0; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.onGround = false; this.mode = 'aerial'; this.worldGroup = null; this.canvas = canvas;
     addEventListener('keydown', (e) => { this.keys[e.code] = true; }); addEventListener('keyup', (e) => { this.keys[e.code] = false; });
@@ -40,16 +52,24 @@ export class Viewer {
   updateEnv(t) { if (!this.sky || !this.pmrem) return; const p = this.sky.position.clone(); this.sky.position.set(0, 0, 0); const sc = new THREE.Scene(); sc.add(this.sky); const rt = this.pmrem.fromScene(sc, 0.02, 1, 9000); this.scene.add(this.sky); this.sky.position.copy(p); this.scene.environment?.dispose?.(); this.scene.environment = rt.texture; this.wet.value = t.win > 1 ? .9 : t.win > 0 ? .55 : .25; const k = t.win > 1 ? .5 : t.win > 0 ? .9 : 1; for (const m of Object.values(this.mats || {})) m.envMapIntensity = k; if (this.extraMats) for (const m of this.extraMats) m.envMapIntensity = k; }
   setupMaterials(F) {
     const brick = ['steiner', 'davion', 'marik'].includes(F.id), M = this.mats;
-    this.extraMats = [];
+    this.extraMats = []; this.neon.value = ['kurita', 'liao'].includes(F.id) ? 1 : 0;
     addDetail(M.win, { a: brick ? 'brick_wall_02' : 'concrete_wall_008', scaleA: brick ? .45 : .35, str: .95, nk: 1, streak: .7, fade: 320 });
     addDetail(M.plain, { a: 'concrete_wall_008', scaleA: .3, str: .9, nk: 1, streak: .6, fade: 300 });
     addDetail(M.roof, { a: 'roof_tiles_14', scaleA: .45, str: .95, nk: 1, fade: 300 });
     addDetail(M.glass, { a: 'concrete_wall_008', scaleA: .5, str: .2, nk: 0, streak: .5, fade: 200 });
     M.glass.envMapIntensity = 1.6; M.glass.needsUpdate = M.win.needsUpdate = M.plain.needsUpdate = M.roof.needsUpdate = true;
   }
-  resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-  setTod(k) { const t = TOD[k]; this.tod = t; this.scene.background = new THREE.Color(t.fog); const u = this.sky.material.uniforms; u.top.value.set(t.zen || t.sky); u.hor.value.set(t.fog); u.sunC.value.set(t.sun).multiplyScalar(.6); u.sunD.value.set(...t.sp); this.updateEnv(t); this.scene.fog = new THREE.Fog(t.fog, 400, this.fogFar || 2600); this.sun.color.set(t.sun); this.sun.intensity = t.si; this.sun.position.set(...t.sp); this.hemi.intensity = t.hemi; this.hemi.color.set(t.hc || t.sky); this.hemi.groundColor.set('#6a645c'); this.mats.win.emissiveIntensity = t.win; this.mats.glass.emissiveIntensity = t.win; }
-  setQuality(q) { this.quality = q; this.sun.castShadow = q !== 'low'; this.sun.shadow.mapSize.set(q === 'high' ? 4096 : 2048, q === 'high' ? 4096 : 2048); this.fogFar = q === 'low' ? 1400 : q === 'high' ? 3600 : 2600; this.scene.fog.far = this.fogFar; this.r.setPixelRatio(q === 'low' ? 1 : Math.min(devicePixelRatio, 2)); }
+  initFx() {
+    if (this.composer) return; const sz = this.r.getSize(new THREE.Vector2());
+    const rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(this.r, rt); this.composer.setPixelRatio(this.r.getPixelRatio()); this.passRender = new RenderPass(this.scene, this.cam); this.composer.addPass(this.passRender);
+    this.passSsao = new SSAOPass(this.scene, this.cam, sz.x, sz.y); this.passSsao.kernelRadius = 6; this.passSsao.minDistance = .004; this.passSsao.maxDistance = .08; this.composer.addPass(this.passSsao);
+    this.passBloom = new UnrealBloomPass(sz, .3, .35, 1.4); this.composer.addPass(this.passBloom); this.composer.addPass(new OutputPass());
+  }
+  applyFx() { const q = this.quality; this.useFx = q !== 'low'; if (!this.useFx) return; this.initFx(); this.passSsao.enabled = q === 'high'; this.passBloom.enabled = true; this.passBloom.strength = this.tod && this.tod.win > .3 ? .32 : .15; }
+  resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.composer?.setSize(w, h); }
+  setTod(k) { const t = TOD[k]; this.tod = t; this.scene.background = new THREE.Color(t.fog); const u = this.sky.material.uniforms; u.top.value.set(t.zen || t.sky); u.hor.value.set(t.fog); u.sunC.value.set(t.sun).multiplyScalar(.6); u.sunD.value.set(...t.sp); this.updateEnv(t); this.applyFx?.(); this.scene.fog = new THREE.Fog(t.fog, 400, this.fogFar || 2600); this.sun.color.set(t.sun); this.sun.intensity = t.si; this.sun.position.set(...t.sp); this.hemi.intensity = t.hemi; this.hemi.color.set(t.hc || t.sky); this.hemi.groundColor.set('#6a645c'); this.mats.win.emissiveIntensity = t.win; this.mats.glass.emissiveIntensity = t.win; }
+  setQuality(q) { this.quality = q; queueMicrotask(() => this.applyFx()); this.sun.castShadow = q !== 'low'; this.sun.shadow.mapSize.set(q === 'high' ? 4096 : 2048, q === 'high' ? 4096 : 2048); this.fogFar = q === 'low' ? 1400 : q === 'high' ? 3600 : 2600; this.scene.fog.far = this.fogFar; this.r.setPixelRatio(q === 'low' ? 1 : Math.min(devicePixelRatio, 2)); }
 
   load(world, dbgMode = 'none') {
     if (this.worldGroup) { this.scene.remove(this.worldGroup); this.worldGroup.traverse((o) => { o.geometry?.dispose?.(); }); }
@@ -83,7 +103,7 @@ export class Viewer {
         pos.push(x0 + nx, y0, z0 + nz, x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz); for (let k = 0; k < 4; k++) col.push(cc.r, cc.g, cc.b); idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     { const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); }
-    const m = new THREE.Mesh(g, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: 'asphalt_02', b: 'concrete_pavement', selB: true, scaleA: .22, scaleB: .3, str: .95, nk: 1, fade: 260, wet: this.wet })); m.receiveShadow = true; return m; }
+    const m = new THREE.Mesh(g, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: 'asphalt_02', b: 'concrete_pavement', selB: true, scaleA: .22, scaleB: .3, str: .95, nk: 1, fade: 260, wet: this.wet, neon: this.neon })); m.receiveShadow = true; return m; }
   buildingMeshes(w, F, group) {
     const pal = F.palette, chunks = new Map(), CH = 200;
     const toNI = (fa, color) => { const cl = new THREE.Color(color), ar = new Float32Array(fa.attributes.position.count * 3); for (let i = 0; i < ar.length; i += 3) { ar[i] = cl.r; ar[i + 1] = cl.g; ar[i + 2] = cl.b; } fa.setAttribute('color', new THREE.BufferAttribute(ar, 3)); return fa; };
@@ -138,8 +158,8 @@ export class Viewer {
       const g2 = this.world.terrain.heightAt(this.pos.x, this.pos.z), slope = this.world.terrain.slopeAt(this.pos.x, this.pos.z); if (this.pos.y - eye <= Math.max(g2, .05)) { if (this.vel.y < -14) this.fallDamage = (this.fallDamage || 0) + (-this.vel.y - 14) * 4; this.pos.y = Math.max(g2, .05) + eye; this.vel.y = Math.max(0, this.vel.y); this.onGround = true; } else this.onGround = false; if (slope > .9) { /* limite de pendiente */ this.pos.x -= this.vel.x * dt; this.pos.z -= this.vel.z * dt; } }
     this.cam.position.copy(this.pos); this.cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
   }
-  frame() { const now = performance.now(), dt = Math.min(.05, (now - this.last) / 1000); this.last = now; this.fps += (1 / Math.max(dt, 1e-3) - this.fps) * .1; this.step(dt);
+  frame() { this.r.info.autoReset = false; this.r.info.reset(); const now = performance.now(), dt = Math.min(.05, (now - this.last) / 1000); this.last = now; this.fps += (1 / Math.max(dt, 1e-3) - this.fps) * .1; this.step(dt);
     if (this.world) { this.sun.target.position.set(this.cam.position.x, 0, this.cam.position.z); this.sun.position.set(this.cam.position.x + this.tod.sp[0], this.tod.sp[1], this.cam.position.z + this.tod.sp[2]); }
     this.sky.position.copy(this.cam.position); if (this.chunks && (this.lodK = ((this.lodK || 0) + 1) % 10) === 0) for (const c of this.chunks) { const far = Math.hypot(c.x - this.cam.position.x, c.z - this.cam.position.z) > (this.quality === 'low' ? 380 : 560); for (const m of c.lod0) m.visible = !far; for (const m of c.lod1) m.visible = far; }
-    this.r.render(this.scene, this.cam); }
+    if (this.useFx && this.composer) this.composer.render(dt); else this.r.render(this.scene, this.cam); }
 }

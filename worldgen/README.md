@@ -36,3 +36,9 @@ Túneles, autopistas elevadas, calles peatonales exclusivas de mechs (solo `mech
 
 ## Texturas y créditos
 Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.com), licencia **CC0**: asphalt_02, concrete_wall_008, brick_wall_02, roof_tiles_14, grass_path_2, rock_boulder_cracked, concrete_pavement (ver `src/tex/CREDITS.md`). Se aplican con un shader triplanar en espacio mundo (normal mapping whiteout, rugosidad, ruptura de repetición, charcos).
+
+## Postproceso y ambiente
+- Calidad `medium`: bloom (ventanas, farolas, sol). `high`: bloom + SSAO. `low`: sin postproceso.
+- Ventanas con marco, parteluces y cristal reflectante (rugosidad/metal por mapa + reflejo del cielo vía PMREM).
+- Kurita y Liao: charcos con reflejos de neón falsos (emisivo procedural) en calles mojadas al atardecer y de noche.
+- Pendiente: reflejos de neón reales (planar/SSR), LOD de texturas, texturas de cristal/metal y vegetación fotográficas.
