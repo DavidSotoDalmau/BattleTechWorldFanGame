@@ -84,6 +84,10 @@ export function planarize(segs, T) {
 }
 export function roadGraph(g, T, F) {
   /* componente principal, limpieza de tramos cortos aislados y datos de navegacion */
+  /* los puentes son tramos rectos: se funden las cadenas de nodos de grado 2 que solo unen tramos de puente */
+  { let ch = true; while (ch) { ch = false; const adj0 = new Map(); g.E.forEach((e) => { for (const v of [e.a, e.b]) (adj0.get(v) || adj0.set(v, []).get(v)).push(e); });
+      for (const [v, es] of adj0) { if (es.length !== 2 || !es[0].bridge || !es[1].bridge || es[0] === es[1]) continue; const o0 = es[0].a === v ? es[0].b : es[0].a, o1 = es[1].a === v ? es[1].b : es[1].a; if (o0 === o1) continue;
+        const wide = es[0].w >= es[1].w ? es[0] : es[1]; g.E = g.E.filter((e) => e !== es[0] && e !== es[1]); g.E.push({ id: g.E.length, a: o0, b: o1, w: wide.w, type: wide.type, kind: wide.kind, bridge: true }); ch = true; break; } } }
   const adj = g.V.map(() => []); g.E.forEach((e) => { adj[e.a].push(e); adj[e.b].push(e); });
   const comp = new Int32Array(g.V.length).fill(-1); let best = -1, bc = 0, nc = 0; const sizes = [];
   for (let s = 0; s < g.V.length; s++) { if (comp[s] >= 0 || !adj[s].length) continue; let c = 0; const st = [s]; comp[s] = nc; while (st.length) { const u = st.pop(); c++; for (const e of adj[u]) { const v = e.a === u ? e.b : e.a; if (comp[v] < 0) { comp[v] = nc; st.push(v); } } } sizes.push(c); if (c > bc) { bc = c; best = nc; } nc++; }

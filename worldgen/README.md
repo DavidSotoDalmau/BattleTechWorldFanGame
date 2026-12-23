@@ -62,3 +62,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 
 ## Pulido 7 (aceras)
 - La calzada y la acera se renderizan con un campo de distancia con signo (`src/roadSdf.js`) interpolado en el shader: bordes rectos y suaves, uniones redondeadas, línea de cuneta. Los bordillos 3D se colocan sobre el contorno exacto de la calzada.
+
+## Pulido 8 (puentes y torres)
+- Puentes rectos (las cadenas de tramos de puente se funden en un único tramo), con tablero con grosor, pretiles de color de facción, postes, asfalto y pilares.
+- Ventanas de torres en teselas 4×4 con encendido pseudoaleatorio (adiós rayas diagonales).

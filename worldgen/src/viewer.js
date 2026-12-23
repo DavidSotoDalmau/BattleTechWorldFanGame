@@ -18,12 +18,13 @@ const TOD = {
   night: { zen: '#050a1c', sky: '#0d1530', fog: '#141c38', sun: '#7f98e0', si: .9, sp: [-200, 300, 100], hemi: .55, hc: '#44507a', win: .55 },
 };
 function winTex(kind) { // 'c' color, 'e' emisiva, 'rm' rugosidad(G)/metal(B)
-  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
   g.fillStyle = kind === 'e' ? '#000' : kind === 'rm' ? 'rgb(0,235,0)' : '#ffffff'; g.fillRect(0, 0, S, S);
-  for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { const X = x * 128 + 26, Y = y * 128 + 22, W = 76, H = 74, lit = ((x * 7 + y * 3 + 1) % 3) !== 0;
+  const LIT = [1,0,1,1,0,1,0,1,1,1,0,0,1,0,1,1];
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const X = x * 128 + 26, Y = y * 128 + 22, W = 76, H = 74, lit = LIT[(x * 5 + y * 3 + (x ^ y)) % 16] === 1 && ((x * 7 + y * 11) % 5) !== 0;
     if (kind === 'e') { if (lit) { const gr = g.createLinearGradient(0, Y, 0, Y + H); gr.addColorStop(0, '#ffe3a6'); gr.addColorStop(1, '#e0a460'); g.fillStyle = gr; g.fillRect(X + 3, Y + 3, W - 6, H - 6); g.fillStyle = '#000'; g.fillRect(X + W / 2 - 1.5, Y, 3, H); g.fillRect(X, Y + H * .38, W, 3); } continue; }
     if (kind === 'rm') { g.fillStyle = 'rgb(0,18,200)'; g.fillRect(X, Y, W, H); continue; }
-    g.fillStyle = '#9a9a98'; g.fillRect(X - 5, Y - 5, W + 10, H + 10); // marco
+    g.fillStyle = '#9a9a98'; g.fillRect(X - 5, Y - 5, W + 10, H + 10);
     const gr = g.createLinearGradient(X, Y, X + W, Y + H); gr.addColorStop(0, '#41566b'); gr.addColorStop(.5, '#1d2a37'); gr.addColorStop(1, '#2d4054'); g.fillStyle = gr; g.fillRect(X, Y, W, H);
     g.fillStyle = '#b8b8b4'; g.fillRect(X + W / 2 - 1.5, Y, 3, H); g.fillRect(X, Y + H * .38, W, 3); g.fillStyle = '#6e6e6a'; g.fillRect(X - 8, Y + H + 5, W + 16, 5); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = kind === 'c' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }
@@ -75,7 +76,7 @@ export class Viewer {
   load(world, dbgMode = 'none') {
     if (this.worldGroup) { this.scene.remove(this.worldGroup); this.worldGroup.traverse((o) => { o.geometry?.dispose?.(); }); }
     this.world = world; const F = FACTIONS[world.faction], g = new THREE.Group(); this.worldGroup = g; this.scene.add(g);
-    this.setupMaterials(F); g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world)); g.add(this.roadMesh(world)); g.add(this.curbMesh(world)); this.buildingMeshes(world, F, g);
+    this.setupMaterials(F); g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world)); g.add(this.roadMesh(world)); g.add(this.curbMesh(world)); g.add(this.bridgeMesh(world, F)); this.buildingMeshes(world, F, g);
     if (dbgMode === 'parcels') g.add(this.parcelDebug(world));
     this.index(world); this.setCamera(this.mode, true);
   }
@@ -97,7 +98,7 @@ export class Viewer {
     const add = (A, B, wid, color, dy) => { const L = Math.hypot(B.x - A.x, B.z - A.z), steps = Math.max(1, Math.ceil(L / 8)), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz * wid / 2, nz = ux * wid / 2; cc.set(color);
       for (let s = 0; s <= steps; s++) { const t = s / steps, x = A.x + (B.x - A.x) * t, z = A.z + (B.z - A.z) * t, base = pos.length / 3; let y = T.heightAt(x, z) + dy; if (A.bridge) y = Math.max(.9, A.y + (B.y - A.y) * t) + dy + .6;
         pos.push(x + nx, y, z + nz, x - nx, y, z - nz); col.push(cc.r, cc.g, cc.b, cc.r, cc.g, cc.b); if (s) idx.push(base - 2, base, base - 1, base - 1, base, base + 1); } };
-    for (const e of w.roads.edges) { const A = { ...nodes[e.a], bridge: e.bridge }, B = nodes[e.b]; if (e.bridge) { A.y = Math.max(A.y, 1.2); const Bb = { ...B, y: Math.max(B.y, 1.2) }; add(A, Bb, e.width, COL.bridge, .15); }  }
+    /* los puentes se construyen en bridgeMesh */
     /* marcas viales: linea central discontinua en vias anchas */
     for (const e of w.roads.edges) { if (e.width < 10 || e.pedestrian) continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz * .14, nz = ux * .14; cc.set('#d8d2a6');
       const m0 = e.width / 2 + 4; for (let t = m0; t < L - m0 - 3.2; t += 7) { const x0 = A.x + ux * t, z0 = A.z + uz * t, x1 = x0 + ux * 3.2, z1 = z0 + uz * 3.2, y0 = (e.bridge ? Math.max(1.2, A.y + (B.y - A.y) * t / L) + .75 : T.heightAt(x0, z0)) + .14, y1 = (e.bridge ? Math.max(1.2, A.y + (B.y - A.y) * (t + 3.2) / L) + .75 : T.heightAt(x1, z1)) + .14, base = pos.length / 3;
@@ -110,6 +111,18 @@ export class Viewer {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     { const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); }
     const m = new THREE.Mesh(g, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: 'asphalt_02', b: 'concrete_pavement', selB: true, scaleA: .22, scaleB: .3, str: .95, nk: 1, fade: 260, wet: this.wet, neon: this.neon })); m.receiveShadow = true; return m; }
+  bridgeMesh(w, F) {
+    const nodes = w.roads.nodes, T = w.terrain, geos = [], col = (g, c) => { const cl = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) { a[i] = cl.r; a[i + 1] = cl.g; a[i + 2] = cl.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+    const accent = ['kurita', 'liao'].includes(F.id) ? (F.id === 'kurita' ? '#a3262a' : '#8a2f24') : '#8d8a82';
+    const place = (g, cx, cy, cz, head, pitch) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(cx, cy, cz), new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch, head, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)); g.applyMatrix4(m); return g; };
+    for (const e of w.roads.edges) { if (!e.bridge) continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, head = Math.atan2(ux, uz), yA = Math.max(1.2, A.y) + .75, yB = Math.max(1.2, B.y) + .75, pitch = Math.atan2(yB - yA, L), len = Math.hypot(L, yB - yA), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, my = (yA + yB) / 2, W = e.width;
+      geos.push(place(col(new THREE.BoxGeometry(W, .9, len + .6).toNonIndexed(), '#8b8d92'), mx, my - .45, mz, head, pitch)); // tablero
+      geos.push(place(col(new THREE.BoxGeometry(W - 5.2, .1, len + .6).toNonIndexed(), '#3c3f46'), mx, my + .05, mz, head, pitch)); // asfalto
+      for (const s of [-1, 1]) { geos.push(place(col(new THREE.BoxGeometry(.32, 1.05, len + .6).toNonIndexed(), accent), mx + Math.cos(head) * s * (W / 2 - .16), my + .52 - 0, mz - Math.sin(head) * s * (W / 2 - .16), head, pitch)); // pretil
+        for (let t = 2; t < len - 1; t += 6) { const px = A.x + ux * t * (L / len) + Math.cos(head) * s * (W / 2 - .16), pz = A.z + uz * t * (L / len) + (-Math.sin(head)) * s * (W / 2 - .16), py = yA + (yB - yA) * t / len; geos.push(col(new THREE.BoxGeometry(.5, 1.6, .5).toNonIndexed(), '#3a3d42').translate(px, py + .8, pz)); } }
+      const n = Math.max(1, Math.floor(len / 22)); for (let k = 1; k <= n; k++) { const t = len * k / (n + 1), px = A.x + ux * t * (L / len), pz = A.z + uz * t * (L / len), py = yA + (yB - yA) * t / len, base = Math.min(T.heightAt(px, pz), -1) - 2;
+        geos.push(place(col(new THREE.BoxGeometry(W * .7, py - .9 - base, 1.8).toNonIndexed(), '#7d7f84'), px, (py - .9 + base) / 2, pz, head + Math.PI / 2, 0)); } }
+    if (!geos.length) return new THREE.Group(); const m = new THREE.Mesh(mergeGeometries(geos, false), this.mats.plain); m.castShadow = true; m.receiveShadow = true; return m; }
   curbMesh(w) {
     const T = w.terrain, S = this.sdf, nodes = w.roads.nodes, geos = [], c = new THREE.Color('#a8a396');
     for (const e of w.roads.edges) { if (e.bridge || e.type === 'pedestrian') continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, hw = e.width / 2;

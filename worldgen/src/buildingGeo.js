@@ -7,7 +7,7 @@ const col = new THREE.Color();
 function paint(g, hex) { col.set(hex); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 function uvWall(g, S = 4) { /* uv en metros para BoxGeometry: caras px,nx (d,h) pz,nz (w,h) py,ny (w,d) */
   const p = g.parameters, dims = [[p.depth, p.height], [p.depth, p.height], [p.width, p.depth], [p.width, p.depth], [p.width, p.height], [p.width, p.height]], uv = g.attributes.uv;
-  for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(dims[f][0] / 8)), uv.getY(i) * Math.max(1, Math.round(dims[f][1] / 7.2))); } return g; }
+  for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * Math.max(.5, Math.round(dims[f][0] / 8) / 2), uv.getY(i) * Math.max(.5, Math.round(dims[f][1] / 7.2) / 2)); } return g; }
 export function mk(P) {
   const parts = [], rot = (g, ry) => { if (ry) g.rotateY(ry); return g; };
   const finish = (g, color, kind) => { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); paint(g, color); parts.push({ geo: g, kind }); };
