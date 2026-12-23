@@ -321,6 +321,15 @@ function cfoLook(m){
     mk(new THREE.CylinderGeometry(.12,.2,1,7),new THREE.MeshStandardMaterial({color:0x4a3426,roughness:1}),trunk);
     mk(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,emissive:0x40142a,emissiveIntensity:.35}),pk);
     const pet=new THREE.CircleGeometry(1,9);pet.rotateX(-Math.PI/2);mk(pet,new THREE.MeshBasicMaterial({color:0xf6b8cc,transparent:true,opacity:.55,depthWrite:false}),ptl);}
+  /* rotulos de neon verticales (tipo letrero colgante) en fachadas */
+  {const WORDS=['電脳','龍','ラーメン','酒場','夜市','薬','武器','カフェ','ホテル','通信'],COLS=['#35e6ff','#ff3fa4','#ffa63a','#7dff6a','#c07bff','#ff5a4a'],vars=[];
+    WORDS.forEach((w,i)=>{const cv=document.createElement('canvas');cv.width=96;cv.height=384;const g=cv.getContext('2d'),c=COLS[i%COLS.length],ch=[...w],n=ch.length,fs=Math.min(80,Math.floor(340/n));
+      g.fillStyle='rgba(8,6,14,.92)';g.fillRect(0,0,96,384);g.strokeStyle=c;g.lineWidth=6;g.shadowColor=c;g.shadowBlur=14;g.strokeRect(6,6,84,372);
+      g.fillStyle=c;g.font='bold '+fs+'px "Noto Sans CJK JP","Yu Gothic","Hiragino Sans","MS Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';ch.forEach((q,k)=>g.fillText(q,48,192+(k-(n-1)/2)*fs*1.08));
+      const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;vars.push({arr:[],mat:new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide})});});
+    const Rr=cfoRng(m.id+'|signs');o.lots.forEach(l=>{if(!l.rc||l.back||(l.dnn||0)<.12||Rr()>.5)return;const fx=Math.sin(l.ory),fz=Math.cos(l.ory),tx2=fz,tz2=-fx,lat=(Rr()<.5?-1:1)*(l.rc.hw*.8);
+      const x=l.rc.x+fx*(l.rc.hd*.78)+tx2*lat,z=l.rc.z+fz*(l.rc.hd*.78)+tz2*lat,hgt=3+Rr()*5,y=l.y0+4+Rr()*8+hgt/2;vars[Math.floor(Rr()*vars.length)].arr.push({x:x+fx*.5,y,z:z+fz*.5,ry:l.ory+1.5708,sx:hgt/4,sy:hgt,sz:1});});
+    vars.forEach(v=>{if(v.arr.length)mk(new THREE.PlaneGeometry(.0001+1,1),v.mat,v.arr);});}
   /* castillo en lo alto */
   if(o.castle){const c=o.castle,g=new THREE.Group(),stone=new THREE.MeshStandardMaterial({color:0x7c7a76,roughness:.95}),wall=new THREE.MeshStandardMaterial({color:0xece8dc,roughness:.8}),roof=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:.55,metalness:.2}),gold=new THREE.MeshStandardMaterial({color:0xd8b04a,roughness:.4,metalness:.6});
     const add=(geo,mat,x,y,z)=>{const m2=new THREE.Mesh(geo,mat);m2.position.set(x,y,z);g.add(m2);return m2;};
@@ -344,7 +353,7 @@ function cfoLook(m){
   /* horizonte de torres lejanas */
   {const cv=document.createElement('canvas');cv.width=64;cv.height=256;const g=cv.getContext('2d');g.fillStyle='#10131c';g.fillRect(0,0,64,256);
     for(let y=4;y<252;y+=7)for(let x=3;x<61;x+=6){const r=Math.random();if(r<.5){g.fillStyle=r<.38?'rgba(255,214,140,.85)':r<.46?'rgba(110,230,255,.9)':'rgba(255,90,170,.85)';g.fillRect(x,y,3,4);}}
-    const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;const mat=new THREE.MeshBasicMaterial({map:tx}),sk=[],N=sm?140:320;let tries=0;
+    const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;const mat=new THREE.MeshBasicMaterial({map:tx,fog:false,color:0x9aa0c8}),sk=[],N=sm?140:320;let tries=0;
     while(sk.length<N&&tries++<5000){const a=R()*6.283,rr=Math.min(o.Wx,o.Wz)*(.72+R()*.9),x=o.cx+Math.cos(a)*rr*1.12,z=o.cz+Math.sin(a)*rr,w=14+R()*22,hh=60+Math.pow(R(),2)*230;
       if(o.inside(x,z,1.12)||cfoRectHit({x,z,tx:1,tz:0,hw:w/2+10,hd:w/2+10},{x:o.hub[0],z:o.hub[1],tx:1,tz:0,hw:1,hd:1},0))continue;sk.push({x,y:hh/2-2,z,sx:w,sy:hh,sz:w*(.7+R()*.6),ry:R()*3});}
     mk(new THREE.BoxGeometry(1,1,1),mat,sk);}
