@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildParts, mk } from './buildingGeo.js';
 import { FACTIONS } from './factions.js';
-import { procTex, addDetail } from './materials.js';
+import { addDetail } from './materials.js';
 
 const TOD = {
   morning: { zen: '#5d8fc4', sky: '#9ec3e0', fog: '#b9cfe0', sun: '#ffe2b8', si: 2.2, sp: [-300, 220, 200], hemi: .9, win: 0 },
@@ -39,12 +39,12 @@ export class Viewer {
   }
   updateEnv(t) { if (!this.sky || !this.pmrem) return; const p = this.sky.position.clone(); this.sky.position.set(0, 0, 0); const sc = new THREE.Scene(); sc.add(this.sky); const rt = this.pmrem.fromScene(sc, 0.02, 1, 9000); this.scene.add(this.sky); this.sky.position.copy(p); this.scene.environment?.dispose?.(); this.scene.environment = rt.texture; this.wet.value = t.win > 1 ? .9 : t.win > 0 ? .55 : .25; const k = t.win > 1 ? .5 : t.win > 0 ? .9 : 1; for (const m of Object.values(this.mats || {})) m.envMapIntensity = k; if (this.extraMats) for (const m of this.extraMats) m.envMapIntensity = k; }
   setupMaterials(F) {
-    const wallK = ['steiner', 'davion', 'marik'].includes(F.id) ? 'brick' : 'plaster', M = this.mats, conc = procTex('concrete');
+    const brick = ['steiner', 'davion', 'marik'].includes(F.id), M = this.mats;
     this.extraMats = [];
-    addDetail(M.win, { a: procTex(wallK), scaleA: wallK === 'brick' ? .3 : .22, macro: conc, str: wallK === 'brick' ? .95 : .6, bump: wallK === 'brick' ? 1.6 : .6, streak: .7, fade: 320, rough: .5 });
-    addDetail(M.plain, { a: conc, scaleA: .22, macro: conc, str: .6, bump: .5, streak: .6, fade: 300 });
-    addDetail(M.roof, { a: procTex('roof'), scaleA: .35, macro: conc, str: .9, bump: 1.6, fade: 300 });
-    addDetail(M.glass, { a: conc, scaleA: .5, macro: conc, str: .25, bump: 0, streak: .5, fade: 200 });
+    addDetail(M.win, { a: brick ? 'brick_wall_02' : 'concrete_wall_008', scaleA: brick ? .45 : .35, str: .95, nk: 1, streak: .7, fade: 320 });
+    addDetail(M.plain, { a: 'concrete_wall_008', scaleA: .3, str: .9, nk: 1, streak: .6, fade: 300 });
+    addDetail(M.roof, { a: 'roof_tiles_14', scaleA: .45, str: .95, nk: 1, fade: 300 });
+    addDetail(M.glass, { a: 'concrete_wall_008', scaleA: .5, str: .2, nk: 0, streak: .5, fade: 200 });
     M.glass.envMapIntensity = 1.6; M.glass.needsUpdate = M.win.needsUpdate = M.plain.needsUpdate = M.roof.needsUpdate = true;
   }
   resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
@@ -68,7 +68,7 @@ export class Viewer {
       c.multiplyScalar(.92 + .16 * ((Math.sin(x * .13) * Math.cos(z * .11)) * .5 + .5)); colr[k] = c.r; colr[k + 1] = c.g; colr[k + 2] = c.b; }
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, d = a + n, e = d + 1; idx.push(a, d, b, b, d, e); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const tm = addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { a: procTex('grass'), b: procTex('rock'), scaleA: .22, scaleB: .1, macro: procTex('grass'), str: .8, bump: 1.4, fade: 380 }); (this.extraMats || (this.extraMats = [])).push(tm); const m = new THREE.Mesh(g, tm); m.receiveShadow = true; return m;
+    const tm = addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { a: 'grass_path_2', b: 'rock_boulder_cracked', scaleA: .22, scaleB: .12, str: .9, nk: 1, fade: 380 }); (this.extraMats || (this.extraMats = [])).push(tm); const m = new THREE.Mesh(g, tm); m.receiveShadow = true; return m;
   }
   waterMesh(w) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w.terrain.size, w.terrain.size), new THREE.MeshStandardMaterial({ color: '#2d5f7a', roughness: .06, metalness: .25, transparent: true, opacity: .86 })); m.rotation.x = -Math.PI / 2; m.position.y = -.05; return m; }
   roadMesh(w) {
@@ -83,7 +83,7 @@ export class Viewer {
         pos.push(x0 + nx, y0, z0 + nz, x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz); for (let k = 0; k < 4; k++) col.push(cc.r, cc.g, cc.b); idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     { const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); }
-    const m = new THREE.Mesh(g, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: procTex('asphalt'), scaleA: .18, macro: procTex('sidewalk'), str: .85, bump: .6, fade: 260, wet: this.wet })); m.receiveShadow = true; return m; }
+    const m = new THREE.Mesh(g, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: 'asphalt_02', b: 'concrete_pavement', selB: true, scaleA: .22, scaleB: .3, str: .95, nk: 1, fade: 260, wet: this.wet })); m.receiveShadow = true; return m; }
   buildingMeshes(w, F, group) {
     const pal = F.palette, chunks = new Map(), CH = 200;
     const toNI = (fa, color) => { const cl = new THREE.Color(color), ar = new Float32Array(fa.attributes.position.count * 3); for (let i = 0; i < ar.length; i += 3) { ar[i] = cl.r; ar[i + 1] = cl.g; ar[i + 2] = cl.b; } fa.setAttribute('color', new THREE.BufferAttribute(ar, 3)); return fa; };

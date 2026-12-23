@@ -33,3 +33,6 @@ Túneles, autopistas elevadas, calles peatonales exclusivas de mechs (solo `mech
 - Props deterministas (`src/props.js`): árboles por tipo (conífera, frondoso, cerezo, sauce, ciprés), farolas con cabezal emisivo y estandartes de facción.
 - Fachadas de cristal (muros cortina), LOD1 por chunk (distancia), cúpula de cielo con gradiente y halo solar, líneas centrales en calzadas.
 - Pendiente: tests específicos de props, LOD de árboles, colisión con árboles/farolas.
+
+## Texturas y créditos
+Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.com), licencia **CC0**: asphalt_02, concrete_wall_008, brick_wall_02, roof_tiles_14, grass_path_2, rock_boulder_cracked, concrete_pavement (ver `src/tex/CREDITS.md`). Se aplican con un shader triplanar en espacio mundo (normal mapping whiteout, rugosidad, ruptura de repetición, charcos).

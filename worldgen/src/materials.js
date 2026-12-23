@@ -2,7 +2,14 @@
 import * as THREE from 'three';
 import { mulberry32 } from './rng.js';
 
-const N = 512;
+const N = 256;
+const imgs = import.meta.glob('./tex/*.webp', { eager: true, query: '?url', import: 'default' });
+const loader = new THREE.TextureLoader();
+const REAL = {};
+export function realTex(id, kind) { // kind 'd' (albedo normalizado + rugosidad en alfa) o 'n' (normal GL)
+  const k = id + '_' + kind; if (REAL[k]) return REAL[k];
+  const t = loader.load(imgs['./tex/' + k + '.webp']); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return (REAL[k] = t);
+}
 /* ruido de valor periodico: lattice f x f envuelto */
 function tile(f, rnd, oct = 4) {
   const out = new Float32Array(N * N);
@@ -42,37 +49,55 @@ export function procTex(kind) {
   cache[kind] = t; return t;
 }
 
-/* Inyecta detalle triplanar (color + rugosidad + relieve) a un MeshStandardMaterial.
-   o: { a: tex, scaleA, b: tex (caras empinadas), scaleB, macro: tex, str, bump, streak, fade, wet } */
+/* Detalle triplanar en espacio mundo con texturas reales (albedo normalizado + rugosidad, normal GL).
+   o: { a:id, b:id (caras empinadas o, con selB, zonas claras del vertex color), scaleA, scaleB, str, nk (fuerza normal), streak, fade, wet, selB } */
 export function addDetail(mat, o) {
-  const u = { dA: { value: o.a }, dB: { value: o.b || o.a }, dM: { value: o.macro || o.a }, sA: { value: o.scaleA || .25 }, sB: { value: o.scaleB || .2 }, str: { value: o.str ?? .9 }, bump: { value: o.bump ?? 0 }, streak: { value: o.streak ?? 0 }, fadeD: { value: o.fade ?? 260 }, wet: o.wet || { value: 0 }, rough: { value: o.rough ?? .5 } };
+  const macro = procTex('plaster');
+  const u = { dA: { value: realTex(o.a, 'd') }, nA: { value: realTex(o.a, 'n') }, dB: { value: realTex(o.b || o.a, 'd') }, nB: { value: realTex(o.b || o.a, 'n') }, dM: { value: macro }, sA: { value: o.scaleA || .4 }, sB: { value: o.scaleB || .3 }, str: { value: o.str ?? .9 }, nk: { value: o.nk ?? 1 }, streak: { value: o.streak ?? 0 }, fadeD: { value: o.fade ?? 260 }, wet: o.wet || { value: 0 } };
   mat.userData.detail = u;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vWP;varying vec3 vWN;uniform sampler2D dA,dB,dM;uniform float sA,sB,str,bump,streak,fadeD,rough;uniform float wet;
-vec4 tri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s)*w.x+texture2D(t,p.xz*s)*w.y+texture2D(t,p.xy*s)*w.z;}`)
+    const defs = (o.b ? '#define DETAIL_B\n' : '') + (o.selB ? '#define SEL_B\n' : '');
+    sh.fragmentShader = defs + sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWP;varying vec3 vWN;uniform sampler2D dA,nA,dB,nB,dM;uniform float sA,sB,str,nk,streak,fadeD,wet;
+vec4 tri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s)*w.x+texture2D(t,p.xz*s)*w.y+texture2D(t,p.xy*s)*w.z;}
+vec3 triN(sampler2D t,vec3 p,vec3 w,float s,vec3 n){
+vec3 tx=texture2D(t,p.zy*s).xyz*2.-1.,ty=texture2D(t,p.xz*s).xyz*2.-1.,tz=texture2D(t,p.xy*s).xyz*2.-1.;
+tx=vec3(tx.xy+n.zy,abs(tx.z)*n.x);ty=vec3(ty.xy+n.xz,abs(ty.z)*n.y);tz=vec3(tz.xy+n.xy,abs(tz.z)*n.z);
+return normalize(tx.zyx*w.x+ty.xzy*w.y+tz.xyz*w.z);}
+float sel;vec3 wN;vec3 tw;float fdist;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-vec3 tw=pow(abs(normalize(vWN)),vec3(4.));tw/=(tw.x+tw.y+tw.z);
-float dist=length(vViewPosition);float fd=1.-smoothstep(fadeD*.4,fadeD,dist);
+wN=normalize(vWN);tw=pow(abs(wN),vec3(4.));tw/=(tw.x+tw.y+tw.z);
+float dist=length(vViewPosition);fdist=1.-smoothstep(fadeD*.4,fadeD,dist);
+sel=0.;
+#ifdef DETAIL_B
+#ifdef SEL_B
+sel=step(.42,dot(diffuseColor.rgb,vec3(.33)));
+#else
+sel=1.-smoothstep(.55,.85,wN.y);
+#endif
+#endif
 vec4 dd=tri(dA,vWP,tw,sA);
 #ifdef DETAIL_B
-float steep=1.-smoothstep(.55,.85,normalize(vWN).y);dd=mix(dd,tri(dB,vWP,tw,sB),steep);
+dd=mix(dd,tri(dB,vWP,tw,sB),sel);
 #endif
-vec4 dmac=tri(dM,vWP,tw,sA*.07);
-vec4 dmi=tri(dA,vWP,tw,sA*7.3);float lum=dd.r*(.75+dmac.r*.5)*(.85+dmi.r*.3);
-diffuseColor.rgb*=mix(1.,lum*2.,str*mix(.25,1.,fd));
-if(streak>0.){float sk=texture2D(dM,vec2((vWP.x+vWP.z)*.05,vWP.y*.012)).r;float wall=1.-abs(normalize(vWN).y);diffuseColor.rgb*=1.-streak*wall*smoothstep(.45,.8,sk)*.55;}
-float dh=dd.r+(dmi.r-.5)*.6*(1.-smoothstep(8.,40.,dist));`)
+float mac=tri(dM,vWP,tw,.012).r;
+vec3 alb=mix(vec3(1.),dd.rgb*2.,str*mix(.3,1.,fdist));
+diffuseColor.rgb*=alb*(.8+mac*.4);
+if(streak>0.){float sk=texture2D(dM,vec2((vWP.x+vWP.z)*.05,vWP.y*.012)).r;float wall=1.-abs(wN.y);diffuseColor.rgb*=1.-streak*wall*smoothstep(.45,.8,sk)*.5;}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor=clamp(roughnessFactor*(.6+dd.a*.8),.05,1.);
-if(wet>0.){float pd=smoothstep(.56,.7,dmac.r+dd.r*.12);roughnessFactor=mix(roughnessFactor,.08,pd*wet);diffuseColor.rgb*=1.-.35*pd*wet;}`)
+roughnessFactor=clamp(roughnessFactor*mix(1.,dd.a*1.25,.9),.05,1.);
+if(wet>0.){float pd=smoothstep(.5,.66,mac+dd.r*.1);roughnessFactor=mix(roughnessFactor,.07,pd*wet);diffuseColor.rgb*=1.-.3*pd*wet;}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-if(bump>0.){float bh=dh*bump*fd;vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec3 r1=cross(q1,normal),r0=cross(normal,q0);float det=dot(q0,r1);vec3 gr=sign(det)*(dFdx(bh)*r1+dFdy(bh)*r0);normal=normalize(abs(det)*normal-gr);}`);
-    if (o.b) sh.fragmentShader = '#define DETAIL_B\n' + sh.fragmentShader;
+{vec3 wn=triN(nA,vWP,tw,sA,wN);
+#ifdef DETAIL_B
+wn=normalize(mix(wn,triN(nB,vWP,tw,sB,wN),sel));
+#endif
+vec3 vn=normalize((viewMatrix*vec4(wn,0.)).xyz);
+normal=normalize(mix(normal,vn,clamp(nk*fdist,0.,1.)));}`);
   };
-  mat.customProgramCacheKey = () => 'det' + (o.b ? 'B' : '') + (o.streak ? 'S' : '');
+  mat.customProgramCacheKey = () => 'det' + (o.b ? 'B' : '') + (o.selB ? 'L' : '') + (o.streak ? 'S' : '');
   return mat;
 }
