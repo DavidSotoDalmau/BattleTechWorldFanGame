@@ -14,10 +14,12 @@ function cfaCarMesh(col){
 function cfaInit(){
   const m=CW.m;CFA.cars.forEach(c=>CF.root.remove(c.g));CFA.cars=[];CFA.cops.forEach(c=>CF.root.remove(c.g));CFA.cops=[];CFA.car=null;CF.car=null;
   const P=cfPalOf(OWN(S.loc)||'def'),cols=['#c8c8d0','#2a4a8a','#8a2a2a','#2a7a5a','#d8b030','#303038'];
-  const road=m.cells.filter(c=>c.rd&&!c.br);
+  const road=CF.orgOn?m.nodes.map((n,k)=>k).filter(k=>cfoWalk(m.nodes[k].wx*CFK,m.nodes[k].wz*CFK)&&cfoSdf(m.nodes[k].wx*CFK,m.nodes[k].wz*CFK)<-1):m.cells.filter(c=>c.rd&&!c.br);
   for(let i=0;i<Math.min(8,Math.max(4,road.length>>2));i++){
-    const c=road[Math.floor(hash2(i,31,9)*road.length)],[cx,cz]=cfWorld(c),nb=cityNb(m,c),ds=[0,1,2,3,4,5].filter(d=>nb[d]&&nb[d].rd),d0=ds.length?ds[Math.floor(hash2(i,33,9)*ds.length)]:0,[dx,dz]=toPx(DIRS[d0][0],DIRS[d0][1]),l=Math.hypot(dx,dz)||1,yw=Math.atan2(dx/l,-dz/l),sd=i%2?1:-1;
-    let x=cx+Math.cos(yw)*1.8*sd,z=cz+Math.sin(yw)*1.8*sd;if(!cfOK(x,z)){x=cx;z=cz;}
+    let x,z,yw,sd=i%2?1:-1;
+    if(CF.orgOn){const k=road[Math.floor(hash2(i,31,9)*road.length)],nd=m.nodes[k],nb=m.adj[k],j=nb.length?nb[Math.floor(hash2(i,33,9)*nb.length)][0]:k,n2=m.nodes[j],dx=n2.wx-nd.wx,dz=n2.wz-nd.wz,l=Math.hypot(dx,dz)||1;yw=Math.atan2(dx/l,-dz/l);x=nd.wx*CFK+(-dz/l)*2.2*sd;z=nd.wz*CFK+(dx/l)*2.2*sd;if(!cfOK(x,z)){x=nd.wx*CFK;z=nd.wz*CFK;}}
+    else{const c=road[Math.floor(hash2(i,31,9)*road.length)],[cx,cz]=cfWorld(c),nb=cityNb(m,c),ds=[0,1,2,3,4,5].filter(d=>nb[d]&&nb[d].rd),d0=ds.length?ds[Math.floor(hash2(i,33,9)*ds.length)]:0,[dx,dz]=toPx(DIRS[d0][0],DIRS[d0][1]),l=Math.hypot(dx,dz)||1;yw=Math.atan2(dx/l,-dz/l);
+      x=cx+Math.cos(yw)*1.8*sd;z=cz+Math.sin(yw)*1.8*sd;if(!cfOK(x,z)){x=cx;z=cz;}}
     const g=cfaCarMesh(cols[i%cols.length]);g.position.set(x,.58,z);g.rotation.y=Math.PI-yw;CF.root.add(g);CFA.cars.push({g,x,z,yaw:yw,v:0});
   }
   cfaHover();

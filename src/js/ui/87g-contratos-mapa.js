@@ -7,7 +7,7 @@ const cfcAcc=()=>{const L=(S.enc&&S.enc.list)||[];return S.enc&&S.enc.acc?L.find
 function cfcSpot(e,npc){
   if((e.op==='minas'||e.op==='bestia')&&typeof CFG!=='undefined'&&CFG.farmer){const f={x:CFG.farmer[0],z:CFG.farmer[1]},a=cfPlaceSeed(e.id)%628/100;
     let x=f.x+Math.cos(a)*(e.op==='minas'?14:20),z=f.z+Math.sin(a)*(e.op==='minas'?14:20);if(!cfOK(x,z)){x=f.x+4;z=f.z+4;}return {x,z};}
-  const m=CW.m,ms=cfMain(m),sp=m.cells.filter(c=>(c.rd||c.t==='plaza'||c.t==='park')&&ms.has(c.i)).map(c=>{const [x,z]=cfWorld(c);return {x,z};}).filter(p=>cfOK(p.x,p.z));
+  const m=CW.m,ms=CF.orgOn?null:cfMain(m),sp=(CF.orgOn?cfSpots(m):m.cells.filter(c=>(c.rd||c.t==='plaza'||c.t==='park')&&ms.has(c.i))).map(c=>{const [x,z]=cfWorld(c);return {x,z};}).filter(p=>cfOK(p.x,p.z));
   const far=sp.filter(p=>Math.hypot(p.x-npc.x,p.z-npc.z)>110);const L=far.length?far:sp;return L[cfPlaceSeed('s'+e.id)%L.length];
 }
 function cfcBuildSite(e){

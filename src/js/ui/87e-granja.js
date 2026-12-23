@@ -6,6 +6,7 @@ const CFG={on:false};
 /* ¿dónde sale la carretera? : el tramo de calle más lejano del centro que da al exterior */
 function cfgPlan(){
   const m=CW.m,hub=m.hub;let best=null;
+  if(m.org&&m.org.exit){const x=m.org.exit,L=150;return{cx:x.cx,cz:x.cz,ux:x.ux,uz:x.uz,vx:-x.uz,vz:x.ux,L,fx:x.cx+x.ux*L,fz:x.cz+x.uz*L,rad:24,hw:4.2};}
   m.cells.forEach(c=>{if(!c.rd)return;for(let d=0;d<6;d++){if(m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])])continue;const dist=Math.hypot(c.wx-hub.wx,c.wz-hub.wz);if(!best||dist>best.dist)best={c,d,dist};}});
   if(!best)return null;
   const [ex,ez]=toPx(DIRS[best.d][0],DIRS[best.d][1]),l=Math.hypot(ex,ez),[cx,cz]=cfWorld(best.c),ux=ex/l,uz=ez/l;

@@ -1,6 +1,7 @@
 /* ====== Ciudad: aceras transitables (con escalón), cielo con degradado, sol y nubes ====== */
 /* La acera es la franja de las celdas de edificio pegada a la calle: se puede subir (la cámara asciende suave). */
 function cfOKFoot(x,z){
+  if(CW&&CW.m&&CW.m.org)return cfOK(x,z);
   if(cfOK(x,z))return true;if(!CW||!CW.m)return false;
   const m=CW.m,c=cfCell(m,x,z);if(!c)return false;const [cx,cz]=cfWorld(c),ap=.866*CFK;
   if(cfWalk(c)){/* borde de la calle hacia una acera: se permite hasta el límite de la celda, salvo hacia agua/puente/vacío */
@@ -13,7 +14,7 @@ function cfOKFoot(x,z){
   return false;
 }
 function cfGy(){
-  let t=0;try{const c=cfCell(CW.m,CF.px,CF.pz);if(c)t=cfWalk(c)?(c.t==='park'?.12:c.t==='plaza'?.06:0):(c.br||c.t==='w'?0:.28);}catch(e){}
+  let t=0;try{if(CW.m.org){t=cfoH(CF.px,CF.pz);CF.gy=(CF.gy==null?t:CF.gy)+(t-(CF.gy||0))*.3;return CF.gy;}const c=cfCell(CW.m,CF.px,CF.pz);if(c)t=cfWalk(c)?(c.t==='park'?.12:c.t==='plaza'?.06:0):(c.br||c.t==='w'?0:.28);}catch(e){}
   CF.gy=(CF.gy||0)+(t-(CF.gy||0))*.22;return CF.gy;
 }
 /* cielo */
@@ -68,9 +69,9 @@ function cfcFurniture(){
   const tree=(x,z,s)=>{const g=new THREE.Group();g.add(cfCyl(.12*s,.18*s,2.4*s,cfM('#5a3f28'),0,1.2*s,0,6));const f=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1*s,0),cfM('#2f7a3a',{roughness:1}));f.position.y=3*s;f.scale.y=1.15;g.add(f);g.position.set(x,.28,z);return add(g);};
   const kiosk=(x,z,ry,c)=>{if(pm('bld_stall',x,z,ry,3,false))return;const g=new THREE.Group(),em=new THREE.MeshStandardMaterial({color:'#1a1f26',emissive:c,emissiveIntensity:.9,roughness:.4});CF.win.push(em);g.add(cfBox(1.8,2.3,1.4,cfM('#3a4048',{metalness:.4}),0,1.15,0,1,1),cfBox(1.9,.12,1.6,cfM('#14181d'),0,2.35,0,1,1),cfBox(1.5,.5,.05,em,0,1.9,.73,1,1),cfBox(1.5,.9,.05,cfM('#8ab4cc',{roughness:.1,metalness:.5}),0,1.0,.73,1,1));g.position.set(x,.28,z);g.rotation.y=ry;return add(g);};
   const sign=(x,z,ry,c)=>{const g=new THREE.Group(),em=new THREE.MeshStandardMaterial({color:'#0e1218',emissive:c,emissiveIntensity:1.0,roughness:.5});CF.win.push(em);g.add(cfCyl(.06,.07,3.6,cfM('#2a2f36',{metalness:.6}),0,1.8,0,6),cfBox(1.3,.7,.08,em,0,3.5,0,1,1));g.position.set(x,.28,z);g.rotation.y=ry;return add(g);};
-  m.cells.filter(c=>c.rd).forEach(c=>{const [cx,cz]=cfWorld(c);for(let d=0;d<6;d++){const nb=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(nb&&nb.rd)continue;if(nb&&(nb.br||nb.t==='w'))continue;
-    const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,base=K*.86-.35,h=H(c.i,d,31),yaw=Math.atan2(-nx,-nz);
-    const at=(t,o)=>[cx+nx*(base+(o||0))+tx*t,cz+nz*(base+(o||0))+tz*t];
+  cfEdges(m).forEach(({i:ci,d,cx,cz,nx,nz})=>{const c={i:ci};{
+    const tx=-nz,tz=nx,base=K*.86-.35,h=H(c.i,d,31),yaw=Math.atan2(-nx,-nz);
+    const at=(t,o)=>{const p=[cx+nx*(base+(o||0))+tx*t,cz+nz*(base+(o||0))+tz*t];return CF.orgOn?cfSnapW(p[0],p[1],1.6,3.2):p;};
     if(h<.14){const [x,z]=at(-2.2);bench(x,z,yaw);const [bx,bz]=at(0.1,.3);bin(bx,bz);}
     else if(h<.28){const [x,z]=at(2.4);hyd(x,z);const [tx2,tz2]=at(-2.6,.2);tree(tx2,tz2,1);}
     else if(h<.40){const [x,z]=at(0,-.1);bol(x,z,tx,tz);}
@@ -170,12 +171,12 @@ function cfcCity2(){
     const rn=h=>{let k=0;for(let e=0;e<6;e++){const q=m.at[hk(h.q+DIRS[e][0],h.r+DIRS[e][1])];if(q&&q.rd)k++;}return k;};
     const [cx,cz]=cfWorld(c);nbs.forEach(d=>{const nn=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(rn(nn)>2)return;const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,yaw=Math.atan2(nx,nz);
       for(let t=-2.8;t<=2.81;t+=.62){dummy.position.set(cx+nx*K*.6+tx*t,.03,cz+nz*K*.6+tz*t);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();mats.push(dummy.matrix.clone());}});});
-  if(mats.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.34,.03,1.5),new THREE.MeshStandardMaterial({color:'#e8e6da',roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),mats.length);mats.forEach((mx,i)=>im.setMatrixAt(i,mx));im.instanceMatrix.needsUpdate=true;CF.root.add(im);n+=mats.length;}
+  if(mats.length&&!CF.orgOn){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.34,.03,1.5),new THREE.MeshStandardMaterial({color:'#e8e6da',roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),mats.length);mats.forEach((mx,i)=>im.setMatrixAt(i,mx));im.instanceMatrix.needsUpdate=true;CF.root.add(im);n+=mats.length;}
   /* banderas, barriles, cajas y conos */
   const flags=[];
-  m.cells.filter(c=>c.rd).forEach(c=>{const [cx,cz]=cfWorld(c);for(let d=0;d<6;d++){const nb=m.at[hk(c.q+DIRS[d][0],c.r+DIRS[d][1])];if(nb&&nb.rd)continue;if(nb&&(nb.br||nb.t==='w'))continue;
-    const [ex,ez]=toPx(DIRS[d][0],DIRS[d][1]),l=Math.hypot(ex,ez),nx=ex/l,nz=ez/l,tx=-nz,tz=nx,base=K*.86-.35,h=H(c.i,d,77),yaw=Math.atan2(-nx,-nz);
-    const at=(t,o)=>[cx+nx*(base+(o||0))+tx*t,cz+nz*(base+(o||0))+tz*t];
+  cfEdges(m).forEach(({i:ci,d,cx,cz,nx,nz})=>{const c={i:ci};{
+    const tx=-nz,tz=nx,base=K*.86-.35,h=H(c.i,d,77),yaw=Math.atan2(-nx,-nz);
+    const at=(t,o)=>{const p=[cx+nx*(base+(o||0))+tx*t,cz+nz*(base+(o||0))+tz*t];return CF.orgOn?cfSnapW(p[0],p[1],1.6,3.2):p;};
     if(h<.1){const [x,z]=at(-1.2,.1),g=new THREE.Group(),col=h<.05?trim:neon[0];g.add(cfCyl(.05,.06,4.2,cfM('#2a2f36',{metalness:.6}),0,2.1,0,6));
       const fl=new THREE.Mesh(new THREE.PlaneGeometry(.75,1.1,6,1),new THREE.MeshStandardMaterial({color:col,side:THREE.DoubleSide,roughness:.8,emissive:col,emissiveIntensity:.18}));fl.position.set(.42,3.5,0);fl.rotation.y=Math.PI/2;g.add(fl);
       g.position.set(x,.28,z);g.rotation.y=yaw;CF.root.add(g);flags.push({fl,ph:Math.random()*6});CF.props.push({x,z,parts:[g],flag:fl,kind:'flag'});n++;}
@@ -212,7 +213,7 @@ function cfcTreeTpl(f){const C=cfcTreeTpl.c||(cfcTreeTpl.c={});if(C[f])return C[
 function cfcTrees(){
   if(!CF.root)return 0;const found=[];
   CF.root.children.slice().forEach(g=>{if(!g.isGroup||g.children.length<2)return;const f=g.children.find(o=>o.isMesh&&o.geometry&&o.geometry.type==='IcosahedronGeometry');if(!f)return;
-    found.push({g,x:g.position.x,z:g.position.z,y:g.position.y,H:(f.position.y+f.geometry.parameters.radius*1.2)*1.45});});
+    found.push({g,x:g.position.x,z:g.position.z,y:CF.orgOn?cfGroundY(g.position.x,g.position.z):g.position.y,H:(f.position.y+f.geometry.parameters.radius*1.2)*1.45});});
   CF.treePts=found.map(t=>[t.x,t.z]);
   if(!found.length)return 0;const tpls=['tree1','tree2'].map(cfcTreeTpl).filter(Boolean);if(!tpls.length)return 0;
   const buckets={};found.forEach((t,i)=>{CF.root.remove(t.g);const v=i%tpls.length,key=v+':'+Math.floor(t.x/70)+':'+Math.floor(t.z/70);(buckets[key]||(buckets[key]={v,list:[]})).list.push(t);});
@@ -227,7 +228,7 @@ function cfcTrees(){
 
 
 /* ====== Saneado: nada tapa puertas ni puntos de misión, nada dentro de paredes ====== */
-function cfcDoors(){const m=CW.m,out=[];m.cells.filter(c=>c.t==='poi'||c.t==='lm').forEach(c=>{try{const dn=m.nodes[c.door].cell,[ax,az]=cfWorld(c),[bx,bz]=cfWorld(dn);out.push({x:ax*.34+bx*.66,z:az*.34+bz*.66,r:3.6});out.push({x:(ax+bx)/2,z:(az+bz)/2,r:3.2});}catch(e){}});
+function cfcDoors(){const m=CW.m,out=[];m.cells.filter(c=>c.t==='poi'||c.t==='lm').forEach(c=>{try{const dp=CF.orgOn?cfoDoor(c):(()=>{const dn=(m.hexNodes?m.hexNodes.nodes:m.nodes)[c.door].cell,[ax,az]=cfWorld(c),[bx,bz]=cfWorld(dn);return [ax*.34+bx*.66,az*.34+bz*.66];})();out.push({x:dp[0],z:dp[1],r:3.6});out.push({x:dp[0],z:dp[1],r:3.2});}catch(e){}});
   (CF.marks||[]).forEach(o=>{if(o.x!=null)out.push({x:o.x,z:o.z,r:o.kind==='poi'||o.kind==='lm'?3.6:2.4});});return out;}
 function cfcBuildingBoxes(){const pr=new Set();CF.props.forEach(p=>p.parts.forEach(o=>pr.add(o)));const bs=[];
   CF.root.children.forEach(o=>{if(!o.isGroup||pr.has(o)||o.isInstancedMesh)return;const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3());if(s.y>4&&s.x>3.5&&s.z>3.5)bs.push(b.expandByVector(new THREE.Vector3(-.25,0,-.25)));});return bs;}
