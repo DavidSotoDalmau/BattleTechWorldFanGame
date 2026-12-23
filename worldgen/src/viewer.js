@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildParts, mk } from './buildingGeo.js';
 import { FACTIONS } from './factions.js';
+import { procTex, addDetail } from './materials.js';
 
 const TOD = {
   morning: { zen: '#5d8fc4', sky: '#9ec3e0', fog: '#b9cfe0', sun: '#ffe2b8', si: 2.2, sp: [-300, 220, 200], hemi: .9, win: 0 },
@@ -27,6 +28,7 @@ export class Viewer {
     const sc = this.sun.shadow.camera; sc.left = sc.bottom = -300; sc.right = sc.top = 300; sc.near = 10; sc.far = 1400; this.scene.add(this.hemi, this.sun, this.sun.target);
     this.mats = { win: new THREE.MeshStandardMaterial({ vertexColors: true, map: winTex(false), emissiveMap: winTex(true), emissive: 0xffffff, emissiveIntensity: 0, roughness: .75, metalness: .05 }),
       plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), glass: new THREE.MeshStandardMaterial({ vertexColors: true, map: glassTex(false), emissiveMap: glassTex(true), emissive: 0xffffff, emissiveIntensity: 0, roughness: .22, metalness: .55 }), roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .05 }) };
+    this.pmrem = new THREE.PMREMGenerator(this.r); this.wet = { value: .5 };
     this.orbit = new OrbitControls(this.cam, canvas); this.orbit.maxPolarAngle = 1.5;
     this.keys = {}; this.yaw = 0; this.pitch = 0; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.onGround = false; this.mode = 'aerial'; this.worldGroup = null; this.canvas = canvas;
     addEventListener('keydown', (e) => { this.keys[e.code] = true; }); addEventListener('keyup', (e) => { this.keys[e.code] = false; });
@@ -35,14 +37,24 @@ export class Viewer {
     addEventListener('resize', () => this.resize()); this.resize(); this.sky = new THREE.Mesh(new THREE.SphereGeometry(4800, 24, 12), new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() } } })); this.sky.renderOrder = -1; this.scene.add(this.sky); this.setTod('sunset'); this.last = performance.now(); this.fps = 60;
     this.r.setAnimationLoop(() => this.frame());
   }
+  updateEnv(t) { if (!this.sky || !this.pmrem) return; const p = this.sky.position.clone(); this.sky.position.set(0, 0, 0); const sc = new THREE.Scene(); sc.add(this.sky); const rt = this.pmrem.fromScene(sc, 0.02, 1, 9000); this.scene.add(this.sky); this.sky.position.copy(p); this.scene.environment?.dispose?.(); this.scene.environment = rt.texture; this.wet.value = t.win > 1 ? .9 : t.win > 0 ? .55 : .25; const k = t.win > 1 ? .5 : t.win > 0 ? .9 : 1; for (const m of Object.values(this.mats || {})) m.envMapIntensity = k; if (this.extraMats) for (const m of this.extraMats) m.envMapIntensity = k; }
+  setupMaterials(F) {
+    const wallK = ['steiner', 'davion', 'marik'].includes(F.id) ? 'brick' : 'plaster', M = this.mats, conc = procTex('concrete');
+    this.extraMats = [];
+    addDetail(M.win, { a: procTex(wallK), scaleA: wallK === 'brick' ? .3 : .22, macro: conc, str: wallK === 'brick' ? .95 : .6, bump: wallK === 'brick' ? 1.6 : .6, streak: .7, fade: 320, rough: .5 });
+    addDetail(M.plain, { a: conc, scaleA: .22, macro: conc, str: .6, bump: .5, streak: .6, fade: 300 });
+    addDetail(M.roof, { a: procTex('roof'), scaleA: .35, macro: conc, str: .9, bump: 1.6, fade: 300 });
+    addDetail(M.glass, { a: conc, scaleA: .5, macro: conc, str: .25, bump: 0, streak: .5, fade: 200 });
+    M.glass.envMapIntensity = 1.6; M.glass.needsUpdate = M.win.needsUpdate = M.plain.needsUpdate = M.roof.needsUpdate = true;
+  }
   resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-  setTod(k) { const t = TOD[k]; this.tod = t; this.scene.background = new THREE.Color(t.fog); const u = this.sky.material.uniforms; u.top.value.set(t.zen || t.sky); u.hor.value.set(t.fog); u.sunC.value.set(t.sun).multiplyScalar(.6); u.sunD.value.set(...t.sp); this.scene.fog = new THREE.Fog(t.fog, 400, this.fogFar || 2600); this.sun.color.set(t.sun); this.sun.intensity = t.si; this.sun.position.set(...t.sp); this.hemi.intensity = t.hemi; this.hemi.color.set(t.hc || t.sky); this.hemi.groundColor.set('#6a645c'); this.mats.win.emissiveIntensity = t.win; this.mats.glass.emissiveIntensity = t.win; }
+  setTod(k) { const t = TOD[k]; this.tod = t; this.scene.background = new THREE.Color(t.fog); const u = this.sky.material.uniforms; u.top.value.set(t.zen || t.sky); u.hor.value.set(t.fog); u.sunC.value.set(t.sun).multiplyScalar(.6); u.sunD.value.set(...t.sp); this.updateEnv(t); this.scene.fog = new THREE.Fog(t.fog, 400, this.fogFar || 2600); this.sun.color.set(t.sun); this.sun.intensity = t.si; this.sun.position.set(...t.sp); this.hemi.intensity = t.hemi; this.hemi.color.set(t.hc || t.sky); this.hemi.groundColor.set('#6a645c'); this.mats.win.emissiveIntensity = t.win; this.mats.glass.emissiveIntensity = t.win; }
   setQuality(q) { this.quality = q; this.sun.castShadow = q !== 'low'; this.sun.shadow.mapSize.set(q === 'high' ? 4096 : 2048, q === 'high' ? 4096 : 2048); this.fogFar = q === 'low' ? 1400 : q === 'high' ? 3600 : 2600; this.scene.fog.far = this.fogFar; this.r.setPixelRatio(q === 'low' ? 1 : Math.min(devicePixelRatio, 2)); }
 
   load(world, dbgMode = 'none') {
     if (this.worldGroup) { this.scene.remove(this.worldGroup); this.worldGroup.traverse((o) => { o.geometry?.dispose?.(); }); }
     this.world = world; const F = FACTIONS[world.faction], g = new THREE.Group(); this.worldGroup = g; this.scene.add(g);
-    g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world)); g.add(this.roadMesh(world)); this.buildingMeshes(world, F, g);
+    this.setupMaterials(F); g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world)); g.add(this.roadMesh(world)); this.buildingMeshes(world, F, g);
     if (dbgMode === 'parcels') g.add(this.parcelDebug(world));
     this.index(world); this.setCamera(this.mode, true);
   }
@@ -56,9 +68,9 @@ export class Viewer {
       c.multiplyScalar(.92 + .16 * ((Math.sin(x * .13) * Math.cos(z * .11)) * .5 + .5)); colr[k] = c.r; colr[k + 1] = c.g; colr[k + 2] = c.b; }
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, d = a + n, e = d + 1; idx.push(a, d, b, b, d, e); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); m.receiveShadow = true; return m;
+    const tm = addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { a: procTex('grass'), b: procTex('rock'), scaleA: .22, scaleB: .1, macro: procTex('grass'), str: .8, bump: 1.4, fade: 380 }); (this.extraMats || (this.extraMats = [])).push(tm); const m = new THREE.Mesh(g, tm); m.receiveShadow = true; return m;
   }
-  waterMesh(w) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w.terrain.size, w.terrain.size), new THREE.MeshStandardMaterial({ color: '#2d5f7a', roughness: .15, metalness: .1, transparent: true, opacity: .82 })); m.rotation.x = -Math.PI / 2; m.position.y = -.05; return m; }
+  waterMesh(w) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w.terrain.size, w.terrain.size), new THREE.MeshStandardMaterial({ color: '#2d5f7a', roughness: .06, metalness: .25, transparent: true, opacity: .86 })); m.rotation.x = -Math.PI / 2; m.position.y = -.05; return m; }
   roadMesh(w) {
     const T = w.terrain, nodes = w.roads.nodes, pos = [], col = [], idx = [], cc = new THREE.Color(), COL = { main: '#4a4d54', residential: '#585a5f', pedestrian: '#9a9488', industrial: '#505358', military: '#464a47', bridge: '#62656c' };
     const add = (A, B, wid, color, dy) => { const L = Math.hypot(B.x - A.x, B.z - A.z), steps = Math.max(1, Math.ceil(L / 8)), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz * wid / 2, nz = ux * wid / 2; cc.set(color);
@@ -71,14 +83,14 @@ export class Viewer {
         pos.push(x0 + nx, y0, z0 + nz, x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz); for (let k = 0; k < 4; k++) col.push(cc.r, cc.g, cc.b); idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     { const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); }
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; return m; }
+    const m = new THREE.Mesh(g, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: procTex('asphalt'), scaleA: .18, macro: procTex('sidewalk'), str: .85, bump: .6, fade: 260, wet: this.wet })); m.receiveShadow = true; return m; }
   buildingMeshes(w, F, group) {
     const pal = F.palette, chunks = new Map(), CH = 200;
     const toNI = (fa, color) => { const cl = new THREE.Color(color), ar = new Float32Array(fa.attributes.position.count * 3); for (let i = 0; i < ar.length; i += 3) { ar[i] = cl.r; ar[i + 1] = cl.g; ar[i + 2] = cl.b; } fa.setAttribute('color', new THREE.BufferAttribute(ar, 3)); return fa; };
     for (const b of w.buildings) { const parts = buildParts(b, pal, F), M = new THREE.Matrix4().makeTranslation(b.position.x, b.position.y, b.position.z).multiply(new THREE.Matrix4().makeRotationY(b.rotation));
       const key = Math.floor(b.position.x / CH) + ',' + Math.floor(b.position.z / CH); let c = chunks.get(key); if (!c) chunks.set(key, c = { x: (Math.floor(b.position.x / CH) + .5) * CH, z: (Math.floor(b.position.z / CH) + .5) * CH, lod0: { win: [], glass: [], plain: [], roof: [] }, lod1: { win: [], glass: [], plain: [], roof: [] } });
       if (b.foundation.depth > .3) { const fg = new THREE.BoxGeometry(b.dimensions.width, b.foundation.depth + .6, b.dimensions.depth); fg.translate(0, -b.foundation.depth / 2 + .3, 0); const fa = toNI(fg.toNonIndexed(), '#77736a'); fa.applyMatrix4(M); c.lod0.plain.push(fa); c.lod1.plain.push(fa.clone()); }
-      parts.forEach((p, i) => { const gg = p.geo.clone(); gg.applyMatrix4(M); c.lod0[p.kind].push(gg); if (i < 2) c.lod1[p.kind].push(gg.clone()); }); }
+      parts.forEach((p, i) => { const gg = p.geo.clone(); { const ps = gg.attributes.position, cl = gg.attributes.color; if (cl && ps) for (let q = 0; q < ps.count; q++) { const ao = .6 + .4 * Math.min(1, Math.max(0, ps.getY(q) / 7)); cl.setXYZ(q, cl.getX(q) * ao, cl.getY(q) * ao, cl.getZ(q) * ao); } } gg.applyMatrix4(M); c.lod0[p.kind].push(gg); if (i < 2) c.lod1[p.kind].push(gg.clone()); }); }
     this.chunks = [];
     for (const c of chunks.values()) { const rec = { x: c.x, z: c.z, lod0: [], lod1: [] };
       for (const lod of ['lod0', 'lod1']) for (const kind of ['win', 'glass', 'plain', 'roof']) { const arr = c[lod][kind]; if (!arr.length) continue; const geo = mergeGeometries(arr, false); if (!geo) continue; const m = new THREE.Mesh(geo, this.mats[kind]); m.castShadow = lod === 'lod0'; m.receiveShadow = true; m.visible = lod === 'lod0'; group.add(m); rec[lod].push(m); }
