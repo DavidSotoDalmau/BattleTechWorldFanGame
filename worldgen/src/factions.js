@@ -20,7 +20,7 @@ export const FACTIONS = {
       { id: 'torii', archetype: 'torii', site: 'main_road', radius: 6, flatten: 0, repeat: 3 },
       { id: 'academy', archetype: 'military_academy', site: 'military_edge', radius: 40, flatten: 1 },
     ],
-    vegetation: { kind: 'cherry', density: .5 }, banners: 'red-black',
+    vegetation: { kind: 'cherry', density: .5, mix: [['cherry', .5], ['conifer', .25], ['maple', .25]] }, banners: 'red-black',
   },
   steiner: {
     id: 'steiner', name: 'Lyran Commonwealth', style: 'realistic-cold',
@@ -39,7 +39,7 @@ export const FACTIONS = {
       { id: 'heavy_industry', archetype: 'heavy_industrial_complex', site: 'low_flat', radius: 60, flatten: 1 },
       { id: 'mech_factory', archetype: 'mech_factory', site: 'industrial_edge', radius: 50, flatten: 1 },
     ],
-    vegetation: { kind: 'conifer', density: .5 }, banners: 'blue-white',
+    vegetation: { kind: 'conifer', density: .5, mix: [['conifer', .6], ['broadleaf', .4]] }, banners: 'blue-white',
   },
   davion: {
     id: 'davion', name: 'Federated Suns', style: 'realistic-warm',
@@ -58,7 +58,7 @@ export const FACTIONS = {
       { id: 'university', archetype: 'university', site: 'cultural', radius: 48, flatten: 1 },
       { id: 'research', archetype: 'research_center', site: 'military_edge', radius: 36, flatten: 1 },
     ],
-    vegetation: { kind: 'broadleaf', density: .8 }, banners: 'gold-blue',
+    vegetation: { kind: 'broadleaf', density: .8, mix: [['broadleaf', .75], ['maple', .1], ['willow', .15]] }, banners: 'gold-blue',
   },
   liao: {
     id: 'liao', name: 'Capellan Confederation', style: 'mixed-neon',
@@ -77,7 +77,7 @@ export const FACTIONS = {
       { id: 'gardens', archetype: 'garden', site: 'park', radius: 40, flatten: 1 },
       { id: 'hq', archetype: 'military_hq', site: 'military_edge', radius: 40, flatten: 1 },
     ],
-    vegetation: { kind: 'willow', density: .5 }, banners: 'jade-gold',
+    vegetation: { kind: 'willow', density: .5, mix: [['willow', .4], ['broadleaf', .3], ['cypress', .3]] }, banners: 'jade-gold',
   },
   marik: {
     id: 'marik', name: 'Free Worlds League', style: 'realistic-warm',
@@ -96,7 +96,7 @@ export const FACTIONS = {
       { id: 'exchange', archetype: 'commercial_exchange', site: 'near_core', radius: 36, flatten: 1 },
       { id: 'monument', archetype: 'historic_monument', site: 'historic', radius: 16, flatten: 1 },
     ],
-    vegetation: { kind: 'cypress', density: .45 }, banners: 'purple-white',
+    vegetation: { kind: 'cypress', density: .45, mix: [['cypress', .5], ['broadleaf', .3], ['willow', .2]] }, banners: 'purple-white',
   },
 };
 export const FACTION_IDS = Object.keys(FACTIONS);

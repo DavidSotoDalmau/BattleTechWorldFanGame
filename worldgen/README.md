@@ -48,3 +48,9 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Coches aparcados (instanciados, pintura metálica reflectante) junto a los bordillos de calles locales.
 - Azoteas con unidades de aire, depósitos y antenas; tejados oscurecidos para legibilidad desde el aire.
 - Exposición por hora del día.
+
+## Pulido 5 (carreteras y vegetación)
+- Calzadas y aceras se pintan en el shader del terreno a partir de la máscara de carreteras (unión limpia en intersecciones, texturas reales de asfalto/acera, charcos). La malla de carreteras solo se usa para puentes y marcas viales.
+- Cerezos con copa de tarjetas de pétalos (alpha), ramas y alfombra de pétalos; arces, coníferas y demás especies con copas de tarjetas; mezcla de especies por facción.
+- Farolas separadas de los árboles (distancia mínima) y orientadas hacia la calzada.
+- Neón en charcos desactivado (se veía como confeti); pendiente hacerlo bien con reflejos reales.
