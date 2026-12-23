@@ -1,0 +1,36 @@
+import { FACTIONS } from './factions.js';
+import { stream } from './rng.js';
+import { generateTerrain } from './terrain.js';
+import { findCore, generateDistricts } from './districts.js';
+import { placeLandmarks } from './landmarks.js';
+import { generateRoads, planarize, roadGraph, roadMask } from './roads.js';
+import { generateBuildings } from './buildings.js';
+export const GENERATOR_VERSION = '0.1.0';
+
+/* Modelo de mundo compartido: terreno, distritos, red viaria, parcelas/edificios, hitos, navegacion, spawns.
+   Independiente de Three.js: el mismo objeto sirve para la vista aerea, la primera persona, vehiculos, mechs, tactica y destruccion. */
+export function generateWorld(seed = 1, factionId = 'kurita', config = {}) {
+  const F = FACTIONS[factionId]; if (!F) throw new Error('Facción desconocida: ' + factionId);
+  const S = (n) => stream(seed, factionId + ':' + n + ':' + GENERATOR_VERSION);
+  const terrain = generateTerrain(seed, F, S('terrain'));
+  const core = findCore(terrain);
+  const districts = generateDistricts(terrain, F, core, S('districts'));
+  const lm = placeLandmarks(terrain, F, districts, core, S('landmarks'));
+  const { segs } = generateRoads(terrain, F, districts, core, lm.landmarks, lm.zones, S('roads'));
+  const graph = roadGraph(planarize(segs, terrain), terrain, F);
+  const mask = roadMask(graph);
+  const buildings = generateBuildings(terrain, F, districts, graph, mask, lm.zones, lm.landmarks, core, S('buildings'), seed);
+  /* torii kurita sobre vias principales */
+  if (factionId === 'kurita') { const r = S('decor'), mains = graph.edges.filter((e) => e.type === 'main' && e.length > 60 && !e.bridge); for (let k = 0; k < 3 && mains.length; k++) { const e = mains.splice(Math.floor(r.next() * mains.length), 1)[0], A = graph.nodes[e.a], B = graph.nodes[e.b], x = (A.x + B.x) / 2, z = (A.z + B.z) / 2;
+      buildings.push({ id: 'building_t' + k, faction: F.id, district: 'infrastructure', archetype: 'torii', landmark: true, position: { x, y: terrain.heightAt(x, z), z }, rotation: Math.atan2(B.x - A.x, B.z - A.z), dimensions: { width: e.width + 8, height: 11, depth: 3 }, structure: { material: 'wood', integrity: 600, maxIntegrity: 600, armor: 40 }, tactical: { blocksLineOfSight: false, coverValue: .1, traversable: true }, destructionState: 'intact', foundation: { level: terrain.heightAt(x, z), depth: 0 } }); } }
+  /* navegacion y spawns */
+  const sp = S('spawns'), nodeNear = (x, z) => { let b = 0, bd = 1e18; graph.nodes.forEach((n, i) => { const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd) { bd = d; b = i; } }); return graph.nodes[b]; };
+  const start = nodeNear(core.x, core.z), spawns = { player: { x: start.x, y: start.y + 1, z: start.z, nodeId: start.id }, vehicles: [], mechs: [], aircraft: [] };
+  graph.edges.filter((e) => e.type === 'main' && e.length > 40 && !e.bridge).forEach((e, i) => { if (i % 3) return; const A = graph.nodes[e.a], B = graph.nodes[e.b]; spawns.vehicles.push({ edge: e.id, x: (A.x + B.x) / 2, z: (A.z + B.z) / 2, y: terrain.heightAt((A.x + B.x) / 2, (A.z + B.z) / 2), heading: Math.atan2(B.x - A.x, B.z - A.z), kind: sp.pick(['car', 'car', 'truck', 'transport']) }); });
+  for (const d of districts.districts.filter((q) => q.type === 'military')) { const n = nodeNear(d.cx, d.cz); spawns.mechs.push({ x: n.x, y: n.y, z: n.z, district: d.id }); }
+  for (const d of districts.districts.filter((q) => q.type === 'spaceport')) { const n = nodeNear(d.cx, d.cz); spawns.aircraft.push({ x: n.x, y: n.y + .5, z: n.z, kind: 'vtol' }); }
+  const world = { seed, faction: factionId, version: GENERATOR_VERSION, config, terrain, core, districts: districts.districts, districtAt: districts.at, landmarks: lm.landmarks, zones: lm.zones, roads: graph, roadMask: mask, buildings, navigation: { nodes: graph.nodes, edges: graph.edges, mechEdges: graph.edges.filter((e) => e.mechPassable).map((e) => e.id) }, spawns };
+  world.stats = { buildings: buildings.length, roadEdges: graph.edges.length, roadLengthKm: +(graph.edges.reduce((a, e) => a + e.length, 0) / 1000).toFixed(1), districts: districts.districts.length };
+  return world;
+}
+export { FACTIONS };

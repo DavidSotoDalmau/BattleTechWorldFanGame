@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BattleTech WorldGen</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0e13;color:#dfe6ee;font:13px system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;left:10px;top:10px;background:rgba(10,14,20,.82);border:1px solid #2a3442;border-radius:8px;padding:10px;display:grid;gap:6px;width:230px}
+#ui label{display:grid;grid-template-columns:90px 1fr;gap:6px;align-items:center}
+#ui select,#ui input,#ui button{background:#151c26;color:#dfe6ee;border:1px solid #2f3b4c;border-radius:5px;padding:4px 6px;font:inherit}
+#ui button{cursor:pointer}#ui button:hover{background:#1e2837}
+#dbg{position:fixed;right:10px;top:10px;background:rgba(10,14,20,.78);border:1px solid #2a3442;border-radius:8px;padding:8px;font:12px ui-monospace,monospace;white-space:pre;min-width:220px}
+#hint{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(10,14,20,.75);padding:6px 10px;border-radius:6px}
+</style></head><body><canvas id="c"></canvas>
+<div id="ui">
+ <label>Facción<select id="faction"></select></label>
+ <label>Semilla<input id="seed" type="number" value="11"></label>
+ <label>Cámara<select id="cam"><option value="aerial">Aérea</option><option value="walk">Infantería (1ª persona)</option><option value="fly">Libre</option></select></label>
+ <label>Hora<select id="tod"><option value="morning">Mañana</option><option value="noon">Mediodía</option><option value="sunset" selected>Atardecer</option><option value="night">Noche</option></select></label>
+ <label>Calidad<select id="quality"><option>low</option><option selected>medium</option><option>high</option></select></label>
+ <label>Depuración<select id="dbgmode"><option value="none">Ninguna</option><option value="districts">Distritos</option><option value="parcels">Parcelas</option></select></label>
+ <div style="display:flex;gap:6px"><button id="gen" style="flex:1">Generar</button><button id="rnd">Semilla aleatoria</button></div>
+</div>
+<div id="dbg"></div><div id="hint">Aérea: ratón orbitar/rueda zoom · Infantería/Libre: clic para capturar ratón, WASD, Shift, Espacio (saltar), Esc</div>
+<script type="module" src="/src/main.js"></script></body></html>

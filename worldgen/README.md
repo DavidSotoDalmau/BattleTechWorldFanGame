@@ -1,0 +1,30 @@
+# BattleTech WorldGen (módulo independiente)
+
+Generador procedural determinista de ciudades para las 5 Casas, con visor Three.js. Vive aparte del juego (`../index.html`) y se enlazará más adelante.
+
+```
+npm install
+npm run dev        # visor en caliente
+npm test           # 32 tests (determinismo, conectividad, solapes, calzada/agua)
+npm run build      # estático; WORLDGEN_BASE=/BattleTechWorldFanGame/worldgen/ para GitHub Pages
+```
+
+## Estado por hito (spec del usuario)
+
+| Hito | Estado |
+|---|---|
+| 1 Núcleo (semillas, terreno, cámaras, luz, UI) | **Hecho**: RNG por flujos (`rng.js`), `heightAt/slopeAt/terrainTypeAt`, cámaras aérea/libre/infantería, hora del día, calidad |
+| 2 Planificación urbana | **Hecho (primera versión)**: distritos Voronoi ponderados, carreteras A* + calles locales por patrón de facción, grafo conexo validado, parcelas frontales, depuración de distritos y parcelas |
+| 3 Arquitectura procedural | **Parcial**: ~40 arquetipos con geometría procedural (siluetas reconocibles, ventanas por textura), 4 hitos por facción. Falta detalle de cerca (balcones, vigas, carteles, banderines) |
+| 4 Gráficos | **Parcial**: PBR básico, sombras, niebla, hora del día, ventanas emisivas. Faltan: normal/roughness maps, postproceso (AO, bloom), clima, LOD |
+| 5 Jugador | **Parcial**: 1ª persona con gravedad, salto, sprint, colisión con edificios (índice espacial), límite de pendiente, daño por caída calculado. Faltan agacharse, escaleras, salud/HUD |
+| 6–9 Vehículos, combate, mechs, destrucción | **No iniciado** (el modelo de mundo ya expone `structure`, `tactical`, `destructionState`) |
+| 10 Optimización | **No iniciado**: edificios fusionados por chunk de 200 m, sin streaming ni LOD |
+| 11 Persistencia | **No iniciado** |
+| 12 Integración | Pendiente |
+
+## No implementado todavía en el generador
+Túneles, autopistas elevadas, calles peatonales exclusivas de mechs (solo `mechPassable` por ancho), vegetación, decoración, `Rapier`, tests de jugador/vehículos/combate/guardado.
+
+## Modelo de mundo (`generateWorld(seed, faction)`)
+`terrain`, `districts`, `landmarks`, `roads` (grafo: nodos/aristas con `width`, `type`, `bridge`, `mechPassable`, `vehiclePassable`), `buildings[]` (id estable, arquetipo, posición, rotación, dimensiones, `structure`, `tactical`, `destructionState`, `foundation`), `navigation`, `spawns`.
