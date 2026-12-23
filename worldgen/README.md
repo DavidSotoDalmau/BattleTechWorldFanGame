@@ -28,3 +28,8 @@ Túneles, autopistas elevadas, calles peatonales exclusivas de mechs (solo `mech
 
 ## Modelo de mundo (`generateWorld(seed, faction)`)
 `terrain`, `districts`, `landmarks`, `roads` (grafo: nodos/aristas con `width`, `type`, `bridge`, `mechPassable`, `vehiclePassable`), `buildings[]` (id estable, arquetipo, posición, rotación, dimensiones, `structure`, `tactical`, `destructionState`, `foundation`), `navigation`, `spawns`.
+
+## Pulido (vegetación y ambiente)
+- Props deterministas (`src/props.js`): árboles por tipo (conífera, frondoso, cerezo, sauce, ciprés), farolas con cabezal emisivo y estandartes de facción.
+- Fachadas de cristal (muros cortina), LOD1 por chunk (distancia), cúpula de cielo con gradiente y halo solar, líneas centrales en calzadas.
+- Pendiente: tests específicos de props, LOD de árboles, colisión con árboles/farolas.

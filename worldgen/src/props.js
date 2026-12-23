@@ -1,0 +1,22 @@
+/* Vegetacion y mobiliario urbano deterministas (parte del modelo de mundo, no del render). */
+export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
+  const props = [], K = 40, grid = new Map();
+  for (const b of buildings) { const R = Math.hypot(b.dimensions.width, b.dimensions.depth) / 2 + 2; for (let i = Math.floor((b.position.x - R) / K); i <= Math.floor((b.position.x + R) / K); i++) for (let j = Math.floor((b.position.z - R) / K); j <= Math.floor((b.position.z + R) / K); j++) { const k = i + ',' + j; (grid.get(k) || grid.set(k, []).get(k)).push(b); } }
+  const inBuilding = (x, z, m = 1.5) => { const l = grid.get(Math.floor(x / K) + ',' + Math.floor(z / K)); if (!l) return false; for (const b of l) { const c = Math.cos(b.rotation), s = Math.sin(b.rotation), dx = x - b.position.x, dz = z - b.position.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < b.dimensions.width / 2 + m && Math.abs(lz) < b.dimensions.depth / 2 + m) return true; } return false; };
+  const okGround = (x, z, wantSidewalk) => { const m = mask.at(x, z); if (wantSidewalk ? m !== 1 : m !== 0) return false; if (T.heightAt(x, z) < 1.4 || T.slopeAt(x, z) > .5) return false; if (zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r)) return false; return !inBuilding(x, z); };
+  const dens = F.vegetation.density, kind = F.vegetation.kind;
+  /* arboles de acera y farolas */
+  for (const e of graph.edges) { if (e.bridge || e.length < 14) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], ux = (B.x - A.x) / e.length, uz = (B.z - A.z) / e.length; let k = 0;
+    for (let t = 8; t < e.length - 8; t += 14, k++) for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side, off = e.width / 2 + 1.6;
+      const x = A.x + ux * t + nx * off, z = A.z + uz * t + nz * off;
+      if (e.type !== 'industrial' && e.type !== 'military' && rng.chance(dens * .55) && okGround(x, z, true)) props.push({ type: 'tree', kind, x, y: T.heightAt(x, z), z, s: rng.range(.8, 1.25), rot: rng.range(0, 6.28) });
+      if (k % 2 === (side > 0 ? 0 : 1) && e.width >= 6 && okGround(x - nx * .6, z - nz * .6, true)) props.push({ type: 'lamp', x: x - nx * .6, y: T.heightAt(x, z), z: z - nz * .6, rot: Math.atan2(nx, nz), banner: e.type === 'main' && k % 4 === 0 }); } }
+  /* parques */
+  for (const D of Dm.districts) { if (D.type !== 'park') continue; const n = Math.min(260, Math.floor(D.area / 160)); let tries = 0, got = 0; while (got < n && tries++ < n * 6) { const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()) * Math.sqrt(D.area / 3.14), x = D.cx + Math.cos(a) * r, z = D.cz + Math.sin(a) * r;
+      if (Dm.at(x, z) !== D.id || !okGround(x, z, false)) continue; props.push({ type: 'tree', kind, x, y: T.heightAt(x, z), z, s: rng.range(.9, 1.5), rot: rng.range(0, 6.28) }); got++; } }
+  /* jardines entre edificios (residencial) y cinturon de bosque exterior */
+  for (let i = 0; i < 2600; i++) { const x = rng.range(-880, 880), z = rng.range(-880, 880), d = Dm.at(x, z); const urban = d >= 0;
+    if (urban && (Dm.districts[d].type === 'industrial' || Dm.districts[d].type === 'military' || Dm.districts[d].type === 'spaceport' || !rng.chance(dens * .25))) continue; if (!urban && !rng.chance(.55)) continue; if (!okGround(x, z, false)) continue;
+    const h = T.heightAt(x, z); props.push({ type: 'tree', kind: !urban && h > 40 && F.id !== 'davion' ? 'conifer' : kind, x, y: h, z, s: rng.range(.8, 1.7), rot: rng.range(0, 6.28) }); }
+  return props;
+}

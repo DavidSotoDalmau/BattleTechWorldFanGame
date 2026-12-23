@@ -32,7 +32,7 @@ const tiers = (A, P, pal, roofCol, bodyCol, n, w, d, hh, curve) => { let y = 0; 
 export function buildParts(b, pal, F) {
   const { width: w, height: h, depth: d } = b.dimensions, r = stream(b.seed || 1, 'geo'), A = mk(b), W = () => r.pick(pal.wall), R = () => r.pick(pal.roof), arc = b.archetype;
   const cont = (n) => Math.max(1, Math.round(n));
-  const tower = (glass) => { const base = h * .12, tw = w * .78, td = d * .78, body = glass ? '#5b7690' : W(); A.box(0, 0, 0, w, base, d, glass ? '#2c3944' : W(), 'win'); const steps = h > 90 ? 3 : 2; let y = base, hh = h - base; for (let i = 0; i < steps; i++) { const k = 1 - i * .16, sh = hh / steps; A.box(0, y, 0, tw * k, sh, td * k, body, 'win'); y += sh; } A.box(0, y, 0, tw * .4, h * .06, td * .4, '#30343a', 'plain'); A.cyl(0, y + h * .06, 0, .4, h * .12, '#8a8f98', 'plain', 6); };
+  const tower = (glass) => { const base = h * .12, tw = w * .78, td = d * .78, body = glass ? '#5b7690' : W(); A.box(0, 0, 0, w, base, d, glass ? '#2c3944' : W(), glass ? 'glass' : 'win'); const steps = h > 90 ? 3 : 2; let y = base, hh = h - base; for (let i = 0; i < steps; i++) { const k = 1 - i * .16, sh = hh / steps; A.box(0, y, 0, tw * k, sh, td * k, body, glass ? 'glass' : 'win'); y += sh; } A.box(0, y, 0, tw * .4, h * .06, td * .4, '#30343a', 'plain'); A.cyl(0, y + h * .06, 0, .4, h * .12, '#8a8f98', 'plain', 6); };
   const gabled = (wallC, k = .45) => { A.box(0, 0, 0, w, h * .72, d, wallC, 'win'); A.gable(0, h * .72, 0, w * 1.06, h * k, d * 1.1, R()); };
   switch (arc) {
     case 'jp_house': A.box(0, 0, 0, w * .82, h * .55, d * .82, '#4a3a2c', 'plain'); A.hip(0, h * .55, 0, w * 1.15, h * .45, d * 1.15, R()); A.box(0, 0, d * .42, w * .5, h * .4, .3, '#d9cfba', 'plain'); break;
