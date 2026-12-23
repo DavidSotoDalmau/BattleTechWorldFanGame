@@ -90,9 +90,10 @@ vec4 dd=tri(dA,vWP,tw,sA);
 dd=mix(dd,tri(dB,vWP,tw,sB),sel);
 #endif
 #ifdef ROADS
-{float rm=texture2D(rmask,(vWP.xz+rmHalf)/rmSize).r;asphv=smoothstep(.62,.78,rm);walkv=smoothstep(.25,.4,rm)*(1.-asphv);
+{float sd=texture2D(rmask,(vWP.xz+rmHalf)/rmSize).r*16.-8.;asphv=1.-smoothstep(-.12,.12,sd);walkv=(1.-smoothstep(2.88,3.12,sd))*(1.-asphv);
 dd=mix(dd,tri(dR,vWP,tw,sR),asphv);dd=mix(dd,tri(dS,vWP,tw,sS),walkv);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.165,.18),asphv);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.48,.44),walkv);}
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.165,.18),asphv);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.48,.44),walkv);
+diffuseColor.rgb*=1.-.3*(1.-smoothstep(.0,.35,abs(sd)))*step(-.01,sd+.4);}
 #endif
 float mac=tri(dM,vWP,tw,.012).r;
 vec3 alb=mix(vec3(1.),dd.rgb*2.,str*mix(.3,1.,fdist));

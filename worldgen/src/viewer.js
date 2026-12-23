@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildParts, mk } from './buildingGeo.js';
 import { FACTIONS } from './factions.js';
 import { addDetail } from './materials.js';
+import { roadSdf } from './roadSdf.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -88,7 +89,7 @@ export class Viewer {
       c.multiplyScalar(.92 + .16 * ((Math.sin(x * .13) * Math.cos(z * .11)) * .5 + .5)); colr[k] = c.r; colr[k + 1] = c.g; colr[k + 2] = c.b; }
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, d = a + n, e = d + 1; idx.push(a, d, b, b, d, e); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const tm = addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { a: 'grass_path_2', b: 'rock_boulder_cracked', scaleA: .22, scaleB: .12, str: .9, nk: 1, fade: 380, wet: this.wet, road: (() => { const M = w.roadMask, d = new Uint8Array(M.n * M.n); for (let i = 0; i < d.length; i++) d[i] = M.mask[i] === 2 ? 255 : M.mask[i] === 1 ? 128 : 0; const t = new THREE.DataTexture(d, M.n, M.n, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return { tex: t, size: M.n * M.res, half: M.half }; })() }); (this.extraMats || (this.extraMats = [])).push(tm); const m = new THREE.Mesh(g, tm); m.receiveShadow = true; return m;
+    const tm = addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { a: 'grass_path_2', b: 'rock_boulder_cracked', scaleA: .22, scaleB: .12, str: .9, nk: 1, fade: 380, wet: this.wet, road: (() => { const S = this.sdf = roadSdf(w.roads, w.terrain.size, 1.5), d = new Uint8Array(S.n * S.n); for (let i = 0; i < d.length; i++) d[i] = Math.round((Math.max(-S.clampD, Math.min(S.clampD, S.data[i])) + S.clampD) / (2 * S.clampD) * 255); const t = new THREE.DataTexture(d, S.n, S.n, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return { tex: t, size: S.n * S.res, half: S.half, off: S.res * .5 }; })() }); (this.extraMats || (this.extraMats = [])).push(tm); const m = new THREE.Mesh(g, tm); m.receiveShadow = true; return m;
   }
   waterMesh(w) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w.terrain.size, w.terrain.size), new THREE.MeshStandardMaterial({ color: '#2d5f7a', roughness: .06, metalness: .25, transparent: true, opacity: .86 })); m.rotation.x = -Math.PI / 2; m.position.y = -.05; return m; }
   roadMesh(w) {
@@ -110,11 +111,11 @@ export class Viewer {
     { const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); }
     const m = new THREE.Mesh(g, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: 'asphalt_02', b: 'concrete_pavement', selB: true, scaleA: .22, scaleB: .3, str: .95, nk: 1, fade: 260, wet: this.wet, neon: this.neon })); m.receiveShadow = true; return m; }
   curbMesh(w) {
-    const T = w.terrain, M = w.roadMask, nodes = w.roads.nodes, geos = [], c = new THREE.Color('#a29d91'); let n = 0;
+    const T = w.terrain, S = this.sdf, nodes = w.roads.nodes, geos = [], c = new THREE.Color('#a8a396');
     for (const e of w.roads.edges) { if (e.bridge || e.type === 'pedestrian') continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, hw = e.width / 2;
       for (let t = 1; t < L; t += 2) for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side, x = A.x + ux * t + nx * (hw + .12), z = A.z + uz * t + nz * (hw + .12);
-        if (M.at(x - nx * 1.3, z - nz * 1.3) !== 2 || M.at(x + nx * 1.3, z + nz * 1.3) !== 1) continue; const y = T.heightAt(x, z);
-        const g = new THREE.BoxGeometry(.3, .2, 2.1).toNonIndexed(); g.rotateY(Math.atan2(ux, uz)); g.translate(x, y + .08, z); const col = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < col.length; k += 3) { col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(g); n++; } }
+        if (Math.abs(S.at(x - nx * .12, z - nz * .12)) > .3 || S.at(x - nx * 1.2, z - nz * 1.2) > -.6 || S.at(x + nx * 1.2, z + nz * 1.2) < .6) continue; const y = T.heightAt(x, z);
+        const g = new THREE.BoxGeometry(.28, .2, 2.05).toNonIndexed(); g.rotateY(Math.atan2(ux, uz)); g.translate(x, y + .08, z); const col = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < col.length; k += 3) { col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(g); } }
     if (!geos.length) return new THREE.Group(); const m = new THREE.Mesh(mergeGeometries(geos, false), addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), { a: 'concrete_pavement', scaleA: .6, str: .7, nk: 1, fade: 150 })); m.receiveShadow = true; m.castShadow = false; return m; }
   buildingMeshes(w, F, group) {
     const pal = F.palette, chunks = new Map(), CH = 200;

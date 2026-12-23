@@ -59,3 +59,6 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Torres rediseñadas (podio, fuste con retranqueos, pilares, remate con antena) y ventanas alineadas a plantas (se acabó el moiré).
 - Puertas en todos los edificios (acceso grande con marquesina en torres/edificios grandes), orientadas a la calle.
 - Pasos de cebra en bocacalles y bordillos con volumen.
+
+## Pulido 7 (aceras)
+- La calzada y la acera se renderizan con un campo de distancia con signo (`src/roadSdf.js`) interpolado en el shader: bordes rectos y suaves, uniones redondeadas, línea de cuneta. Los bordillos 3D se colocan sobre el contorno exacto de la calzada.
