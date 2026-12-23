@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from './rng.js';
 
-const N = 256;
+const N = 512;
 /* ruido de valor periodico: lattice f x f envuelto */
 function tile(f, rnd, oct = 4) {
   const out = new Float32Array(N * N);
@@ -29,16 +29,16 @@ const cache = {};
 export function procTex(kind) {
   if (cache[kind]) return cache[kind];
   const rnd = mulberry32(kind.split('').reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7));
-  const lo = tile(3, rnd, 4), hi = tile(32, rnd, 2), mid = tile(8, rnd, 3), rid = tile(5, rnd, 3);
+  const lo = tile(3, rnd, 4), hi = tile(64, rnd, 2), mid = tile(8, rnd, 3), rid = tile(5, rnd, 3);
   let t;
   if (kind === 'asphalt') t = make((x, y) => { const i = y * N + x, crack = Math.abs(rid[i] - .5) < .004 && mid[i] > .6 ? .16 : 0, sp = hi[i] > .9 ? .12 : 0, patch = mid[i] > .62 ? -.05 : 0; return [.5 + (hi[i] - .5) * .22 + (lo[i] - .5) * .2 + sp + patch - crack, .62 + hi[i] * .3 + (mid[i] > .62 ? .12 : 0) - crack]; });
-  else if (kind === 'concrete') t = make((x, y) => { const i = y * N + x, jx = x % 128 < 2 || y % 64 < 2 ? -.09 : 0, stain = Math.max(0, lo[i] - .55) * .6; return [.55 + (hi[i] - .5) * .2 + (mid[i] - .5) * .2 + jx - stain, .8 + hi[i] * .2]; });
-  else if (kind === 'brick') t = make((x, y) => { const i = y * N + x, row = Math.floor(y / 16), bx = (x + (row % 2) * 16) % 32, mort = bx < 2 || y % 16 < 2, br = ((Math.floor((x + (row % 2) * 16) / 32) * 7 + row * 13) % 11) / 11; return mort ? [.7 + hi[i] * .1, .95] : [.42 + br * .22 + (hi[i] - .5) * .25 + (lo[i] - .5) * .2, .75 + hi[i] * .2]; });
+  else if (kind === 'concrete') t = make((x, y) => { const i = y * N + x, jx = x % 256 < 3 || y % 128 < 3 ? -.09 : 0, stain = Math.max(0, lo[i] - .55) * .6; return [.55 + (hi[i] - .5) * .2 + (mid[i] - .5) * .2 + jx - stain, .8 + hi[i] * .2]; });
+  else if (kind === 'brick') t = make((x, y) => { const i = y * N + x, row = Math.floor(y / 32), bx = (x + (row % 2) * 32) % 64, mort = bx < 3 || y % 32 < 3, br = ((Math.floor((x + (row % 2) * 32) / 64) * 7 + row * 13) % 11) / 11; return mort ? [.7 + hi[i] * .1, .95] : [.42 + br * .22 + (hi[i] - .5) * .25 + (lo[i] - .5) * .2, .75 + hi[i] * .2]; });
   else if (kind === 'plaster') t = make((x, y) => { const i = y * N + x; return [.58 + (hi[i] - .5) * .14 + (mid[i] - .5) * .14 + (lo[i] - .5) * .1, .85 + hi[i] * .15]; });
-  else if (kind === 'roof') t = make((x, y) => { const i = y * N + x, row = y % 16, col = (x + (Math.floor(y / 16) % 2) * 8) % 16, edge = row < 2 || col < 1 ? -.2 : row > 12 ? -.06 : 0; return [.5 + edge + (hi[i] - .5) * .25 + (mid[i] - .5) * .25, .7 + hi[i] * .2]; });
+  else if (kind === 'roof') t = make((x, y) => { const i = y * N + x, row = y % 16, col = (x + (Math.floor(y / 32) % 2) * 8) % 16, edge = row < 2 || col < 1 ? -.2 : row > 12 ? -.06 : 0; return [.5 + edge + (hi[i] - .5) * .25 + (mid[i] - .5) * .25, .7 + hi[i] * .2]; });
   else if (kind === 'grass') t = make((x, y) => { const i = y * N + x; return [.5 + (hi[i] - .5) * .3 + (mid[i] - .5) * .25 + (lo[i] - .5) * .25, .9 + hi[i] * .1]; });
   else if (kind === 'rock') t = make((x, y) => { const i = y * N + x, ri = 1 - Math.abs(rid[i] - .5) * 2; return [.4 + ri * ri * .35 + (hi[i] - .5) * .3 + (mid[i] - .5) * .25, .9]; });
-  else if (kind === 'sidewalk') t = make((x, y) => { const i = y * N + x, j = x % 64 < 2 || y % 64 < 2 ? -.14 : 0; return [.56 + (hi[i] - .5) * .3 + (mid[i] - .5) * .25 + j, .85]; });
+  else if (kind === 'sidewalk') t = make((x, y) => { const i = y * N + x, j = x % 128 < 3 || y % 128 < 3 ? -.14 : 0; return [.56 + (hi[i] - .5) * .3 + (mid[i] - .5) * .25 + j, .85]; });
   cache[kind] = t; return t;
 }
 
@@ -62,10 +62,10 @@ vec4 dd=tri(dA,vWP,tw,sA);
 float steep=1.-smoothstep(.55,.85,normalize(vWN).y);dd=mix(dd,tri(dB,vWP,tw,sB),steep);
 #endif
 vec4 dmac=tri(dM,vWP,tw,sA*.07);
-float lum=dd.r*(.75+dmac.r*.5);
+vec4 dmi=tri(dA,vWP,tw,sA*7.3);float lum=dd.r*(.75+dmac.r*.5)*(.85+dmi.r*.3);
 diffuseColor.rgb*=mix(1.,lum*2.,str*mix(.25,1.,fd));
 if(streak>0.){float sk=texture2D(dM,vec2((vWP.x+vWP.z)*.05,vWP.y*.012)).r;float wall=1.-abs(normalize(vWN).y);diffuseColor.rgb*=1.-streak*wall*smoothstep(.45,.8,sk)*.55;}
-float dh=dd.r;`)
+float dh=dd.r+(dmi.r-.5)*.6*(1.-smoothstep(8.,40.,dist));`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor=clamp(roughnessFactor*(.6+dd.a*.8),.05,1.);
 if(wet>0.){float pd=smoothstep(.56,.7,dmac.r+dd.r*.12);roughnessFactor=mix(roughnessFactor,.08,pd*wet);diffuseColor.rgb*=1.-.35*pd*wet;}`)
