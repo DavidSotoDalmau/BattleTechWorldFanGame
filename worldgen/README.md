@@ -54,3 +54,8 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Cerezos con copa de tarjetas de pétalos (alpha), ramas y alfombra de pétalos; arces, coníferas y demás especies con copas de tarjetas; mezcla de especies por facción.
 - Farolas separadas de los árboles (distancia mínima) y orientadas hacia la calzada.
 - Neón en charcos desactivado (se veía como confeti); pendiente hacerlo bien con reflejos reales.
+
+## Pulido 6
+- Torres rediseñadas (podio, fuste con retranqueos, pilares, remate con antena) y ventanas alineadas a plantas (se acabó el moiré).
+- Puertas en todos los edificios (acceso grande con marquesina en torres/edificios grandes), orientadas a la calle.
+- Pasos de cebra en bocacalles y bordillos con volumen.

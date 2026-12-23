@@ -74,7 +74,7 @@ export class Viewer {
   load(world, dbgMode = 'none') {
     if (this.worldGroup) { this.scene.remove(this.worldGroup); this.worldGroup.traverse((o) => { o.geometry?.dispose?.(); }); }
     this.world = world; const F = FACTIONS[world.faction], g = new THREE.Group(); this.worldGroup = g; this.scene.add(g);
-    this.setupMaterials(F); g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world)); g.add(this.roadMesh(world)); this.buildingMeshes(world, F, g);
+    this.setupMaterials(F); g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world)); g.add(this.roadMesh(world)); g.add(this.curbMesh(world)); this.buildingMeshes(world, F, g);
     if (dbgMode === 'parcels') g.add(this.parcelDebug(world));
     this.index(world); this.setCamera(this.mode, true);
   }
@@ -101,9 +101,21 @@ export class Viewer {
     for (const e of w.roads.edges) { if (e.width < 10 || e.pedestrian) continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz * .14, nz = ux * .14; cc.set('#d8d2a6');
       const m0 = e.width / 2 + 4; for (let t = m0; t < L - m0 - 3.2; t += 7) { const x0 = A.x + ux * t, z0 = A.z + uz * t, x1 = x0 + ux * 3.2, z1 = z0 + uz * 3.2, y0 = (e.bridge ? Math.max(1.2, A.y + (B.y - A.y) * t / L) + .75 : T.heightAt(x0, z0)) + .14, y1 = (e.bridge ? Math.max(1.2, A.y + (B.y - A.y) * (t + 3.2) / L) + .75 : T.heightAt(x1, z1)) + .14, base = pos.length / 3;
         pos.push(x0 + nx, y0, z0 + nz, x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz); for (let k = 0; k < 4; k++) col.push(cc.r, cc.g, cc.b); idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); } }
+    /* pasos de cebra en las bocacalles (nodos con 3+ tramos) */
+    { const deg = new Uint8Array(nodes.length), mw = new Float32Array(nodes.length); for (const e of w.roads.edges) { if (e.bridge) continue; deg[e.a]++; deg[e.b]++; for (const n of [e.a, e.b]) mw[n] = Math.max(mw[n], e.width); } cc.set('#e6e2d2');
+      for (const e of w.roads.edges) { if (e.bridge || e.type === 'pedestrian' || e.width < 6.5) continue; for (const end of [0, 1]) { const n = end ? e.b : e.a; if (deg[n] < 3) continue; const A = nodes[end ? e.b : e.a], B = nodes[end ? e.a : e.b], L = e.length, t0 = mw[n] / 2 + 3.5; if (L < t0 * 2 + 4) continue; const ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, px = -uz, pz = ux;
+          for (let s = -(e.width / 2 - 1); s <= e.width / 2 - 1 + .01; s += 1.15) for (const [d0, d1] of [[t0, t0 + 3]]) { const x0 = A.x + ux * d0 + px * s, z0 = A.z + uz * d0 + pz * s, x1 = A.x + ux * d1 + px * s, z1 = A.z + uz * d1 + pz * s, hw = .28, base = pos.length / 3, y0 = T.heightAt(x0, z0) + .14, y1 = T.heightAt(x1, z1) + .14;
+            pos.push(x0 + px * hw, y0, z0 + pz * hw, x0 - px * hw, y0, z0 - pz * hw, x1 + px * hw, y1, z1 + pz * hw, x1 - px * hw, y1, z1 - pz * hw); for (let k = 0; k < 4; k++) col.push(cc.r, cc.g, cc.b); idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); } } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     { const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); }
     const m = new THREE.Mesh(g, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: 'asphalt_02', b: 'concrete_pavement', selB: true, scaleA: .22, scaleB: .3, str: .95, nk: 1, fade: 260, wet: this.wet, neon: this.neon })); m.receiveShadow = true; return m; }
+  curbMesh(w) {
+    const T = w.terrain, M = w.roadMask, nodes = w.roads.nodes, geos = [], c = new THREE.Color('#a29d91'); let n = 0;
+    for (const e of w.roads.edges) { if (e.bridge || e.type === 'pedestrian') continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, hw = e.width / 2;
+      for (let t = 1; t < L; t += 2) for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side, x = A.x + ux * t + nx * (hw + .12), z = A.z + uz * t + nz * (hw + .12);
+        if (M.at(x - nx * 1.3, z - nz * 1.3) !== 2 || M.at(x + nx * 1.3, z + nz * 1.3) !== 1) continue; const y = T.heightAt(x, z);
+        const g = new THREE.BoxGeometry(.3, .2, 2.1).toNonIndexed(); g.rotateY(Math.atan2(ux, uz)); g.translate(x, y + .08, z); const col = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < col.length; k += 3) { col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(g); n++; } }
+    if (!geos.length) return new THREE.Group(); const m = new THREE.Mesh(mergeGeometries(geos, false), addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), { a: 'concrete_pavement', scaleA: .6, str: .7, nk: 1, fade: 150 })); m.receiveShadow = true; m.castShadow = false; return m; }
   buildingMeshes(w, F, group) {
     const pal = F.palette, chunks = new Map(), CH = 200;
     const toNI = (fa, color) => { const cl = new THREE.Color(color), ar = new Float32Array(fa.attributes.position.count * 3); for (let i = 0; i < ar.length; i += 3) { ar[i] = cl.r; ar[i + 1] = cl.g; ar[i + 2] = cl.b; } fa.setAttribute('color', new THREE.BufferAttribute(ar, 3)); return fa; };

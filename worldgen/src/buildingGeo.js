@@ -7,7 +7,7 @@ const col = new THREE.Color();
 function paint(g, hex) { col.set(hex); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 function uvWall(g, S = 4) { /* uv en metros para BoxGeometry: caras px,nx (d,h) pz,nz (w,h) py,ny (w,d) */
   const p = g.parameters, dims = [[p.depth, p.height], [p.depth, p.height], [p.width, p.depth], [p.width, p.depth], [p.width, p.height], [p.width, p.height]], uv = g.attributes.uv;
-  for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * dims[f][0] / S, uv.getY(i) * dims[f][1] / 3.6); } return g; }
+  for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(dims[f][0] / 8)), uv.getY(i) * Math.max(1, Math.round(dims[f][1] / 7.2))); } return g; }
 export function mk(P) {
   const parts = [], rot = (g, ry) => { if (ry) g.rotateY(ry); return g; };
   const finish = (g, color, kind) => { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); paint(g, color); parts.push({ geo: g, kind }); };
@@ -32,7 +32,12 @@ const tiers = (A, P, pal, roofCol, bodyCol, n, w, d, hh, curve) => { let y = 0; 
 export function buildParts(b, pal, F) {
   const { width: w, height: h, depth: d } = b.dimensions, r = stream(b.seed || 1, 'geo'), A = mk(b), W = () => r.pick(pal.wall), R = () => r.pick(pal.roof), arc = b.archetype;
   const cont = (n) => Math.max(1, Math.round(n));
-  const tower = (glass) => { const base = h * .12, tw = w * .78, td = d * .78, body = glass ? '#5b7690' : W(); A.box(0, 0, 0, w, base, d, glass ? '#2c3944' : W(), glass ? 'glass' : 'win'); const steps = h > 90 ? 3 : 2; let y = base, hh = h - base; for (let i = 0; i < steps; i++) { const k = 1 - i * .16, sh = hh / steps; A.box(0, y, 0, tw * k, sh, td * k, body, glass ? 'glass' : 'win'); y += sh; } A.box(0, y, 0, tw * .4, h * .06, td * .4, '#30343a', 'plain'); A.cyl(0, y + h * .06, 0, .4, h * .12, '#8a8f98', 'plain', 6); };
+  const tower = (glass) => { const kind = glass ? 'glass' : 'win', podH = Math.min(14, Math.max(7.2, h * .1)), body = glass ? '#5b7690' : W(), tw = w * .84, td = d * .84;
+    A.box(0, 0, 0, w, podH, d, glass ? '#2c3944' : '#6b6a66', 'plain'); A.box(0, 1.2, 0, w * 1.002, podH - 2.4, d * 1.002, glass ? '#3a5064' : W(), kind); // zocalo y banda acristalada del podio
+    const shaftH = h - podH, s1 = shaftH * .58, s2 = shaftH * .27, s3 = shaftH * .15; let y = podH;
+    A.box(0, y, 0, tw, s1, td, body, kind); y += s1; A.box(0, y, 0, tw * .84, s2, td * .84, body, kind); y += s2; A.box(0, y, 0, tw * .66, s3, td * .66, body, kind); y += s3;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) A.box(sx * (tw / 2 - .3), podH, sz * (td / 2 - .3), .8, s1, .8, '#3a3d42', 'plain'); // pilares de esquina
+    A.box(0, y, 0, tw * .5, h * .04, td * .5, '#30343a', 'plain'); A.cyl(tw * .12, y + h * .04, 0, .35, h * .13, '#8a8f98', 'plain', 6); A.cyl(-tw * .1, y + h * .04, td * .1, .5, 2.2, '#6d727a', 'plain', 8); };
   const clutter = (y) => { const n = 2 + Math.floor(r.range(0, 4)); for (let i = 0; i < n; i++) { const bw = r.range(1.4, 3.2), bd = r.range(1.2, 2.6), bh = r.range(.8, 1.8), x = r.range(-w * .3, w * .3), z = r.range(-d * .3, d * .3); A.box(x, y, z, bw, bh, bd, r.pick(['#8c8f94', '#a5a8ad', '#6f7378']), 'plain'); }
     if (r.chance(.45)) A.cyl(r.range(-w * .25, w * .25), y, r.range(-d * .25, d * .25), 1, 2.4, '#7d6f62', 'plain', 12); if (r.chance(.6)) A.cyl(r.range(-w * .3, w * .3), y, r.range(-d * .3, d * .3), .07, r.range(3, 7), '#3a3d42', 'plain', 4); };
   const gabled = (wallC, k = .45) => { A.box(0, 0, 0, w, h * .72, d, wallC, 'win'); A.gable(0, h * .72, 0, w * 1.06, h * k, d * 1.1, R()); };
@@ -64,5 +69,8 @@ export function buildParts(b, pal, F) {
     case 'cn_admin_mega': { A.box(0, 0, 0, w, h * .1, d, '#57655c', 'win'); A.box(-w * .22, h * .1, 0, w * .32, h * .9, d * .5, '#cfc6a8', 'win'); A.box(w * .22, h * .1, 0, w * .32, h * .75, d * .5, '#cfc6a8', 'win'); A.hip(-w * .22, h, 0, w * .4, 7, d * .6, '#2f6b52'); A.hip(w * .22, h * .85, 0, w * .4, 7, d * .6, '#2f6b52'); break; }
     default: A.box(0, 0, 0, w, h, d, W(), 'win'); A.box(0, h, 0, w, .6, d, '#4a4d52', 'plain');
   }
+  if (!['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda'].includes(arc)) { const big = h > 30 || w > 22 || !!b.landmark, zf = arc === 'jp_house' ? d * .41 : d / 2, dw = big ? 4.4 : 2.1, dh = big ? 3.6 : 2.7, leaf = pal.accent || '#444';
+    A.box(0, 0, zf + .05, dw + .6, dh + .3, .5, '#9d988c', 'plain'); A.box(0, 0, zf + .3, dw, dh, .25, big ? '#16202a' : leaf, big ? 'glass' : 'plain'); A.box(0, 0, zf + .95, dw + 1.4, .22, 1.8, '#8a867c', 'plain');
+    if (big) { A.box(0, dh + .5, zf + 1.3, dw + 2.4, .3, 2.6, '#2a2d32', 'plain'); } else A.box(0, dh + .35, zf + .6, dw + 1, .18, 1.2, '#4a4d52', 'plain'); }
   return A.parts;
 }
