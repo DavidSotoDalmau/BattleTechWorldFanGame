@@ -14,6 +14,7 @@ function cfBldTpl(key){
 const _cfBuildingR=cfBuilding;
 cfBuilding=function(style0,w,d,h,code,rnd,real){
   const style=style0;
+  if(real&&CF.orgOn){if((CF.realN||0)>=80||rnd()>.25)real=false;else CF.realN=(CF.realN||0)+1;}
   if(real&&BLD_N[style]){
     const t=cfBldTpl(style+(1+Math.floor(rnd()*BLD_N[style])%BLD_N[style]));
     if(t){if(t.reg!==CF.root){t.reg=CF.root;t.g.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m&&m.map&&!m.userData.nl){m.userData.nl=1;m.emissiveMap=m.map;m.emissive=new THREE.Color(0xffffff);m.emissiveIntensity=0;CF.win.push({set emissiveIntensity(v){m.emissiveIntensity=v*.2;}});}else if(m&&m.userData.nl)CF.win.push({set emissiveIntensity(v){m.emissiveIntensity=v*.2;}});});});}

@@ -224,7 +224,7 @@ function cfcTrees(){
   return found.length;}
 {const _w5=cfBuildWorld;cfBuildWorld=function(){const r=_w5.apply(this,arguments);try{cfcTrees();}catch(e){console.warn('trees',e);}return r;};}
 
-{const _a6=cfaStep;cfaStep=function(dt){_a6.apply(this,arguments);if(CF.treeIM){const tk=(cfaStep.k=(cfaStep.k||0)+1)%10;if(!tk)CF.treeIM.forEach(im=>{im.visible=Math.hypot(im.userData.cx-CF.px,im.userData.cz-CF.pz)<230;});}};}
+{const _a6=cfaStep;cfaStep=function(dt){_a6.apply(this,arguments);if(CF.treeIM){const tk=(cfaStep.k=(cfaStep.k||0)+1)%10;if(!tk)CF.treeIM.forEach(im=>{im.visible=Math.hypot(im.userData.cx-CF.px,im.userData.cz-CF.pz)<(CF.orgOn?((typeof cfmSmall==='function'&&cfmSmall())?95:(im.userData.far?105:150)):230);});}};}
 
 
 /* ====== Saneado: nada tapa puertas ni puntos de misión, nada dentro de paredes ====== */

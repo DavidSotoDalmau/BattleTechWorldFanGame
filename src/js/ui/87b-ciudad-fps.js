@@ -44,7 +44,7 @@ function cfIconTex(kind,open){
     else{g.fillStyle='#c9a227';g.beginPath();g.arc(64,64,44,0,7);g.fill();g.lineWidth=7;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.font='900 56px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('★',64,68);}});
 }
 function cfBuildWorld(){
-  CF.orgOn=false;
+  CF.orgOn=false;CF.blds=[];CF.realN=0;
   const m=CW.m,K=CFK,code=OWN(S.loc)||'def',styles=cfStyleOf(code),P=cfPalOf(code);
   if(CF.root){CF.sc.remove(CF.root);fc3Clear(CF.root);}
   CF.root=new THREE.Group();CF.sc.add(CF.root);CF.win=[];CF.bulbs=[];CF.spin=[];CF.facm=null;CF.mats=null;CF.neon=null;CF.lamps=[];CF.props=[];CF.sanit=null;CF.peds=[];CF.marks=[];CF.anim=[];
@@ -70,7 +70,7 @@ function cfBuildWorld(){
     if(!(c.t==='res'||c.t==='poi'||c.t==='lm'))return;
     const nb=CF.orgOn?[]:cityNb(m,c);let d0=CF.orgOn?0:(c.side!=null?c.side:nb.findIndex(n=>n&&n.rd));if(d0<0)d0=nb.findIndex(n=>n&&n.t==='plaza');if(d0<0)d0=0;
     const ry=CF.orgOn?0:dirTo(c,d0),rnd=rndOf(c.i*131+7),poi=c.t!=='res',dt=CF.orgOn?Math.max(0,5-c.dh):Math.max(0,5-hdist(c,m.hub)),
-      grp=new THREE.Group(),og=CF.orgOn?cfoBld(c):null;grp.position.set(og?og.x:c.wx*K,og?og.y:.58,og?og.z:c.wz*K);grp.userData.org=1;if(og&&c.lw)grp.scale.x=Math.max(.95,Math.min(1.35,(c.lw-.8)/9.6));grp.rotation.y=og?og.ry:ry;CF.root.add(grp);
+      grp=new THREE.Group(),og=CF.orgOn?cfoBld(c):null;grp.position.set(og?og.x:c.wx*K,og?og.y:.58,og?og.z:c.wz*K);grp.userData.org=1;if(og){grp.userData.bld=1;(CF.blds||(CF.blds=[])).push(grp);}if(og&&c.lw)grp.scale.x=Math.max(.95,Math.min(1.35,(c.lw-.8)/9.6));grp.rotation.y=og?og.ry:ry;if(og&&c.dnn>.35&&c.t==='res'){const hh=hash2(c.i,8,8);grp.scale.y=1+c.dnn*(hh<.35?2.6:hh<.7?1.4:.5);}CF.root.add(grp);
     const mk=(style,w,d,h,x,z,real)=>{const b=cfBuilding(style,w,d,h,code,rnd,real);b.position.set(x,0,z);grp.add(b);return b;};
     if(poi){const st=styles[Math.floor(hash2(c.i,4,4)*styles.length)],h=16+dt*3+rnd()*6,pbld=mk(st,9.5,8.5,h,0,-.8,true);
       const p=c.t==='lm'?{n:LT(c.lm.n),ic:c.lm.ic,col:c.lm.col}:POIS.find(q=>q.id===c.id);

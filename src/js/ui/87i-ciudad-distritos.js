@@ -48,6 +48,7 @@ function cfcTpl(f){if(f in CFC_TPL)return CFC_TPL[f];let r=null;
   return CFC_TPL[f]=r;}
 function cfcModel(grp,name,w,d,h,c,rnd){
   const L=CFC_MDL[name==='apt'&&(c.rich||.5)<.3?'aptp':name];if(!L)return false;
+  if(CF.orgOn){if((CF.realN||0)>=80||rnd()>.25)return false;CF.realN=(CF.realN||0)+1;}
   const t=cfcTpl(L[Math.floor(rnd()*L.length)%L.length]);if(!t)return false;
   if(t.reg!==CF.root){t.reg=CF.root;t.g.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(!m)return;if(m.map&&!m.userData.nl){m.userData.nl=1;m.emissiveMap=m.map;m.emissive=new THREE.Color(0xffffff);m.emissiveIntensity=0;}if(m.userData.nl)CF.win.push({set emissiveIntensity(v){m.emissiveIntensity=v*.2;}});});});}
   const s=t.sz,k=Math.min(w/s.x,d/s.z),tall=name==='apt'||name==='shop'||name==='warehouse'?Math.max(.75,Math.min(2.3,h/(s.y*k))):1,c2=t.g.clone(true);
