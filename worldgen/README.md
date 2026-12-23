@@ -42,3 +42,9 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Ventanas con marco, parteluces y cristal reflectante (rugosidad/metal por mapa + reflejo del cielo vía PMREM).
 - Kurita y Liao: charcos con reflejos de neón falsos (emisivo procedural) en calles mojadas al atardecer y de noche.
 - Pendiente: reflejos de neón reales (planar/SSR), LOD de texturas, texturas de cristal/metal y vegetación fotográficas.
+
+## Mundo (pulido 4)
+- Árboles con copas orgánicas (lóbulos desplazados, degradado, variación por instancia), coníferas por pisos.
+- Coches aparcados (instanciados, pintura metálica reflectante) junto a los bordillos de calles locales.
+- Azoteas con unidades de aire, depósitos y antenas; tejados oscurecidos para legibilidad desde el aire.
+- Exposición por hora del día.

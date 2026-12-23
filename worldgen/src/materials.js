@@ -60,7 +60,7 @@ export function addDetail(mat, o) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
-    const defs = (o.b ? '#define DETAIL_B\n' : '') + (o.selB ? '#define SEL_B\n' : '');
+    const defs = (o.topDark ? '#define TOPDARK\n' : '') + (o.b ? '#define DETAIL_B\n' : '') + (o.selB ? '#define SEL_B\n' : '');
     sh.fragmentShader = defs + sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWP;varying vec3 vWN;uniform sampler2D dA,nA,dB,nB,dM;uniform float sA,sB,str,nk,streak,fadeD,wet,neon;
 vec4 tri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s)*w.x+texture2D(t,p.xz*s)*w.y+texture2D(t,p.xy*s)*w.z;}
@@ -87,6 +87,9 @@ dd=mix(dd,tri(dB,vWP,tw,sB),sel);
 float mac=tri(dM,vWP,tw,.012).r;
 vec3 alb=mix(vec3(1.),dd.rgb*2.,str*mix(.3,1.,fdist));
 diffuseColor.rgb*=alb*(.8+mac*.4);
+#ifdef TOPDARK
+diffuseColor.rgb*=mix(1.,.36,smoothstep(.6,.9,wN.y));
+#endif
 if(streak>0.){float sk=texture2D(dM,vec2((vWP.x+vWP.z)*.05,vWP.y*.012)).r;float wall=1.-abs(wN.y);diffuseColor.rgb*=1.-streak*wall*smoothstep(.45,.8,sk)*.5;}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor=clamp(roughnessFactor*mix(1.,dd.a*1.25,.9),.05,1.);
@@ -101,6 +104,6 @@ wn=normalize(mix(wn,triN(nB,vWP,tw,sB,wN),sel));
 vec3 vn=normalize((viewMatrix*vec4(wn,0.)).xyz);
 normal=normalize(mix(normal,vn,clamp(nk*fdist,0.,1.)));}`);
   };
-  const uid = 'det' + (++UID); mat.customProgramCacheKey = () => uid + (o.b ? 'B' : '') + (o.selB ? 'L' : '') + (o.streak ? 'S' : '');
+  const uid = 'det' + (++UID); mat.customProgramCacheKey = () => uid + (o.b ? 'B' : '') + (o.selB ? 'L' : '') + (o.streak ? 'S' : '') + (o.topDark ? 'T' : '');
   return mat;
 }

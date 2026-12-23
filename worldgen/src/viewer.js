@@ -11,8 +11,8 @@ import { SSAOPass } from 'three/examples/jsm/postprocessing/SSAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const TOD = {
-  morning: { zen: '#5d8fc4', sky: '#9ec3e0', fog: '#b9cfe0', sun: '#ffe2b8', si: 2.2, sp: [-300, 220, 200], hemi: .9, win: 0 },
-  noon: { zen: '#3f7fd0', sky: '#7fb2e6', fog: '#c7dcef', sun: '#fff6e6', si: 3, sp: [100, 480, 120], hemi: 1.1, win: 0 },
+  morning: { ex: .92, zen: '#5d8fc4', sky: '#9ec3e0', fog: '#b9cfe0', sun: '#ffe2b8', si: 2.2, sp: [-300, 220, 200], hemi: .9, win: 0 },
+  noon: { ex: .78, zen: '#3f7fd0', sky: '#7fb2e6', fog: '#c7dcef', sun: '#fff6e6', si: 3, sp: [100, 480, 120], hemi: 1.1, win: 0 },
   sunset: { zen: '#3a4f8a', sky: '#d98a62', fog: '#d9a37e', sun: '#ffb070', si: 2.6, sp: [380, 230, 200], hemi: 1.1, win: .35, hc: '#e8e4ee' },
   night: { zen: '#050a1c', sky: '#0d1530', fog: '#141c38', sun: '#7f98e0', si: .9, sp: [-200, 300, 100], hemi: .55, hc: '#44507a', win: .55 },
 };
@@ -53,10 +53,10 @@ export class Viewer {
   setupMaterials(F) {
     const brick = ['steiner', 'davion', 'marik'].includes(F.id), M = this.mats;
     this.extraMats = []; this.neon.value = ['kurita', 'liao'].includes(F.id) ? 1 : 0;
-    addDetail(M.win, { a: brick ? 'brick_wall_02' : 'concrete_wall_008', scaleA: brick ? .45 : .35, str: .95, nk: 1, streak: .7, fade: 320 });
-    addDetail(M.plain, { a: 'concrete_wall_008', scaleA: .3, str: .9, nk: 1, streak: .6, fade: 300 });
+    addDetail(M.win, { a: brick ? 'brick_wall_02' : 'concrete_wall_008', topDark: true, scaleA: brick ? .45 : .35, str: .95, nk: 1, streak: .7, fade: 320 });
+    addDetail(M.plain, { a: 'concrete_wall_008', topDark: true, scaleA: .3, str: .9, nk: 1, streak: .6, fade: 300 });
     addDetail(M.roof, { a: 'roof_tiles_14', scaleA: .45, str: .95, nk: 1, fade: 300 });
-    addDetail(M.glass, { a: 'concrete_wall_008', scaleA: .5, str: .2, nk: 0, streak: .5, fade: 200 });
+    addDetail(M.glass, { a: 'concrete_wall_008', topDark: true, scaleA: .5, str: .2, nk: 0, streak: .5, fade: 200 });
     M.glass.envMapIntensity = 1.6; M.glass.needsUpdate = M.win.needsUpdate = M.plain.needsUpdate = M.roof.needsUpdate = true;
   }
   initFx() {
@@ -68,7 +68,7 @@ export class Viewer {
   }
   applyFx() { const q = this.quality; this.useFx = q !== 'low'; if (!this.useFx) return; this.initFx(); this.passSsao.enabled = q === 'high'; this.passBloom.enabled = true; this.passBloom.strength = this.tod && this.tod.win > .3 ? .32 : .15; }
   resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.composer?.setSize(w, h); }
-  setTod(k) { const t = TOD[k]; this.tod = t; this.scene.background = new THREE.Color(t.fog); const u = this.sky.material.uniforms; u.top.value.set(t.zen || t.sky); u.hor.value.set(t.fog); u.sunC.value.set(t.sun).multiplyScalar(.6); u.sunD.value.set(...t.sp); this.updateEnv(t); this.applyFx?.(); this.scene.fog = new THREE.Fog(t.fog, 400, this.fogFar || 2600); this.sun.color.set(t.sun); this.sun.intensity = t.si; this.sun.position.set(...t.sp); this.hemi.intensity = t.hemi; this.hemi.color.set(t.hc || t.sky); this.hemi.groundColor.set('#6a645c'); this.mats.win.emissiveIntensity = t.win; this.mats.glass.emissiveIntensity = t.win; }
+  setTod(k) { const t = TOD[k]; this.tod = t; this.scene.background = new THREE.Color(t.fog); const u = this.sky.material.uniforms; u.top.value.set(t.zen || t.sky); u.hor.value.set(t.fog); u.sunC.value.set(t.sun).multiplyScalar(.6); u.sunD.value.set(...t.sp); this.updateEnv(t); this.applyFx?.(); this.r.toneMappingExposure = t.ex || 1.15; this.scene.fog = new THREE.Fog(t.fog, 400, this.fogFar || 2600); this.sun.color.set(t.sun); this.sun.intensity = t.si; this.sun.position.set(...t.sp); this.hemi.intensity = t.hemi; this.hemi.color.set(t.hc || t.sky); this.hemi.groundColor.set('#6a645c'); this.mats.win.emissiveIntensity = t.win; this.mats.glass.emissiveIntensity = t.win; }
   setQuality(q) { this.quality = q; queueMicrotask(() => this.applyFx()); this.sun.castShadow = q !== 'low'; this.sun.shadow.mapSize.set(q === 'high' ? 4096 : 2048, q === 'high' ? 4096 : 2048); this.fogFar = q === 'low' ? 1400 : q === 'high' ? 3600 : 2600; this.scene.fog.far = this.fogFar; this.r.setPixelRatio(q === 'low' ? 1 : Math.min(devicePixelRatio, 2)); }
 
   load(world, dbgMode = 'none') {
@@ -118,13 +118,31 @@ export class Viewer {
     this.propMeshes(w, F, group);
   }
   propMeshes(w, F, group) {
-    const KINDS = { conifer: (g) => { g.cone(0, 1.5, 0, 2.2, 5, '#2f5a3a', 7); g.cone(0, 4, 0, 1.7, 4.2, '#376a42', 7); g.cone(0, 6.2, 0, 1.2, 3.4, '#3f7a4a', 7); g.cyl(0, 0, 0, .25, 1.6, '#4a3426', 'plain', 5); },
-      broadleaf: (g) => { g.cyl(0, 0, 0, .3, 3, '#4a3426', 'plain', 6); g.dome(0, 2.6, 0, 2.6, '#4f7d3a'); g.dome(.8, 3.4, .4, 1.9, '#5f8f45'); }, cherry: (g) => { g.cyl(0, 0, 0, .3, 2.6, '#3e2c22', 'plain', 6); g.dome(0, 2.2, 0, 2.6, '#f2a2bd'); g.dome(.9, 3, .3, 1.8, '#f7bcd0'); },
-      willow: (g) => { g.cyl(0, 0, 0, .3, 3.2, '#4a3a28', 'plain', 6); g.dome(0, 3, 0, 2.8, '#7a9a52'); g.cone(0, 0.2, 0, 3.1, 3.1, '#86a45a', 10); }, cypress: (g) => { g.cyl(0, 0, 0, .2, 1, '#4a3426', 'plain', 5); g.cone(0, 1, 0, 1.1, 9, '#2e4a32', 8); } };
+    const rnd = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+    const blob = (x, y, z, r, c0, c1, seed, sy = .85) => { const g = new THREE.IcosahedronGeometry(r, 1).toNonIndexed(), p = g.attributes.position, col = new Float32Array(p.count * 3), A = new THREE.Color(c0), B = new THREE.Color(c1), t = new THREE.Color();
+      for (let k = 0; k < p.count; k++) { const px = p.getX(k), py = p.getY(k), pz = p.getZ(k), n = 1 + (rnd(Math.round(px * 7 + seed) + Math.round(py * 11) * 3 + Math.round(pz * 13) * 5) - .5) * .5; p.setXYZ(k, px * n, py * n * sy, pz * n); const hgt = (py / r + 1) / 2; t.copy(A).lerp(B, hgt); col[k * 3] = t.r * (.55 + .45 * hgt); col[k * 3 + 1] = t.g * (.55 + .45 * hgt); col[k * 3 + 2] = t.b * (.55 + .45 * hgt); }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.translate(x, y, z); g.computeVertexNormals(); return g; };
+    const trunk = (h, r0, r1, c) => { const g = new THREE.CylinderGeometry(r1, r0, h, 6).toNonIndexed(); g.translate(0, h / 2, 0); const col = new Float32Array(g.attributes.position.count * 3), cc = new THREE.Color(c); for (let k = 0; k < col.length; k += 3) { col[k] = cc.r; col[k + 1] = cc.g; col[k + 2] = cc.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
+    const cone = (y, r, h, c0, c1) => { const g = new THREE.ConeGeometry(r, h, 9, 1, true).toNonIndexed(), p = g.attributes.position, col = new Float32Array(p.count * 3), A = new THREE.Color(c0), B = new THREE.Color(c1), t = new THREE.Color(); for (let k = 0; k < p.count; k++) { const f = p.getY(k) / h + .5, a = Math.atan2(p.getZ(k), p.getX(k)); const n = 1 + (rnd(Math.round(a * 4) + y * 3) - .5) * .25; p.setXYZ(k, p.getX(k) * n, p.getY(k) - (1 - f) * .25, p.getZ(k) * n); t.copy(A).lerp(B, f); col[k * 3] = t.r * (.5 + .5 * f); col[k * 3 + 1] = t.g * (.5 + .5 * f); col[k * 3 + 2] = t.b * (.5 + .5 * f); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.translate(0, y + h / 2, 0); g.computeVertexNormals(); return g; };
+    const KINDS = {
+      conifer: () => [trunk(1.8, .3, .2, '#4a3426'), cone(1.2, 2.6, 3, '#1f4a30', '#35703f'), cone(2.8, 2.1, 2.8, '#1f4a30', '#3a7a45'), cone(4.4, 1.6, 2.6, '#245434', '#3f8250'), cone(5.9, 1.05, 2.4, '#245434', '#46905a')],
+      broadleaf: () => [trunk(3, .34, .2, '#4a3a2c'), blob(0, 4.2, 0, 2.5, '#3d6a2c', '#7fae48', 1), blob(1.4, 3.7, .6, 1.8, '#3d6a2c', '#6e9e3c', 2), blob(-1.3, 3.9, -.7, 1.7, '#45752f', '#78a944', 3), blob(.2, 5.4, .3, 1.5, '#4a7d33', '#8bb84e', 4)],
+      cherry: () => [trunk(2.6, .3, .18, '#3e2c22'), blob(0, 3.6, 0, 2.3, '#e58fb0', '#fbd0e0', 5, .75), blob(1.3, 3.2, .5, 1.6, '#e58fb0', '#f8c2d6', 6, .75), blob(-1.2, 3.4, -.5, 1.5, '#df86a8', '#fbd0e0', 7, .75)],
+      willow: () => [trunk(3.2, .3, .2, '#4a3a28'), blob(0, 4.2, 0, 2.7, '#6e8c46', '#a2bf6a', 8, .7), blob(0, 2.4, 0, 3.2, '#5f7e3c', '#8aa858', 9, .55)],
+      cypress: () => [trunk(1, .2, .15, '#4a3426'), blob(0, 5.4, 0, 1.15, '#254a30', '#3b6b45', 10, 4.2)],
+    };
     const by = {}; for (const p of w.props) if (p.type === 'tree') (by[p.kind] || (by[p.kind] = [])).push(p);
-    const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), pos = new THREE.Vector3();
-    for (const [k, list] of Object.entries(by)) { const g = mk({}); KINDS[k](g); const geo = mergeGeometries(g.parts.map((p) => p.geo), false); const im = new THREE.InstancedMesh(geo, this.mats.plain, list.length);
-      list.forEach((p, i) => { q.setFromAxisAngle(up, p.rot); sc.set(p.s, p.s, p.s); tmp.compose(pos.set(p.x, p.y - .1, p.z), q, sc); im.setMatrixAt(i, tmp); }); im.castShadow = this.quality !== 'low'; im.frustumCulled = false; group.add(im); }
+    const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), pos = new THREE.Vector3(), cc = new THREE.Color();
+    this.mats.foliage = this.mats.foliage || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide }); (this.extraMats || (this.extraMats = [])).push(this.mats.foliage);
+    for (const [k, list] of Object.entries(by)) { const geo = mergeGeometries(KINDS[k]().map((g) => (g.index ? g.toNonIndexed() : g)), false); const im = new THREE.InstancedMesh(geo, this.mats.foliage, list.length);
+      list.forEach((p, i) => { q.setFromAxisAngle(up, p.rot); const s = p.s * (k === 'cypress' ? .9 : 1); sc.set(s * (.9 + (i % 5) * .05), s * (.92 + (i % 7) * .035), s * (.9 + (i % 3) * .06)); tmp.compose(pos.set(p.x, p.y - .1, p.z), q, sc); im.setMatrixAt(i, tmp); cc.setHSL(0, 0, .82 + (i * 37 % 23) / 23 * .3); im.setColorAt(i, cc); }); im.castShadow = this.quality !== 'low'; im.frustumCulled = false; group.add(im); }
+    /* coches aparcados */
+    const cars = w.props.filter((p) => p.type === 'car');
+    if (cars.length) { const parts = [], bx = (x, y, z, W, H, D, c) => { const g = new THREE.BoxGeometry(W, H, D).toNonIndexed(), col = new Float32Array(g.attributes.position.count * 3), t = new THREE.Color(c); for (let k = 0; k < col.length; k += 3) { col[k] = t.r; col[k + 1] = t.g; col[k + 2] = t.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.translate(x, y, z); parts.push(g); };
+      bx(0, .62, 0, 1.8, .55, 4.3, '#ffffff'); bx(0, 1.12, -.1, 1.6, .5, 2.3, '#ffffff'); bx(0, 1.12, -.1, 1.62, .34, 2.1, '#1b232b'); bx(0, 1.04, 1.5, 1.7, .18, .6, '#ffffff');
+      for (const sx of [-.88, .88]) for (const sz of [-1.35, 1.35]) bx(sx, .33, sz, .22, .66, .66, '#0c0c0e');
+      const geo = mergeGeometries(parts, false), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .65 }); this.extraMats.push(mat); const im = new THREE.InstancedMesh(geo, mat, cars.length), PAL = ['#c9ccd2', '#1b1d22', '#8a1c1c', '#27406b', '#e6e6e2', '#3d3f44', '#2d5a3d', '#b78a2a'];
+      cars.forEach((p, i) => { q.setFromAxisAngle(up, p.rot); tmp.compose(pos.set(p.x, p.y + .05, p.z), q, sc.set(p.s, p.s, p.s)); im.setMatrixAt(i, tmp); im.setColorAt(i, cc.set(PAL[p.c % 8])); }); im.castShadow = true; im.frustumCulled = false; group.add(im); }
     const lamps = w.props.filter((p) => p.type === 'lamp');
     if (lamps.length) { const g = mk({}); g.cyl(0, 0, 0, .09, 6.2, '#3a3d42', 'plain', 5); g.box(0, 6.1, .6, .14, .12, 1.4, '#3a3d42', 'plain'); const geo = mergeGeometries(g.parts.map((p) => p.geo), false); const im = new THREE.InstancedMesh(geo, this.mats.plain, lamps.length);
       const hg = new THREE.SphereGeometry(.22, 8, 6); const hm = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), lamps.length); this.lampMat = hm.material;

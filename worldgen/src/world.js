@@ -32,7 +32,7 @@ export function generateWorld(seed = 1, factionId = 'kurita', config = {}) {
   for (const d of districts.districts.filter((q) => q.type === 'military')) { const n = nodeNear(d.cx, d.cz); spawns.mechs.push({ x: n.x, y: n.y, z: n.z, district: d.id }); }
   for (const d of districts.districts.filter((q) => q.type === 'spaceport')) { const n = nodeNear(d.cx, d.cz); spawns.aircraft.push({ x: n.x, y: n.y + .5, z: n.z, kind: 'vtol' }); }
   const world = { seed, faction: factionId, version: GENERATOR_VERSION, config, terrain, core, districts: districts.districts, districtAt: districts.at, landmarks: lm.landmarks, zones: lm.zones, roads: graph, roadMask: mask, buildings, props, navigation: { nodes: graph.nodes, edges: graph.edges, mechEdges: graph.edges.filter((e) => e.mechPassable).map((e) => e.id) }, spawns };
-  world.stats = { buildings: buildings.length, roadEdges: graph.edges.length, roadLengthKm: +(graph.edges.reduce((a, e) => a + e.length, 0) / 1000).toFixed(1), districts: districts.districts.length, trees: props.filter((p) => p.type === 'tree').length, lamps: props.filter((p) => p.type === 'lamp').length };
+  world.stats = { buildings: buildings.length, roadEdges: graph.edges.length, roadLengthKm: +(graph.edges.reduce((a, e) => a + e.length, 0) / 1000).toFixed(1), districts: districts.districts.length, cars: props.filter((p) => p.type === 'car').length, trees: props.filter((p) => p.type === 'tree').length, lamps: props.filter((p) => p.type === 'lamp').length };
   return world;
 }
 export { FACTIONS };

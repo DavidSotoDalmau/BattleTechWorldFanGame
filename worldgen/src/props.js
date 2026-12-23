@@ -11,6 +11,10 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
       const x = A.x + ux * t + nx * off, z = A.z + uz * t + nz * off;
       if (e.type !== 'industrial' && e.type !== 'military' && rng.chance(dens * .55) && okGround(x, z, true)) props.push({ type: 'tree', kind, x, y: T.heightAt(x, z), z, s: rng.range(.8, 1.25), rot: rng.range(0, 6.28) });
       if (k % 2 === (side > 0 ? 0 : 1) && e.width >= 6 && okGround(x - nx * .6, z - nz * .6, true)) props.push({ type: 'lamp', x: x - nx * .6, y: T.heightAt(x, z), z: z - nz * .6, rot: Math.atan2(nx, nz), banner: e.type === 'main' && k % 4 === 0 }); } }
+  /* coches aparcados junto al bordillo */
+  for (const e of graph.edges) { if (e.bridge || e.length < 30 || e.width < 7 || e.type === 'pedestrian' || e.type === 'military') continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], ux = (B.x - A.x) / e.length, uz = (B.z - A.z) / e.length;
+    for (let t = 14; t < e.length - 14; t += rng.range(9, 22)) for (const side of [1, -1]) { if (!rng.chance(e.type === 'residential' ? .22 : .14)) continue; const nx = -uz * side, nz = ux * side, off = e.width / 2 - 1.5, x = A.x + ux * t + nx * off, z = A.z + uz * t + nz * off;
+      if (mask.at(x, z) !== 2 || T.slopeAt(x, z) > .3 || inBuilding(x, z, 0)) continue; props.push({ type: 'car', x, y: T.heightAt(x, z), z, rot: Math.atan2(ux, uz) + (rng.chance(.5) ? 0 : Math.PI), c: Math.floor(rng.range(0, 8)), s: rng.range(.92, 1.12) }); } }
   /* parques */
   for (const D of Dm.districts) { if (D.type !== 'park') continue; const n = Math.min(260, Math.floor(D.area / 160)); let tries = 0, got = 0; while (got < n && tries++ < n * 6) { const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()) * Math.sqrt(D.area / 3.14), x = D.cx + Math.cos(a) * r, z = D.cz + Math.sin(a) * r;
       if (Dm.at(x, z) !== D.id || !okGround(x, z, false)) continue; props.push({ type: 'tree', kind, x, y: T.heightAt(x, z), z, s: rng.range(.9, 1.5), rot: rng.range(0, 6.28) }); got++; } }
