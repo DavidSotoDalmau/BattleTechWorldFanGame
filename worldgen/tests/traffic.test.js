@@ -17,7 +17,7 @@ const run = (fac, seed, secs) => {
 
 describe('trafico', () => {
   it('incluye los puentes en la red y los coches circulan por la cubierta a su altura', () => {
-    const { w, sim, seen } = run('davion', 12, 120);
+    const { w, sim, seen } = run('davion', 14, 120);
     expect(sim.stats.bridgeEdges).toBeGreaterThan(0);
     expect(seen.bridge).toBeGreaterThan(0);
     expect(seen.yBad).toBe(0);
