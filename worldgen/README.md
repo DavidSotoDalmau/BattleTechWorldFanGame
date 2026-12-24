@@ -122,3 +122,6 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Modelo de coche nuevo: carrocería extruida con bisel, cabina acristalada, parachoques, parrilla, matrículas, retrovisores, manillas y ruedas con neumático, llanta y paso de rueda.
 - Tráfico: calles desde 12 m; giros con radio adaptado a tramos cortos, de modo que Kurita deja de ser una red de callejones.
 - Los edificios se asientan al nivel del terreno más alto de su huella (−0,5 m), de modo que ningún piso queda hundido; el lado bajo lleva zócalo y la puerta, escalera.
+
+## Pulido 21 — ventanas con vida
+- Reloj nocturno (1 h cada 25 s; atardecer 18:30, noche 21:30, ciclo 18–07 h). Cada ventana tiene su propio horario en el shader (hash por celda de ventana + id de edificio): se enciende entre 17:48 y 21:00, se apaga al irse a dormir entre 22 y 03 h (algunas lechuzas no se apagan), hay luces breves de madrugada (baño/cocina), algunos madrugadores encienden a las 5:30–7:30 y ciertas ventanas parpadean en azul como una tele.
