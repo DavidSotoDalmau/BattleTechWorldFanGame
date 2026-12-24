@@ -101,3 +101,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Banderas: tela con tejido (mapa + bump), emblema propio de cada faccion (dragon, sol, estrella...; inspirados, no oficiales), borde y cola en V, con ondulacion en la malla; cuelgan de un soporte lateral.
 - Farolas redisenadas (base, poste ahusado, brazo escalonado, luminaria) y, de noche, piscina de luz en el suelo (mas intensa en el centro, se desvanece hacia fuera), cono tenue y 6 focos reales para las farolas mas cercanas.
 - Trafico: los coches pasan de una calle a la siguiente en los nodos (sin saltos ni reaparicion), mantienen distancia con el coche de delante (incluida la calle siguiente), no entran a una calle ocupada, suavizan carril y giro. En una simulacion de 150 s no hubo ningun salto >2 m y ~43 de 2,4 M comprobaciones de pares quedaron a <3,3 m (cruces).
+
+## Pulido 16 (logotipos reales)
+- Las banderas usan los logotipos de cada casa aportados por el usuario (`src/tex/logo_<faccion>.webp`, 256 px, reducidos de los House-*.webp originales) en lugar de emblemas dibujados. Se cargan con `logoUrl()` en `materials.js` y se pintan sobre la tela al terminar de cargar la imagen.
+- Nota de licencia: los logotipos son material de fans/BattleTech aportado por el usuario; no se distribuyen como recurso CC0.

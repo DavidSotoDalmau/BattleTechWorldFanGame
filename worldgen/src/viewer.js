@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildParts, mk } from './buildingGeo.js';
 import { FACTIONS } from './factions.js';
-import { addDetail } from './materials.js';
+import { addDetail, logoUrl } from './materials.js';
 import { roadSdf } from './roadSdf.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -37,16 +37,11 @@ function bannerTex(F) { const W = 256, H = 768, c = document.createElement('canv
   for (let y = 0; y < H; y += 4) { b.fillStyle = (y / 4) % 2 ? '#a0a0a0' : '#606060'; b.fillRect(0, y, W, 2); } for (let x = 0; x < W; x += 4) { b.fillStyle = (x / 4) % 2 ? 'rgba(200,200,200,.5)' : 'rgba(40,40,40,.5)'; b.fillRect(x, 0, 2, H); }
   g.globalAlpha = .13; for (let y = 0; y < H; y += 4) { g.fillStyle = y % 8 ? '#000' : '#fff'; g.fillRect(0, y, W, 1); } for (let x = 0; x < W; x += 4) { g.fillStyle = x % 8 ? '#000' : '#fff'; g.fillRect(x, 0, 1, H); } g.globalAlpha = 1;
   g.strokeStyle = c1; g.lineWidth = 8; g.strokeRect(14, 14, W - 28, H - 70); g.lineWidth = 2; g.strokeRect(26, 26, W - 52, H - 94);
-  const cx = W / 2, cy = 250, R = 78; g.fillStyle = c1; g.strokeStyle = c1; g.lineWidth = 7; const id = F.id;
-  g.beginPath(); g.arc(cx, cy, R + 16, 0, 7); g.stroke();
-  if (id === 'kurita') { g.lineWidth = 15; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - 52, cy + 52); g.bezierCurveTo(cx - 90, cy, cx + 10, cy + 5, cx - 5, cy - 32); g.bezierCurveTo(cx - 18, cy - 62, cx + 52, cy - 68, cx + 54, cy - 28); g.stroke(); g.beginPath(); g.moveTo(cx + 54, cy - 28); g.lineTo(cx + 76, cy - 22); g.lineTo(cx + 58, cy - 6); g.fill(); g.lineWidth = 5; for (const [dx, dy] of [[-30, 28], [10, 18], [-2, -18]]) { g.beginPath(); g.moveTo(cx + dx, cy + dy); g.lineTo(cx + dx + 14, cy + dy + 12); g.stroke(); } }
-  else if (id === 'steiner') { for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.beginPath(); g.moveTo(cx + Math.cos(a - .12) * 40, cy + Math.sin(a - .12) * 40); g.lineTo(cx + Math.cos(a) * (R + 6), cy + Math.sin(a) * (R + 6)); g.lineTo(cx + Math.cos(a + .12) * 40, cy + Math.sin(a + .12) * 40); g.fill(); } g.beginPath(); g.arc(cx, cy, 36, 0, 7); g.fillStyle = c0; g.fill(); g.fillStyle = c1; g.beginPath(); g.moveTo(cx - 18, cy - 20); g.lineTo(cx + 18, cy - 20); g.lineTo(cx + 12, cy + 18); g.lineTo(cx - 12, cy + 18); g.fill(); }
-  else if (id === 'davion') { for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r2 = k % 2 ? R - 8 : R + 4; g.beginPath(); g.moveTo(cx + Math.cos(a - .1) * 34, cy + Math.sin(a - .1) * 34); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.lineTo(cx + Math.cos(a + .1) * 34, cy + Math.sin(a + .1) * 34); g.fill(); } g.beginPath(); g.arc(cx, cy, 30, 0, 7); g.fill(); g.fillStyle = c0; g.fillRect(cx - 4, cy - 58, 8, 90); g.fillRect(cx - 20, cy - 24, 40, 7); }
-  else if (id === 'liao') { g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 - Math.PI / 2, r2 = k % 2 ? 26 : R + 6; g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); } g.closePath(); g.fill(); g.beginPath(); g.arc(cx, cy, 18, 0, 7); g.fillStyle = c0; g.fill(); }
-  else { g.beginPath(); g.moveTo(cx, cy + 50); g.lineTo(cx - 80, cy - 40); g.lineTo(cx - 40, cy - 22); g.lineTo(cx - 52, cy + 8); g.lineTo(cx - 20, cy - 10); g.lineTo(cx, cy + 20); g.lineTo(cx + 20, cy - 10); g.lineTo(cx + 52, cy + 8); g.lineTo(cx + 40, cy - 22); g.lineTo(cx + 80, cy - 40); g.closePath(); g.fill(); g.beginPath(); g.arc(cx, cy - 44, 14, 0, 7); g.fill(); }
+  const cx = W / 2, cy = 250, LS = 196, id = F.id; g.strokeStyle = c1; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, LS / 2 + 14, 0, 7); g.stroke();
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const url = logoUrl(id); if (url) { const im = new Image(); im.onload = () => { g.drawImage(im, cx - LS / 2, cy - LS / 2, LS, LS); map.needsUpdate = true; }; im.src = url; }
   g.fillStyle = c1; for (let k = 0; k < 5; k++) { g.fillRect(cx - 60 + k * 30, 420, 14, 14 + (k % 2) * 30); } g.fillRect(cx - 60, 540, 120, 10); g.fillRect(cx - 40, 570, 80, 8);
   g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(0, H); g.lineTo(W / 2, H - 70); g.lineTo(W, H); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over';
-  const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(bc); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return { map, bump }; }
+  const bump = new THREE.CanvasTexture(bc); return { map, bump }; }
 function glassTex(emissive) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = emissive ? '#000' : '#cfd6dc'; g.fillRect(0, 0, 256, 256);
   const WARM = ['#ffd9a0', '#ffe9c4', '#fff4e0', '#ffc880', '#cfe3ff'];
   for (let y = 0; y < 8; y++) { const rowB = Math.pow(H32(1, y, 13), 1.6); for (let x = 0; x < 8; x++) { const lit = H32(x, y, 11) < .06 + rowB * .5;

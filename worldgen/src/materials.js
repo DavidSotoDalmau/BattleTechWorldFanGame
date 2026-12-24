@@ -4,6 +4,7 @@ import { mulberry32 } from './rng.js';
 
 const N = 256;
 const imgs = import.meta.glob('./tex/*.webp', { eager: true, query: '?url', import: 'default' });
+export const logoUrl = (id) => imgs['./tex/logo_' + id + '.webp'];
 const loader = new THREE.TextureLoader();
 const REAL = {};
 export function realTex(id, kind) { // kind 'd' (albedo normalizado + rugosidad en alfa) o 'n' (normal GL)
