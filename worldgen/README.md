@@ -83,3 +83,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 12 (peatones)
 - 260 peatones (cuerpo con piernas, torso, brazos y cabeza; colores variados) caminando por las aceras con balanceo; evitan los extremos de las calles para no cruzar por la calzada de los cruces. No esquivan obstaculos ni respetan semaforos.
 - Setos y muretes con textura detallada (cesped / roca) en lugar de color plano.
+
+## Pulido 13 (semaforos con fases)
+- Cada cruce con semaforos tiene un ciclo de 22 s por eje (verde 9 s, ambar 2 s, rojo 11 s) desfasado por nodo; las luces se actualizan cada 0,5 s.
+- Los coches frenan y se detienen antes del cruce con rojo o ambar en su eje y arrancan en verde (en una simulacion de 60 s, 48 de 180 estaban parados). No giran en los cruces ni se esquivan entre si; los peatones ignoran los semaforos.
