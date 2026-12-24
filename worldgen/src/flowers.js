@@ -28,8 +28,8 @@ const POOLS = {
 };
 
 class Planter {
-  constructor(rng) { this.rng = rng; this.d = {}; for (const s of SPECIES) this.d[s] = []; this.count = 0; }
-  add(sp, x, y, z, v = 0, s = 1) { this.d[sp].push(x, y, z, this.rng.next() * TAU, s, v, this.rng.next(), 0); this.count++; }
+  constructor(rng) { this.rng = rng; this.d = {}; for (const s of SPECIES) this.d[s] = []; this.count = 0; this.reject = null; }
+  add(sp, x, y, z, v = 0, s = 1) { if (this.reject && this.reject(x, z)) return; this.d[sp].push(x, y, z, this.rng.next() * TAU, s, v, this.rng.next(), 0); this.count++; }
 }
 
 function makeCtx(world) {
@@ -160,6 +160,8 @@ function planCourtyard(b, F, pl, rng, N) {
 
 export function generateFlowers(world) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0, F = { id: world.faction }, rng = stream(world.seed, world.faction + ':flowers:1'), N = makeNoise((world.seed ^ 0xf10e) >>> 0), pl = new Planter(rng), ctx = makeCtx(world);
+  /* ninguna flor sobre calzada (hitos 'garden' atravesados por una calle) ni sobre campos/patios/corrales de la zona agricola */
+  const fm = world.farmland; pl.reject = (x, z) => ctx.sdf.at(x, z) < .3 || (fm && fm.farms.length && fm.occupied(x, z, 1));
   for (const D of world.districts) if (D.type === 'park') planPark(world, F, ctx, pl, D, rng, N);
   for (const b of world.buildings) { if (b.archetype === 'garden') planGarden(b, F, pl, rng, N); else if (b.archetype === 'cn_courtyard') planCourtyard(b, F, pl, rng, N); }
   const out = {}; for (const s of SPECIES) out[s] = new Float32Array(pl.d[s]);

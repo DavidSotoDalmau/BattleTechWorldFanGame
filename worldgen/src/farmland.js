@@ -47,7 +47,7 @@ export function generateFarmland(T, F, Dm, graph, mask, zones, buildings, core, 
   /* rectangulo orientado: todas las muestras (6 m) sobre celdas aptas + desnivel acotado */
   const toW = (o, lx, lz) => [o.x + lx * Math.cos(o.rot) + lz * Math.sin(o.rot), o.z - lx * Math.sin(o.rot) + lz * Math.cos(o.rot)];
   const rectRange = (cx, cz, rot, hw, hd) => { const o = { x: cx, z: cz, rot }; let hmin = 1e9, hmax = -1e9;
-    const na = Math.max(1, Math.ceil(2 * hw / 6)), nb = Math.max(1, Math.ceil(2 * hd / 6)); for (let ia = 0; ia <= na; ia++) for (let ib = 0; ib <= nb; ib++) { const a = -hw + 2 * hw * ia / na, b = -hd + 2 * hd * ib / nb, [x, z] = toW(o, a, b); if (!okAt(x, z)) return 1e9; const h = T.heightAt(x, z); hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); }
+    const na = Math.max(1, Math.ceil(2 * hw / 6)), nb = Math.max(1, Math.ceil(2 * hd / 6)); for (let ia = 0; ia <= na; ia++) for (let ib = 0; ib <= nb; ib++) { const a = -hw + 2 * hw * ia / na, b = -hd + 2 * hd * ib / nb, [x, z] = toW(o, a, b); if (!okAt(x, z) || sdf.at(x, z) < 3 || mask.at(x, z)) return 1e9; /* muestra fina: ni calzada ni acera aunque la celda de 12 m sea apta */ const h = T.heightAt(x, z); hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); }
     return hmax - hmin; };
   const rectOk = (cx, cz, rot, hw, hd, maxRange) => rectRange(cx, cz, rot, hw, hd) <= maxRange;
   /* aplanado rectangular (bancales): el interior queda a 'level', con talud suave de 'blend' m hacia el exterior */
