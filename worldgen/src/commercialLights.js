@@ -38,7 +38,8 @@ function makeP(S, bx, by, bz, rot) {
   return {
     box(cx, cy, cz, sx, sy, sz, o = {}) { const k = colors(o), fk = o.fk || 0;
       for (const f of BOXF) { const n = rotv(f[4], o), c = [0, 1, 2, 3].map((i) => { const q = f[i], v = rotv([q[0] * sx / 2, q[1] * sy / 2, q[2] * sz / 2], o); return [cx + v[0], cy + v[1], cz + v[2]]; }); for (const i of [0, 1, 2, 0, 2, 3]) vert(c[i], n, k, fk); } },
-    disc(cx, cy, cz, r, o = {}) { const k = colors(o), fk = o.fk || 0, seg = o.seg || 14, n = [0, 0, 1], ctr = [cx, cy, cz]; for (let i = 0; i < seg; i++) { const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832; vert(ctr, n, k, fk); vert([cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, cz], n, k, fk); vert([cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, cz], n, k, fk); } },
+    disc(cx, cy, cz, r, o = {}) { const k = colors(o), fk = o.fk || 0, seg = o.seg || 14, n = o.ry ? rotv([0, 0, 1], o) : [0, 0, 1], ctr = [cx, cy, cz], pt = (a) => { if (!o.ry) return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, cz]; const q = rotv([Math.cos(a) * r, Math.sin(a) * r, 0], o); return [cx + q[0], cy + q[1], cz + q[2]]; }; /* ry: disco girado (fachadas de lados distintos del frente) */
+      for (let i = 0; i < seg; i++) { const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832; vert(ctr, n, k, fk); vert(pt(a0), n, k, fk); vert(pt(a1), n, k, fk); } },
   };
 }
 const geoOf = (S) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(S.col, 3)); g.setAttribute('emi', new THREE.Float32BufferAttribute(S.emi, 4)); g.setAttribute('fk', new THREE.Float32BufferAttribute(S.fk, 1)); return g; };

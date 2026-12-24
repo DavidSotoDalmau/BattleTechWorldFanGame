@@ -1,4 +1,7 @@
-/* Parcelas frontales y definiciones de edificio. El plan urbano precede a la geometria. */
+/* Parcelas frontales y definiciones de edificio. El plan urbano precede a la geometria.
+   - Distrito `commercial`: frentes continuos de calle (retranqueo constante, separacion 0-2,6 m, medianeras compartidas, esquinas ocupadas).
+   - `b.frontSides`: lados de la huella que dan a una calle (convencion local: 0 = +z frente, 1 = +x, 2 = -z, 3 = -x; ver frontSides.js). */
+import { roadSdf } from './roadSdf.js';
 export const FOOT = { // familia: [wmin,wmax,dmin,dmax,hmin,hmax,material]
   jp_house: [8, 12, 9, 14, 5, 8, 'wood'], pagoda: [10, 14, 10, 14, 22, 36, 'wood'], temple: [16, 24, 18, 26, 9, 14, 'wood'], jp_apartment: [14, 22, 14, 20, 14, 28, 'concrete'],
   fut_apartment: [22, 34, 22, 34, 32, 110, 'concrete'], corp_tower: [26, 40, 26, 40, 70, 230, 'glass'], glass_tower: [24, 38, 24, 38, 60, 200, 'glass'],
@@ -24,6 +27,11 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   const put = (r) => { for (let i = Math.floor((r.x - 60) / K); i <= Math.floor((r.x + 60) / K); i++) for (let j = Math.floor((r.z - 60) / K); j <= Math.floor((r.z + 60) / K); j++) { const k = key(i, j); (hash.get(k) || hash.set(k, []).get(k)).push(r); } };
   const hit = (r) => { for (let i = Math.floor((r.x - 60) / K); i <= Math.floor((r.x + 60) / K); i++) for (let j = Math.floor((r.z - 60) / K); j <= Math.floor((r.z + 60) / K); j++) { const l = hash.get(key(i, j)); if (l) for (const q of l) if (sat(r, q)) return true; } return false; };
   const rect = (x, z, tx, tz, hw, hd, grow = 0) => ({ x, z, tx, tz, hw: hw + grow, hd: hd + grow });
+  /* huella libre: muestreo denso (cada ~3 m, incluidos bordes) contra calzada+acera, agua/cota baja, zonas de hitos y distritos agricolas */
+  const footOk = (r) => { const nx = Math.max(1, Math.ceil(r.hw * 2 / 3)), nz = Math.max(1, Math.ceil(r.hd * 2 / 3));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const a = (i / nx * 2 - 1) * r.hw, c = (j / nz * 2 - 1) * r.hd, x = r.x + r.tx * a - r.tz * c, z = r.z + r.tz * a + r.tx * c;
+      if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) return false; const di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; } return true; };
+  const rcOf = new Map(); /* edificio -> rect (para calcular lados con calle sin contarse a si mismo) */
   const corners = (r) => { const o = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) o.push([r.x + r.tx * r.hw * a - r.tz * r.hd * b, r.z + r.tz * r.hw * a + r.tx * r.hd * b]); return o; };
   /* hitos primero */
   let id = 0; const bid = () => 'building_' + String(++id).padStart(4, '0');
@@ -39,34 +47,58 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
     cand.sort((p, q) => p[2] - q[2]);
     for (const [ang, rr] of cand) { if (placedN >= want) break;
       const fam = placedN % 3 === 2 ? 'warehouse' : (placedN % 2 ? 'hangar' : 'warehouse'), fp = FOOT[fam], w = rng.range(fp[0], fp[1] * .9), d = rng.range(fp[2], fp[3] * .9), cx = L.x + Math.cos(ang) * rr, cz = L.z + Math.sin(ang) * rr, rot = Math.atan2(L.x - cx, L.z - cz), tx = Math.cos(rot), tz = -Math.sin(rot), r = rect(cx, cz, tx, tz, w / 2, d / 2);
-      if (Dm.at(cx, cz) < 0 || Dm.districts[Dm.at(cx, cz)].type === 'park') continue; const pts = corners(r); let ok = true;
-      for (const [x, z] of pts) { if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) { ok = false; break; } } if (!ok) continue;
+      if (Dm.at(cx, cz) < 0 || Dm.districts[Dm.at(cx, cz)].type === 'park') continue; const pts = corners(r);
+      if (!footOk(r)) continue;
       const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs), mat = fp[6]; if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18)) continue; if (hit(rect(cx, cz, tx, tz, w / 2, d / 2, 1.5))) continue;
       const height = Math.round(fp[4] + (fp[5] - fp[4]) * rng.next() * .6), level = Math.max(hs.reduce((x, y) => x + y, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height, D = Dm.districts[Dm.at(cx, cz)];
       out.push({ id: bid(), faction: F.id, district: D.type, districtId: D.id, archetype: fam, position: { x: cx, y: level, z: cz }, rotation: rot, dimensions: { width: +w.toFixed(1), height, depth: +d.toFixed(1) },
         structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: true, coverValue: .85, traversable: false },
         destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: null, seed: Math.floor(rng.next() * 1e9), padRing: true });
       put(rect(cx, cz, tx, tz, w / 2, d / 2)); placedN++; } }
+  /* huellas del distrito comercial: manzanas de ~36-42 m entre calles, asi que las hileras se estrechan y los centros comerciales
+   (60-92 x 50-62 en otros usos) se reducen a galerias que si caben sin pisar calzada ni acera */
+  const COM_FOOT = { shop_row: [14, 27, 16, 22], shopping_mall: [34, 46, 26, 32], corp_tower: [24, 36, 24, 34], glass_tower: [24, 36, 24, 34], fut_apartment: [22, 32, 22, 32], cn_tower_block: [24, 34, 24, 34], euro_block: [24, 38, 20, 28], neoclassical: [26, 40, 22, 32], arcade_row: [24, 38, 14, 20] };
+  const COM_MIN = { shop_row: 12, shopping_mall: 30 }, COM_DMIN = { shop_row: 11, shopping_mall: 22 }; /* anchura minima al estrechar una parcela comercial */
+  const COM_SB = 1.8; /* retranqueo constante del distrito comercial: los frentes quedan alineados de una parcela a la siguiente */
   const edges = graph.edges.filter((e) => !e.bridge && e.kind !== 'access' || e.kind === 'access').slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of edges) { if (e.bridge) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
     for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3; const rowSb = rng.range(1.5, 3.5);
-      while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId];
+      while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId], isCom = D.type === 'commercial';
         if (D.type === 'park' || D.type === 'agricultural' || (e.width < 6 && D.type !== 'historical' && D.type !== 'cultural')) { t += 8; continue; }
         let placed = false, fam = null, fp = null;
         for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]]); fp = FOOT[fam]; if (!fp) continue;
-        for (let row = 0; row < 2 && !placed; row++) {
-          const w = rng.range(fp[0], fp[1]), d = rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : rowSb; rng.range(0, 1);
+        for (let row = 0; row < (isCom ? 1 : 2) && !placed; row++) {
+          const cw = isCom ? COM_FOOT[fam] : null, w0 = cw ? rng.range(cw[0], cw[1]) : rng.range(fp[0], fp[1]), d0 = cw ? rng.range(cw[2], cw[3]) : rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : isCom ? COM_SB : rowSb; rng.range(0, 1);
+          for (const wf of isCom ? [1, .8, .64, .5] : [1]) { /* en el comercial, si no cabe, se prueba una parcela mas estrecha (rellena huecos y esquinas) */
+          const w = wf === 1 ? w0 : Math.max(COM_MIN[fam] || 18, w0 * wf); if (wf < 1 && w >= w0 - 1) continue;
+          for (const df of isCom ? [1, .78] : [1]) { const d = df === 1 ? d0 : Math.max(COM_DMIN[fam] || 12, d0 * df); if (df < 1 && d >= d0 - 1) continue;
           const off = e.width / 2 + 3 + setback + d / 2 + row * (d + 6), cx = A.x + ux * (t + w / 2) + nx * off, cz = A.z + uz * (t + w / 2) + nz * off, r = rect(cx, cz, ux, uz, w / 2, d / 2);
-          const pts = corners(r); let ok = Dm.at(cx, cz) >= 0 && Dm.districts[Dm.at(cx, cz)].type !== 'park' && Dm.districts[Dm.at(cx, cz)].type !== 'agricultural';
-          if (ok) for (const [x, z] of pts) { if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) { ok = false; break; } }
+          const pts = corners(r); const ok = Dm.at(cx, cz) >= 0 && Dm.districts[Dm.at(cx, cz)].type !== 'park' && Dm.districts[Dm.at(cx, cz)].type !== 'agricultural' && footOk(r);
           if (!ok) continue; const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs), mat = fp[6];
-          if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18)) continue; if (hit(rect(cx, cz, ux, uz, w / 2, d / 2, 1.2))) continue;
+          if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18)) continue; if (hit(rect(cx, cz, ux, uz, w / 2, d / 2, isCom ? .05 : 1.2))) continue;
           const dist = coreD(cx, cz), dens = Math.max(.35, 1 - dist / 850), height = Math.round(fp[4] + (fp[5] - fp[4]) * Math.pow(rng.next(), 1.6) * (fam === 'corp_tower' || fam === 'glass_tower' || fam === 'fut_apartment' || fam === 'cn_tower_block' || fam === 'modern_residential' || fam === 'cn_admin_mega' ? dens : 1));
           const level = Math.max(hs.reduce((a, b) => a + b, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height;
           const b = { id: bid(), faction: F.id, district: D.type, districtId: D.id, archetype: fam, position: { x: cx, y: level, z: cz }, rotation: Math.atan2(-nx, -nz), dimensions: { width: +w.toFixed(1), height, depth: +d.toFixed(1) },
             structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: height > 4, coverValue: mat === 'wood' ? .5 : mat === 'glass' ? .6 : .85, traversable: false },
             destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: e.id, seed: Math.floor(rng.next() * 1e9) };
-          out.push(b); put(rect(cx, cz, ux, uz, w / 2, d / 2)); placed = true; t += w + rng.range(.5, 2.5); } }
-        if (!placed) t += 4; } } }
+          out.push(b); const rc = rect(cx, cz, ux, uz, w / 2, d / 2); put(rc); rcOf.set(b, rc); placed = true; t += w + (isCom ? (rng.chance(.45) ? .12 : rng.range(.3, 2.6)) : rng.range(.5, 2.5)); } } } }
+        if (!placed) t += isCom ? 1.5 : 4; } } }
+  frontSidesPass(out, rcOf, hash, K, graph, T);
   return out;
 }
+
+/* Lados de la huella que dan a calle: se prueba el centro de cada lado (0,6 m hacia fuera) contra la distancia al borde de calzada
+   (< 12 m), que el lado no este tapado por otro edificio (punto a 1,6 m dentro de otra huella) y que, alejandose 8 m, la calle se acerque
+   (o ya este a < 6 m): asi un lado lateral junto a un vecino pegado o paralelo a la calle no cuenta. El frente (0) siempre cuenta. */
+const LSIDE = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+function frontSidesPass(list, rcOf, hash, K, graph, T) {
+  const sdf = roadSdf(graph, T.size, 1.5, 20), key = (i, j) => i * 7919 + j;
+  const inside = (x, z, self) => { const l = hash.get(key(Math.floor(x / K), Math.floor(z / K))); if (l) for (const q of l) { if (q === self) continue; const dx = x - q.x, dz = z - q.z; if (Math.abs(dx * q.tx + dz * q.tz) < q.hw && Math.abs(-dx * q.tz + dz * q.tx) < q.hd) return true; } return false; };
+  for (const b of list) { if (b.landmark) continue; const c = Math.cos(b.rotation), s = Math.sin(b.rotation), { width: w, depth: d } = b.dimensions, self = rcOf.get(b), fs = [];
+    const W = (lx, lz) => [b.position.x + lx * c + lz * s, b.position.z - lx * s + lz * c], dd = [];
+    for (let k = 0; k < 4; k++) { const [ox, oz] = LSIDE[k], mx = ox * w / 2, mz = oz * d / 2, [x0, z0] = W(mx + ox * .6, mz + oz * .6), [x1, z1] = W(mx + ox * 8, mz + oz * 8), d0 = sdf.at(x0, z0), d1 = sdf.at(x1, z1);
+      if (d0 < 12 && (d1 < d0 - 1.5 || d0 < 6)) { const [xb, zb] = W(mx + ox * 1.6, mz + oz * 1.6); if (!inside(xb, zb, self)) { fs.push(k); dd[k] = d0; } } }
+    if (b.frontEdge && !fs.includes(0)) fs.unshift(0);
+    /* fuera del distrito comercial (bloques y torres con podio de zonas densas) solo el frente y, como mucho, el lado con calle mas cercano: contiene los triangulos */
+    if (b.district !== 'commercial' && fs.length > 2) { const o = fs.filter((k) => k !== 0).sort((p, q) => dd[p] - dd[q])[0]; fs.length = 0; fs.push(0, o); }
+    b.frontSides = fs.sort(); } }

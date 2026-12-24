@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { stream } from './rng.js';
 import { buildMall, buildShopRow } from './mallGeo.js';
+import { shopSidesOf } from './frontSides.js';
 
 const col = new THREE.Color();
 function paint(g, hex) { col.set(hex); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
@@ -65,11 +66,18 @@ export function buildParts(b, pal, F) {
     { n: 'cafeteria', sign: '#5a3a22', awn: ['#a3261f', '#efe3c8'], motif: 'cup' }, { n: 'panaderia', sign: '#c9792a', awn: ['#c9792a', '#f3e2bd'], motif: 'bread' },
     { n: 'floristeria', sign: '#c04a7e', awn: ['#c04a7e', '#f3dfe8'], motif: 'flower' }, { n: 'libreria', sign: '#3a3f8f', awn: ['#3a3f8f', '#e6d9a8'], motif: 'books' },
   ];
-  const shopfront = () => { const dr0 = b.door || { side: 0 }, big = h > 30 || w > 22 || !!b.landmark, dw0 = big ? 4.4 : 2.1, gh = 4.3, zf = d / 2, gap = dr0.side ? 0 : dw0 / 2 + (big ? 2.2 : 1.6), segs = gap ? [[-w / 2 + .5, -gap], [gap, w / 2 - .5]] : [[-w / 2 + .5, w / 2 - .5]];
-    const frame = '#2b2e33', ALU = '#b4b9bf', pool = SHOPS.slice(); let last = -1;
-    A.box(0, 0, zf + .04, w * 1.004, gh + .1, .14, '#3a3d43', 'plain'); /* zocalo oscuro continuo */
-    for (const [x0, x1] of segs) { const L = x1 - x0; if (L < 3.6) continue; const n = Math.max(1, Math.round(L / 7.5)), sw = L / n;
-      for (let i = 0; i < n; i++) { let k; do { k = Math.floor(r.next() * pool.length); } while (k === last && pool.length > 1); last = k; const S = pool[k], cx = x0 + sw * (i + .5), z0 = zf + .12, gw = sw - .5, rightDoor = r.chance(.5), dwd = Math.min(1.5, gw * .3), dx = (rightDoor ? 1 : -1) * (gw / 2 - dwd / 2 - .05);
+  /* Locales comerciales en planta baja: escaparate, cartel con motivo, toldo a rayas y puerta, en TODOS los lados con calle (shopSidesOf):
+     cada lado se dibuja como una fachada +z (largo L, fondo dep) y se gira con rotateY(lado·π/2). No se repite el tipo de tienda en lados contiguos
+     y las esquinas llevan una tienda mas grande que envuelve el vertice (mismo local en ambos lados, pilar y cartel a 45 grados). El lado de la
+     puerta principal (b.door.side, 0 por defecto) conserva el hueco de la puerta. Todo sale del stream r del edificio (determinista). */
+  const shopfront = () => { const sides = shopSidesOf(b), set = new Set(sides), dr0 = b.door || { side: 0 }, big = h > 30 || w > 22 || !!b.landmark, dw0 = big ? 4.4 : 2.1, gh = 4.3, ck = {}, endK = {};
+    const frame = '#2b2e33', ALU = '#b4b9bf', arcadeFam = arc === 'neoclassical' || arc === 'arcade_row';
+    for (const s of sides) if (sides.length > 1 && set.has((s + 1) % 4)) ck[s] = Math.floor(r.next() * SHOPS.length); /* tienda de esquina entre la derecha de s y la izquierda de s+1 */
+    const kindFor = (avoid, last) => { let k, g = 0; do { k = Math.floor(r.next() * SHOPS.length); } while ((k === last || avoid.includes(k)) && ++g < 12); return k; };
+    for (const s of sides) { const L = s % 2 ? d : w, dep = s % 2 ? w : d, zf = dep / 2, p0 = A.parts.length, arcadeSide = arcadeFam && s === 0, gap = (dr0.side || 0) === s ? dw0 / 2 + (big ? 2.2 : 1.6) : 0;
+      const segs = gap ? [[-L / 2 + .5, -gap], [gap, L / 2 - .5]] : [[-L / 2 + .5, L / 2 - .5]], cL = ck[(s + 3) % 4] !== undefined, cR = ck[s] !== undefined; let last = -1; endK[s] = {};
+      A.box(0, 0, zf + .04, L * 1.004, gh + .1, .14, '#3a3d43', 'plain'); /* zocalo oscuro continuo */
+      const lite = s !== 0, shop = (k, cx, sw) => { /* lados secundarios: version ligera (toldo de 2 tiras, sin expositores) para contener los triangulos */ const S = SHOPS[k], z0 = zf + .12, gw = sw - .5, rightDoor = r.chance(.5), dwd = Math.min(1.5, gw * .3), dx = (rightDoor ? 1 : -1) * (gw / 2 - dwd / 2 - .05);
         A.box(cx, .1, z0, gw, gh - 1.25, .12, frame, 'plain'); /* marco */
         A.box(cx, .55, z0 + .07, gw - .4, gh - 2.0, .05, '#4a6b7d', 'glass'); /* escaparate */
         A.box(cx, .1, z0 + .08, gw - .2, .45, .1, mixHex(S.sign, '#222', .5), 'plain'); /* zocalo del escaparate */
@@ -84,9 +92,18 @@ export function buildParts(b, pal, F) {
         else if (M === 'bread') { for (let j = 0; j < 3; j++) { A.disc(lx + .5 + j * .85, cy, fz, .36, .05, ['#d9a04e', '#e8c07a', '#b87b34'][j], 10); A.box(lx + .5 + j * .85, cy, fz + .03, .35, .05, .02, '#7a4a1c', 'plain'); } A.box(cx + sw * .22, sy + .3, fz, sw * .22, .2, .04, '#f3e2bd', 'plain'); }
         else if (M === 'flower') { ['#ffd23a', '#ff8fb3', '#ffffff', '#c58aff'].forEach((c, j) => { const fx = lx + .45 + j * .8; A.disc(fx, cy + .06, fz, .26, .05, c, 8); A.disc(fx, cy + .06, fz + .03, .09, .05, '#c4501e', 6); A.box(fx, sy + .05, fz, .06, .2, .04, '#2f7a2f', 'plain'); }); }
         else { ['#c23b2e', '#e8b010', '#2e7ac2', '#3d9a4a', '#e8e8e0'].forEach((c, j) => A.box(lx + .3 + j * .32, sy + .12, fz, .24, .7 - (j % 2) * .1, .04, c, 'plain')); A.box(cx + sw * .22, sy + .3, fz, sw * .22, .2, .04, '#e6d9a8', 'plain'); }
-        /* toldo a rayas, inclinado */ const ns = 4, stw = (gw + .2) / ns, aw = gh - 1.28; for (let j = 0; j < ns; j++) A.tbox(cx - (gw + .2) / 2 + stw * (j + .5), aw, z0 + .85, stw, .06, 1.7, S.awn[j % 2], .26); A.box(cx, aw - .62, z0 + 1.65, gw + .2, .22, .05, S.awn[0], 'plain');
-        /* expositor en la calle segun la tienda */ if (S.motif === 'fruit' && r.chance(.7)) { A.box(cx - gw * .22, 0, z0 + 1.1, gw * .45, .7, .7, '#8a5a34', 'wood'); for (let j = 0; j < 4; j++) A.disc(cx - gw * .22 - gw * .15 + j * gw * .1, .8, z0 + 1.1, .12, .24, ['#d9322b', '#f08a1c', '#7bbf2e', '#f2d21f'][j], 6); }
-        if (S.motif === 'flower' && r.chance(.7)) for (let j = 0; j < 3; j++) A.cyl(cx - gw * .3 + j * .5, 0, z0 + 1.0, .22, .6, ['#c58aff', '#ff8fb3', '#ffd23a'][j], 'plain', 7); } } };
+        /* toldo a rayas, inclinado (los soportales ya dan sombra) */ if (!arcadeSide) { const ns = lite ? 2 : 4, stw = (gw + .2) / ns, aw = gh - 1.28; for (let j = 0; j < ns; j++) A.tbox(cx - (gw + .2) / 2 + stw * (j + .5), aw, z0 + .85, stw, .06, 1.7, S.awn[j % 2], .26); A.box(cx, aw - .62, z0 + 1.65, gw + .2, .22, .05, S.awn[0], 'plain'); }
+        /* expositor en la calle segun la tienda */ if (!lite && S.motif === 'fruit' && r.chance(.7)) { A.box(cx - gw * .22, 0, z0 + 1.1, gw * .45, .7, .7, '#8a5a34', 'wood'); for (let j = 0; j < 4; j++) A.disc(cx - gw * .22 - gw * .15 + j * gw * .1, .8, z0 + 1.1, .12, .24, ['#d9322b', '#f08a1c', '#7bbf2e', '#f2d21f'][j], 6); }
+        if (!lite && S.motif === 'flower' && r.chance(.7)) for (let j = 0; j < 3; j++) A.cyl(cx - gw * .3 + j * .5, 0, z0 + 1.0, .22, .6, ['#c58aff', '#ff8fb3', '#ffd23a'][j], 'plain', 7);  };
+      segs.forEach(([x0, x1], si) => { const Ls = x1 - x0; if (Ls < 3.6) return; let a = x0, e = x1, kL = -1, kR = -1;
+        if (si === 0 && cL && Ls >= 8) { const cw = Ls < 16 ? Ls * .5 : Math.min(10, Math.max(7, Ls * .36)); kL = ck[(s + 3) % 4]; shop(kL, a + cw / 2, cw); a += cw; }
+        if (si === segs.length - 1 && cR && Ls >= 8) { const cw = Ls < 16 ? Ls * .5 : Math.min(10, Math.max(7, Ls * .36)); kR = ck[s]; if (e - cw >= a - 1e-6) { shop(kR, e - cw / 2, cw); e -= cw; } else kR = -1; }
+        const Lm = e - a; if (Lm >= 3.6) { const n = Math.max(1, Math.round(Lm / 7.5)), sw = Lm / n; if (kL >= 0) last = kL;
+          for (let i = 0; i < n; i++) { const avoid = []; if (i === n - 1 && kR < 0 && endK[(s + 1) % 4] && endK[(s + 1) % 4].L !== undefined) avoid.push(endK[(s + 1) % 4].L); if (i === 0 && kL < 0 && endK[(s + 3) % 4] && endK[(s + 3) % 4].R !== undefined) avoid.push(endK[(s + 3) % 4].R); if (i === n - 1 && kR >= 0) avoid.push(kR);
+            const k = kindFor(avoid, last); last = k; if (i === 0 && kL < 0 && si === 0) endK[s].L = k; if (i === n - 1 && kR < 0 && si === segs.length - 1) endK[s].R = k; shop(k, a + sw * (i + .5), sw); } }
+        if (kL >= 0 && si === 0) endK[s].L = kL; if (kR >= 0) endK[s].R = kR; });
+      if (cR) { const S = SHOPS[ck[s]], zc = zf + .15; A.box(L / 2 - .3, 0, zc - .1, .55, gh, .55, frame, 'plain'); A.box(L / 2 - .15, gh - 1.1, zc + .05, 1.6, .95, 1.6, S.sign, 'plain', Math.PI / 4); A.box(L / 2 - .15, gh - 1.2, zc + .05, 1.7, .12, 1.7, S.awn[1], 'plain', Math.PI / 4); }
+      if (s) for (let i = p0; i < A.parts.length; i++) A.parts[i].geo.rotateY(s * Math.PI / 2); } };
   const facadeDetail = () => { const AW = ['#8a2f24', '#2f5a7a', '#3d6b4a', '#b0843a', '#6a3a6e'], awn = r.pick(AW), nAw = Math.max(1, Math.floor(w / 6)), fl = 3.6;
     shopfront();
     if (arc !== 'euro_block' && arc !== 'med_block' && h > 14) for (let y = fl * 2; y < h - fl; y += fl * 2) { const nb = Math.max(1, Math.floor(w / 9)); for (let i = 0; i < nb; i++) { const x = (i - (nb - 1) / 2) * (w * .9 / nb), bw = w * .7 / nb; A.box(x, y, d / 2 + .55, bw, .18, 1.1, '#8c8f94', 'plain'); A.box(x, y + .18, d / 2 + 1.05, bw, .9, .06, '#4a4d52', 'plain'); } } };
@@ -116,9 +133,9 @@ export function buildParts(b, pal, F) {
     case 'shopping_mall': buildMall(A, b, pal); break;
     case 'shop_row': buildShopRow(A, b, pal); break;
     case 'corp_tower': case 'glass_tower': tower(true); break;
-    case 'euro_historic': case 'alpine_chalet': case 'georgian_house': case 'med_house': case 'renaissance': case 'arcade_row': gabled(W(), arc === 'alpine_chalet' ? .6 : .4); if (arc === 'arcade_row') for (let i = -3; i <= 3; i++) A.cyl(i * w * .13, 0, d / 2 + .6, .3, 3.6, '#e8dcc0', 'plain', 8); break;
+    case 'euro_historic': case 'alpine_chalet': case 'georgian_house': case 'med_house': case 'renaissance': case 'arcade_row': gabled(W(), arc === 'alpine_chalet' ? .6 : .4); if (arc === 'arcade_row') { for (let i = -3; i <= 3; i++) A.cyl(i * w * .13, 0, d / 2 + .6, .3, 3.6, '#e8dcc0', 'plain', 8); shopfront(); } break; /* soportal con tiendas (solo distrito comercial: shopSidesOf) */
     case 'gothic': { A.box(0, 0, 0, w, h * .6, d, W(), 'win'); A.gable(0, h * .6, 0, w * 1.04, h * .22, d * 1.04, R()); A.box(w * .3, 0, d * .38, w * .22, h * .85, w * .22, '#8d8a82', 'plain'); A.cone(w * .3, h * .85, d * .38, w * .17, h * .3, R(), 4); A.box(-w * .3, 0, d * .38, w * .22, h * .75, w * .22, '#8d8a82', 'plain'); A.cone(-w * .3, h * .75, d * .38, w * .17, h * .28, R(), 4); break; }
-    case 'neoclassical': case 'palace': case 'university': case 'renaissance_palace': case 'domed_hall': case 'government_palace': case 'commercial_exchange': { A.box(0, 0, 0, w, h * .8, d, W(), 'win'); A.box(0, h * .8, 0, w * 1.02, h * .06, d * 1.02, '#e8e1d0', 'plain'); const nc = Math.max(4, Math.round(w / 6)); for (let i = 0; i < nc; i++) A.cyl((i / (nc - 1) - .5) * w * .8, 0, d / 2 + 1.6, .55, h * .8, '#efe9db', 'plain', 10); A.gable(0, h * .86, d / 2, w * .86, h * .16, 3.6, '#c9c2b0');
+    case 'neoclassical': case 'palace': case 'university': case 'renaissance_palace': case 'domed_hall': case 'government_palace': case 'commercial_exchange': { A.box(0, 0, 0, w, h * .8, d, W(), 'win'); A.box(0, h * .8, 0, w * 1.02, h * .06, d * 1.02, '#e8e1d0', 'plain'); const nc = Math.max(4, Math.round(w / 6)); for (let i = 0; i < nc; i++) A.cyl((i / (nc - 1) - .5) * w * .8, 0, d / 2 + 1.6, .55, h * .8, '#efe9db', 'plain', 10); A.gable(0, h * .86, d / 2, w * .86, h * .16, 3.6, '#c9c2b0'); shopfront(); /* tiendas bajo el pórtico: solo en el distrito comercial */
       if (arc === 'domed_hall' || arc === 'palace' || arc === 'government_palace' || arc === 'university') { A.cyl(0, h * .86, 0, Math.min(w, d) * .22, h * .12, '#e8e1d0', 'plain', 16); A.dome(0, h * .98, 0, Math.min(w, d) * .22, arc === 'domed_hall' ? pal.roof[0] : '#7d8f86'); } break; }
     case 'cn_courtyard': { const RC = r.pick(['#454a50', '#3d4a44', '#4f4a46']), PL = r.pick(['#b08a5e', '#a07a50', '#b9956a']), RD = '#9c2a20', ST = '#8d887c', y0 = .25, wl = 2.4;
       A.box(0, 0, 0, w, y0, d, ST, 'plain'); A.box(0, y0, 0, w - 1, .03, d - 1, '#a19c8e', 'floor');
