@@ -36,6 +36,7 @@ export function kuritaMegaCenter(Dm, core) {
   let best = null, bd = 1e18; for (const D of Dm.districts) { if ((D.type !== 'commercial' && D.type !== 'residential_high') || !D.cells) continue; const d = Math.hypot(D.cx - core.x, D.cz - core.z) + (D.type === 'commercial' ? 0 : 80); if (d < bd) { bd = d; best = { x: D.cx, z: D.cz }; } }
   megaCache.set(Dm, best); return best;
 }
+export const KURITA_GOV = [['jp_ministry', 3], ['corp_tower', 6], ['jp_apartment', 2]];
 export const MEGA_R = 190, MEGA_FAM = [['fut_apartment', 5], ['corp_tower', 5], ['jp_apartment', 1]];
 
 /* familias de parcela por zona/calle; null = usar F.families[D.type] */
@@ -44,6 +45,7 @@ export function identityFamilies(F, D, e, x, z, core, Dm) {
   if (F.id === 'liao' && e && (e.kind === 'avenue' || e.kind === 'axis') && D.type !== 'park') return [['cn_courtyard', 8], ['imperial_hall', 1.2]]; /* cuadras cerradas de patios junto al eje */
   if (F.id === 'steiner' && e && e.kind === 'axis') return [['factory', 5], ['warehouse', 3], ['mech_factory', 1.5], ['corp_complex', 2]];
   if (F.id === 'marik' && I.subzones && STYLE_FAM.renaissance[D.type]) { const st = marikStyleAt(core, x, z), base = STYLE_FAM[st.style][D.type]; if (D.type === 'commercial') return [...F.families.commercial, ...base.map(([k, v]) => [k, v * 1.2])]; return base; }
+  if (F.id === 'kurita' && I.imperial && D.type === 'government') return KURITA_GOV; /* Pulido 46: ministerios con tejado japones, torres y bloques administrativos de huella estrecha */
   if (F.id === 'kurita' && I.megaCity && (D.type === 'commercial' || D.type === 'residential_high' || D.type === 'government')) { const c = kuritaMegaCenter(Dm, core); if (c && Math.hypot(c.x - x, c.z - z) < MEGA_R) return D.type === 'commercial' ? [...MEGA_FAM, ['shopping_mall', 2], ['shop_row', 6]] : MEGA_FAM; }
   return null;
 }
@@ -73,6 +75,9 @@ export function identityPass(ctx) {
       for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4]) { const x = p.x + ax.dx * k * 5, z = p.z + ax.dz * k * 5, r = { x, z, tx: Math.cos(rot), tz: -Math.sin(rot), hw: w / 2, hd: d / 2 }; if (hitAny(r, .3)) continue; mkB(arch, x, z, rot, w, d, h, mat, { district: 'infrastructure', los: arch === 'city_gate', trav: true, fields: { landmark: true } }); stats[st]++; return; } };
     for (const p of ident.pailou) place('pailou', p, W + 14, 3, 15, 'wood', 'pailou');
     if (ident.gate) place('city_gate', ident.gate, 56, 14, 24, 'stone', 'gate'); }
+  /* Kurita (Pulido 46): torii que cruza la avenida imperial hacia el 45 % de su longitud */
+  if (ident && ident.imperial && ident.axis) { const av = ident.imperial, ax = ident.axis, t = av.t0 + (av.t1 - av.t0) * .45, x = ax.ox + ax.dx * t, z = ax.oz + ax.dz * t, rot = Math.atan2(ax.dx, ax.dz);
+    for (const k of [0, 1, -1, 2, -2]) { const xx = x + ax.dx * k * 6, zz = z + ax.dz * k * 6, r = { x: xx, z: zz, tx: Math.cos(rot), tz: -Math.sin(rot), hw: (av.width + 8) / 2, hd: 1.5 }; if (hitAny(r, .3)) continue; mkB('torii', xx, zz, rot, av.width + 8, 3, 12, 'wood', { district: 'infrastructure', los: false, trav: true, fields: { landmark: true } }); stats.torii++; break; } }
   /* Marik: soportales alrededor de la plaza mayor (arcade_row de cara a la plaza, a 5 m del borde) */
   if (I.plazaArcades) { const pl = landmarks.find((l) => l.archetype === 'civic_plaza');
     if (pl) { const Rp = Math.hypot(pl.radius * 1.2 / 2, pl.radius / 2) + 4;
@@ -105,7 +110,7 @@ export function identityPass(ctx) {
 
 /* ---- Liao: arboleda y farolas rojas de la avenida ceremonial (props 'tree' y 'lamp' con red:true) ---- */
 export function identityProps(ctx) {
-  const { T, graph, mask, buildings, props } = ctx, out = [], cands = graph.edges.filter((e) => !e.bridge && e.kind === 'avenue' && e.length > 20);
+  const { T, graph, mask, buildings, props } = ctx, out = [], cands = graph.edges.filter((e) => !e.bridge && (e.kind === 'avenue' || e.kind === 'imperial') && e.length > 20);
   if (!cands.length) return out; const rects = buildings.filter((b) => !b.landmark || true).map(OBB), free = (x, z) => { for (const r of rects) { if (Math.abs(r.x - x) > 70 || Math.abs(r.z - z) > 70) continue; const dx = x - r.x, dz = z - r.z; if (Math.abs(dx * r.tx + dz * r.tz) < r.hw + 1 && Math.abs(-dx * r.tz + dz * r.tx) < r.hd + 1) return false; } return true; };
   /* se retiran las farolas corrientes pegadas a la avenida: la avenida lleva solo las suyas (rojas, cada 21 m) */
   const segD = (e, x, z) => { const A = graph.nodes[e.a], B = graph.nodes[e.b], dx = B.x - A.x, dz = B.z - A.z, t = Math.max(0, Math.min(1, ((x - A.x) * dx + (z - A.z) * dz) / (dx * dx + dz * dz))); return Math.hypot(A.x + dx * t - x, A.z + dz * t - z); };
@@ -115,6 +120,6 @@ export function identityProps(ctx) {
     for (let t = t0, k = 0; t < L - t0; t += 3.5, k++) for (const sd of [1, -1]) { const lampSlot = k % 6 === 1, nx = -uz * sd, nz = ux * sd, off = e.width / 2 + (lampSlot ? 1.0 : 1.7), x = A.x + ux * t + nx * off, z = A.z + uz * t + nz * off;
         if (mask.at(x, z) === 2 || T.heightAt(x, z) < 1.4 || !free(x, z)) continue;
         if (lampSlot) out.push({ type: 'lamp', x, y: T.heightAt(x, z) + .15, z, rot: Math.atan2(-nx, -nz), banner: false, red: true });
-        else if (k % 2 === 0 && !nearTree(x, z, 5.5)) out.push({ type: 'tree', kind: (k / 2) % 2 ? 'willow' : 'cypress', x, y: T.heightAt(x, z) + .15, z, s: 1 + (k % 4) * .06, rot: k * 1.7 }); } }
+        else if (k % 2 === 0 && !nearTree(x, z, 5.5)) out.push({ type: 'tree', kind: e.kind === 'imperial' ? ((k / 2) % 2 ? 'maple' : 'cherry') : (k / 2) % 2 ? 'willow' : 'cypress', x, y: T.heightAt(x, z) + .15, z, s: 1 + (k % 4) * .06, rot: k * 1.7 }); } }
   return out;
 }

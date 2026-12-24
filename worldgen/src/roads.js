@@ -12,7 +12,7 @@ export function buildCostGrid(T, zones, Dm) {
   const res = 12, n = Math.ceil(1800 / res), half = 900, cost = new Float32Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = -half + (i + .5) * res, z = -half + (j + .5) * res, h = T.heightAt(x, z), s = T.slopeAt(x, z); let c = 1;
     if (h < .15) c = 14; else if (h < 1) c = 2.5; if (s > .3) c += 60; else c += Math.pow(s / .1, 2) * 1.2; if (s > .55) c = 1e6;
-    for (const q of zones) if (Math.hypot(q.x - x, q.z - z) < q.r) c += q.hard ? 900 : 5; if (Math.abs(x) > 860 || Math.abs(z) > 860) c = 1e6; cost[j * n + i] = c; }
+    for (const q of zones) if (Math.hypot(q.x - x, q.z - z) < q.r) c += q.hard ? 900 : q.solid ? 300 : 5; if (Math.abs(x) > 860 || Math.abs(z) > 860) c = 1e6; cost[j * n + i] = c; }
   return { res, n, half, cost };
 }
 export function astar(G, a, b) {
@@ -62,13 +62,22 @@ const cleanPath = (p) => { const o = []; for (const q of p) { if (o.length && Ma
 
 export function generateRoads(T, F, Dm, core, landmarks, zones, rng, axis) {
   const segs = [], G = buildCostGrid(T, zones, Dm), pat = F.roads.pattern;
-  const addPoly = (pts, type, w, kind, ow = 0) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .5) continue; if (zones.some((q) => q.hard && [a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]].some((p) => Math.hypot(p[0] - q.x, p[1] - q.z) < q.r - 8))) continue; segs.push({ a: a.slice(), b: b.slice(), type, w, kind, ow }); } };
+  /* Pulido 46: las zonas `solid` (recinto imperial Kurita, plaza del torii) no admiten calzada dentro de su radio: los tramos se recortan en el borde del circulo */
+  const solids = zones.filter((q) => q.solid);
+  const clipSolid = (a, b) => { let parts = [[a, b]]; for (const q of solids) { const R = q.r - 2, out = [];
+      for (const [p0, p1] of parts) { const dx = p1[0] - p0[0], dz = p1[1] - p0[1], fx = p0[0] - q.x, fz = p0[1] - q.z, A2 = dx * dx + dz * dz, B2 = 2 * (fx * dx + fz * dz), C2 = fx * fx + fz * fz - R * R, disc = B2 * B2 - 4 * A2 * C2;
+        if (A2 < 1e-9 || disc <= 0) { out.push([p0, p1]); continue; } const sq = Math.sqrt(disc), t0 = (-B2 - sq) / (2 * A2), t1 = (-B2 + sq) / (2 * A2); if (t1 <= 0 || t0 >= 1) { out.push([p0, p1]); continue; }
+        const at = (t) => [p0[0] + dx * t, p0[1] + dz * t]; if (t0 > 0) out.push([p0, at(t0)]); if (t1 < 1) out.push([at(t1), p1]); }
+      parts = out; } return parts; };
+  const addPoly = (pts, type, w, kind, ow = 0) => { for (let i = 0; i < pts.length - 1; i++) { const a0 = pts[i], b0 = pts[i + 1]; if (Math.hypot(b0[0] - a0[0], b0[1] - a0[1]) < .5) continue; if (zones.some((q) => q.hard && [a0, b0, [(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2]].some((p) => Math.hypot(p[0] - q.x, p[1] - q.z) < q.r - 8))) continue;
+      for (const [a, b] of (solids.length ? clipSolid(a0, b0) : [[a0, b0]])) { if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .5) continue; segs.push({ a: a.slice(), b: b.slice(), type, w, kind, ow }); } } };
   const anchor = (D) => { let best = [D.cx, D.cz], bs = 1e18; for (let r = 0; r < 120; r += 12) for (let k = 0; k < 8; k++) { const x = D.cx + Math.cos(k * .785) * r, z = D.cz + Math.sin(k * .785) * r; if (Dm.at(x, z) !== D.id || T.heightAt(x, z) < 1.6) continue; const s = T.slopeAt(x, z) + r * .001; if (s < bs) { bs = s; best = [x, z]; } } return best; };
   const lm = (x, z) => zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r);
   /* rejilla maestra: un unico angulo y modulo U para toda la ciudad (los distritos usan multiplos de U, asi sus calles coinciden en los limites) */
   const U = Math.round(F.roads.spacing.residential_low * 1.25 / 2);
   let th0 = rng.range(-1, 1) * F.roads.gridAngleJitter * .6;
   if (pat === 'contour') { const gx = T.heightAt(core.x + 40, core.z) - T.heightAt(core.x - 40, core.z), gz = T.heightAt(core.x, core.z + 40) - T.heightAt(core.x, core.z - 40); if (Math.hypot(gx, gz) > .1) th0 = mod(Math.atan2(gz, gx) + Math.PI / 4, Math.PI / 2) - Math.PI / 4; }
+  if (F.identity && F.identity.imperial && axis && axis.th0 !== undefined) th0 = axis.th0; /* Pulido 46: la rejilla maestra sigue el eje imperial de Kurita (la avenida cae sobre una linea de rejilla) */
   const frame = (th) => { const c = Math.cos(th), s = Math.sin(th); return { toL: (x, z) => [x * c + z * s, -x * s + z * c], fromL: (u, v) => [u * c - v * s, u * s + v * c] }; };
   const FR = frame(th0);
   const anchors = Dm.districts.filter((d) => d.cells > 20).map((d) => ({ d, p: anchor(d) }));
@@ -97,11 +106,11 @@ export function generateRoads(T, F, Dm, core, landmarks, zones, rng, axis) {
   for (const [a, b] of edges) { const path = route(a.p, b.p); if (!path) continue; const ta = a.d.type, tb = b.d.type; const type = (ta === 'military' || tb === 'military') ? 'military' : (ta === 'industrial' || tb === 'industrial') ? 'industrial' : 'main';
     { const st = arterialStyle(F, type, rw(rng, type)); addPoly(path, type, st.w, st.kind); } }
   /* acceso a hitos */
-  for (const L of landmarks) { let near = null, nd = 1e18; for (const s of segs) { const d = Math.hypot((s.a[0] + s.b[0]) / 2 - L.x, (s.a[1] + s.b[1]) / 2 - L.z); if (d < nd) { nd = d; near = s; } }
+  for (const L of landmarks) { if (L.archetype === 'jp_palace_compound' || L.archetype === 'jp_plaza') continue; /* Pulido 46: su acceso es la avenida imperial */ let near = null, nd = 1e18; for (const s of segs) { const d = Math.hypot((s.a[0] + s.b[0]) / 2 - L.x, (s.a[1] + s.b[1]) / 2 - L.z); if (d < nd) { nd = d; near = s; } }
     if (near && nd > L.radius * .6) { const tgt = [(near.a[0] + near.b[0]) / 2, (near.a[1] + near.b[1]) / 2]; let st = [L.x, L.z]; if (L.archetype === 'landing_pad') { const dx = tgt[0] - L.x, dz = tgt[1] - L.z, dl = Math.hypot(dx, dz) || 1, rr = L.radius + 12; st = [L.x + dx / dl * rr, L.z + dz / dl * rr]; } const p = route(st, tgt, 18); if (p) { const as = accessStyle(F, L, rw(rng, 'access')); addPoly(p, as.type, as.w, as.kind); } } }
   /* clasificacion de un punto: [distrito, 0 libre | 1 pendiente fuerte (se puede cruzar) | 2 prohibido] */
   const classify = (x, z) => { if (Math.abs(x) > 880 || Math.abs(z) > 880) return [-1, 2]; const id = Dm.at(x, z); if (id < 0) return [-1, 2]; if (T.heightAt(x, z) <= 1.3 || lm(x, z)) return [id, 2]; const sl = T.slopeAt(x, z); return [id, sl < .22 ? 0 : sl < .45 ? 1 : 2]; };
-  const IC = { T, F, Dm, core, zones, addPoly, classify, lm, axis }, IDX = identityRoads(IC); /* Pulido 39: avenida ceremonial, anillos, ejes industriales */
+  const IC = { T, F, Dm, core, zones, addPoly, classify, lm, axis, landmarks }, IDX = identityRoads(IC); /* Pulido 39: avenida ceremonial, anillos, ejes industriales */
   /* ---- calles locales regulares: rejilla maestra, lineas por distrito (k = cada cuantas lineas hay calle) ---- */
   const DI = new Map(); for (const D of Dm.districts) { const sp = F.roads.spacing[D.type]; if (!sp || D.cells < 12 || D.type === 'historical') continue;
     DI.set(D.id, { D, k: (D.type === 'industrial' || D.type === 'military' || D.type === 'spaceport') ? 4 : 2, th: (pat === 'plaza' && D.id % 3 === 0) ? th0 + Math.PI / 4 : th0 }); }
@@ -174,11 +183,11 @@ function planarizeOnce(segs, T) {
   const vert = (x, z) => { for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const l = vh.get((Math.round(x / 3) + dx) + ',' + (Math.round(z / 3) + dz)); if (l) for (const id of l) if (Math.hypot(V[id].x - x, V[id].z - z) < 3.2) return id; } const id = V.length; V.push({ id, x, z }); const k = vk(x, z); (vh.get(k) || vh.set(k, []).get(k)).push(id); return id; };
   const E = [], emap = new Map();
   segs.forEach((s, i) => { const ts = [...new Set(cuts[i].map((t) => Math.round(t * 1e4) / 1e4))].sort((a, b) => a - b); for (let k = 0; k < ts.length - 1; k++) { const A = [s.a[0] + (s.b[0] - s.a[0]) * ts[k], s.a[1] + (s.b[1] - s.a[1]) * ts[k]], B = [s.a[0] + (s.b[0] - s.a[0]) * ts[k + 1], s.a[1] + (s.b[1] - s.a[1]) * ts[k + 1]];
-      const a = vert(A[0], A[1]), b = vert(B[0], B[1]); if (a === b) continue; const kk = a < b ? a + '-' + b : b + '-' + a; const ex = emap.get(kk); const eff = s.ow ? (ex && ex.a === a ? s.ow : -s.ow) : 0; if (ex) { if (s.w > ex.w) { ex.w = s.w; ex.type = s.type; ex.ow = eff; } else if (eff !== ex.ow) ex.ow = 0; continue; }
+      const a = vert(A[0], A[1]), b = vert(B[0], B[1]); if (a === b) continue; const kk = a < b ? a + '-' + b : b + '-' + a; const ex = emap.get(kk); const eff = s.ow ? (ex && ex.a === a ? s.ow : -s.ow) : 0; if (ex) { if (s.kind === 'imperial') { ex.kind = 'imperial'; ex.w = s.w; ex.type = s.type; ex.ow = 0; } else if (ex.kind === 'imperial') { /* la avenida imperial manda sobre tramos coincidentes */ } else if (s.w > ex.w) { ex.w = s.w; ex.type = s.type; ex.ow = eff; } else if (eff !== ex.ow) ex.ow = 0; continue; }
       const mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], water = T.heightAt(mid[0], mid[1]) < .15 || T.heightAt(A[0], A[1]) < .15 || T.heightAt(B[0], B[1]) < .15; const e = { id: E.length, a, b, w: s.w, type: s.type, kind: s.kind, bridge: water, ow: s.ow || 0, si: i }; emap.set(kk, e); E.push(e); } });
   return { V, E };
 }
-export function roadGraph(g, T, F) {
+export function roadGraph(g, T, F, axis) {
   /* componente principal, limpieza de tramos cortos aislados y datos de navegacion */
   /* los puentes son tramos rectos: se funden las cadenas de nodos de grado 2 que solo unen tramos de puente */
   { let ch = true; while (ch) { ch = false; const adj0 = new Map(); g.E.forEach((e) => { for (const v of [e.a, e.b]) (adj0.get(v) || adj0.set(v, []).get(v)).push(e); });
@@ -195,7 +204,7 @@ export function roadGraph(g, T, F) {
     const ord = g.E.filter((e) => !e.bridge).map((e) => [Math.hypot(g.V[e.a].x - g.V[e.b].x, g.V[e.a].z - g.V[e.b].z), e]).sort((p, q) => p[0] - q[0]);
     for (const [, e] of ord) { const a = find(e.a), b = find(e.b); if (a === b || (bv.has(a) && bv.has(b))) continue; const A = g.V[a], B = g.V[b]; if (Math.hypot(A.x - B.x, A.z - B.z) >= 12.5) continue; if (bv.has(b)) { rep[a] = b; continue; } if (!bv.has(a)) { A.x = (A.x + B.x) / 2; A.z = (A.z + B.z) / 2; } rep[b] = a; }
     const map = new Map(), E = []; for (const e of g.E) { const a = find(e.a), b = find(e.b); if (a === b) continue; const k = a < b ? a + '-' + b : b + '-' + a, ex = map.get(k);
-      if (ex) { const o2 = e.ow * (ex.a === a ? 1 : -1); if (e.w > ex.w) { ex.w = e.w; ex.type = e.type; ex.ow = o2; } else if (o2 !== ex.ow) ex.ow = 0; continue; }
+      if (ex) { const o2 = e.ow * (ex.a === a ? 1 : -1); if (e.kind === 'imperial' && ex.kind !== 'imperial') { ex.kind = 'imperial'; ex.w = e.w; ex.type = e.type; ex.ow = 0; } else if (ex.kind === 'imperial') { /* manda la avenida */ } else if (e.w > ex.w) { ex.w = e.w; ex.type = e.type; ex.ow = o2; } else if (o2 !== ex.ow) ex.ow = 0; continue; }
       const ne = { ...e, a, b }; map.set(k, ne); E.push(ne); }
     g.E = E; }
   /* poda de espolones: tramos cortos (<45 m) que cuelgan de un cruce y acaban en un cabo suelto */
@@ -219,6 +228,8 @@ export function roadGraph(g, T, F) {
     const main = E2.filter((e) => comp[e.a] === best), dg = new Int16Array(g.V.length); main.forEach((e) => { dg[e.a]++; dg[e.b]++; });
     const wet = (v) => T.heightAt(g.V[v].x, g.V[v].z) < .2, bad = (e) => e.bridge && (wet(e.a) || wet(e.b) || dg[e.a] < 2 || dg[e.b] < 2);
     const next = main.filter((e) => !bad(e)); if (next.length === main.length) { E2 = main; break; } E2 = next; }
+  /* Pulido 46: la avenida imperial de Kurita queda recta: sus vertices se proyectan sobre el eje (la fusion de vertices cercanos la desviaba hasta ~8 m) */
+  if (axis && F.identity && F.identity.imperial) { const done = new Set(); for (const e of E2) { if (e.kind !== 'imperial') continue; for (const v of [e.a, e.b]) { if (done.has(v)) continue; done.add(v); const P = g.V[v], o = -(P.x - axis.ox) * axis.dz + (P.z - axis.oz) * axis.dx; if (Math.abs(o) < 14) { P.x += o * axis.dz; P.z -= o * axis.dx; } } } }
   const used = new Map(); E2.forEach((e) => { [e.a, e.b].forEach((v) => { if (!used.has(v)) used.set(v, used.size); }); });
   const V2 = []; used.forEach((nid, v) => { V2[nid] = { id: nid, x: g.V[v].x, z: g.V[v].z, y: T.heightAt(g.V[v].x, g.V[v].z) }; });
   const E3 = E2.map((e, i) => { const a = used.get(e.a), b = used.get(e.b), len = Math.hypot(V2[a].x - V2[b].x, V2[a].z - V2[b].z); return { id: 'road_' + String(i).padStart(4, '0'), a, b, width: e.w, type: e.bridge ? 'bridge' : e.type, kind: e.kind, length: len, bridge: !!e.bridge, ...streetProfile(e.bridge ? 'bridge' : e.type, e.w, e.bridge ? 0 : (e.ow || 0)), oneway: e.bridge ? 0 : (e.ow || 0),

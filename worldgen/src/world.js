@@ -25,7 +25,7 @@ export function generateWorld(seed = 1, factionId = 'kurita', config = {}) {
   const lm = placeLandmarks(terrain, F, districts, core, S('landmarks'));
   const { segs, ident } = generateRoads(terrain, F, districts, core, lm.landmarks, lm.zones, S('roads'), lm.axis);
   const g0 = planarize(segs, terrain), castleStats = lm.castle ? applyCastleRing(g0, terrain, lm.castle, lm.zones) : null; /* Pulido 45 */
-  const graph = roadGraph(g0, terrain, F);
+  const graph = roadGraph(g0, terrain, F, lm.axis);
   if (castleStats) graph.edges.forEach((e) => { if (e.kind === 'castle_ring' || e.kind === 'castle_link') { graph.nodes[e.a].ring = true; graph.nodes[e.b].ring = true; } });
   /* rotondas (Pulido 37): antes de la mascara y del SDF, que las incluyen; cada nodo-rotonda lleva su ficha en node.rb */
   graph.roundabouts = detectRoundabouts(graph, terrain, { at: districts.at, districts: districts.districts }, lm.zones, { seed });

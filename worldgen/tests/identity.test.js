@@ -10,7 +10,7 @@ const sig = (w) => JSON.stringify([w.stats, w.identity.stats, w.buildings.filter
 
 describe('Pulido 39: geometria de arquetipos de identidad', () => {
   const pal = { wall: ['#6e6a62', '#d9cfba'], roof: ['#2a2630'], accent: '#2f5fa8', banner: ['#2f5fa8', '#e8ecf2'] };
-  const DIM = { norman_castle: [60, 34, 50], gothic_cathedral: [38, 36, 68], tudor_house: [11, 9, 12], shrine_compound: [36, 12, 30], baroque_palace: [56, 26, 36], baroque_block: [30, 20, 18], corp_complex: [72, 28, 50], parliament_hall: [41, 30, 34], terrace_house: [12, 10, 12], pailou: [42, 15, 3], city_gate: [56, 24, 14], ceremonial_square: [64, 3, 60], terrace_wall: [12, 3, 1], smokestack: [7, 45, 7], rail_siding: [30, .6, 5] };
+  const DIM = { norman_castle: [60, 34, 50], gothic_cathedral: [38, 36, 68], tudor_house: [11, 9, 12], shrine_compound: [36, 12, 30], jp_ministry: [28, 16, 18], jp_palace_compound: [72, 14, 72], jp_plaza: [34, 10, 34], baroque_palace: [56, 26, 36], baroque_block: [30, 20, 18], corp_complex: [72, 28, 50], parliament_hall: [41, 30, 34], terrace_house: [12, 10, 12], pailou: [42, 15, 3], city_gate: [56, 24, 14], ceremonial_square: [64, 3, 60], terrace_wall: [12, 3, 1], smokestack: [7, 45, 7], rail_siding: [30, .6, 5] };
   for (const arc of IDENTITY_ARCHETYPES) it(arc + ': sin NaN, triangulos razonables y sin ventanas en tapas', () => {
     expect(DIM[arc]).toBeDefined();
     for (const seed of [1, 2, 3]) { const [w, h, d] = DIM[arc]; const parts = buildParts({ archetype: arc, seed, position: { x: seed * 13, z: 7 }, dimensions: { width: w, height: h, depth: d }, door: { side: 0, drop: 0 } }, pal, {}); let tris = 0;
