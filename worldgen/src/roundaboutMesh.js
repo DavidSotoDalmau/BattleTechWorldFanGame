@@ -28,7 +28,7 @@ class Soup {
 
 export function roundaboutMesh(w, sdf, faction) {
   const grp = new THREE.Group(); if (!(w.roundabouts || []).length) return grp;
-  const T = w.terrain, S = new Soup(), M = new Soup(), byId = new Map(w.roads.edges.map((e) => [e.id, e]));
+  const LSm = w.drive === 'left' ? 1 : -1, /* +1: el carril de entrada queda en +tn (conduccion por la izquierda); -1: en -tn (derecha) */ T = w.terrain, S = new Soup(), M = new Soup(), byId = new Map(w.roads.edges.map((e) => [e.id, e]));
   const accent = faction === 'kurita' ? '#a3262a' : faction === 'liao' ? '#8a2f24' : '#8d8a82', GRASS = ['#5f8a46', '#6b9650', '#557d3f'], PET = ['#e8505b', '#f4d35e', '#b57edc', '#f4f1ea', '#ff9f1c', '#ee98b6'], CURB = '#b4ae9f';
   const flat = (x, z, y) => [x, y, z];
   for (const r of w.roundabouts) {
@@ -74,12 +74,12 @@ export function roundaboutMesh(w, sdf, faction) {
           const P = (s, l, up) => { const [x, z] = L(s, l); return [x, Y(x, z) + (up ? .17 : -.03), z]; };
           S.quad(P(sa, -h0, true), P(sa, h0, true), P(sb, h1, true), P(sb, -h1, true), '#9b9689'); for (const sg of [-1, 1]) S.quad(P(sa, sg * h0, false), P(sb, sg * h1, false), P(sb, sg * h1, true), P(sa, sg * h0, true), CURB); }
         { const P = (s, l, up) => { const [x, z] = L(s, l); return [x, Y(x, z) + (up ? .17 : -.03), z]; }; for (const sg of [-1, 1]) S.quad(P(s1, sg * .05, false), P(s1, -sg * .05, false), P(s1, -sg * .05, true), P(s1, sg * .05, true), CURB); } }
-      if (inbound) { const [sx, sz] = isl ? L(R + 2.6, 0) : L(R + 6.5, hw + .9), y0 = Y(sx, sz) + (isl ? .17 : .15), top = y0 + 2.15; S.cyl(sx, y0, sz, .045, .045, 2.15, 5, '#7b7f85');
+      if (inbound) { const [sx, sz] = isl ? L(R + 2.6, 0) : L(R + 6.5, LSm * (hw + .9)), y0 = Y(sx, sz) + (isl ? .17 : .15), top = y0 + 2.15; S.cyl(sx, y0, sz, .045, .045, 2.15, 5, '#7b7f85');
         const A = (l, h, d) => [sx + tn[0] * l + o[0] * d, top + h, sz + tn[1] * l + o[1] * d], tri = [[.5, .3], [-.5, .3], [0, -.58]]; S.tri(A(tri[0][0], tri[0][1], .02), A(tri[1][0], tri[1][1], .02), A(tri[2][0], tri[2][1], .02), '#c7262c');
         const cg = [0, (.3 * 2 - .58) / 3]; S.tri(...tri.map(([l, h]) => A(cg[0] + (l - cg[0]) * .6, cg[1] + (h - cg[1]) * .6, .04)), '#f4f1ea'); }
       /* linea de ceda (dientes de tiburon) en la mitad de entrada y flecha de entrada */
-      if (inbound) { const l0 = (isl ? hh : 0) + .25, l1 = hw - .2; for (let l = l0; l + .55 <= l1; l += .75) { const pt = (s, ll) => { const [x, z] = L(s, ll); return [x, Y(x, z) + .14, z]; }; M.tri(pt(R + 1.3, l), pt(R + 1.3, l + .55), pt(R + 2.0, l + .275), '#ece8da'); }
-        if (e.length > R + 26 && e.width >= 8) { const lc = e.oneway ? 0 : off, P = (s, l) => { const [x, z] = L(s, l); return [x, Y(x, z) + .14, z]; }, s0 = R + 14; M.quad(P(s0, lc - .13), P(s0, lc + .13), P(s0 + 2.4, lc + .13), P(s0 + 2.4, lc - .13), '#ece8da'); M.tri(P(s0 - 1.0, lc), P(s0, lc - .55), P(s0, lc + .55), '#ece8da'); } } }
+      if (inbound) { const l0 = (isl ? hh : 0) + .25, l1 = hw - .2; for (let l = l0; l + .55 <= l1; l += .75) { const pt = (s, ll) => { const [x, z] = L(s, LSm * ll); return [x, Y(x, z) + .14, z]; }; M.tri(pt(R + 1.3, l), pt(R + 1.3, l + .55), pt(R + 2.0, l + .275), '#ece8da'); }
+        if (e.length > R + 26 && e.width >= 8) { const lc = e.oneway ? 0 : LSm * off, P = (s, l) => { const [x, z] = L(s, l); return [x, Y(x, z) + .14, z]; }, s0 = R + 14; M.quad(P(s0, lc - .13), P(s0, lc + .13), P(s0 + 2.4, lc + .13), P(s0 + 2.4, lc - .13), '#ece8da'); M.tri(P(s0 - 1.0, lc), P(s0, lc - .55), P(s0, lc + .55), '#ece8da'); } } }
     /* discontinua en el borde del anillo, interrumpida en las bocas */
     { const rr = R - .75; for (let t = 0; t < TAU; t += 3.2 / rr) { const t1 = t + 1.4 / rr, tm = (t + t1) / 2, mx = cx + Math.cos(tm) * rr, mz = cz + Math.sin(tm) * rr; let skip = false;
         for (const a of r.arms) { const o = [Math.cos(a.ang), Math.sin(a.ang)], s = (mx - cx) * o[0] + (mz - cz) * o[1], l = Math.abs(-(mx - cx) * o[1] + (mz - cz) * o[0]); if (s > 0 && l < a.hw + 1.2) { skip = true; break; } } if (skip) continue;
