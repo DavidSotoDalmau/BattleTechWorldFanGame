@@ -145,3 +145,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 25 — sombras y nubes
 - Sombras: al cambiar de calidad ahora se libera el mapa de sombras (antes quedaba el de 2048 con matrices de 4096, de ahí las sombras raras en "alta"); la cámara de sombras se ajusta al texel en el espacio de la luz (sin parpadeo al moverse) y los bias se adaptan por calidad.
 - Nubes: 64 planos instanciados a 380–540 m con textura procedural de ruido, que se desplazan con el viento, tintadas según la hora; proyectan sombra real (depth material con alphaTest) sobre el terreno.
+
+## Pulido 26 — siheyuan (casa con patio) chino
+- `cn_courtyard` rehecho: muro perimetral con puerta orientada a la calle (pilares rojos, tejado de puerta), sala norte con veranda, columnas rojas y celosías, dos alas laterales que miran al patio, tejas grises uniformes con cumbrera y plataforma de piedra.
+- Patio zen: grava rastrillada, rocas, pino bonsái, estanque, linterna de piedra y pasaderas.
