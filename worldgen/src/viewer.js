@@ -5,6 +5,7 @@ import { buildParts, mk } from './buildingGeo.js';
 import { FACTIONS } from './factions.js';
 import { addDetail, logoUrl } from './materials.js';
 import { roadSdf } from './roadSdf.js';
+import { roundaboutMesh } from './roundaboutMesh.js';
 import { createTraffic, sigPhase } from './traffic.js';
 import { FlowerLayer } from './flowers.js';
 import { buildCarModel, CAR_MODEL_COUNT, CAR_PALETTE, hash32, pickCarModel, pickCarColor } from './carModels.js';
@@ -127,7 +128,7 @@ export class Viewer {
     this.flowers?.dispose(); this.flowers = null;
     if (this.worldGroup) { this.scene.remove(this.worldGroup); this.worldGroup.traverse((o) => { o.geometry?.dispose?.(); }); }
     this.world = world; const F = FACTIONS[world.faction], g = new THREE.Group(); this.worldGroup = g; this.scene.add(g);
-    this.setupMaterials(F); g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world)); g.add(this.roadMesh(world), this.padAccessMesh(world)); g.add(this.curbMesh(world), this.sidewalkMesh(world)); g.add(this.bridgeMesh(world, F)); this.buildingMeshes(world, F, g); g.add(this.pathMesh(world)); this.farm = buildFarmland(this, world, g);
+    this.setupMaterials(F); g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world)); g.add(this.roadMesh(world), this.padAccessMesh(world)); g.add(this.curbMesh(world), this.sidewalkMesh(world), roundaboutMesh(world, this.sdf, world.faction)); g.add(this.bridgeMesh(world, F)); this.buildingMeshes(world, F, g); g.add(this.pathMesh(world)); this.farm = buildFarmland(this, world, g);
     if (!/[?&]flores=0/.test(location.search)) { this.flowers = new FlowerLayer(this, world); g.add(this.flowers.group); }
     if (dbgMode === 'parcels') g.add(this.parcelDebug(world));
     this.index(world); this.setCamera(this.mode, true);
@@ -153,11 +154,11 @@ export class Viewer {
     /* los puentes se construyen en bridgeMesh */
     /* marcas viales: linea central discontinua en vias anchas */
     for (const e of w.roads.edges) { if (e.width < 10 || e.pedestrian) continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz * .14, nz = ux * .14; cc.set('#d8d2a6');
-      const m0 = e.width / 2 + 4; for (let t = m0; t < L - m0 - 3.2; t += 7) { const x0 = A.x + ux * t, z0 = A.z + uz * t, x1 = x0 + ux * 3.2, z1 = z0 + uz * 3.2, y0 = (e.bridge ? Math.max(1.2, A.y + (B.y - A.y) * t / L) + .75 : T.heightAt(x0, z0)) + .14, y1 = (e.bridge ? Math.max(1.2, A.y + (B.y - A.y) * (t + 3.2) / L) + .75 : T.heightAt(x1, z1)) + .14, base = pos.length / 3;
+      const rbA = nodes[e.a].rb, rbB = nodes[e.b].rb, mA = rbA ? rbA.radius + 11 : e.width / 2 + 4, mB = rbB ? rbB.radius + 11 : e.width / 2 + 4; for (let t = mA; t < L - mB - 3.2; t += 7) { const x0 = A.x + ux * t, z0 = A.z + uz * t, x1 = x0 + ux * 3.2, z1 = z0 + uz * 3.2, y0 = (e.bridge ? Math.max(1.2, A.y + (B.y - A.y) * t / L) + .75 : T.heightAt(x0, z0)) + .14, y1 = (e.bridge ? Math.max(1.2, A.y + (B.y - A.y) * (t + 3.2) / L) + .75 : T.heightAt(x1, z1)) + .14, base = pos.length / 3;
         pos.push(x0 + nx, y0, z0 + nz, x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz); for (let k = 0; k < 4; k++) col.push(cc.r, cc.g, cc.b); idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); } }
     /* pasos de cebra en las bocacalles (nodos con 3+ tramos) */
     { const deg = new Uint8Array(nodes.length), mw = new Float32Array(nodes.length); for (const e of w.roads.edges) { if (e.bridge) continue; deg[e.a]++; deg[e.b]++; for (const n of [e.a, e.b]) mw[n] = Math.max(mw[n], e.width); } cc.set('#e6e2d2');
-      for (const e of w.roads.edges) { if (e.bridge || e.type === 'pedestrian' || e.width < 6.5) continue; for (const end of [0, 1]) { const n = end ? e.b : e.a; if (deg[n] < 3) continue; const A = nodes[end ? e.b : e.a], B = nodes[end ? e.a : e.b], L = e.length, t0 = mw[n] / 2 + 3.5; if (L < t0 * 2 + 4) continue; const ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, px = -uz, pz = ux;
+      for (const e of w.roads.edges) { if (e.bridge || e.type === 'pedestrian' || e.width < 6.5) continue; for (const end of [0, 1]) { const n = end ? e.b : e.a; if (deg[n] < 3) continue; const A = nodes[end ? e.b : e.a], B = nodes[end ? e.a : e.b], L = e.length, rbN = A.rb, rbO = B.rb, t0 = rbN ? rbN.radius + 10 : mw[n] / 2 + 3.5; if (rbN || rbO ? L < t0 + (rbO ? rbO.radius + 10 : mw[end ? e.a : e.b] / 2 + 3.5) + 7 : L < t0 * 2 + 4) continue; const ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, px = -uz, pz = ux;
           for (let s = -(e.width / 2 - 1); s <= e.width / 2 - 1 + .01; s += 1.15) for (const [d0, d1] of [[t0, t0 + 3]]) { const x0 = A.x + ux * d0 + px * s, z0 = A.z + uz * d0 + pz * s, x1 = A.x + ux * d1 + px * s, z1 = A.z + uz * d1 + pz * s, hw = .28, base = pos.length / 3, y0 = T.heightAt(x0, z0) + .14, y1 = T.heightAt(x1, z1) + .14;
             pos.push(x0 + px * hw, y0, z0 + pz * hw, x0 - px * hw, y0, z0 - pz * hw, x1 + px * hw, y1, z1 + pz * hw, x1 - px * hw, y1, z1 - pz * hw); for (let k = 0; k < 4; k++) col.push(cc.r, cc.g, cc.b); idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); } } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
