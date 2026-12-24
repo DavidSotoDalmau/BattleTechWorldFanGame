@@ -28,13 +28,13 @@ describe('rotondas', () => {
   it('sin semaforos en el nodo y farolas alrededor del anillo', () => {
     for (const f of Object.keys(FACTIONS)) { const w = get(f, 11); for (const r of w.roundabouts) { expect(w.props.filter((p) => p.type === 'signal' && p.n === r.node).length).toBe(0); expect(w.props.filter((p) => p.type === 'lamp' && p.rb === r.node).length).toBeGreaterThanOrEqual(3); } }
   }, 120000);
-  it('trafico: los coches circulan por el anillo en sentido coherente (isla a la izquierda), sin U3, sin saltos de rumbo ni solapes', () => {
-    const w = get('marik', 11), statics = w.props.filter((p) => p.type === 'car'), sim = createTraffic({ edges: w.roads.edges, nodes: w.roads.nodes, hT: w.terrain.heightAt, statics, nCars: 180, nPeds: 0 });
+  it('trafico: los coches circulan por el anillo en sentido coherente con el lado de conduccion (derecha: antihorario), sin U3, sin saltos de rumbo ni solapes', () => {
+    const w = get('marik', 11), statics = w.props.filter((p) => p.type === 'car'), sim = createTraffic({ edges: w.roads.edges, nodes: w.roads.nodes, hT: w.terrain.heightAt, statics, nCars: 180, nPeds: 0, drive: w.drive }), LS = w.drive === 'left' ? 1 : -1;
     let t = 0, arc = 0, ring = 0, wrong = 0, inIsland = 0, u3 = 0, jumps = 0, over = 0, mv = 0, n = 0; const ph = new Map();
     for (const r of w.roundabouts) expect(sim.deg[r.node]).toBe(0); /* sin pasos ni semaforos de peatones */
     for (let i = 0; i < 4500; i++) { t += .1; sim.stepCars(.1, t);
       for (const c of sim.cars) { const p = ph.get(c); if (p !== undefined && c.state !== 'parked') { let d = Math.abs(c.hd - p); while (d > Math.PI) d = Math.abs(d - 2 * Math.PI); if (d > .3) jumps++; } ph.set(c, c.hd);
-        for (const r of w.roundabouts) { const rr = Math.hypot(c.x - r.x, c.z - r.z); if (c.state === 'u3' && rr < r.radius + 3) u3++; if (c.state === 'ring' && c.rb === r) { ring++; if (rr < r.islandRadius) inIsland++; if (c.ps > c.rp.a0 + 1 && c.ps < c.rp.a1 - 1) { arc++; if (rr < r.islandRadius + 1 || rr > r.radius) wrong++; const hx = Math.sin(c.hd), hz = Math.cos(c.hd), tx = -(c.z - r.z) / rr, tz = (c.x - r.x) / rr; if (hx * tx + hz * tz < 0) wrong++; } } } }
+        for (const r of w.roundabouts) { const rr = Math.hypot(c.x - r.x, c.z - r.z); if (c.state === 'u3' && rr < r.radius + 3) u3++; if (c.state === 'ring' && c.rb === r) { ring++; if (rr < r.islandRadius) inIsland++; if (c.ps > c.rp.a0 + 1 && c.ps < c.rp.a1 - 1) { arc++; if (rr < r.islandRadius + 1 || rr > r.radius) wrong++; const hx = Math.sin(c.hd), hz = Math.cos(c.hd), tx = -(c.z - r.z) / rr, tz = (c.x - r.x) / rr; if ((hx * tx + hz * tz) * LS < 0) wrong++; } } } }
       if (i % 10 === 0) { const live = sim.cars.filter((c) => c.state !== 'parked'); if (i > 3000) for (const c of live) { n++; if (c.v > .3) mv++; }
         for (let a = 0; a < live.length; a++) for (let b = a + 1; b < live.length; b++) if (Math.hypot(live[a].x - live[b].x, live[a].z - live[b].z) < 2) for (const r of w.roundabouts) if (Math.hypot(live[a].x - r.x, live[a].z - r.z) < r.radius + 14) over++; } }
     expect(ring).toBeGreaterThan(200); expect(arc).toBeGreaterThan(100); expect(wrong).toBe(0); expect(inIsland).toBe(0); expect(u3).toBe(0); expect(jumps).toBe(0); expect(over).toBe(0); expect(mv / n).toBeGreaterThan(.25);

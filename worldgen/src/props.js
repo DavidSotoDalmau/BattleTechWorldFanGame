@@ -2,6 +2,8 @@ import { roadSdf } from './roadSdf.js';
 import { IDENTITY_NODOOR } from './identityGeo.js';
 /* Vegetacion y mobiliario urbano deterministas (parte del modelo de mundo, no del render). */
 export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
+  /* Pulido 40: LS = +1 conduccion por la izquierda, -1 por la derecha (ver traffic.js); el carril de circulacion queda en (uz,-ux)*LS*off del rumbo */
+  const LS = F.drive === 'left' ? 1 : -1;
   const props = [], K = 40, grid = new Map();
   for (const b of buildings) { const R = Math.hypot(b.dimensions.width, b.dimensions.depth) / 2 + 2; for (let i = Math.floor((b.position.x - R) / K); i <= Math.floor((b.position.x + R) / K); i++) for (let j = Math.floor((b.position.z - R) / K); j <= Math.floor((b.position.z + R) / K); j++) { const k = i + ',' + j; (grid.get(k) || grid.set(k, []).get(k)).push(b); } }
   const inBuilding = (x, z, m = 1.5) => { const l = grid.get(Math.floor(x / K) + ',' + Math.floor(z / K)); if (!l) return false; for (const b of l) { const c = Math.cos(b.rotation), s = Math.sin(b.rotation), dx = x - b.position.x, dz = z - b.position.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < b.dimensions.width / 2 + m && Math.abs(lz) < b.dimensions.depth / 2 + m) return true; } return false; };
@@ -19,12 +21,12 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
   for (const e of graph.edges) { if (e.bridge || e.length < 20 || e.width < 6) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], ux = (B.x - A.x) / e.length, uz = (B.z - A.z) / e.length; let k = 0;
     for (let t = 15; t < e.length - 10; t += 28, k++) for (const side of [1, -1]) { if (k % 2 !== (side > 0 ? 0 : 1) && e.type !== 'main') continue; const nx = -uz * side, nz = ux * side, off = e.width / 2 + .9, x = A.x + ux * t + nx * off, z = A.z + uz * t + nz * off;
       if (!okGround(x, z, true) || nearTree(x, z, 3.2) || inBuilding(x, z, .5)) continue; props.push({ type: 'lamp', x, y: T.heightAt(x, z) + .15, z, rot: Math.atan2(-nx, -nz), banner: e.type === 'main' && k % 3 === 0 }); } }
-  /* coches aparcados junto al bordillo (no a menos de R+12 m de una rotonda) */
+  /* coches aparcados junto al bordillo (no a menos de R+12 m de una rotonda); orientados en el sentido de circulacion de su lado (rng.chance(.5) se sigue consumiendo para no alterar el resto del mundo) */
   const rbs = graph.roundabouts || [], nearRb = (x, z, m) => rbs.some((r) => Math.hypot(x - r.x, z - r.z) < r.radius + m);
   const mwN = new Float32Array(graph.nodes.length); for (const e of graph.edges) { if (e.bridge) continue; mwN[e.a] = Math.max(mwN[e.a], e.width); mwN[e.b] = Math.max(mwN[e.b], e.width); }
   for (const e of graph.edges) { if (e.bridge || e.length < 30 || e.width < 9 || e.type === 'pedestrian' || e.type === 'military') continue; const mA = Math.max(14, mwN[e.a] / 2 + 7), mB = Math.max(14, mwN[e.b] / 2 + 7); const A = graph.nodes[e.a], B = graph.nodes[e.b], ux = (B.x - A.x) / e.length, uz = (B.z - A.z) / e.length;
     for (let t = 14; t < e.length - 14; t += rng.range(9, 22)) for (const side of [1, -1]) { if (!rng.chance(e.type === 'residential' ? .22 : .14)) continue; const nx = -uz * side, nz = ux * side, off = e.width / 2 - 1.05, x = A.x + ux * t + nx * off, z = A.z + uz * t + nz * off;
-      if (t < mA || t > e.length - mB) continue; if (mask.at(x, z) !== 2 || T.slopeAt(x, z) > .3 || inBuilding(x, z, 0) || nearRb(x, z, 12)) continue; props.push({ type: 'car', x, y: T.heightAt(x, z), z, rot: Math.atan2(ux, uz) + (rng.chance(.5) ? 0 : Math.PI), c: Math.floor(rng.range(0, 8)), s: rng.range(.92, 1.12) }); } }
+      if (t < mA || t > e.length - mB) continue; if (mask.at(x, z) !== 2 || T.slopeAt(x, z) > .3 || inBuilding(x, z, 0) || nearRb(x, z, 12)) continue; props.push({ type: 'car', x, y: T.heightAt(x, z), z, rot: Math.atan2(ux, uz) + (rng.chance(.5), e.oneway ? (e.oneway > 0 ? 0 : Math.PI) : (-side * LS > 0 ? 0 : Math.PI)), c: Math.floor(rng.range(0, 8)), s: rng.range(.92, 1.12) }); } }
   /* parques */
   for (const D of Dm.districts) { if (D.type !== 'park') continue; const n = Math.min(260, Math.floor(D.area / 160)); let tries = 0, got = 0; while (got < n && tries++ < n * 6) { const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()) * Math.sqrt(D.area / 3.14), x = D.cx + Math.cos(a) * r, z = D.cz + Math.sin(a) * r;
       if (Dm.at(x, z) !== D.id || !okGround(x, z, false)) continue; props.push({ type: 'tree', kind: pk(), x, y: T.heightAt(x, z), z, s: rng.range(.9, 1.5), rot: rng.range(0, 6.28) }); got++; } }
@@ -35,7 +37,7 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
   /* semaforos en cruces (sin rng, no altera el resto) */
   { const deg = new Uint8Array(graph.nodes.length), mw = new Float32Array(graph.nodes.length); for (const e of graph.edges) { if (e.bridge) continue; deg[e.a]++; deg[e.b]++; for (const n of [e.a, e.b]) mw[n] = Math.max(mw[n], e.width); }
     for (const e of graph.edges) { if (e.bridge || e.type === 'pedestrian' || e.type === 'military' || e.width < 6.5) continue; for (const end of [0, 1]) { const n = end ? e.b : e.a; if (deg[n] < 3 || mw[n] < 8 || graph.nodes[n].rb) continue; const A = graph.nodes[n], B = graph.nodes[end ? e.a : e.b], L = e.length, t0 = mw[n] / 2 + 7.6; if (L < t0 * 2 + 6) continue;
-        const ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz, nz = ux, off = e.width / 2 + .8, x = A.x + ux * t0 + nx * off, z = A.z + uz * t0 + nz * off;
+        const ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz * LS, nz = ux * LS, off = e.width / 2 + .8, x = A.x + ux * t0 + nx * off, z = A.z + uz * t0 + nz * off;
         if (inBuilding(x, z, .5) || T.heightAt(x, z) < 1.4) continue;
         props.push({ type: 'signal', x, y: T.heightAt(x, z) + .15, z, rot: Math.atan2(-nx, -nz), arm: Math.min(e.width * .5, 6), n, ax: Math.abs(ux) > Math.abs(uz) ? 0 : 1 }); } } }
   /* vallas/setos: frente continuo entre casas alineadas y cierre lateral de la parcela (sin rng) */

@@ -1,10 +1,12 @@
 /* Perfiles de facción: terreno, planificación, arquitectura, paleta, hitos. */
 const T = ['historical', 'residential_low', 'residential_high', 'commercial', 'government', 'industrial', 'military', 'cultural', 'park', 'spaceport'];
 export const DISTRICT_TYPES = T;
+/* Pulido 40: lado de conduccion por faccion ('right' | 'left'). world.drive lo copia; world.driveSide = +1 derecha / -1 izquierda. */
+export const driveSideOf = (F) => (F && F.drive === 'left' ? -1 : 1);
 
 export const FACTIONS = {
   kurita: {
-    id: 'kurita', name: 'Draconis Combine', style: 'mixed-neon',
+    id: 'kurita', drive: 'left', name: 'Draconis Combine', style: 'mixed-neon',
     terrain: { amp: 85, scale: 1 / 520, ridged: .55, terrace: .55, terraceStep: 7, river: true, sea: false, snow: false, coreFlat: 90, bowl: 0 },
     roads: { pattern: 'contour', gridAngleJitter: .25, spacing: { historical: 34, residential_low: 46, residential_high: 52, commercial: 62, government: 70, industrial: 100, military: 120, cultural: 56, park: 0, spaceport: 130 } },
     weights: { historical: 14, residential_low: 20, residential_high: 14, commercial: 12, government: 4, industrial: 12, military: 8, cultural: 10, park: 8, spaceport: 3 },
@@ -27,7 +29,7 @@ export const FACTIONS = {
     vegetation: { kind: 'cherry', density: .5, mix: [['cherry', .5], ['conifer', .25], ['maple', .25]] }, banners: 'red-black',
   },
   steiner: {
-    id: 'steiner', name: 'Lyran Commonwealth', style: 'realistic-cold',
+    id: 'steiner', drive: 'right', name: 'Lyran Commonwealth', style: 'realistic-cold',
     terrain: { amp: 110, scale: 1 / 700, ridged: .6, terrace: .05, terraceStep: 10, river: true, sea: false, snow: true, coreFlat: 100, bowl: 1 },
     roads: { pattern: 'grid', gridAngleJitter: .1, spacing: { historical: 38, residential_low: 52, residential_high: 56, commercial: 62, government: 80, industrial: 110, military: 130, cultural: 60, park: 0, spaceport: 140 } },
     weights: { historical: 14, residential_low: 14, residential_high: 10, commercial: 10, government: 5, industrial: 22, military: 10, cultural: 5, park: 7, spaceport: 3 },
@@ -48,7 +50,7 @@ export const FACTIONS = {
     vegetation: { kind: 'conifer', density: .5, mix: [['conifer', .6], ['broadleaf', .4]] }, banners: 'blue-white',
   },
   davion: {
-    id: 'davion', name: 'Federated Suns', style: 'realistic-warm',
+    id: 'davion', drive: 'left', name: 'Federated Suns', style: 'realistic-warm',
     terrain: { amp: 38, scale: 1 / 700, ridged: .1, terrace: 0, terraceStep: 6, river: true, sea: false, snow: false, coreFlat: 130, bowl: 0, lake: true },
     roads: { pattern: 'radial', gridAngleJitter: .05, spacing: { historical: 40, residential_low: 54, residential_high: 58, commercial: 62, government: 80, industrial: 110, military: 120, cultural: 70, park: 0, spaceport: 140 } },
     weights: { historical: 8, residential_low: 22, residential_high: 12, commercial: 12, government: 6, industrial: 8, military: 8, cultural: 14, park: 14, spaceport: 3 },
@@ -72,7 +74,7 @@ export const FACTIONS = {
     vegetation: { kind: 'broadleaf', density: .8, mix: [['broadleaf', .75], ['maple', .1], ['willow', .15]] }, banners: 'gold-blue',
   },
   liao: {
-    id: 'liao', name: 'Capellan Confederation', style: 'mixed-neon',
+    id: 'liao', drive: 'right', name: 'Capellan Confederation', style: 'mixed-neon',
     terrain: { amp: 55, scale: 1 / 560, ridged: .3, terrace: .35, terraceStep: 5, river: true, sea: false, snow: false, coreFlat: 120, bowl: 1, canals: true },
     roads: { pattern: 'axial', gridAngleJitter: 0, spacing: { historical: 32, residential_low: 44, residential_high: 46, commercial: 56, government: 70, industrial: 100, military: 120, cultural: 56, park: 0, spaceport: 130 } },
     weights: { historical: 14, residential_low: 10, residential_high: 26, commercial: 10, government: 6, industrial: 10, military: 7, cultural: 9, park: 6, spaceport: 2 },
@@ -95,7 +97,7 @@ export const FACTIONS = {
     vegetation: { kind: 'willow', density: .5, mix: [['willow', .45], ['broadleaf', .4], ['cypress', .15]] }, banners: 'jade-gold',
   },
   marik: {
-    id: 'marik', name: 'Free Worlds League', style: 'realistic-warm',
+    id: 'marik', drive: 'right', name: 'Free Worlds League', style: 'realistic-warm',
     terrain: { amp: 48, scale: 1 / 640, ridged: .15, terrace: .3, terraceStep: 5, river: true, sea: true, snow: false, coreFlat: 120, bowl: 0 },
     roads: { pattern: 'plaza', gridAngleJitter: .5, spacing: { historical: 34, residential_low: 46, residential_high: 52, commercial: 58, government: 72, industrial: 100, military: 120, cultural: 56, park: 0, spaceport: 140 } },
     weights: { historical: 14, residential_low: 20, residential_high: 10, commercial: 16, government: 5, industrial: 12, military: 6, cultural: 7, park: 7, spaceport: 3 },

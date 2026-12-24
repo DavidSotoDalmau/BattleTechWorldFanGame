@@ -279,7 +279,7 @@ export class Viewer {
       buckets.forEach((list, m) => { if (!list.length) return; const im = new THREE.InstancedMesh(CG[m].geo, matCar, list.length);
         list.forEach(([p, ci], i) => { const sk = Math.min(p.s, 5.2 / CG[m].L); this.carBasis(p.x, p.z, Math.sin(p.rot), Math.cos(p.rot), tmp); tmp.scale(sc.set(sk, sk, sk)); im.setMatrixAt(i, tmp); im.setColorAt(i, cc.set(PALC[ci])); }); im.castShadow = true; im.frustumCulled = false; group.add(im); }); }
     { this.traffic = null; this.sim = null; const nodes = w.roads.nodes;
-      if (CG.length && w.roads.edges.length) { this.sim = createTraffic({ edges: w.roads.edges, nodes, hT: w.terrain.heightAt, statics: cars, nCars: 180, nPeds: 260 }); const items = this.sim.cars, N = items.length;
+      if (CG.length && w.roads.edges.length) { this.sim = createTraffic({ edges: w.roads.edges, nodes, hT: w.terrain.heightAt, statics: cars, nCars: 180, nPeds: 260, drive: w.drive }); const items = this.sim.cars, N = items.length;
         /* un InstancedMesh por modelo; it.model/it.ci deterministas por índice y color base (traffic.js no se toca) */
         items.forEach((it, i) => { const h = hash32(i, it.c, 77); it.model = pickCarModel(h); it.ci = pickCarColor(it.model, it.c, h); });
         const cnt = CG.map(() => 0); items.forEach((it) => { it.slot = cnt[it.model]++; });
