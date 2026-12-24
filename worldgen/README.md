@@ -70,3 +70,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 9 (edificios altos)
 - `tower()` con tres variantes (losa con bandas y aletas, escalonada art déco, torres gemelas con pasarela), coronación y aguja.
 - Vidrio más claro y reflectante (textura con degradado azul, roughness .14, metalness .7) para que las fachadas se lean de día.
+
+## Pulido 10 (cruces y fachadas)
+- Semáforos instanciados en los cruces (brazo sobre la calzada, luces roja/ámbar/verde), colocados sin consumir el rng del resto de props.
+- Edificios medios de apartamentos: zócalo oscuro, toldos de color en planta baja y balcones con barandilla cada dos plantas.
