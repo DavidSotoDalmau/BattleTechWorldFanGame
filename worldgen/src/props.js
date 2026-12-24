@@ -10,14 +10,14 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
   for (const e of graph.edges) { if (e.bridge || e.length < 14) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], ux = (B.x - A.x) / e.length, uz = (B.z - A.z) / e.length; let k = 0;
     for (let t = 8; t < e.length - 8; t += 14, k++) for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side, off = e.width / 2 + 1.6;
       const x = A.x + ux * t + nx * off, z = A.z + uz * t + nz * off;
-      if (e.type !== 'industrial' && e.type !== 'military' && rng.chance(dens * .55) && okGround(x, z, true)) props.push({ type: 'tree', kind: pk(), x, y: T.heightAt(x, z), z, s: rng.range(.8, 1.25), rot: rng.range(0, 6.28) });
+      if (e.type !== 'industrial' && e.type !== 'military' && rng.chance(dens * .55) && okGround(x, z, true)) props.push({ type: 'tree', kind: pk(), x, y: T.heightAt(x, z) + .15, z, s: rng.range(.8, 1.25), rot: rng.range(0, 6.28) });
     } }
   /* farolas entre arboles: distancia minima a cualquier arbol */
   const treeAt = new Map(), TK = 8; for (const p of props) if (p.type === 'tree') { const key = Math.floor(p.x / TK) + ',' + Math.floor(p.z / TK); (treeAt.get(key) || treeAt.set(key, []).get(key)).push(p); }
   const nearTree = (x, z, r) => { for (let i = Math.floor((x - r) / TK); i <= Math.floor((x + r) / TK); i++) for (let j = Math.floor((z - r) / TK); j <= Math.floor((z + r) / TK); j++) for (const p of treeAt.get(i + ',' + j) || []) if (Math.hypot(p.x - x, p.z - z) < r) return true; return false; };
   for (const e of graph.edges) { if (e.bridge || e.length < 20 || e.width < 6) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], ux = (B.x - A.x) / e.length, uz = (B.z - A.z) / e.length; let k = 0;
     for (let t = 15; t < e.length - 10; t += 28, k++) for (const side of [1, -1]) { if (k % 2 !== (side > 0 ? 0 : 1) && e.type !== 'main') continue; const nx = -uz * side, nz = ux * side, off = e.width / 2 + .9, x = A.x + ux * t + nx * off, z = A.z + uz * t + nz * off;
-      if (!okGround(x, z, true) || nearTree(x, z, 3.2) || inBuilding(x, z, .5)) continue; props.push({ type: 'lamp', x, y: T.heightAt(x, z), z, rot: Math.atan2(-nx, -nz), banner: e.type === 'main' && k % 3 === 0 }); } }
+      if (!okGround(x, z, true) || nearTree(x, z, 3.2) || inBuilding(x, z, .5)) continue; props.push({ type: 'lamp', x, y: T.heightAt(x, z) + .15, z, rot: Math.atan2(-nx, -nz), banner: e.type === 'main' && k % 3 === 0 }); } }
   /* coches aparcados junto al bordillo */
   for (const e of graph.edges) { if (e.bridge || e.length < 30 || e.width < 7 || e.type === 'pedestrian' || e.type === 'military') continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], ux = (B.x - A.x) / e.length, uz = (B.z - A.z) / e.length;
     for (let t = 14; t < e.length - 14; t += rng.range(9, 22)) for (const side of [1, -1]) { if (!rng.chance(e.type === 'residential' ? .22 : .14)) continue; const nx = -uz * side, nz = ux * side, off = e.width / 2 - 1.5, x = A.x + ux * t + nx * off, z = A.z + uz * t + nz * off;
@@ -34,12 +34,19 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
     for (const e of graph.edges) { if (e.bridge || e.type === 'pedestrian' || e.type === 'military' || e.width < 6.5) continue; for (const end of [0, 1]) { const n = end ? e.b : e.a; if (deg[n] < 3 || mw[n] < 8) continue; const A = graph.nodes[n], B = graph.nodes[end ? e.a : e.b], L = e.length, t0 = mw[n] / 2 + 3.2; if (L < t0 * 2 + 6) continue;
         const ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz, nz = ux, off = e.width / 2 + .8, x = A.x + ux * t0 + nx * off, z = A.z + uz * t0 + nz * off;
         if (inBuilding(x, z, .5) || T.heightAt(x, z) < 1.4) continue;
-        props.push({ type: 'signal', x, y: T.heightAt(x, z), z, rot: Math.atan2(-nx, -nz), arm: Math.min(e.width * .5, 6), n, ax: Math.abs(ux) > Math.abs(uz) ? 0 : 1 }); } } }
+        props.push({ type: 'signal', x, y: T.heightAt(x, z) + .15, z, rot: Math.atan2(-nx, -nz), arm: Math.min(e.width * .5, 6), n, ax: Math.abs(ux) > Math.abs(uz) ? 0 : 1 }); } } }
   /* vallas/setos frente a casas bajas (sin rng) */
   { const LOW = new Set(['jp_house', 'georgian_house', 'med_house', 'alpine_chalet', 'euro_historic', 'renaissance']), hedge = ['steiner', 'davion', 'marik'].includes(F.id);
     buildings.forEach((b, bi) => { if (!LOW.has(b.archetype) || b.dimensions.height > 14) return; const { width: w, depth: d } = b.dimensions, c = Math.cos(b.rotation), s = Math.sin(b.rotation), dd = d / 2 + 3.2, len = w * 1.15;
       const x = b.position.x + s * dd, z = b.position.z + c * dd; if (inBuilding(x, z, -.5 + 0) && false) return;
       for (const k of [-.5, 0, .5]) { const px = x + c * len * k, pz = z - s * len * k; if (sdf.at(px, pz) < 3.4 || T.heightAt(px, pz) < 1.4 || T.slopeAt(px, pz) > .5) return; }
       const gap = 4.4, sl = (len - gap) / 2; for (const sg of [-1, 1]) { const o = sg * (gap / 2 + sl / 2), fx = x + c * o, fz = z - s * o; props.push({ type: 'fence', x: fx, y: T.heightAt(fx, fz), z: fz, rot: b.rotation, len: sl, hedge, v: bi % 3 }); } }); }
+  /* puertas de garaje donde una calle entra o sale de un edificio (sin rng) */
+  { for (const b of buildings) { const W = b.dimensions.width / 2, D = b.dimensions.depth / 2, c = Math.cos(b.rotation), s = Math.sin(b.rotation); let n = 0;
+      for (const e of graph.edges) { if (e.bridge || e.width > 12 || n >= 4) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b]; if (Math.hypot(A.x - b.position.x, A.z - b.position.z) > e.length + Math.hypot(W, D) + 2 && Math.hypot(B.x - b.position.x, B.z - b.position.z) > e.length + Math.hypot(W, D) + 2) continue;
+        const ax = A.x - b.position.x, az = A.z - b.position.z, dx = B.x - A.x, dz = B.z - A.z, l0x = ax * c - az * s, l0z = ax * s + az * c, ldx = dx * c - dz * s, ldz = dx * s + dz * c; let t0 = 0, t1 = 1, ok = true;
+        for (const [p0, dd, h] of [[l0x, ldx, W], [l0z, ldz, D]]) { if (Math.abs(dd) < 1e-9) { if (Math.abs(p0) > h) ok = false; } else { let u = (-h - p0) / dd, v = (h - p0) / dd; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } }
+        if (!ok || t1 - t0 < 3 / e.length) continue; const ux = dx / e.length, uz = dz / e.length, w = Math.min(e.width * .8, 7);
+        for (const [t, sg] of [[t0, -1], [t1, 1]]) { if ((sg < 0 && t0 <= 0) || (sg > 0 && t1 >= 1)) continue; const x = A.x + dx * t + ux * sg * .05, z = A.z + dz * t + uz * sg * .05; props.push({ type: 'garage', x, y: T.heightAt(x, z), z, rot: Math.atan2(ux * sg, uz * sg), w }); n++; } } } }
   return props;
 }

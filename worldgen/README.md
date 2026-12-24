@@ -87,3 +87,11 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 13 (semaforos con fases)
 - Cada cruce con semaforos tiene un ciclo de 22 s por eje (verde 9 s, ambar 2 s, rojo 11 s) desfasado por nodo; las luces se actualizan cada 0,5 s.
 - Los coches frenan y se detienen antes del cruce con rojo o ambar en su eje y arrancan en verde (en una simulacion de 60 s, 48 de 180 estaban parados). No giran en los cruces ni se esquivan entre si; los peatones ignoran los semaforos.
+
+## Pulido 14 (noche, garajes, pendientes)
+- Ventanas: textura de 8x8 ventanas con encendido aleatorio por planta y ventana (hash), colores calidos/frios, brillos variables y cortinas; cada caja de edificio desplaza el patron al azar, asi que no hay diagonales ni repeticion visible. El vidrio usa el mismo criterio.
+- Coches en movimiento: de noche llevan faros, luces traseras, haz aditivo sobre el asfalto y 4 focos reales que siguen a los coches mas cercanos a la camara.
+- Puertas de garaje (persiana, marco, cartel P y luz) donde una calle de <=12 m entra o sale de un edificio (calculado recortando el eje de la calle con la huella del edificio).
+- Bordillos inclinados siguiendo la pendiente de la calle; las aceras son ahora una malla elevada 0,15 m (marching squares sobre el SDF) a la altura del bordillo, con bisel hacia el cesped. Farolas, arboles de acera, semaforos y peatones se elevan a ese nivel.
+- Coches (aparcados y en movimiento) se orientan segun la pendiente longitudinal y transversal del terreno.
+- Corregido el sentido de las caras de los tejados a dos aguas (causaba rayas en los tejados claros).
