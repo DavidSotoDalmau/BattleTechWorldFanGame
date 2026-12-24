@@ -1,9 +1,10 @@
+import { roadSdf } from './roadSdf.js';
 /* Vegetacion y mobiliario urbano deterministas (parte del modelo de mundo, no del render). */
 export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
   const props = [], K = 40, grid = new Map();
   for (const b of buildings) { const R = Math.hypot(b.dimensions.width, b.dimensions.depth) / 2 + 2; for (let i = Math.floor((b.position.x - R) / K); i <= Math.floor((b.position.x + R) / K); i++) for (let j = Math.floor((b.position.z - R) / K); j <= Math.floor((b.position.z + R) / K); j++) { const k = i + ',' + j; (grid.get(k) || grid.set(k, []).get(k)).push(b); } }
   const inBuilding = (x, z, m = 1.5) => { const l = grid.get(Math.floor(x / K) + ',' + Math.floor(z / K)); if (!l) return false; for (const b of l) { const c = Math.cos(b.rotation), s = Math.sin(b.rotation), dx = x - b.position.x, dz = z - b.position.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < b.dimensions.width / 2 + m && Math.abs(lz) < b.dimensions.depth / 2 + m) return true; } return false; };
-  const okGround = (x, z, wantSidewalk) => { const m = mask.at(x, z); if (wantSidewalk ? m !== 1 : m !== 0) return false; if (T.heightAt(x, z) < 1.4 || T.slopeAt(x, z) > .5) return false; if (zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r)) return false; return !inBuilding(x, z); };
+  const sdf = graph._sdf || (graph._sdf = roadSdf(graph, T.size, 1.5)); const okGround = (x, z, wantSidewalk) => { const sd = sdf.at(x, z), m = mask.at(x, z); if (wantSidewalk ? !(sd > .5 && sd < 2.6) : (m !== 0 || sd < 3.3)) return false; if (T.heightAt(x, z) < 1.4 || T.slopeAt(x, z) > .5) return false; if (zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r)) return false; return !inBuilding(x, z); };
   const dens = F.vegetation.density, kind = F.vegetation.kind, mixL = F.vegetation.mix; const pk = () => { if (!mixL) return kind; let r = rng.next() , a = 0; for (const [k, w] of mixL) { a += w; if (r < a) return k; } return kind; };
   /* arboles de acera y farolas */
   for (const e of graph.edges) { if (e.bridge || e.length < 14) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], ux = (B.x - A.x) / e.length, uz = (B.z - A.z) / e.length; let k = 0;
@@ -34,5 +35,11 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
         const ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz, nz = ux, off = e.width / 2 + .8, x = A.x + ux * t0 + nx * off, z = A.z + uz * t0 + nz * off;
         if (inBuilding(x, z, .5) || T.heightAt(x, z) < 1.4) continue;
         props.push({ type: 'signal', x, y: T.heightAt(x, z), z, rot: Math.atan2(-nx, -nz), arm: Math.min(e.width * .5, 6) }); } } }
+  /* vallas/setos frente a casas bajas (sin rng) */
+  { const LOW = new Set(['jp_house', 'georgian_house', 'med_house', 'alpine_chalet', 'euro_historic', 'renaissance']), hedge = ['steiner', 'davion', 'marik'].includes(F.id);
+    buildings.forEach((b, bi) => { if (!LOW.has(b.archetype) || b.dimensions.height > 14) return; const { width: w, depth: d } = b.dimensions, c = Math.cos(b.rotation), s = Math.sin(b.rotation), dd = d / 2 + 3.2, len = w * 1.15;
+      const x = b.position.x + s * dd, z = b.position.z + c * dd; if (inBuilding(x, z, -.5 + 0) && false) return;
+      for (const k of [-.5, 0, .5]) { const px = x + c * len * k, pz = z - s * len * k; if (sdf.at(px, pz) < 3.4 || T.heightAt(px, pz) < 1.4 || T.slopeAt(px, pz) > .5) return; }
+      const gap = 4.4, sl = (len - gap) / 2; for (const sg of [-1, 1]) { const o = sg * (gap / 2 + sl / 2), fx = x + c * o, fz = z - s * o; props.push({ type: 'fence', x: fx, y: T.heightAt(fx, fz), z: fz, rot: b.rotation, len: sl, hedge, v: bi % 3 }); } }); }
   return props;
 }

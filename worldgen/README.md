@@ -74,3 +74,8 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 10 (cruces y fachadas)
 - Semáforos instanciados en los cruces (brazo sobre la calzada, luces roja/ámbar/verde), colocados sin consumir el rng del resto de props.
 - Edificios medios de apartamentos: zócalo oscuro, toldos de color en planta baja y balcones con barandilla cada dos plantas.
+
+## Pulido 11 (alineado, vallas y trafico)
+- Farolas, arboles y coches usan el mismo campo de distancia (SDF) que pinta las aceras, asi que quedan en el borde real; el SDF se calcula una vez y se comparte (`graph._sdf`).
+- Setos (Steiner/Davion/Marik) y muretes (Kurita/Liao) frente a casas bajas, con hueco para la puerta.
+- 180 coches en movimiento por calles anchas (carril derecho segun sentido, vuelven al inicio al llegar al final; no esquivan cruces ni semaforos).
