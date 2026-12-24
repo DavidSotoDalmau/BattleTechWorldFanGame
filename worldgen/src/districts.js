@@ -20,7 +20,7 @@ export function generateDistricts(T, F, core, rng) {
   DISTRICT_TYPES.forEach((t) => { quota[t] = Math.max(1, Math.round(seeds.length * F.weights[t] / sumW)); });
   quota.government = Math.min(quota.government, 2); quota.spaceport = 1; quota.military = Math.min(quota.military, 3);
   const dc = (s) => Math.hypot(s.x - core.x, s.z - core.z), hh = (s) => T.heightAt(s.x, s.z), sl = (s) => T.slopeAt(s.x, s.z);
-  const nearRiver = (s) => { let m = 1e9; for (const [rx, rz] of T.river) m = Math.min(m, Math.hypot(rx - s.x, rz - s.z)); return m; };
+  const nearRiver = (s) => { if (!T.river.length) return 600; let m = 1e9; for (const [rx, rz] of T.river) m = Math.min(m, Math.hypot(rx - s.x, rz - s.z)); return m; };
   const score = {
     government: (s) => -dc(s), spaceport: (s) => dc(s) * .8 - sl(s) * 3000 - hh(s) * 2, military: (s) => dc(s) - sl(s) * 400,
     industrial: (s) => dc(s) * .5 - hh(s) * 3 - nearRiver(s) * .15 - sl(s) * 600, park: (s) => (F.id === 'davion' ? 0 : sl(s) * 900) + nearRiver(s) * -.1 + (dc(s) > 120 ? 40 : -100),
@@ -33,6 +33,11 @@ export function generateDistricts(T, F, core, rng) {
   type[0] = 'government'; free.splice(free.indexOf(0), 1); quota.government--;
   for (const t of order) { let q = quota[t]; if (t === 'residential_low') q = free.length; while (q-- > 0 && free.length) { let bi = -1, bs = -1e18; for (const i of free) { const sc = score[t](seeds[i]); if (sc > bs) { bs = sc; bi = i; } } type[bi] = t; free.splice(free.indexOf(bi), 1); } }
   seeds.forEach((s, i) => { s.id = i; s.type = type[i] || 'residential_low'; });
+  /* zona agricola: los distritos residenciales bajos mas lejanos y llanos pasan a 'agricultural' (campos y granjas, ver farmland.js) */
+  { const want = Math.max(2, Math.min(4, Math.round(seeds.length * .16))), flat = (s) => { let sl2 = 0, mh = 1e9; for (let k = 0; k < 9; k++) { const x = s.x + (k ? Math.cos(k * .785) * 90 : 0), z = s.z + (k ? Math.sin(k * .785) * 90 : 0); sl2 += T.slopeAt(x, z); mh = Math.min(mh, T.heightAt(x, z)); } return { sl: sl2 / 9, mh }; };
+    const pool = seeds.filter((s) => s.type === 'residential_low').map((s) => ({ s, d: dc(s), ...flat(s) })), pick = [];
+    for (const [maxSl, minH, minD] of [[.12, 1.8, 300], [.2, 1.2, 240]]) { for (const c of pool.filter((c) => c.sl < maxSl && c.mh > minH && c.d > minD && !pick.includes(c)).sort((a, b) => (b.d * .5 - b.sl * 1500) - (a.d * .5 - a.sl * 1500))) if (pick.length < want) pick.push(c); }
+    pick.forEach((c) => { c.s.type = 'agricultural'; }); }
   /* raster Voronoi ponderado */
   const n = Math.ceil(1800 / DRES), grid = new Int16Array(n * n).fill(-1), half = 900;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = -half + (i + .5) * DRES, z = -half + (j + .5) * DRES;

@@ -1,13 +1,16 @@
 import { makeNoise } from './noise.js';
+import { hash2, hashStr } from './rng.js';
 export const WORLD_SIZE = 1800, CELL = 4;
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export function generateTerrain(seed, faction, rng) {
+/* Rio opcional: 'si' | 'no' | 'auto' (auto: ~50% de las semillas, determinista por semilla y faccion) */
+export function riverPresent(seed, faction, mode = 'auto') { if (!faction.terrain.river || mode === 'no') return false; if (mode === 'si') return true; return hash2(seed, hashStr(faction.id), 0x7172) < .5; }
+export function generateTerrain(seed, faction, rng, config = {}) {
   const P = faction.terrain, N = makeNoise(seed ^ 0x51ed), N2 = makeNoise(seed ^ 0x9e37), S = WORLD_SIZE, n = S / CELL + 1, half = S / 2;
-  const H = new Float32Array(n * n), river = [], phase = rng.range(0, 6.28), rx0 = rng.range(-140, 140);
+  const hasRiver = riverPresent(seed, faction, config.river), H = new Float32Array(n * n), river = [], phase = rng.range(0, 6.28), rx0 = rng.range(-140, 140);
   const riverX = (z) => rx0 + 150 * Math.sin(z / 300 + phase) + 60 * N2.noise(z / 160, 3.1) ;
-  if (P.river) for (let z = -half; z <= half; z += 30) river.push([riverX(z), z]);
+  if (hasRiver) for (let z = -half; z <= half; z += 30) river.push([riverX(z), z]);
   const riverW = 26, lake = P.lake ? { x: rng.range(220, 360) * (rng.chance(.5) ? 1 : -1), z: rng.range(-300, 300), r: 130 } : null;
   const coastX = P.sea ? -half * .62 + 80 * N2.noise(0, 5) : -1e9;
   const canals = P.canals ? [-360, -120, 130, 380].map((k) => k + rng.range(-12, 12)) : [];
@@ -19,7 +22,7 @@ export function generateTerrain(seed, faction, rng) {
     if (P.bowl) h *= .15 + .85 * sm(180, 900, d); else h = lerp(P.amp * .22, h, sm(P.coreFlat * .5, P.coreFlat * 2.4, d));
     if (P.terrace) { const q = h / P.terraceStep, f = q - Math.floor(q), st = (Math.floor(q) + sm(.25, .75, f)) * P.terraceStep; h = lerp(h, st, P.terrace); }
     h += 3;
-    if (P.river) { const dr = Math.abs(x - riverX(z)); h = lerp(h, 2.6, sm(150, riverW + 8, dr)); h = lerp(h, -3.2, sm(riverW + 8, riverW - 6, dr)); }
+    if (hasRiver) { const dr = Math.abs(x - riverX(z)); h = lerp(h, 2.6, sm(150, riverW + 8, dr)); h = lerp(h, -3.2, sm(riverW + 8, riverW - 6, dr)); }
     if (lake) { const dl = Math.hypot(x - lake.x, z - lake.z); h = lerp(h, 2.4, sm(lake.r + 90, lake.r + 8, dl)); h = lerp(h, -3, sm(lake.r + 8, lake.r - 8, dl)); }
     if (P.sea) h = lerp(h, -8, sm(coastX + 70, coastX - 30, x)) ;
     for (const c of canals) { const dc = Math.abs(x - c); if (Math.abs(z) < 520) { h = lerp(h, 1.8, sm(26, 7, dc)); h = lerp(h, -2.5, sm(6, 4, dc)); } }
@@ -35,5 +38,5 @@ export function generateTerrain(seed, faction, rng) {
   /* nivelacion para hitos / cimentaciones grandes */
   const flatten = (cx, cz, r, level, blend = r * .6) => { const i0 = Math.floor((cx - r - blend + half) / CELL), i1 = Math.ceil((cx + r + blend + half) / CELL), j0 = Math.floor((cz - r - blend + half) / CELL), j1 = Math.ceil((cz + r + blend + half) / CELL);
     for (let j = Math.max(0, j0); j <= Math.min(n - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(n - 1, i1); i++) { const x = -half + i * CELL, z = -half + j * CELL, d = Math.hypot(x - cx, z - cz); if (d > r + blend) continue; const t = 1 - sm(r, r + blend, d); H[j * n + i] = lerp(H[j * n + i], level, t); } };
-  return { size: S, cell: CELL, n, heights: H, heightAt, slopeAt, typeAt, isWater, flatten, river, riverWidth: riverW, lake, canals, coastX: P.sea ? coastX : null, waterLevel: 0 };
+  return { size: S, cell: CELL, n, heights: H, heightAt, slopeAt, typeAt, isWater, flatten, river, hasRiver, riverWidth: riverW, lake, canals, coastX: P.sea ? coastX : null, waterLevel: 0 };
 }
