@@ -2,6 +2,7 @@
    origen en el centro de la base, +z = fachada. Las dimensiones salen del edificio del modelo de mundo. */
 import * as THREE from 'three';
 import { stream } from './rng.js';
+import { buildMall, buildShopRow } from './mallGeo.js';
 
 const col = new THREE.Color();
 function paint(g, hex) { col.set(hex); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
@@ -73,6 +74,8 @@ export function buildParts(b, pal, F) {
     case 'pagoda': case 'cn_pagoda': pagodaBuild(arc === 'cn_pagoda'); break;
     case 'temple': case 'imperial_hall': { A.box(0, 0, 0, w, 1.4, d, '#6e6a62', 'plain'); A.box(0, 1.4, 0, w * .78, h * .5, d * .78, '#7a2d24', 'plain'); A.hip(0, 1.4 + h * .5, 0, w * 1.12, h * .42, d * 1.12, R()); if (arc === 'imperial_hall') A.hip(0, 1.4 + h * .72, 0, w * .7, h * .3, d * .7, pal.roof[1]); for (let i = -2; i <= 2; i++) A.cyl(i * w * .17, 1.4, d * .4, .35, h * .5, '#a3141c', 'plain', 8); break; }
     case 'jp_apartment': case 'euro_block': case 'med_block': case 'modern_residential': case 'cn_tower_block': case 'fut_apartment': { const tall = h > 45; if (tall) tower(false); else { A.box(0, 0, 0, w, h, d, W(), 'win'); A.box(0, h, 0, w * 1.02, .8, d * 1.02, '#4a4d52', 'plain'); facadeDetail(); if (arc !== 'euro_block' && arc !== 'med_block') clutter(h + .8); if (arc === 'euro_block' || arc === 'med_block') A.gable(0, h, 0, w, 3.5, d, R()); } break; }
+    case 'shopping_mall': buildMall(A, b, pal); break;
+    case 'shop_row': buildShopRow(A, b, pal); break;
     case 'corp_tower': case 'glass_tower': tower(true); break;
     case 'euro_historic': case 'alpine_chalet': case 'georgian_house': case 'med_house': case 'renaissance': case 'arcade_row': gabled(W(), arc === 'alpine_chalet' ? .6 : .4); if (arc === 'arcade_row') for (let i = -3; i <= 3; i++) A.cyl(i * w * .13, 0, d / 2 + .6, .3, 3.6, '#e8dcc0', 'plain', 8); break;
     case 'gothic': { A.box(0, 0, 0, w, h * .6, d, W(), 'win'); A.gable(0, h * .6, 0, w * 1.04, h * .22, d * 1.04, R()); A.box(w * .3, 0, d * .38, w * .22, h * .85, w * .22, '#8d8a82', 'plain'); A.cone(w * .3, h * .85, d * .38, w * .17, h * .3, R(), 4); A.box(-w * .3, 0, d * .38, w * .22, h * .75, w * .22, '#8d8a82', 'plain'); A.cone(-w * .3, h * .75, d * .38, w * .17, h * .28, R(), 4); break; }

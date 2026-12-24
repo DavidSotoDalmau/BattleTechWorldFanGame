@@ -9,6 +9,7 @@ export const FOOT = { // familia: [wmin,wmax,dmin,dmax,hmin,hmax,material]
   cn_tower_block: [24, 36, 24, 36, 50, 140, 'concrete'], cn_admin_mega: [44, 70, 34, 50, 60, 150, 'concrete'], imperial_hall: [30, 46, 26, 38, 18, 30, 'wood'],
   renaissance: [14, 22, 16, 22, 14, 24, 'stone'], arcade_row: [24, 40, 14, 20, 12, 20, 'stone'], med_house: [9, 13, 11, 15, 8, 12, 'stucco'], med_block: [22, 34, 20, 28, 18, 30, 'stucco'],
   renaissance_palace: [44, 70, 30, 44, 22, 32, 'stone'], domed_hall: [30, 44, 30, 44, 25, 38, 'stone'], port_crane_shed: [36, 60, 28, 40, 12, 20, 'steel'], mech_factory: [70, 110, 50, 80, 28, 40, 'steel'],
+  shopping_mall: [60, 92, 50, 62, 10.4, 16, 'concrete'], shop_row: [24, 44, 12, 17, 6.2, 11, 'stucco'],
 };
 const SIZE = { historical: 1, residential_low: 1, residential_high: 1, commercial: 1, government: 1, industrial: 1, military: 1, cultural: 1, spaceport: 1 };
 const MAXRANGE = { wood: 2.6, concrete: 3.2, glass: 3.2, steel: 3.5, reinforced: 3.5, stone: 3, stucco: 2.8 };

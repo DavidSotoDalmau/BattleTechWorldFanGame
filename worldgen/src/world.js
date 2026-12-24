@@ -6,6 +6,7 @@ import { placeLandmarks } from './landmarks.js';
 import { generateRoads, planarize, roadGraph, roadMask } from './roads.js';
 import { generateBuildings } from './buildings.js';
 import { generateProps } from './props.js';
+import { commercialLampProps } from './commercialLights.js';
 export const GENERATOR_VERSION = '0.1.0';
 
 /* Modelo de mundo compartido: terreno, distritos, red viaria, parcelas/edificios, hitos, navegacion, spawns.
@@ -25,6 +26,7 @@ export function generateWorld(seed = 1, factionId = 'kurita', config = {}) {
   if (factionId === 'kurita') { const r = S('decor'), mains = graph.edges.filter((e) => e.type === 'main' && e.length > 60 && !e.bridge); for (let k = 0; k < 3 && mains.length; k++) { const e = mains.splice(Math.floor(r.next() * mains.length), 1)[0], A = graph.nodes[e.a], B = graph.nodes[e.b], x = (A.x + B.x) / 2, z = (A.z + B.z) / 2;
       buildings.push({ id: 'building_t' + k, faction: F.id, district: 'infrastructure', archetype: 'torii', landmark: true, position: { x, y: terrain.heightAt(x, z), z }, rotation: Math.atan2(B.x - A.x, B.z - A.z), dimensions: { width: e.width + 8, height: 11, depth: 3 }, structure: { material: 'wood', integrity: 600, maxIntegrity: 600, armor: 40 }, tactical: { blocksLineOfSight: false, coverValue: .1, traversable: true }, destructionState: 'intact', foundation: { level: terrain.heightAt(x, z), depth: 0 } }); } }
   const props = generateProps(terrain, F, districts, graph, mask, buildings, lm.zones, S('decor2'));
+  props.push(...commercialLampProps(terrain, districts, graph, props, buildings, lm.zones)); /* farolas extra del distrito comercial */
   /* navegacion y spawns */
   const sp = S('spawns'), nodeNear = (x, z) => { let b = 0, bd = 1e18; graph.nodes.forEach((n, i) => { const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd) { bd = d; b = i; } }); return graph.nodes[b]; };
   const start = nodeNear(core.x, core.z), spawns = { player: { x: start.x, y: start.y + 1, z: start.z, nodeId: start.id }, vehicles: [], mechs: [], aircraft: [] };
