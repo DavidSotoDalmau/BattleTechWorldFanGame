@@ -51,13 +51,13 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   for (const e of edges) { if (e.bridge) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
     for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3; const rowSb = rng.range(1.5, 3.5);
       while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId];
-        if (D.type === 'park' || (e.width < 6 && D.type !== 'historical' && D.type !== 'cultural')) { t += 8; continue; }
+        if (D.type === 'park' || D.type === 'agricultural' || (e.width < 6 && D.type !== 'historical' && D.type !== 'cultural')) { t += 8; continue; }
         let placed = false, fam = null, fp = null;
         for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]]); fp = FOOT[fam]; if (!fp) continue;
         for (let row = 0; row < 2 && !placed; row++) {
           const w = rng.range(fp[0], fp[1]), d = rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : rowSb; rng.range(0, 1);
           const off = e.width / 2 + 3 + setback + d / 2 + row * (d + 6), cx = A.x + ux * (t + w / 2) + nx * off, cz = A.z + uz * (t + w / 2) + nz * off, r = rect(cx, cz, ux, uz, w / 2, d / 2);
-          const pts = corners(r); let ok = Dm.at(cx, cz) >= 0 && Dm.districts[Dm.at(cx, cz)].type !== 'park';
+          const pts = corners(r); let ok = Dm.at(cx, cz) >= 0 && Dm.districts[Dm.at(cx, cz)].type !== 'park' && Dm.districts[Dm.at(cx, cz)].type !== 'agricultural';
           if (ok) for (const [x, z] of pts) { if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) { ok = false; break; } }
           if (!ok) continue; const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs), mat = fp[6];
           if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18)) continue; if (hit(rect(cx, cz, ux, uz, w / 2, d / 2, 1.2))) continue;
