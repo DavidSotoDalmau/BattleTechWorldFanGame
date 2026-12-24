@@ -4,6 +4,7 @@
    - mallLayout / shopRowLayout: disposicion determinista (solo depende de b.seed y b.dimensions), compartida por ambas partes y por shoppers.js.
    Coordenadas locales: origen en el centro de la base, +z = fachada hacia la calle. */
 import { stream } from './rng.js';
+import { shopSidesOf } from './frontSides.js';
 
 export const SHOP_COLS = ['#e63946', '#f4a261', '#2a9d8f', '#e9c46a', '#3a86ff', '#8338ec', '#ff006e', '#06d6a0', '#fb5607', '#ffbe0b', '#00b4d8', '#c1121f'];
 const PANE = ['#ffd9a0', '#ffe6c4', '#ffc9a8', '#ffd0e4', '#d6ebff', '#e4ffd6', '#fff1b0'];
@@ -29,13 +30,37 @@ export function mallLayout(b) {
   return { w, d, h, fh, floors, db, zf, z0, aw, pz, sideX, brand, brand2, wall, zMain, doors, fronts, zl0, zl1, P, canD, lane, poles, stalls, rows };
 }
 
-export function shopRowLayout(b) {
-  const { width: w, height: h0, depth: d } = b.dimensions, r = stream(b.seed || 1, 'shoprow');
-  const n = Math.max(3, Math.min(7, Math.round(w / 6.4))), ws = w / n, floors = h0 >= 9.5 ? 2 : 1, h = Math.max(h0, 6.2), fh = 4.9, shops = [];
+/* Hilera de tiendas en el lado `side` (0 = frente +z, 1 = +x, 2 = -z, 3 = -x; ver frontSides.js). `w` = largo de esa fachada y `d` = fondo
+   perpendicular a ella. En el lado 0 sin esquinas el resultado es el de siempre (mismo stream y mismos reparto y colores). Las tiendas de
+   esquina (lado vecino tambien con tiendas) son ~30 % mas anchas y comparten estilo con la del lado contiguo. */
+export function shopRowLayout(b, side = 0) {
+  const { width: w0, height: h0, depth: d0 } = b.dimensions, odd = side % 2, w = odd ? d0 : w0, d = odd ? w0 : d0, r = stream(b.seed || 1, side ? 'shoprow' + side : 'shoprow'), sides = shopSidesOf(b), nSides = sides.length;
+  const cL = nSides > 1 && sides.includes((side + 3) % 4), cR = nSides > 1 && sides.includes((side + 1) % 4);
+  const n = Math.max(side ? 2 : 3, Math.min(7, Math.round(w / 6.4))), ws = w / n, floors = h0 >= 9.5 ? 2 : 1, h = Math.max(h0, 6.2), fh = 4.9, shops = [];
   for (let i = 0; i < n; i++) { const col = r.pick(SHOP_COLS); let col2 = r.pick(SHOP_COLS); if (col2 === col) col2 = '#f2f2ee';
     shops.push({ cx: -w / 2 + (i + .5) * ws, w: ws, col, col2, motif: r.int(0, MOTIFS - 1), pane: r.pick(PANE), awn: r.chance(.68), shelves: r.chance(.55), blade: r.chance(.45), door: r.pick([-.26, 0, .26]) * ws, wall: r.pick(WALLS), neon: r.chance(.4) }); }
-  return { w, d, h, fh, floors, n, ws, shops, wall: r.pick(WALLS) };
+  const wall = r.pick(WALLS);
+  if (cL || cR) { /* esquinas: reparte w con las tiendas de esquina mas anchas */
+    const nc = (cL ? 1 : 0) + (cR ? 1 : 0), rest = n - nc, cw = rest > 0 ? Math.min(ws * 1.3, (w - rest * 3) / nc) : w / nc, wr = rest > 0 ? (w - nc * cw) / rest : 0; let x = -w / 2;
+    shops.forEach((s, i) => { const corner = (i === 0 && cL) || (i === n - 1 && cR), sw = corner ? cw : wr; s.w = sw; s.cx = x + sw / 2; x += sw; s.door = s.door / ws * sw; if (corner) { const q = stream(b.seed || 1, 'shoprowcorner' + (i === 0 ? (side + 3) % 4 : side)); s.col = q.pick(SHOP_COLS); s.col2 = q.pick(SHOP_COLS); if (s.col2 === s.col) s.col2 = '#f2f2ee'; s.motif = q.int(0, MOTIFS - 1); s.pane = q.pick(PANE); s.awn = true; s.corner = i === 0 ? 'L' : 'R'; } }); }
+  return { w, d, h, fh, floors, n, ws, shops, wall, side };
 }
+
+/* Fachada comercial de un centro comercial en un lado distinto del frente (1 = +x, 2 = -z, 3 = -x; el 0 es el del aparcamiento y la entrada principal).
+   Marco propio del lado: x a lo largo de la pared, +z hacia fuera, z = 0 en el plano del muro; `th` y `ox,oz` lo pasan al marco del edificio
+   (giro rotateY(th) y traslacion). Entrada central con marquesina y locales a ambos lados. */
+export function mallSideLayout(b, side) {
+  const L0 = mallLayout(b), { w, d, db, z0 } = L0, r = stream(b.seed || 1, 'mallside' + side), len = side === 2 ? w * .97 : db, fronts = [], DW = 3.6;
+  for (const [a, c] of [[-len / 2 + .8, -DW / 2 - .8], [DW / 2 + .8, len / 2 - .8]]) { const span = c - a; if (span < 3) continue; const n = Math.max(1, Math.round(span / 7.5)), sw = span / n;
+    for (let i = 0; i < n; i++) fronts.push({ cx: a + (i + .5) * sw, w: sw, col: r.pick(SHOP_COLS), motif: r.int(0, MOTIFS - 1), pane: r.pick(PANE) }); }
+  return { side, len, th: side * Math.PI / 2, ox: side === 2 ? 0 : side === 1 ? w * .485 : -w * .485, oz: side === 2 ? -d / 2 : z0, fronts, door: { x: 0, w: DW }, brand: L0.brand, brand2: L0.brand2, fh: L0.fh };
+}
+
+/* Transforma lo que se dibuja en el marco de un lado (giro th alrededor de Y + traslacion ox,oz) a las primitivas P / listas de salida del edificio */
+function rotP(P, th, ox = 0, oz = 0) { if (!th && !ox && !oz) return P; const c = Math.cos(th), s = Math.sin(th), R = (x, z) => [x * c + z * s + ox, -x * s + z * c + oz];
+  return { box(cx, cy, cz, sx, sy, sz, o = {}) { const [x, z] = R(cx, cz); P.box(x, cy, z, sx, sy, sz, { ...o, ry: (o.ry || 0) + th }); }, disc(cx, cy, cz, r, o = {}) { const [x, z] = R(cx, cz); P.disc(x, cy, z, r, { ...o, ry: (o.ry || 0) + th }); } }; }
+function rotOut(out, th, ox = 0, oz = 0) { if (!th && !ox && !oz) return out; const c = Math.cos(th), s = Math.sin(th), R = (x, z) => [x * c + z * s + ox, -x * s + z * c + oz], odd = Math.abs(Math.sin(th)) > .5;
+  return { glow: { push: (g) => { const [x, z] = R(g.x, g.z); out.glow.push(odd ? { ...g, x, z, w: g.d, d: g.w } : { ...g, x, z }); } }, halo: { push: (q) => { const [x, z] = R(q[0], q[2]); out.halo.push([x, q[1], z, q[3], q[4]]); } }, pool: { push: (q) => { const [x, z] = R(q.x, q.z); out.pool.push({ ...q, x, z }); } } }; }
 
 /* puertas de comercios en coordenadas locales: {x, z, big}; z = punto justo delante de la puerta */
 export function shopVenues(b) {
@@ -78,21 +103,32 @@ export function buildMall(A, b, pal) {
   for (const sx of [-1, 1]) A.box(sx * (w / 2 - 3.2), .16, d / 2 - .9, .7, 9.5, .7, DK, 'plain');
   /* bordillos del solar: jardineras en el frente del edificio */
   for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) A.box(sx * (aw / 2 + 5 + i * 9) , .16, zf + 3.4, 4.2, .6, 1.2, '#6b6a66', 'plain');
+  /* lados con calle distintos del frente: entrada con marquesina y pilastras entre locales */
+  for (const side of shopSidesOf(b)) { if (!side) continue; const S = mallSideLayout(b, side), p0 = A.parts.length;
+    A.box(0, fh - .4, 1.4, 7.4, .3, 2.8, brand, 'plain'); for (const dx of [-3.4, 3.4]) A.cyl(dx, .16, 2.6, .13, fh - .4, '#d8dadd', 'metal', 6);
+    const xs = [...new Set(S.fronts.flatMap((f) => [f.cx - f.w / 2, f.cx + f.w / 2]).map((x) => +x.toFixed(2)))]; for (const x of xs) A.box(x, .16, .12, .4, fh - .2, .4, DK, 'plain');
+    for (let i = p0; i < A.parts.length; i++) { A.parts[i].geo.rotateY(S.th); A.parts[i].geo.translate(S.ox, 0, S.oz); } }
 }
 
 export function buildShopRow(A, b, pal) {
-  const L = shopRowLayout(b), r = stream(b.seed || 1, 'shoprowgeo'), { w, d, h, fh, floors, n, ws } = L, DK = '#2f3237';
+  const L = shopRowLayout(b), r = stream(b.seed || 1, 'shoprowgeo'), { w, d, h, fh, floors } = L, DK = '#2f3237';
   A.l1 = true;
   A.box(0, 0, 0, w + .4, .2, d + .4, '#8d8a82', 'plain');
-  L.shops.forEach((s) => { A.box(s.cx, .2, 0, ws - .02, fh - .2, d, s.wall, 'plain'); if (floors === 2) A.box(s.cx, fh, 0, ws - .02, h - fh, d, L.wall, 'win'); else A.box(s.cx, fh, 0, ws - .02, h - fh, d, s.wall, 'plain'); });
+  L.shops.forEach((s) => { A.box(s.cx, .2, 0, s.w - .02, fh - .2, d, s.wall, 'plain'); if (floors === 2) A.box(s.cx, fh, 0, s.w - .02, h - fh, d, L.wall, 'win'); else A.box(s.cx, fh, 0, s.w - .02, h - fh, d, s.wall, 'plain'); });
   A.box(0, h, 0, w + .5, .7, d + .5, '#4a4d52', 'plain');
   A.l1 = false;
-  A.box(0, fh - .05, d / 2 + .12, w + .1, .4, .5, DK, 'plain');
-  for (let i = 0; i <= n; i++) A.box(-w / 2 + i * ws, .2, d / 2 + .12, .5, fh - .2, .45, DK, 'plain');
-  if (floors === 2) for (const s of L.shops) { const k = r.int(0, 2); if (k) A.box(s.cx, fh + 1.0, d / 2 + .55, ws * .6, .15, 1.1, '#6f7378', 'plain'); if (k === 2) A.box(s.cx, fh + 1.15, d / 2 + 1.1, ws * .6, .9, .08, '#4a4d52', 'plain'); }
+  rowFace(A, L, 0, r);
   for (let i = 0; i < 2 + Math.floor(w / 14); i++) A.box(r.range(-w * .4, w * .4), h + .7, r.range(-d * .3, d * .3), r.range(1.6, 3.4), r.range(.9, 1.7), r.range(1.4, 2.6), r.pick(['#8c8f94', '#a5a8ad', '#6f7378']), 'plain');
   if (r.chance(.5)) { A.cyl(r.range(-w * .3, w * .3), h + .7, r.range(-d * .2, d * .2), .9, 2.0, '#7d6f62', 'plain', 10); }
+  for (const side of shopSidesOf(b)) if (side) rowFace(A, shopRowLayout(b, side), side, stream(b.seed || 1, 'shoprowside' + side)); /* resto de lados con calle: mismo frente de tiendas, girado */
 }
+/* frente de una hilera (pilares, friso y balcones) en el marco del lado; side != 0: paneles de planta baja por local y giro de las piezas */
+function rowFace(A, L, side, r) { const { w, d, h, fh, floors } = L, DK = '#2f3237', p0 = A.parts.length, zf = d / 2;
+  if (side) for (const s of L.shops) A.box(s.cx, .2, zf + .02, s.w - .02, fh - .2, .07, s.wall, 'plain');
+  A.box(0, fh - .05, zf + .12, w + .1, .4, .5, DK, 'plain');
+  for (let i = 0; i <= L.n; i++) A.box(i < L.n ? L.shops[i].cx - L.shops[i].w / 2 : L.shops[L.n - 1].cx + L.shops[L.n - 1].w / 2, .2, zf + .12, .5, fh - .2, .45, DK, 'plain');
+  if (floors === 2) for (const s of L.shops) { const k = r.int(0, 2); if (k) A.box(s.cx, fh + 1.0, zf + .55, s.w * .6, .15, 1.1, '#6f7378', 'plain'); if (k === 2) A.box(s.cx, fh + 1.15, zf + 1.1, s.w * .6, .9, .08, '#4a4d52', 'plain'); }
+  if (side) for (let i = p0; i < A.parts.length; i++) A.parts[i].geo.rotateY(side * Math.PI / 2); }
 
 /* --- primitivas emisivas: P.box(cx,cy,cz,sx,sy,sz,{c,e,em,d,rx,ry,rz,fk}) (centro), P.disc(cx,cy,cz,r,{...}) --- */
 const motif = (P, m, x, y, z, hw, hh, col, e) => { /* motivo geometrico sobre un cartel de semiancho hw y semialto hh, centrado en (x,y,z) */
@@ -150,11 +186,20 @@ function mallPrims(P, b, out) {
   out.halo.push([0, h + 4, zMain + .5, 2.4, brand]); out.halo.push([-aw / 2 - 1, fh - 1, zMain + canD, 1]); out.halo.push([aw / 2 + 1, fh - 1, zMain + canD, 1]);
   out.pool.push({ x: 0, z: zMain + canD * .6, r: 12, col: brand, k: .4 });
   for (const q of L.doors) if (q.z === zf) out.pool.push({ x: q.x, z: zf + 3, r: 8, col: '#ffe0a8', k: .36 });
+  /* lados con calle distintos del frente: locales, entrada con puertas y cartel */
+  for (const side of shopSidesOf(b)) { if (!side) continue; const S = mallSideLayout(b, side), P2 = rotP(P, S.th, S.ox, S.oz), o2 = rotOut(out, S.th, S.ox, S.oz);
+    for (const f of S.fronts) { pane(P2, f.cx, y0 + 1.95, .06, f.w - .5, 3.4, f.pane, 1.35); const nm = Math.max(1, Math.round(f.w / 2.4)); for (let i = 0; i <= nm; i++) P2.box(f.cx - f.w / 2 + .25 + i * (f.w - .5) / nm, y0 + 1.95, .1, .08, 3.4, .1, { c: '#1d2025' });
+      sign(P2, f.cx, y0 + fh - .55, .15, f.w - .4, 1.1, f.col, f.motif, 1.8); o2.glow.push({ x: f.cx, z: 2.2, w: f.w, d: 4.5, col: f.pane }); }
+    doorLeaves(P2, 0, 0, S.door.w, 3.3, true); sign(P2, 0, y0 + fh + 1.1, .3, 7, 1.4, brand, 2 + side, 1.9); P2.box(0, fh - .62, 2.78, 7.4, .1, .1, { c: '#ffffff', em: brand, e: 2.4, d: .5 });
+    o2.pool.push({ x: 0, z: 3, r: 8, col: '#ffe0a8', k: .36 }); o2.halo.push([0, fh + 1.1, .9, 1.1, brand]); }
 }
 
 function shopRowPrims(P, b, out) {
-  const L = shopRowLayout(b), r = stream(b.seed || 1, 'shoprowprims'), { w, d, fh, ws } = L, zf = d / 2;
-  L.shops.forEach((s, i) => { const gw = ws - 1.0, dx = s.door, doorW = 2.0, y0 = .2;
+  for (const side of shopSidesOf(b)) { const th = side * Math.PI / 2; rowPrims(rotP(P, th), shopRowLayout(b, side), stream(b.seed || 1, side ? 'shoprowprims' + side : 'shoprowprims'), rotOut(out, th)); }
+}
+function rowPrims(P, L, r, out) {
+  const { w, d, fh } = L, zf = d / 2;
+  L.shops.forEach((s, i) => { const ws = s.w, gw = ws - 1.0, dx = s.door, doorW = 2.0, y0 = .2;
     pane(P, s.cx, y0 + 1.75, zf + .22, gw, 3.0, s.pane, 1.25);
     for (let k = 0; k <= 2; k++) P.box(s.cx - gw / 2 + k * gw / 2, y0 + 1.75, zf + .28, .09, 3.0, .08, { c: '#1d2025' });
     P.box(s.cx, y0 + .3, zf + .28, gw, .5, .06, { c: '#262a30' });
