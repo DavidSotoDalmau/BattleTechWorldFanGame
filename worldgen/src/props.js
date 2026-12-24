@@ -36,7 +36,7 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
     const h = T.heightAt(x, z); props.push({ type: 'tree', kind: !urban && h > 40 && F.id !== 'davion' ? 'conifer' : pk(), x, y: h, z, s: rng.range(.8, 1.7), rot: rng.range(0, 6.28) }); }
   /* semaforos en cruces (sin rng, no altera el resto) */
   { const deg = new Uint8Array(graph.nodes.length), mw = new Float32Array(graph.nodes.length); for (const e of graph.edges) { if (e.bridge) continue; deg[e.a]++; deg[e.b]++; for (const n of [e.a, e.b]) mw[n] = Math.max(mw[n], e.width); }
-    for (const e of graph.edges) { if (e.bridge || e.type === 'pedestrian' || e.type === 'military' || e.width < 6.5) continue; for (const end of [0, 1]) { const n = end ? e.b : e.a; if (deg[n] < 3 || mw[n] < 8 || graph.nodes[n].rb) continue; const A = graph.nodes[n], B = graph.nodes[end ? e.a : e.b], L = e.length, t0 = mw[n] / 2 + 7.6; if (L < t0 * 2 + 6) continue;
+    for (const e of graph.edges) { if (e.bridge || e.type === 'pedestrian' || e.type === 'military' || e.width < 6.5) continue; for (const end of [0, 1]) { const n = end ? e.b : e.a; if (deg[n] < 3 || mw[n] < 8 || graph.nodes[n].rb || graph.nodes[n].ring) continue; const A = graph.nodes[n], B = graph.nodes[end ? e.a : e.b], L = e.length, t0 = mw[n] / 2 + 7.6; if (L < t0 * 2 + 6) continue;
         const ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz * LS, nz = ux * LS, off = e.width / 2 + .8, x = A.x + ux * t0 + nx * off, z = A.z + uz * t0 + nz * off;
         if (inBuilding(x, z, .5) || T.heightAt(x, z) < 1.4) continue;
         props.push({ type: 'signal', x, y: T.heightAt(x, z) + .15, z, rot: Math.atan2(-nx, -nz), arm: Math.min(e.width * .5, 6), n, ax: Math.abs(ux) > Math.abs(uz) ? 0 : 1 }); } } }

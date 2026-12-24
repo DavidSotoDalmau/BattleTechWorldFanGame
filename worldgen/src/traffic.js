@@ -34,7 +34,7 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
     for (let i = order.length - 1; i >= 0; i--) { const k0 = order[i]; if (comp.has(k0)) continue; let c = 0; const st = [k0]; comp.set(k0, id); while (st.length) { const n = st.pop(); c++; for (const m of inn.get(n) || []) if (!comp.has(m)) { comp.set(m, id); st.push(m); } } if (c > bestN) { bestN = c; bestId = id; } id++; }
     ces = ces.filter((e) => comp.get(e.a) === bestId && comp.get(e.b) === bestId); if (ces.length < Math.min(40, ces0.length * .5)) ces = ces0; }
   for (const e of ces) for (const n of [e.a, e.b]) (adj.get(n) || adj.set(n, []).get(n)).push(e);
-  const signalised = (n) => deg[n] >= 3 && mw[n] >= 8;
+  const signalised = (n) => deg[n] >= 3 && mw[n] >= 8 && !nodes[n].ring;
   const laneLat = (e, dir, k = 0) => { const n = G(e).n; if (e.oneway) return n <= 1 ? 0 : (k + .5 - n / 2) * Math.min(3.5, (e.width - 1.2) / n); if (n > 1) return LS * dir * (k + .5) * Math.min(3.2, (e.width / 2 - 1.8) / n); return LS * dir * (e.width >= 9 ? Math.min(e.width * .19, e.width / 2 - 3.4) : e.width * .19); }, parkLat = (e, dir) => LS * dir * (e.width / 2 - 1.05);
   const at = (e, t, lat) => { const g = G(e); return [g.A.x + (g.B.x - g.A.x) * t + g.uz * lat, g.A.z + (g.B.z - g.A.z) * t - g.ux * lat]; };
   const endNode = (e, dir) => (dir > 0 ? e.b : e.a), startNode = (e, dir) => (dir > 0 ? e.a : e.b), legDir = (e, n) => (e.a === n ? 1 : -1);

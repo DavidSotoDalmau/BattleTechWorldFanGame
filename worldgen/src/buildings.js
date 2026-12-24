@@ -3,6 +3,7 @@
    - `b.frontSides`: lados de la huella que dan a una calle (convencion local: 0 = +z frente, 1 = +x, 2 = -z, 3 = -x; ver frontSides.js). */
 import { roadSdf } from './roadSdf.js';
 import { IDENTITY_FOOT, IDENTITY_LANDMARK_H, IDENTITY_STONE } from './identityGeo.js';
+import { inEsplanade } from './castleRing.js';
 import { identityFamilies } from './identityBuildings.js';
 export const FOOT = { // familia: [wmin,wmax,dmin,dmax,hmin,hmax,material]
   jp_house: [8, 12, 9, 14, 5, 8, 'wood'], pagoda: [10, 14, 10, 14, 22, 36, 'wood'], temple: [16, 24, 18, 26, 9, 14, 'wood'], jp_apartment: [14, 22, 14, 20, 14, 28, 'concrete'],
@@ -26,6 +27,7 @@ function sat(a, b) { // OBB overlap (cx,cz,hw,hd,tx,tz)
   for (const ax2 of ax.concat(bx)) { const ra = a.hw * Math.abs(ax2[0] * a.tx + ax2[1] * a.tz) + a.hd * Math.abs(ax2[0] * -a.tz + ax2[1] * a.tx), rb = b.hw * Math.abs(ax2[0] * b.tx + ax2[1] * b.tz) + b.hd * Math.abs(ax2[0] * -b.tz + ax2[1] * b.tx); if (Math.abs(dx * ax2[0] + dz * ax2[1]) > ra + rb) return false; } return true; }
 
 export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core, rng, seed) {
+  const CS = (landmarks.find((l) => l.castle) || {}).castle || null; /* Pulido 45: explanada del castillo (hasta la acera interior de la perimetral) */
   const out = [], hash = new Map(), K = 48, key = (i, j) => i * 7919 + j;
   const put = (r) => { for (let i = Math.floor((r.x - 60) / K); i <= Math.floor((r.x + 60) / K); i++) for (let j = Math.floor((r.z - 60) / K); j <= Math.floor((r.z + 60) / K); j++) { const k = key(i, j); (hash.get(k) || hash.set(k, []).get(k)).push(r); } };
   const hit = (r) => { for (let i = Math.floor((r.x - 60) / K); i <= Math.floor((r.x + 60) / K); i++) for (let j = Math.floor((r.z - 60) / K); j <= Math.floor((r.z + 60) / K); j++) { const l = hash.get(key(i, j)); if (l) for (const q of l) if (sat(r, q)) return true; } return false; };
@@ -33,7 +35,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   /* huella libre: muestreo denso (cada ~3 m, incluidos bordes) contra calzada+acera, agua/cota baja, zonas de hitos y distritos agricolas */
   const footOk = (r) => { const nx = Math.max(1, Math.ceil(r.hw * 2 / 3)), nz = Math.max(1, Math.ceil(r.hd * 2 / 3));
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const a = (i / nx * 2 - 1) * r.hw, c = (j / nz * 2 - 1) * r.hd, x = r.x + r.tx * a - r.tz * c, z = r.z + r.tz * a + r.tx * c;
-      if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) return false; const di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; }
+      if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || (CS && inEsplanade(CS, x, z, -1)) || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) return false; const di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; }
     /* el limite del distrito agricola se comprueba tambien 1,5 m fuera de la huella, para que el muestreo de 3 m no se salte una esquina del limite */
     for (const [a, c] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1], [1, 0], [-1, 0]]) for (let k = 0; k <= 4; k++) { const aa = a * (r.hw + 1.5) * (a ? 1 : (k / 2 - 1)), cc = c * (r.hd + 1.5) * (c ? 1 : (k / 2 - 1)), x = r.x + r.tx * aa - r.tz * cc, z = r.z + r.tz * aa + r.tx * cc, di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; }
     return true; };
@@ -45,6 +47,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
     const rot = L.rot !== undefined ? L.rot : Math.atan2(core.x - L.x, core.z - L.z); const mat = ([...IDENTITY_STONE, 'jp_castle', 'mountain_fortress', 'government_palace', 'renaissance_palace', 'university', 'historic_monument'].includes(L.archetype)) ? 'stone' : 'reinforced';
     const b = { id: bid(), faction: F.id, district: L.district >= 0 ? Dm.districts[L.district].type : 'government', archetype: L.archetype, landmark: true, key: L.key, position: { x: L.x, y: L.y, z: L.z }, rotation: rot, dimensions: { width: w, height: h, depth: d },
       structure: { material: mat, integrity: w * d * h * .12, maxIntegrity: w * d * h * .12, armor: 150 }, tactical: { blocksLineOfSight: L.archetype !== 'garden' && L.archetype !== 'civic_plaza' && L.archetype !== 'landing_pad', coverValue: .9, traversable: L.archetype === 'garden' || L.archetype === 'civic_plaza' || L.archetype === 'landing_pad' }, destructionState: 'intact', foundation: { level: L.y, depth: 0 } };
+    if (L.castle) b.explanade = { rx: L.castle.rx, base: L.castle.base, amp: L.castle.amp, ph: L.castle.ph, ringW: L.castle.ringW, x: L.castle.x, z: L.castle.z };
     out.push(b); put(rect(L.x, L.z, Math.cos(rot), -Math.sin(rot), w / 2, d / 2, 2)); }
   const coreD = (x, z) => Math.hypot(x - core.x, z - core.z);
   /* anillo obligatorio de hangares y almacenes alrededor del espaciopuerto (antes de las parcelas de calle) */

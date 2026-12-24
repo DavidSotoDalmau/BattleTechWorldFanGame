@@ -62,15 +62,15 @@ export const FACTIONS = {
     palette: { wall: ['#d8d0bd', '#cbbf9f', '#e6e1d4', '#b9ae92'], roof: ['#4a4e55', '#6b4a3a', '#3d4a52'], accent: '#c8a548', banner: ['#d4a017', '#1c3d8c'] },
     landmarks: [
       { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 130, flatten: 1 },
-      { id: 'castle', archetype: 'norman_castle', site: 'axis', along: 0, radius: 50, flatten: 1, facing: 'axis' }, /* Pulido 39: nucleo emblematico castillo + plaza + catedral */
-      { id: 'grand_plaza', archetype: 'civic_plaza', site: 'axis', along: 102, radius: 34, flatten: 1, facing: 'axis' },
-      { id: 'cathedral', archetype: 'gothic_cathedral', site: 'axis', along: 192, radius: 38, w: 38, d: 68, flatten: 1, facing: 'origin' },
-      { id: 'palace', archetype: 'government_palace', site: 'axis', along: 70, across: -150, radius: 40, flatten: 1, facing: 'axisline' },
+      { id: 'castle', archetype: 'norman_castle', site: 'axis', along: 0, radius: 50, flatten: 1, facing: 'axis', explanade: 108 }, /* Pulido 39: nucleo emblematico castillo + plaza + catedral */
+      { id: 'grand_plaza', archetype: 'civic_plaza', site: 'axis', relTo: 'castle', along: 180, radius: 34, flatten: 1, facing: 'axis' },
+      { id: 'cathedral', archetype: 'gothic_cathedral', site: 'axis', relTo: 'castle', along: 270, radius: 38, w: 38, d: 68, flatten: 1, facing: 'origin' },
+      { id: 'palace', archetype: 'government_palace', site: 'axis', relTo: 'castle', along: 100, across: -205, radius: 40, flatten: 1, facing: 'axisline' },
       { id: 'academy', archetype: 'military_academy', site: 'military_edge', radius: 44, flatten: 1 },
       { id: 'university', archetype: 'university', site: 'cultural', radius: 48, flatten: 1 },
       { id: 'research', archetype: 'research_center', site: 'military_edge', radius: 36, flatten: 1 },
     ],
-    identity: { rings: [72, 140], spokes: 8 },
+    identity: { rings: [], spokes: 0, castle: true } /* Pulido 45: sin anillos concentricos; explanada + carretera perimetral (castleRing.js) */,
     vegetation: { kind: 'broadleaf', density: .8, mix: [['broadleaf', .75], ['maple', .1], ['willow', .15]] }, banners: 'gold-blue',
   },
   liao: {
