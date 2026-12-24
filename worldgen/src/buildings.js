@@ -2,6 +2,8 @@
    - Distrito `commercial`: frentes continuos de calle (retranqueo constante, separacion 0-2,6 m, medianeras compartidas, esquinas ocupadas).
    - `b.frontSides`: lados de la huella que dan a una calle (convencion local: 0 = +z frente, 1 = +x, 2 = -z, 3 = -x; ver frontSides.js). */
 import { roadSdf } from './roadSdf.js';
+import { IDENTITY_FOOT, IDENTITY_LANDMARK_H, IDENTITY_STONE } from './identityGeo.js';
+import { identityFamilies } from './identityBuildings.js';
 export const FOOT = { // familia: [wmin,wmax,dmin,dmax,hmin,hmax,material]
   jp_house: [8, 12, 9, 14, 5, 8, 'wood'], pagoda: [10, 14, 10, 14, 22, 36, 'wood'], temple: [16, 24, 18, 26, 9, 14, 'wood'], jp_apartment: [14, 22, 14, 20, 14, 28, 'concrete'],
   fut_apartment: [22, 34, 22, 34, 32, 110, 'concrete'], corp_tower: [26, 40, 26, 40, 70, 230, 'glass'], glass_tower: [24, 38, 24, 38, 60, 200, 'glass'],
@@ -14,6 +16,7 @@ export const FOOT = { // familia: [wmin,wmax,dmin,dmax,hmin,hmax,material]
   renaissance_palace: [44, 70, 30, 44, 22, 32, 'stone'], domed_hall: [30, 44, 30, 44, 25, 38, 'stone'], port_crane_shed: [36, 60, 28, 40, 12, 20, 'steel'], mech_factory: [70, 110, 50, 80, 28, 40, 'steel'],
   shopping_mall: [60, 92, 50, 62, 10.4, 16, 'concrete'], shop_row: [24, 44, 12, 17, 6.2, 11, 'stucco'],
 };
+Object.assign(FOOT, IDENTITY_FOOT); /* Pulido 39: arquetipos de identidad */
 const SIZE = { historical: 1, residential_low: 1, residential_high: 1, commercial: 1, government: 1, industrial: 1, military: 1, cultural: 1, spaceport: 1 };
 const MAXRANGE = { wood: 2.6, concrete: 3.2, glass: 3.2, steel: 3.5, reinforced: 3.5, stone: 3, stucco: 2.8 };
 const STRUCT = { wood: [400, 30], concrete: [1500, 80], glass: [1000, 50], steel: [1800, 110], reinforced: [3500, 200], stone: [2200, 120], stucco: [1000, 60] };
@@ -35,8 +38,8 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   const corners = (r) => { const o = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) o.push([r.x + r.tx * r.hw * a - r.tz * r.hd * b, r.z + r.tz * r.hw * a + r.tx * r.hd * b]); return o; };
   /* hitos primero */
   let id = 0; const bid = () => 'building_' + String(++id).padStart(4, '0');
-  for (const L of landmarks) { const w = L.radius * 1.2, d = L.radius * 1.0, h = { jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18, landing_pad: 6 }[L.archetype] || 24;
-    const rot = Math.atan2(core.x - L.x, core.z - L.z) ; const mat = (['jp_castle', 'mountain_fortress', 'government_palace', 'renaissance_palace', 'university', 'historic_monument'].includes(L.archetype)) ? 'stone' : 'reinforced';
+  for (const L of landmarks) { const w = L.w || L.radius * 1.2, d = L.d || L.radius * 1.0, h = { ...IDENTITY_LANDMARK_H, jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18, landing_pad: 6 }[L.archetype] || 24;
+    const rot = L.rot !== undefined ? L.rot : Math.atan2(core.x - L.x, core.z - L.z); const mat = ([...IDENTITY_STONE, 'jp_castle', 'mountain_fortress', 'government_palace', 'renaissance_palace', 'university', 'historic_monument'].includes(L.archetype)) ? 'stone' : 'reinforced';
     const b = { id: bid(), faction: F.id, district: L.district >= 0 ? Dm.districts[L.district].type : 'government', archetype: L.archetype, landmark: true, key: L.key, position: { x: L.x, y: L.y, z: L.z }, rotation: rot, dimensions: { width: w, height: h, depth: d },
       structure: { material: mat, integrity: w * d * h * .12, maxIntegrity: w * d * h * .12, armor: 150 }, tactical: { blocksLineOfSight: L.archetype !== 'garden' && L.archetype !== 'civic_plaza' && L.archetype !== 'landing_pad', coverValue: .9, traversable: L.archetype === 'garden' || L.archetype === 'civic_plaza' || L.archetype === 'landing_pad' }, destructionState: 'intact', foundation: { level: L.y, depth: 0 } };
     out.push(b); put(rect(L.x, L.z, Math.cos(rot), -Math.sin(rot), w / 2, d / 2, 2)); }
@@ -85,7 +88,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
       while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId], isCom = D.type === 'commercial';
         if (D.type === 'park' || D.type === 'agricultural' || (e.width < 6 && D.type !== 'historical' && D.type !== 'cultural')) { t += 8; continue; }
         let placed = false, fam = null, fp = null;
-        for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]]); fp = FOOT[fam]; if (!fp) continue;
+        for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(identityFamilies(F, D, e, px + nx * 14, pz + nz * 14, core, Dm) || (F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]])); fp = FOOT[fam]; if (!fp) continue;
         for (let row = 0; row < (isCom ? 1 : 2) && !placed; row++) {
           const cw = isCom ? COM_FOOT[fam] : null, w0 = cw ? rng.range(cw[0], cw[1]) : rng.range(fp[0], fp[1]), d0 = cw ? rng.range(cw[2], cw[3]) : rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : isCom ? COM_SB : rowSb; rng.range(0, 1);
           for (const wf of isCom ? [1, .8, .64, .5] : [1]) { /* en el comercial, si no cabe, se prueba una parcela mas estrecha (rellena huecos y esquinas) */
