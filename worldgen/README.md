@@ -141,3 +141,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 24 — plataforma de dropships, vallas continuas y casas alineadas
 - Nuevo hito `landing_pad` en todas las facciones (zona militar): losa de hormigón con juntas, dos plataformas de aterrizaje con anillo amarillo, "H", balizas azules/ámbar, torre de control con cabina acristalada, radar, mástiles de comunicaciones con balizas rojas, depósitos de combustible y farolas perimetrales.
 - Las casas de una misma fila comparten retranqueo (fachadas perfectamente alineadas). Las vallas del frente se prolongan hasta la mitad del hueco con la vecina (se unen) y se añaden vallas laterales que cierran cada parcela.
+
+## Pulido 25 — sombras y nubes
+- Sombras: al cambiar de calidad ahora se libera el mapa de sombras (antes quedaba el de 2048 con matrices de 4096, de ahí las sombras raras en "alta"); la cámara de sombras se ajusta al texel en el espacio de la luz (sin parpadeo al moverse) y los bias se adaptan por calidad.
+- Nubes: 64 planos instanciados a 380–540 m con textura procedural de ruido, que se desplazan con el viento, tintadas según la hora; proyectan sombra real (depth material con alphaTest) sobre el terreno.
