@@ -5,6 +5,7 @@ import { stream } from './rng.js';
 import { buildMall, buildShopRow } from './mallGeo.js';
 import { shopSidesOf } from './frontSides.js';
 import * as AG from './antiguosGeo.js';
+import { identityBuild, IDENTITY_ARCHETYPES, IDENTITY_NODOOR } from './identityGeo.js';
 
 const col = new THREE.Color();
 function paint(g, hex) { col.set(hex); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
@@ -128,6 +129,7 @@ export function buildParts(b, pal, F) {
   let JP = null;
   const gabled = (wallC, k = .45) => { A.box(0, 0, 0, w, h * .72, d, wallC, 'win'); A.gable(0, h * .72, 0, w * 1.06, h * k, d * 1.1, R()); };
   switch (arc) {
+    case 'norman_castle': case 'gothic_cathedral': case 'tudor_house': case 'shrine_compound': case 'baroque_palace': case 'baroque_block': case 'corp_complex': case 'parliament_hall': case 'terrace_house': case 'pailou': case 'city_gate': case 'ceremonial_square': case 'terrace_wall': case 'smokestack': case 'rail_siding': identityBuild(arc, A, b, pal, r); break; /* Pulido 39: identityGeo.js */
     case 'jp_house': { const rc = R(); JP = AG.jpPlan(r2, w, d, h, rc); A.box(0, 0, 0, w * .82, h * .55, d * .82, JP.wall, 'plain'); A.hip(0, h * .55, 0, w * 1.15, h * .45, d * 1.15, JP.roof); AG.jpHouse(A, JP, w, h, d); break; }
     case 'pagoda': case 'cn_pagoda': pagodaBuild(arc === 'cn_pagoda'); break;
     case 'temple': case 'imperial_hall': { A.box(0, 0, 0, w, 1.4, d, '#6e6a62', 'plain'); A.box(0, 1.4, 0, w * .78, h * .5, d * .78, '#7a2d24', 'plain'); A.hip(0, 1.4 + h * .5, 0, w * 1.12, h * .42, d * 1.12, R()); if (arc === 'imperial_hall') A.hip(0, 1.4 + h * .72, 0, w * .7, h * .3, d * .7, pal.roof[1]); for (let i = -2; i <= 2; i++) A.cyl(i * w * .17, 1.4, d * .4, .35, h * .5, '#a3141c', 'plain', 8);
@@ -278,7 +280,7 @@ export function buildParts(b, pal, F) {
     case 'cn_admin_mega': { A.box(0, 0, 0, w, h * .1, d, '#57655c', 'win'); A.box(-w * .22, h * .1, 0, w * .32, h * .9, d * .5, '#cfc6a8', 'win'); A.box(w * .22, h * .1, 0, w * .32, h * .75, d * .5, '#cfc6a8', 'win'); A.hip(-w * .22, h, 0, w * .4, 7, d * .6, '#2f6b52'); A.hip(w * .22, h * .85, 0, w * .4, 7, d * .6, '#2f6b52'); break; }
     default: A.box(0, 0, 0, w, h, d, W(), 'win'); A.box(0, h, 0, w, .6, d, '#4a4d52', 'plain');
   }
-  if (!['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda', 'landing_pad', 'cn_courtyard', 'cn_gate'].includes(arc)) { const big = h > 30 || w > 22 || !!b.landmark, dr = b.door || { side: 0, drop: 0 }, sd = dr.side ? 1 : 0, p0 = A.parts.length, zf = (arc === 'jp_house' ? .41 : .5) * (sd ? w : d), IND = ['hangar', 'warehouse', 'factory', 'mech_factory', 'heavy_industrial_complex', 'port_crane_shed'].includes(arc), dw = IND ? Math.min(sd ? d : w, (w + d) * .5) * .42 > 16 ? 16 : Math.max(6, Math.min((sd ? d : w) * .42, arc === 'hangar' || arc === 'mech_factory' ? 15 : 9)) : big ? 4.4 : 2.1, dh = IND ? Math.max(4.2, Math.min(arc === 'hangar' ? h * .5 : h * .72, arc === 'mech_factory' || arc === 'hangar' ? 13 : 8.5)) : big ? 3.6 : 2.7;
+  if (!['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda', 'landing_pad', 'cn_courtyard', 'cn_gate'].includes(arc) && !IDENTITY_NODOOR.includes(arc)) { const big = h > 30 || w > 22 || !!b.landmark, dr = b.door || { side: 0, drop: 0 }, sd = dr.side ? 1 : 0, p0 = A.parts.length, zf = (arc === 'jp_house' ? .41 : .5) * (sd ? w : d), IND = ['hangar', 'warehouse', 'factory', 'mech_factory', 'heavy_industrial_complex', 'port_crane_shed'].includes(arc), dw = IND ? Math.min(sd ? d : w, (w + d) * .5) * .42 > 16 ? 16 : Math.max(6, Math.min((sd ? d : w) * .42, arc === 'hangar' || arc === 'mech_factory' ? 15 : 9)) : big ? 4.4 : 2.1, dh = IND ? Math.max(4.2, Math.min(arc === 'hangar' ? h * .5 : h * .72, arc === 'mech_factory' || arc === 'hangar' ? 13 : 8.5)) : big ? 3.6 : 2.7;
     const dk = (c, f) => { const n = parseInt(c.slice(1), 16), cl = (v) => Math.max(0, Math.min(255, Math.round(v * f))); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => cl(v).toString(16).padStart(2, '0')).join(''); };
     const ALU = '#b4b9bf', ALUL = '#d8dce0', GLS = '#142029', ST = '#a39e92';
     if (IND) { const CC = '#8d8a82', Y = '#e0b21a', K = '#26282b', lw = dw * .36, gap = dw - lw * 2 - .3, hz = (x0, y0, z0, hh, n) => { for (let i = 0; i < n; i++) A.box(x0, y0 + i * hh / n, z0, .62, hh / n * .98, .05, i % 2 ? K : Y, 'plain'); };

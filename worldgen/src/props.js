@@ -1,4 +1,5 @@
 import { roadSdf } from './roadSdf.js';
+import { IDENTITY_NODOOR } from './identityGeo.js';
 /* Vegetacion y mobiliario urbano deterministas (parte del modelo de mundo, no del render). */
 export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
   const props = [], K = 40, grid = new Map();
@@ -57,7 +58,7 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
           const ch = Math.cos(car.rot - f.rot), sh = Math.sin(car.rot - f.rot); for (const q of [-2.5, -1.2, 0, 1.2, 2.5]) for (const w of [-1.1, 0, 1.1]) { const px = lx + q * sh + w * ch, pz = lz + q * ch - w * sh; if (Math.abs(px) < hl + .3 && Math.abs(pz) < .6) return true; } } return false; };
       for (let i = props.length - 1; i >= 0; i--) if (props[i].type === 'car' && hits(props[i])) props.splice(i, 1); } }
   /* puertas de garaje donde una calle entra o sale de un edificio (sin rng) */
-  { for (const b of buildings) { if (['torii', 'garden', 'civic_plaza', 'historic_monument', 'cn_gate', 'landing_pad'].includes(b.archetype)) continue; const W = b.dimensions.width / 2, D = b.dimensions.depth / 2, c = Math.cos(b.rotation), s = Math.sin(b.rotation); let n = 0;
+  { for (const b of buildings) { if (['torii', 'garden', 'civic_plaza', 'historic_monument', 'cn_gate', 'landing_pad', ...IDENTITY_NODOOR].includes(b.archetype)) continue; const W = b.dimensions.width / 2, D = b.dimensions.depth / 2, c = Math.cos(b.rotation), s = Math.sin(b.rotation); let n = 0;
       for (const e of graph.edges) { if (e.bridge || e.width > 12 || n >= 4) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b]; if (Math.hypot(A.x - b.position.x, A.z - b.position.z) > e.length + Math.hypot(W, D) + 2 && Math.hypot(B.x - b.position.x, B.z - b.position.z) > e.length + Math.hypot(W, D) + 2) continue;
         const ax = A.x - b.position.x, az = A.z - b.position.z, dx = B.x - A.x, dz = B.z - A.z, l0x = ax * c - az * s, l0z = ax * s + az * c, ldx = dx * c - dz * s, ldz = dx * s + dz * c; let t0 = 0, t1 = 1, ok = true;
         for (const [p0, dd, h] of [[l0x, ldx, W], [l0z, ldz, D]]) { if (Math.abs(dd) < 1e-9) { if (Math.abs(p0) > h) ok = false; } else { let u = (-h - p0) / dd, v = (h - p0) / dd; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } }

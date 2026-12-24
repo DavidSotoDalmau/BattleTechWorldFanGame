@@ -1,5 +1,6 @@
 /* Red viaria: arterias (A* simplificado a tramos rectos/diagonales) + calles locales en rejilla regular (fuera del casco antiguo, que es organico), planarizada en un grafo.
    Perfiles de calle por arista: lanes, oneway (0 doble, 1 a->b, -1 b->a), parking (bool) y parkingSides (0/1/2). */
+import { identityRoads, historicalStreets, arterialStyle, accessStyle } from './identityRoads.js';
 const R_RES = 2;
 export const ROAD_W = { pedestrian: [3, 6], residential: [6, 10], main: [16, 24], industrial: [15, 25], military: [20, 35], bridge: [12, 16], access: [9, 13] };
 const rw = (rng, t) => { const [a, b] = ROAD_W[t]; return Math.round(rng.range(a, b) * 2) / 2; };
@@ -59,7 +60,7 @@ const cleanPath = (p) => { const o = []; for (const q of p) { if (o.length && Ma
     while (o.length >= 2) { const a = o[o.length - 2], b = o[o.length - 1], cr = (b[0] - a[0]) * (q[1] - b[1]) - (b[1] - a[1]) * (q[0] - b[0]); if (Math.abs(cr) < 1e-3 * Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(q[0] - b[0], q[1] - b[1])) o.pop(); else break; }
     o.push(q); } return o; };
 
-export function generateRoads(T, F, Dm, core, landmarks, zones, rng) {
+export function generateRoads(T, F, Dm, core, landmarks, zones, rng, axis) {
   const segs = [], G = buildCostGrid(T, zones, Dm), pat = F.roads.pattern;
   const addPoly = (pts, type, w, kind, ow = 0) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .5) continue; if (zones.some((q) => q.hard && [a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]].some((p) => Math.hypot(p[0] - q.x, p[1] - q.z) < q.r - 8))) continue; segs.push({ a: a.slice(), b: b.slice(), type, w, kind, ow }); } };
   const anchor = (D) => { let best = [D.cx, D.cz], bs = 1e18; for (let r = 0; r < 120; r += 12) for (let k = 0; k < 8; k++) { const x = D.cx + Math.cos(k * .785) * r, z = D.cz + Math.sin(k * .785) * r; if (Dm.at(x, z) !== D.id || T.heightAt(x, z) < 1.6) continue; const s = T.slopeAt(x, z) + r * .001; if (s < bs) { bs = s; best = [x, z]; } } return best; };
@@ -94,12 +95,13 @@ export function generateRoads(T, F, Dm, core, landmarks, zones, rng) {
     if (best && bc <= cA * 1.25 + 30) return roundCorners(best, r);
     return roundCorners(cleanPath(simplify(ap, 16)), r); };
   for (const [a, b] of edges) { const path = route(a.p, b.p); if (!path) continue; const ta = a.d.type, tb = b.d.type; const type = (ta === 'military' || tb === 'military') ? 'military' : (ta === 'industrial' || tb === 'industrial') ? 'industrial' : 'main';
-    addPoly(path, type, rw(rng, type), 'arterial'); }
+    { const st = arterialStyle(F, type, rw(rng, type)); addPoly(path, type, st.w, st.kind); } }
   /* acceso a hitos */
   for (const L of landmarks) { let near = null, nd = 1e18; for (const s of segs) { const d = Math.hypot((s.a[0] + s.b[0]) / 2 - L.x, (s.a[1] + s.b[1]) / 2 - L.z); if (d < nd) { nd = d; near = s; } }
-    if (near && nd > L.radius * .6) { const tgt = [(near.a[0] + near.b[0]) / 2, (near.a[1] + near.b[1]) / 2]; let st = [L.x, L.z]; if (L.archetype === 'landing_pad') { const dx = tgt[0] - L.x, dz = tgt[1] - L.z, dl = Math.hypot(dx, dz) || 1, rr = L.radius + 12; st = [L.x + dx / dl * rr, L.z + dz / dl * rr]; } const p = route(st, tgt, 18); if (p) addPoly(p, 'main', rw(rng, 'access'), 'access'); } }
+    if (near && nd > L.radius * .6) { const tgt = [(near.a[0] + near.b[0]) / 2, (near.a[1] + near.b[1]) / 2]; let st = [L.x, L.z]; if (L.archetype === 'landing_pad') { const dx = tgt[0] - L.x, dz = tgt[1] - L.z, dl = Math.hypot(dx, dz) || 1, rr = L.radius + 12; st = [L.x + dx / dl * rr, L.z + dz / dl * rr]; } const p = route(st, tgt, 18); if (p) { const as = accessStyle(F, L, rw(rng, 'access')); addPoly(p, as.type, as.w, as.kind); } } }
   /* clasificacion de un punto: [distrito, 0 libre | 1 pendiente fuerte (se puede cruzar) | 2 prohibido] */
   const classify = (x, z) => { if (Math.abs(x) > 880 || Math.abs(z) > 880) return [-1, 2]; const id = Dm.at(x, z); if (id < 0) return [-1, 2]; if (T.heightAt(x, z) <= 1.3 || lm(x, z)) return [id, 2]; const sl = T.slopeAt(x, z); return [id, sl < .22 ? 0 : sl < .45 ? 1 : 2]; };
+  const IC = { T, F, Dm, core, zones, addPoly, classify, lm, axis }, IDX = identityRoads(IC); /* Pulido 39: avenida ceremonial, anillos, ejes industriales */
   /* ---- calles locales regulares: rejilla maestra, lineas por distrito (k = cada cuantas lineas hay calle) ---- */
   const DI = new Map(); for (const D of Dm.districts) { const sp = F.roads.spacing[D.type]; if (!sp || D.cells < 12 || D.type === 'historical') continue;
     DI.set(D.id, { D, k: (D.type === 'industrial' || D.type === 'military' || D.type === 'spaceport') ? 4 : 2, th: (pat === 'plaza' && D.id % 3 === 0) ? th0 + Math.PI / 4 : th0 }); }
@@ -129,7 +131,7 @@ export function generateRoads(T, F, Dm, core, landmarks, zones, rng) {
         pp = p; }
       flush(); } }
   /* casco antiguo: trazado organico (lineas ondulantes, estrechas y suavizadas) */
-  for (const D of Dm.districts) { if (D.type !== 'historical' || D.cells < 12) continue; const sp = F.roads.spacing.historical * 1.3, ang = rng.range(-.6, .6), c = Math.cos(ang), s = Math.sin(ang), L = 420, id = D.id;
+  for (const D of Dm.districts) { if (D.type !== 'historical' || D.cells < 12 || historicalStreets(D, IC)) continue; const sp = F.roads.spacing.historical * 1.3, ang = rng.range(-.6, .6), c = Math.cos(ang), s = Math.sin(ang), L = 420, id = D.id;
     const okh = (x, z) => Dm.at(x, z) === id && T.heightAt(x, z) > 1.3 && T.slopeAt(x, z) < .22 && !lm(x, z);
     for (let i = -Math.ceil(L / sp); i <= Math.ceil(L / sp); i++) for (let f = 0; f < 2; f++) { const u = i * sp + Math.sin(i * 12.9898 + D.id * 78.233 + f) * .14 * sp, amp = 3 + hash(i, f + D.id) * 5, lam = 120 + hash(i + 7, f) * 140, ph = hash(i, f + 5) * 6.283, w = rw(rng, 'pedestrian'); let cur = null;
       const end = () => { if (cur && cur.length > 4) { const sub = cur.filter((_, k) => k % 4 === 0 || k === cur.length - 1); addPoly(chaikin(sub), 'pedestrian', w, 'local'); } cur = null; };
@@ -149,7 +151,7 @@ export function generateRoads(T, F, Dm, core, landmarks, zones, rng) {
       if (!bend) { let bd = 55; for (const V of g.V) { if (V.id === v || V.id === o) continue; const d = Math.hypot(V.x - P.x, V.z - P.z); if (d >= bd || d < 2.5) continue; if (((V.x - P.x) * dx + (V.z - P.z) * dz) / d < .5) continue; if (!pathOk([P.x, P.z], [V.x, V.z])) continue; bd = d; bend = [V.x, V.z]; } }
       if (!bend) continue; const ow = e.ow ? (v === e.b ? 1 : -1) * e.ow : 0; segs.push({ a: [P.x, P.z], b: bend, type: e.type, w: e.w, kind: e.kind, ow }); added++; }
     if (!added) break; }
-  return { segs, G };
+  return { segs, G, ident: IDX };
 }
 
 /* Planarizacion: cruces, T y fusion de vertices */

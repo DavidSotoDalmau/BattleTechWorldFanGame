@@ -1,12 +1,13 @@
 /* Colocacion de hitos por facción y nivelacion del terreno bajo ellos. */
 export function placeLandmarks(T, F, Dm, core, rng) {
   const out = [], zones = [], half = 900, step = 16;
+  const axis = chooseAxis(T, F, core, rng); /* eje urbano de la facción (hitos 'axis'): lo usan landmarks, calles y post-pase de identidad */
   const find = (fn, minD = 0, maxD = 700, pred = () => true) => { let best = null, bs = -1e18; for (let z = -half; z <= half; z += step) for (let x = -half; x <= half; x += step) { const d = Math.hypot(x - core.x, z - core.z); if (d < minD || d > maxD) continue;
       const h = T.heightAt(x, z); if (h < 2 || T.slopeAt(x, z) > .4 || !pred(x, z, h)) continue; if (zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 40)) continue; const sc = fn(x, z, h, d) + rng.range(0, 1); if (sc > bs) { bs = sc; best = { x, z, h }; } } return best; };
   const distOf = (type) => Dm.districts.filter((d) => d.type === type);
   for (const L of F.landmarks) {
     if (L.site === 'main_road') continue; /* los torii se colocan tras las carreteras */
-    const R = L.radius; let s = null;
+    const R = L.radius; let s = null, rotOv;
     const inType = (type) => (x, z) => Dm.typeAt(x, z) === type;
     switch (L.site) {
       case 'core': s = { x: core.x, z: core.z, h: T.heightAt(core.x, core.z) }; break;
@@ -21,6 +22,8 @@ export function placeLandmarks(T, F, Dm, core, rng) {
         { const m = distOf('military'); const t = m[0]; s = t ? find((x, z, h, d) => -Math.hypot(x - t.cx, z - t.cz) - T.slopeAt(x, z) * 300, 0, 800, inType('military')) : null; break; }
       case 'industrial_edge': { const m = distOf('industrial'); const t = m[0]; s = t ? find((x, z, h, d) => d * .2 - Math.hypot(x - t.cx, z - t.cz) - T.slopeAt(x, z) * 300, 0, 800, inType('industrial')) : null; break; }
       case 'low_flat': s = find((x, z, h) => -h * 3 - T.slopeAt(x, z) * 800, 120, 700, inType('industrial')); break;
+      case 'axis': { const o = axisSite(T, axis, L, zones, out); if (o) { s = o; rotOv = o.rot; } break; }
+      case 'historical': s = find((x, z, h) => -T.slopeAt(x, z) * 500 - Math.abs(Math.hypot(x - core.x, z - core.z) - 220) * .1, 60, 520, inType('historical')); break;
       case 'cultural': s = find((x, z, h) => -T.slopeAt(x, z) * 500, 80, 600, inType('cultural')); break;
       case 'park': s = find((x, z, h) => -T.slopeAt(x, z) * 500, 80, 650, inType('park')); break;
       case 'historic': s = find((x, z, h, d) => -Math.abs(d - 130), 60, 300); break;
@@ -29,7 +32,28 @@ export function placeLandmarks(T, F, Dm, core, rng) {
     if (!s) s = find(() => 0, 100, 700) || { x: core.x + 120, z: core.z + 120, h: T.heightAt(core.x + 120, core.z + 120) };
     const level = L.site === 'dominant_hill' ? s.h * .94 : Math.max(2.2, T.heightAt(s.x, s.z));
     if (L.flatten) T.flatten(s.x, s.z, R, level, R * .7);
-    const lm = { id: 'landmark_' + L.id, key: L.id, archetype: L.archetype, x: s.x, z: s.z, y: level, radius: R, district: Dm.at(s.x, s.z) }; out.push(lm); zones.push({ x: s.x, z: s.z, r: R + (L.archetype === 'landing_pad' ? 10 : 4), hard: L.archetype === 'landing_pad' });
+    const lm = { id: 'landmark_' + L.id, key: L.id, archetype: L.archetype, x: s.x, z: s.z, y: level, radius: R, district: Dm.at(s.x, s.z) }; if (rotOv !== undefined) lm.rot = rotOv; if (L.w) { lm.w = L.w; lm.d = L.d || R; } out.push(lm); zones.push({ x: s.x, z: s.z, r: R + (L.archetype === 'landing_pad' ? 10 : 4), hard: L.archetype === 'landing_pad' });
   }
-  return { landmarks: out, zones };
+  return { landmarks: out, zones, axis };
+}
+
+/* Eje urbano: direccion desde el nucleo con mas suelo edificable (Liao: alineado con la rejilla de calles y pegado a una linea de la rejilla, para que la avenida
+   ceremonial coincida con ella). {ox,oz}: origen, {dx,dz}: sentido, run: longitud edificable continua (m). */
+export function chooseAxis(T, F, core, rng) {
+  const grid = F.roads.pattern === 'axial', U = Math.round(F.roads.spacing.residential_low * 1.25 / 2), n = grid ? 4 : 16, ok = (x, z) => T.heightAt(x, z) > 1.8 && T.slopeAt(x, z) < .33;
+  let best = null, bs = -1e18;
+  for (let k = 0; k < n; k++) { const a = grid ? k * Math.PI / 2 : k * Math.PI * 2 / n + rng.range(-.08, .08), dx = Math.sin(a), dz = Math.cos(a);
+    const ox = grid && Math.abs(dx) < .5 ? Math.round(core.x / U) * U : core.x, oz = grid && Math.abs(dz) < .5 ? Math.round(core.z / U) * U : core.z; let run = 0;
+    for (let t = 0; t <= 560; t += 8) { if (!ok(ox + dx * t, oz + dz * t) || Math.abs(ox + dx * t) > 850 || Math.abs(oz + dz * t) > 850) break; run = t; }
+    const sc = Math.min(run, 520) + rng.range(0, 6) - (grid ? 0 : Math.abs(((a + Math.PI) % (Math.PI / 2)) - Math.PI / 4) * 0); if (sc > bs) { bs = sc; best = { ox, oz, dx, dz, run, ang: a }; } }
+  return best;
+}
+/* Sitio sobre el eje: along = distancia a lo largo, across = desplazamiento lateral (px a la izquierda). Si el punto no es valido se desplaza a lo largo del eje. */
+function axisSite(T, ax, L, zones, placed) {
+  const R = L.radius, ok = (x, z) => T.heightAt(x, z) > 2 && T.slopeAt(x, z) < .38 && [[R * .7, 0], [-R * .7, 0], [0, R * .7], [0, -R * .7]].every(([a, b]) => T.heightAt(x + a, z + b) > 1.6);
+  for (const k of [0, 1, -1, 2, -2, 3, -3]) { const al = (L.along || 0) + k * 10, ac = L.across || 0, x = ax.ox + ax.dx * al - ax.dz * ac, z = ax.oz + ax.dz * al + ax.dx * ac;
+    if (!ok(x, z)) continue; let rot; const f = L.facing || 'axis';
+    if (f === 'origin') rot = Math.atan2(ax.ox - x, ax.oz - z); else if (f === 'axisline') { const sg = ac > 0 ? 1 : -1; rot = Math.atan2(ax.dz * sg, -ax.dx * sg); } else rot = Math.atan2(ax.dx, ax.dz);
+    return { x, z, h: T.heightAt(x, z), rot }; }
+  return null;
 }
