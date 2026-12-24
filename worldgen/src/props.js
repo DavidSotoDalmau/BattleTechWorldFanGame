@@ -35,14 +35,20 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
         const ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz, nz = ux, off = e.width / 2 + .8, x = A.x + ux * t0 + nx * off, z = A.z + uz * t0 + nz * off;
         if (inBuilding(x, z, .5) || T.heightAt(x, z) < 1.4) continue;
         props.push({ type: 'signal', x, y: T.heightAt(x, z) + .15, z, rot: Math.atan2(-nx, -nz), arm: Math.min(e.width * .5, 6), n, ax: Math.abs(ux) > Math.abs(uz) ? 0 : 1 }); } } }
-  /* vallas/setos frente a casas bajas (sin rng) */
+  /* vallas/setos: frente continuo entre casas alineadas y cierre lateral de la parcela (sin rng) */
   { const LOW = new Set(['jp_house', 'georgian_house', 'med_house', 'alpine_chalet', 'euro_historic', 'renaissance']), hedge = ['steiner', 'davion', 'marik'].includes(F.id);
-    buildings.forEach((b, bi) => { if (!LOW.has(b.archetype) || b.dimensions.height > 14) return; const { width: w, depth: d } = b.dimensions, c = Math.cos(b.rotation), s = Math.sin(b.rotation), dd = d / 2 + 3.2, len = w * 1.15;
-      const x = b.position.x + s * dd, z = b.position.z + c * dd; if (inBuilding(x, z, -.5 + 0) && false) return;
-      for (const k of [-.5, 0, .5]) { const px = x + c * len * k, pz = z - s * len * k; if (sdf.at(px, pz) < 3.4 || T.heightAt(px, pz) < 1.4 || T.slopeAt(px, pz) > .5) return; }
-      const gap = 4.4, sl = (len - gap) / 2; for (const sg of [-1, 1]) { const o = sg * (gap / 2 + sl / 2), fx = x + c * o, fz = z - s * o; props.push({ type: 'fence', x: fx, y: T.heightAt(fx, fz), z: fz, rot: b.rotation, len: sl, hedge, v: bi % 3 }); } }); }
+    const lows = buildings.filter((b) => LOW.has(b.archetype) && b.dimensions.height <= 14);
+    lows.forEach((b, bi) => { const { width: w, depth: d } = b.dimensions, c = Math.cos(b.rotation), s = Math.sin(b.rotation), dd = d / 2 + 3.2;
+      let nl = null, nr = null, ol = -1e9, or_ = 1e9; for (const n of lows) { if (n === b || n.frontEdge !== b.frontEdge || Math.abs(n.rotation - b.rotation) > .05) continue; const dx = n.position.x - b.position.x, dz = n.position.z - b.position.z, o = dx * c - dz * s, f = dx * s + dz * c; if (Math.abs(f) > 8) continue; const g = Math.abs(o) - (w + n.dimensions.width) / 2; if (g < -.1 || g > 7) continue; if (o > 0 && o < or_) { or_ = o; nr = n; } if (o < 0 && o > ol) { ol = o; nl = n; } }
+      const hr = nr ? Math.max(0, (or_ - (w + nr.dimensions.width) / 2) / 2) : .8, hl = nl ? Math.max(0, (-ol - (w + nl.dimensions.width) / 2) / 2) : .8, xR = w / 2 + hr, xL = -w / 2 - hl;
+      const L = (lx, lz) => [b.position.x + c * lx + s * lz, b.position.z - s * lx + c * lz];
+      for (const lx of [xL, 0, xR]) { const [px, pz] = L(lx, dd); if (sdf.at(px, pz) < 3.4 || T.heightAt(px, pz) < 1.4 || T.slopeAt(px, pz) > .5) return; }
+      const gap = 4.4, push = (lx, lz, len, rot) => { const [fx, fz] = L(lx, lz); props.push({ type: 'fence', x: fx, y: T.heightAt(fx, fz), z: fz, rot, len, hedge, v: bi % 3 }); };
+      push((xL - gap / 2) / 2, dd, xL * -1 - gap / 2, b.rotation); push((xR + gap / 2) / 2, dd, xR - gap / 2, b.rotation);
+      const sl = d + 6.2, [sx0, sz0] = L(xR, .1); if (hr > .4 && sdf.at(sx0, sz0) > 2) push(xR, .1, sl, b.rotation + Math.PI / 2);
+      if (!nl && hl > .4) { const [qx, qz] = L(xL, .1); if (sdf.at(qx, qz) > 2) push(xL, .1, sl, b.rotation + Math.PI / 2); } }); }
   /* puertas de garaje donde una calle entra o sale de un edificio (sin rng) */
-  { for (const b of buildings) { if (['torii', 'garden', 'civic_plaza', 'historic_monument', 'cn_gate'].includes(b.archetype)) continue; const W = b.dimensions.width / 2, D = b.dimensions.depth / 2, c = Math.cos(b.rotation), s = Math.sin(b.rotation); let n = 0;
+  { for (const b of buildings) { if (['torii', 'garden', 'civic_plaza', 'historic_monument', 'cn_gate', 'landing_pad'].includes(b.archetype)) continue; const W = b.dimensions.width / 2, D = b.dimensions.depth / 2, c = Math.cos(b.rotation), s = Math.sin(b.rotation); let n = 0;
       for (const e of graph.edges) { if (e.bridge || e.width > 12 || n >= 4) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b]; if (Math.hypot(A.x - b.position.x, A.z - b.position.z) > e.length + Math.hypot(W, D) + 2 && Math.hypot(B.x - b.position.x, B.z - b.position.z) > e.length + Math.hypot(W, D) + 2) continue;
         const ax = A.x - b.position.x, az = A.z - b.position.z, dx = B.x - A.x, dz = B.z - A.z, l0x = ax * c - az * s, l0z = ax * s + az * c, ldx = dx * c - dz * s, ldz = dx * s + dz * c; let t0 = 0, t1 = 1, ok = true;
         for (const [p0, dd, h] of [[l0x, ldx, W], [l0z, ldz, D]]) { if (Math.abs(dd) < 1e-9) { if (Math.abs(p0) > h) ok = false; } else { let u = (-h - p0) / dd, v = (h - p0) / dd; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } }

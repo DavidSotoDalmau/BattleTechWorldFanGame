@@ -26,21 +26,21 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   const corners = (r) => { const o = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) o.push([r.x + r.tx * r.hw * a - r.tz * r.hd * b, r.z + r.tz * r.hw * a + r.tx * r.hd * b]); return o; };
   /* hitos primero */
   let id = 0; const bid = () => 'building_' + String(++id).padStart(4, '0');
-  for (const L of landmarks) { const w = L.radius * 1.2, d = L.radius * 1.0, h = { jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18 }[L.archetype] || 24;
+  for (const L of landmarks) { const w = L.radius * 1.2, d = L.radius * 1.0, h = { jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18, landing_pad: 6 }[L.archetype] || 24;
     const rot = Math.atan2(core.x - L.x, core.z - L.z) ; const mat = (['jp_castle', 'mountain_fortress', 'government_palace', 'renaissance_palace', 'university', 'historic_monument'].includes(L.archetype)) ? 'stone' : 'reinforced';
     const b = { id: bid(), faction: F.id, district: L.district >= 0 ? Dm.districts[L.district].type : 'government', archetype: L.archetype, landmark: true, key: L.key, position: { x: L.x, y: L.y, z: L.z }, rotation: rot, dimensions: { width: w, height: h, depth: d },
-      structure: { material: mat, integrity: w * d * h * .12, maxIntegrity: w * d * h * .12, armor: 150 }, tactical: { blocksLineOfSight: L.archetype !== 'garden' && L.archetype !== 'civic_plaza', coverValue: .9, traversable: L.archetype === 'garden' || L.archetype === 'civic_plaza' }, destructionState: 'intact', foundation: { level: L.y, depth: 0 } };
+      structure: { material: mat, integrity: w * d * h * .12, maxIntegrity: w * d * h * .12, armor: 150 }, tactical: { blocksLineOfSight: L.archetype !== 'garden' && L.archetype !== 'civic_plaza' && L.archetype !== 'landing_pad', coverValue: .9, traversable: L.archetype === 'garden' || L.archetype === 'civic_plaza' || L.archetype === 'landing_pad' }, destructionState: 'intact', foundation: { level: L.y, depth: 0 } };
     out.push(b); put(rect(L.x, L.z, Math.cos(rot), -Math.sin(rot), w / 2, d / 2, 2)); }
   const coreD = (x, z) => Math.hypot(x - core.x, z - core.z);
   const edges = graph.edges.filter((e) => !e.bridge && e.kind !== 'access' || e.kind === 'access').slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of edges) { if (e.bridge) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
-    for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3;
+    for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3; const rowSb = rng.range(1.5, 3.5);
       while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId];
         if (D.type === 'park' || (e.width < 6 && D.type !== 'historical' && D.type !== 'cultural')) { t += 8; continue; }
         let placed = false, fam = null, fp = null;
         for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]]); fp = FOOT[fam]; if (!fp) continue;
         for (let row = 0; row < 2 && !placed; row++) {
-          const w = rng.range(fp[0], fp[1]), d = rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : rng.range(1.5, 4);
+          const w = rng.range(fp[0], fp[1]), d = rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : rowSb; rng.range(0, 1);
           const off = e.width / 2 + 3 + setback + d / 2 + row * (d + 6), cx = A.x + ux * (t + w / 2) + nx * off, cz = A.z + uz * (t + w / 2) + nz * off, r = rect(cx, cz, ux, uz, w / 2, d / 2);
           const pts = corners(r); let ok = Dm.at(cx, cz) >= 0 && Dm.districts[Dm.at(cx, cz)].type !== 'park';
           if (ok) for (const [x, z] of pts) { if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) { ok = false; break; } }

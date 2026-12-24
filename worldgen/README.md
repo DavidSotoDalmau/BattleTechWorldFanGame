@@ -137,3 +137,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Parpadeo de ventanas: el id de edificio se redondea en el shader (la interpolación del varying causaba ruido por píxel).
 - Semáforos de peatones (rojo / verde / verde intermitente) sincronizados con la fase de los coches.
 - Puentes que no cruzan agua de orilla a orilla se eliminan (o pasan a calle normal si son el único acceso).
+
+## Pulido 24 — plataforma de dropships, vallas continuas y casas alineadas
+- Nuevo hito `landing_pad` en todas las facciones (zona militar): losa de hormigón con juntas, dos plataformas de aterrizaje con anillo amarillo, "H", balizas azules/ámbar, torre de control con cabina acristalada, radar, mástiles de comunicaciones con balizas rojas, depósitos de combustible y farolas perimetrales.
+- Las casas de una misma fila comparten retranqueo (fachadas perfectamente alineadas). Las vallas del frente se prolongan hasta la mitad del hueco con la vecina (se unen) y se añaden vallas laterales que cierran cada parcela.
