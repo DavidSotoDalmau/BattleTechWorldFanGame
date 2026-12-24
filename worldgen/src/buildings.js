@@ -63,7 +63,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
       put(rect(cx, cz, tx, tz, w / 2, d / 2)); placedN++; } }
   /* huellas del distrito comercial: manzanas de ~36-42 m entre calles, asi que las hileras se estrechan y los centros comerciales
    (60-92 x 50-62 en otros usos) se reducen a galerias que si caben sin pisar calzada ni acera */
-  const COM_FOOT = { shop_row: [14, 27, 16, 22], shopping_mall: [34, 46, 26, 32], corp_tower: [24, 36, 24, 34], glass_tower: [24, 36, 24, 34], fut_apartment: [22, 32, 22, 32], cn_tower_block: [24, 34, 24, 34], euro_block: [24, 38, 20, 28], neoclassical: [26, 40, 22, 32], arcade_row: [24, 38, 14, 20] };
+  const COM_FOOT = { shop_row: [14, 27, 16, 22], shopping_mall: [34, 46, 26, 32], corp_tower: [24, 36, 24, 34], glass_tower: [24, 36, 24, 34], fut_apartment: [22, 32, 22, 32], cn_tower_block: [24, 34, 24, 34], euro_block: [24, 38, 20, 28], neoclassical: [26, 40, 22, 32], arcade_row: [24, 38, 14, 20], baroque_block: [20, 32, 16, 22], corp_complex: [28, 44, 24, 34] }; /* Pulido 41: arquetipos de identidad en frente comercial (huellas estrechas para frentes continuos) */
   const COM_MIN = { shop_row: 12, shopping_mall: 30 }, COM_DMIN = { shop_row: 11, shopping_mall: 22 }; /* anchura minima al estrechar una parcela comercial */
   const COM_SB = 1.8; /* retranqueo constante del distrito comercial: los frentes quedan alineados de una parcela a la siguiente */
   /* centro comercial garantizado: cada distrito comercial reserva (antes de las parcelas corrientes) el mejor solar para un shopping_mall,
@@ -80,7 +80,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
               if (!footOk(r)) continue; /* muestreo denso: calzada/acera, agua, hitos y zona agricola */
               const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs); if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18) || hit(rect(cx, cz, ux, uz, w / 2, d / 2, 1.2))) continue;
               bd = dd; best = { e, ux, uz, nx, nz, cx, cz, w, d, hs, hmax, hmin }; } } }
-        if (!best) continue; const { e, ux, uz, nx, nz, cx, cz, w, d, hs, hmax, hmin } = best, height = Math.round(fp[4] + (fp[5] - fp[4]) * rng.next() * .6), level = Math.max(hs.reduce((a, b) => a + b, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height;
+        if (!best) continue; const { e, ux, uz, nx, nz, cx, cz, w, d, hs, hmax, hmin } = best, height = Math.round(FOOT.shopping_mall[4] + (FOOT.shopping_mall[5] - FOOT.shopping_mall[4]) * rng.next() * .6), level = Math.max(hs.reduce((a, b) => a + b, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height;
         out.push({ id: bid(), faction: F.id, district: D.type, districtId: D.id, archetype: 'shopping_mall', position: { x: cx, y: level, z: cz }, rotation: Math.atan2(-nx, -nz), dimensions: { width: +w.toFixed(1), height, depth: +d.toFixed(1) },
           structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: true, coverValue: .85, traversable: false },
           destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: e.id, seed: Math.floor(rng.next() * 1e9) });

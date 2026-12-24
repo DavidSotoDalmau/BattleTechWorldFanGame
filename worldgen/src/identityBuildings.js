@@ -14,7 +14,7 @@ const STYLE_FAM = {
 };
 const zoneCache = new Map();
 export function marikSubzones(core, n = 8) {
-  const key = Math.round(core.x) + ',' + Math.round(core.z) + ',' + n; let z = zoneCache.get(key); if (z) return z;
+  const key = core.x + ',' + core.z + ',' + n; let z = zoneCache.get(key); if (z) return z;
   z = []; const off = Math.floor(hash(core.x, core.z) * 4);
   for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + hash(i, core.x) * .6, r = 120 + hash(i + 3, core.z) * 600; z.push({ x: core.x + Math.cos(a) * r, z: core.z + Math.sin(a) * r, style: MARIK_STYLES[(i + off) % 4], id: i }); }
   z.push({ x: core.x, z: core.z, style: MARIK_STYLES[off % 4], id: n }); /* el nucleo tambien es una sub-zona */
@@ -30,11 +30,11 @@ export function marikStyleAt(core, x, z) {
 }
 
 /* ---- Kurita: centro de la megaciudad (distrito comercial / residencial alto mas cercano al nucleo) ---- */
-const megaCache = new Map();
+const megaCache = new WeakMap(); /* Pulido 41: por objeto Dm (antes clave districts.length+core: colisionaba entre semillas y devolvia el centro de otro mundo) */
 export function kuritaMegaCenter(Dm, core) {
-  const key = Dm.districts.length + ':' + Math.round(core.x) + ',' + Math.round(core.z); if (megaCache.has(key)) return megaCache.get(key);
+  if (megaCache.has(Dm)) return megaCache.get(Dm);
   let best = null, bd = 1e18; for (const D of Dm.districts) { if ((D.type !== 'commercial' && D.type !== 'residential_high') || !D.cells) continue; const d = Math.hypot(D.cx - core.x, D.cz - core.z) + (D.type === 'commercial' ? 0 : 80); if (d < bd) { bd = d; best = { x: D.cx, z: D.cz }; } }
-  if (megaCache.size > 40) megaCache.clear(); megaCache.set(key, best); return best;
+  megaCache.set(Dm, best); return best;
 }
 export const MEGA_R = 190, MEGA_FAM = [['fut_apartment', 5], ['corp_tower', 5], ['jp_apartment', 1]];
 
@@ -56,10 +56,12 @@ const STRUCT = { wood: [400, 30], concrete: [1500, 80], glass: [1000, 50], steel
 const TOWERS = new Set(['fut_apartment', 'corp_tower', 'glass_tower', 'jp_apartment']);
 
 export function identityPass(ctx) {
-  const { T, F, Dm, graph, mask, buildings, core, ident, landmarks } = ctx, I = F.identity || {}, out = [], stats = { pailou: 0, gate: 0, arcades: 0, terraceWalls: 0, torii: 0, smokestacks: 0, rails: 0, megaTowers: 0 };
+  const { T, F, Dm, graph, mask, buildings, core, ident, landmarks } = ctx, zones = ctx.zones || [], I = F.identity || {}, out = [], stats = { pailou: 0, gate: 0, arcades: 0, terraceWalls: 0, torii: 0, smokestacks: 0, rails: 0, megaTowers: 0 };
   const rects = buildings.map((b) => ({ r: OBB(b), b })); let nid = 0;
   const hitAny = (r, grow = 0) => { const q = { ...r, hw: r.hw + grow, hd: r.hd + grow }; for (const o of rects) { if (Math.abs(o.r.x - q.x) > 90 || Math.abs(o.r.z - q.z) > 90) continue; if (sat(q, o.r)) return true; } return false; };
   const maskFree = (r) => { for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]) { const x = r.x + r.tx * r.hw * a - r.tz * r.hd * c, z = r.z + r.tz * r.hw * a + r.tx * r.hd * c; if (mask.at(x, z) || T.heightAt(x, z) < 1.4) return false; } return true; };
+  /* Pulido 41: ninguna esquina de la huella dentro de una zona reservada (hitos, espaciopuerto, rotondas); antes los soportales invadian la zona del parlamento */
+  const zoneHit = (r) => { for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]) { const x = r.x + r.tx * r.hw * a - r.tz * r.hd * c, z = r.z + r.tz * r.hw * a + r.tx * r.hd * c; for (const q of zones) if (Math.hypot(q.x - x, q.z - z) < q.r) return true; } return false; };
   const distType = (x, z) => { const i = Dm.at(x, z); return i >= 0 ? Dm.districts[i].type : 'infrastructure'; };
   const mkB = (arch, x, z, rot, w, d, h, mat, extra = {}) => { const y = Math.max(T.heightAt(x, z), 0), [im, ar] = STRUCT[mat] || STRUCT.stone, vol = w * d * h;
     const b = { id: 'building_i' + String(++nid).padStart(3, '0'), faction: F.id, district: extra.district || distType(x, z), archetype: arch, position: { x, y, z }, rotation: rot, dimensions: { width: +w.toFixed(1), height: +h.toFixed(1), depth: +d.toFixed(1) },
@@ -75,7 +77,7 @@ export function identityPass(ctx) {
   if (I.plazaArcades) { const pl = landmarks.find((l) => l.archetype === 'civic_plaza');
     if (pl) { const Rp = Math.hypot(pl.radius * 1.2 / 2, pl.radius / 2) + 4;
       for (const rr of [Rp + 12, Rp + 18, Rp + 26, Rp + 34, Rp + 44, Rp + 56, Rp + 70]) for (let k = 0; k < 48 && stats.arcades < 8; k++) { const a = (k * 7.5 + (rr % 7)) * Math.PI / 180, x = pl.x + Math.cos(a) * rr, z = pl.z + Math.sin(a) * rr, rot = Math.atan2(pl.x - x, pl.z - z), w = rr > Rp + 40 ? 18 : 22, d = 12, r = { x, z, tx: Math.cos(rot), tz: -Math.sin(rot), hw: w / 2, hd: d / 2 };
-        if (!maskFree(r) || hitAny(r, 1.5)) continue; const dm = Dm.at(x, z); if (dm < 0 || Dm.districts[dm].type === 'park' || Dm.districts[dm].type === 'agricultural') continue;
+        if (!maskFree(r) || hitAny(r, 1.5) || zoneHit(r)) continue; const dm = Dm.at(x, z); if (dm < 0 || Dm.districts[dm].type === 'park' || Dm.districts[dm].type === 'agricultural') continue;
         const h = 12 + Math.floor(hash(x, z) * 5), b = mkB('arcade_row', x, z, rot, w, d, h, 'stone', { fields: { frontEdge: null, seed: Math.floor(hash(x + 1, z) * 1e9), frontSides: [0], plazaArcade: true } }); b.districtId = dm; stats.arcades++; } } }
   /* Kurita: muros de contencion con escalera junto a calles con desnivel lateral, torii en accesos a recintos y megaciudad alta */
   if (I.terraces) { let n = 0; const edges = graph.edges.filter((e) => !e.bridge && e.width >= 8 && e.type !== 'pedestrian' && e.length > 30).sort((a, b) => (a.id < b.id ? -1 : 1));
