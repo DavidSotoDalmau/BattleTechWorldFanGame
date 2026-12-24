@@ -47,7 +47,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
           if (!ok) continue; const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs), mat = fp[6];
           if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18)) continue; if (hit(rect(cx, cz, ux, uz, w / 2, d / 2, 1.2))) continue;
           const dist = coreD(cx, cz), dens = Math.max(.35, 1 - dist / 850), height = Math.round(fp[4] + (fp[5] - fp[4]) * Math.pow(rng.next(), 1.6) * (fam === 'corp_tower' || fam === 'glass_tower' || fam === 'fut_apartment' || fam === 'cn_tower_block' || fam === 'modern_residential' || fam === 'cn_admin_mega' ? dens : 1));
-          const level = (hs.reduce((a, b) => a + b, 0) / hs.length), [im, ar] = STRUCT[mat], vol = w * d * height;
+          const level = Math.max(hs.reduce((a, b) => a + b, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height;
           const b = { id: bid(), faction: F.id, district: D.type, districtId: D.id, archetype: fam, position: { x: cx, y: level, z: cz }, rotation: Math.atan2(-nx, -nz), dimensions: { width: +w.toFixed(1), height, depth: +d.toFixed(1) },
             structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: height > 4, coverValue: mat === 'wood' ? .5 : mat === 'glass' ? .6 : .85, traversable: false },
             destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: e.id, seed: Math.floor(rng.next() * 1e9) };

@@ -117,3 +117,8 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 
 ## Pulido 19 — portones industriales
 - Hangares, naves, fábricas, fábricas de mechs y complejos industriales llevan portón corredero alto (hasta 13 m en hangares/mechs, 15 m de ancho): hojas metálicas nervadas entreabiertas, marco de hormigón con franjas de peligro, luces, solera de acceso con líneas guía amarillas.
+
+## Pulido 20 — coches realistas, red de tráfico y pisos hundidos
+- Modelo de coche nuevo: carrocería extruida con bisel, cabina acristalada, parachoques, parrilla, matrículas, retrovisores, manillas y ruedas con neumático, llanta y paso de rueda.
+- Tráfico: calles desde 12 m; giros con radio adaptado a tramos cortos, de modo que Kurita deja de ser una red de callejones.
+- Los edificios se asientan al nivel del terreno más alto de su huella (−0,5 m), de modo que ningún piso queda hundido; el lado bajo lleva zócalo y la puerta, escalera.

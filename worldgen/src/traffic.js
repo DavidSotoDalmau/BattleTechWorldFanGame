@@ -14,7 +14,7 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
   const deg = new Uint8Array(nodes.length), mw = new Float32Array(nodes.length);
   for (const e of edges) { if (e.bridge) continue; deg[e.a]++; deg[e.b]++; for (const n of [e.a, e.b]) mw[n] = Math.max(mw[n], e.width); }
   const G = (e) => e._g || (e._g = (() => { const A = nodes[e.a], B = nodes[e.b], L = e.length; return { A, B, L, ux: (B.x - A.x) / L, uz: (B.z - A.z) / L, ax: Math.abs(B.x - A.x) > Math.abs(B.z - A.z) ? 0 : 1 }; })());
-  let ces = edges.filter((e) => okE(e) && e.length > 26 && e.width >= 6), adj = new Map();
+  let ces = edges.filter((e) => okE(e) && e.length > 12 && e.width >= 6), adj = new Map();
   const ces0 = ces; { /* podar callejones sin salida y quedarse con la mayor componente conexa */
     for (let ch = true; ch;) { ch = false; const dg = new Map(); for (const e of ces) for (const n of [e.a, e.b]) dg.set(n, (dg.get(n) || 0) + 1); const k = ces.filter((e) => dg.get(e.a) > 1 && dg.get(e.b) > 1); if (k.length !== ces.length) { ces = k; ch = true; } }
     const comp = new Map(), ad = new Map(); for (const e of ces) for (const n of [e.a, e.b]) (ad.get(n) || ad.set(n, []).get(n)).push(e); let best = [], id = 0;
@@ -72,7 +72,7 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
         if (deg[end] >= 3) { if (it.res !== end && dn < stopAt + 8) { const blocked = (bk.get(nx.e) || []).some((o) => o.dir === nx.dir && o.state !== 'parked' && prog(o) < 16), taken = busy.get(end) && busy.get(end) !== it; it.wait = (it.v < .3 ? it.wait + dt : 0); const hold = red || taken || (blocked && it.wait < 25);
             if (!hold) { busy.set(end, it); it.res = end; it.wait = 0; } else tgt = Math.min(tgt, Math.sqrt(2 * 4 * Math.max(0, dn - (stopAt - 1.5)))); } }
         const r = deg[end] >= 3 ? nw / 2 + 3.5 : 4, ngL = G(nx.e).L;
-        if (dn <= r && (it.res === end || deg[end] < 3) && ngL > r * 2 + 4) { const ng = G(nx.e), r2 = r, t2 = nx.dir > 0 ? r2 / ngL : 1 - r2 / ngL, P0 = [it.x, it.z], P2 = at(nx.e, t2, laneLat(nx.e, nx.dir)), d0 = [g.ux * it.dir, g.uz * it.dir], d1 = [ng.ux * nx.dir, ng.uz * nx.dir], cr = d0[0] * d1[1] - d0[1] * d1[0]; let C = [(P0[0] + P2[0]) / 2, (P0[1] + P2[1]) / 2]; if (Math.abs(cr) > .05) { const a = ((P2[0] - P0[0]) * d1[1] - (P2[1] - P0[1]) * d1[0]) / cr; if (a > 0 && a < 4 * r) C = [P0[0] + d0[0] * a, P0[1] + d0[1] * a]; }
+        if (dn <= r && (it.res === end || deg[end] < 3) && ngL > 10) { const ng = G(nx.e), r2 = Math.min(r, ngL * .4), t2 = nx.dir > 0 ? r2 / ngL : 1 - r2 / ngL, P0 = [it.x, it.z], P2 = at(nx.e, t2, laneLat(nx.e, nx.dir)), d0 = [g.ux * it.dir, g.uz * it.dir], d1 = [ng.ux * nx.dir, ng.uz * nx.dir], cr = d0[0] * d1[1] - d0[1] * d1[0]; let C = [(P0[0] + P2[0]) / 2, (P0[1] + P2[1]) / 2]; if (Math.abs(cr) > .05) { const a = ((P2[0] - P0[0]) * d1[1] - (P2[1] - P0[1]) * d1[0]) / cr; if (a > 0 && a < 4 * r) C = [P0[0] + d0[0] * a, P0[1] + d0[1] * a]; }
           it.state = 'turn'; it.nx = nx; it.P0 = P0; it.P2 = P2; it.C = C; it.r2 = r2; it.node = end; it.u = 0; it.tl = Math.hypot(C[0] - P0[0], C[1] - P0[1]) + Math.hypot(P2[0] - C[0], P2[1] - C[1]); it.turnV = Math.abs(cr) < .15 ? 99 : 4.8; return; } }
       it.v += (tgt - it.v) * Math.min(1, (tgt < it.v ? 6 : 2.5) * dt); if (it.v < .02) it.v = 0; it.t += it.dir * it.v * dt / L; it.t = Math.min(1, Math.max(0, it.t));
       const kk = Math.min(1, 2.2 * dt), tx = g.uz * latT, tz = -g.ux * latT; it.ox += (tx - it.ox) * kk; it.oz += (tz - it.oz) * kk; place(it);
