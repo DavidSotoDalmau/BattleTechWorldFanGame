@@ -6,6 +6,7 @@ import { FACTIONS } from './factions.js';
 import { addDetail, logoUrl } from './materials.js';
 import { roadSdf } from './roadSdf.js';
 import { createTraffic, sigPhase } from './traffic.js';
+import { FlowerLayer } from './flowers.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -119,9 +120,11 @@ export class Viewer {
   setQuality(q) { this.quality = q; queueMicrotask(() => this.applyFx()); this.sun.castShadow = q !== 'low'; this.sun.shadow.mapSize.set(q === 'high' ? 4096 : 2048, q === 'high' ? 4096 : 2048); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } this.sun.shadow.normalBias = q === 'high' ? .3 : .5; this.sun.shadow.bias = q === 'high' ? -.0002 : -.0004; this.fogFar = q === 'low' ? 1400 : q === 'high' ? 3600 : 2600; this.scene.fog.far = this.fogFar; this.r.setPixelRatio(q === 'low' ? 1 : Math.min(devicePixelRatio, 2)); }
 
   load(world, dbgMode = 'none') {
+    this.flowers?.dispose(); this.flowers = null;
     if (this.worldGroup) { this.scene.remove(this.worldGroup); this.worldGroup.traverse((o) => { o.geometry?.dispose?.(); }); }
     this.world = world; const F = FACTIONS[world.faction], g = new THREE.Group(); this.worldGroup = g; this.scene.add(g);
     this.setupMaterials(F); g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world)); g.add(this.roadMesh(world), this.padAccessMesh(world)); g.add(this.curbMesh(world), this.sidewalkMesh(world)); g.add(this.bridgeMesh(world, F)); this.buildingMeshes(world, F, g); g.add(this.pathMesh(world));
+    if (!/[?&]flores=0/.test(location.search)) { this.flowers = new FlowerLayer(this, world); g.add(this.flowers.group); }
     if (dbgMode === 'parcels') g.add(this.parcelDebug(world));
     this.index(world); this.setCamera(this.mode, true);
   }
@@ -383,5 +386,6 @@ export class Viewer {
   frame() { this.r.info.autoReset = false; this.r.info.reset(); const now = performance.now(), dt = Math.min(.05, (now - this.last) / 1000); this.last = now; this.fps += (1 / Math.max(dt, 1e-3) - this.fps) * .1; this.step(dt); this.simT = (this.simT || 0) + dt; { const h0 = { morning: 7, noon: 12, sunset: 18.5, night: 21.5 }[this.todKey] ?? 21; this.winU.uH.value = 18 + (((h0 < 18 ? h0 + 24 : h0) - 18 + this.simT / 25) % 13); this.winU.uT.value = this.simT; } this.updateLampNight(); this.updateSignals(); this.updateTraffic(dt); this.updatePeds(dt);
     if (this.world) { const sp = this.tod.sp, ln = Math.hypot(sp[0], sp[1], sp[2]) || 1, dx = sp[0] / ln, dy = sp[1] / ln, dz = sp[2] / ln; let rx = dz, rz = -dx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl; const ux = dy * rz * -1 * -1, uy = dz * rx - dx * rz, uz = -dy * rx; const ul = Math.hypot(ux, uy, uz) || 1, tex = 600 / this.sun.shadow.mapSize.x; let tx = this.cam.position.x, tz = this.cam.position.z; const pr = tx * rx + tz * rz, pu = (tx * ux + tz * uz) / ul; const sr = pr - Math.round(pr / tex) * tex, su = pu - Math.round(pu / tex) * tex; tx -= sr * rx + su * ux / ul; tz -= sr * rz + su * uz / ul; const ty = -su * uy / ul; this.sun.target.position.set(tx, ty, tz); this.sun.position.set(tx + sp[0], ty + sp[1], tz + sp[2]); this.updateClouds?.(dt); }
     this.sky.position.copy(this.cam.position); if (this.chunks && (this.lodK = ((this.lodK || 0) + 1) % 10) === 0) for (const c of this.chunks) { const far = Math.hypot(c.x - this.cam.position.x, c.z - this.cam.position.z) > (this.quality === 'low' ? 380 : 560); for (const m of c.lod0) m.visible = !far; for (const m of c.lod1) m.visible = far; }
+    this.flowers?.update(dt);
     if (this.useFx && this.composer) this.composer.render(dt); else this.r.render(this.scene, this.cam); }
 }
