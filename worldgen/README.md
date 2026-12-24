@@ -129,3 +129,11 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 22 — torii detallado y sin puertas de garaje
 - Los monumentos abiertos (torii, jardín, plaza, monumento, puerta china) ya no generan puertas de garaje donde la calle los atraviesa: los coches pasan libremente por debajo.
 - Torii nuevo: pilares cónicos con zócalo de piedra y base negra, nuki con cuñas (kusabi), placa dorada central, kasagi/shimaki con extremos alzados, cuerda ritual con papeles shide y un par de linternas de piedra (tōrō).
+
+## Pulido 23 — escaleras, monumentos, naves, semáforos de peatones y puentes
+- Escaleras de acceso más compactas (huella 30 cm, contrahuella ≤ 20 cm si el desnivel > 1 m) y la puerta se mueve a la fachada con menor desnivel para no invadir la calle.
+- Monumentos: obelisco con placas y remate dorado, estatua con figura, capa, espada y laurel, arco con columnas y friso.
+- Fábricas y naves: paredes lisas con zócalo y nervios, ventanas solo en la fila superior; portones proporcionados.
+- Parpadeo de ventanas: el id de edificio se redondea en el shader (la interpolación del varying causaba ruido por píxel).
+- Semáforos de peatones (rojo / verde / verde intermitente) sincronizados con la fase de los coches.
+- Puentes que no cruzan agua de orilla a orilla se eliminan (o pasan a calle normal si son el único acceso).
