@@ -44,7 +44,7 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
       const hr = nr ? Math.max(0, (or_ - (w + nr.dimensions.width) / 2) / 2) : .8, hl = nl ? Math.max(0, (-ol - (w + nl.dimensions.width) / 2) / 2) : .8, xR = w / 2 + hr, xL = -w / 2 - hl;
       const L = (lx, lz) => [b.position.x + c * lx + s * lz, b.position.z - s * lx + c * lz];
       for (const lx of [xL, 0, xR]) { const [px, pz] = L(lx, dd); if (sdf.at(px, pz) < 3.4 || T.heightAt(px, pz) < 1.4 || T.slopeAt(px, pz) > .5) return; }
-      const gap = 4.4, push = (lx, lz, len, rot) => { const [fx, fz] = L(lx, lz); props.push({ type: 'fence', x: fx, y: T.heightAt(fx, fz), z: fz, rot, len, hedge, v: bi % 3 }); };
+      const wood = b.archetype === 'jp_house' || b.archetype.startsWith('cn_'), gap = 4.4, push = (lx, lz, len, rot) => { const [fx, fz] = L(lx, lz); props.push({ type: 'fence', x: fx, y: T.heightAt(fx, fz), z: fz, rot, len, hedge: hedge && !wood, wood, v: bi % 3 }); };
       push((xL - gap / 2) / 2, dd, xL * -1 - gap / 2, b.rotation); push((xR + gap / 2) / 2, dd, xR - gap / 2, b.rotation);
       const sl = d + 6.2, [sx0, sz0] = L(xR, .1); if (hr > .4 && sdf.at(sx0, sz0) > 2) push(xR, .1, sl, b.rotation + Math.PI / 2);
       if (!nl && hl > .4) { const [qx, qz] = L(xL, .1); if (sdf.at(qx, qz) > 2) push(xL, .1, sl, b.rotation + Math.PI / 2); } }); }
