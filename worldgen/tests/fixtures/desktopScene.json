@@ -26,25 +26,25 @@
    }
   },
   "aerial": {
-   "draws": 368,
-   "tris": 5219534,
-   "shadowDraws": 120,
-   "shadowTris": 2613395,
-   "geoMB": 236.1,
+   "draws": 370,
+   "tris": 5302279,
+   "shadowDraws": 118,
+   "shadowTris": 2677294,
+   "geoMB": 246.4,
    "texMB": 26.6,
    "byMat": {
     "MeshBasicMaterial": 6,
-    "MeshStandardMaterial": 360,
+    "MeshStandardMaterial": 362,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
   },
   "walk": {
    "draws": 181,
-   "tris": 4414435,
-   "shadowDraws": 228,
-   "shadowTris": 3109437,
-   "geoMB": 299.7,
+   "tris": 4437782,
+   "shadowDraws": 217,
+   "shadowTris": 3069674,
+   "geoMB": 297.3,
    "texMB": 26.6,
    "byMat": {
     "MeshBasicMaterial": 6,
