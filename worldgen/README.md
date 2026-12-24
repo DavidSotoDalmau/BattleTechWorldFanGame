@@ -79,3 +79,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Farolas, arboles y coches usan el mismo campo de distancia (SDF) que pinta las aceras, asi que quedan en el borde real; el SDF se calcula una vez y se comparte (`graph._sdf`).
 - Setos (Steiner/Davion/Marik) y muretes (Kurita/Liao) frente a casas bajas, con hueco para la puerta.
 - 180 coches en movimiento por calles anchas (carril derecho segun sentido, vuelven al inicio al llegar al final; no esquivan cruces ni semaforos).
+
+## Pulido 12 (peatones)
+- 260 peatones (cuerpo con piernas, torso, brazos y cabeza; colores variados) caminando por las aceras con balanceo; evitan los extremos de las calles para no cruzar por la calzada de los cruces. No esquivan obstaculos ni respetan semaforos.
+- Setos y muretes con textura detallada (cesped / roca) en lugar de color plano.
