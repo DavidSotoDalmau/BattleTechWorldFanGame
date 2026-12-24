@@ -10,7 +10,7 @@ export function buildCostGrid(T, zones, Dm) {
   const res = 12, n = Math.ceil(1800 / res), half = 900, cost = new Float32Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = -half + (i + .5) * res, z = -half + (j + .5) * res, h = T.heightAt(x, z), s = T.slopeAt(x, z); let c = 1;
     if (h < .15) c = 14; else if (h < 1) c = 2.5; if (s > .3) c += 60; else c += Math.pow(s / .1, 2) * 1.2; if (s > .55) c = 1e6;
-    for (const q of zones) if (Math.hypot(q.x - x, q.z - z) < q.r) c += 5; if (Math.abs(x) > 860 || Math.abs(z) > 860) c = 1e6; cost[j * n + i] = c; }
+    for (const q of zones) if (Math.hypot(q.x - x, q.z - z) < q.r) c += q.hard ? 900 : 5; if (Math.abs(x) > 860 || Math.abs(z) > 860) c = 1e6; cost[j * n + i] = c; }
   return { res, n, half, cost };
 }
 export function astar(G, a, b) {
@@ -29,7 +29,7 @@ const chaikin = (p) => { if (p.length < 3) return p; const o = [p[0]]; for (let 
 
 export function generateRoads(T, F, Dm, core, landmarks, zones, rng) {
   const segs = [], G = buildCostGrid(T, zones, Dm);
-  const addPoly = (pts, type, w, kind) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .5) continue; segs.push({ a: a.slice(), b: b.slice(), type, w, kind }); } };
+  const addPoly = (pts, type, w, kind) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .5) continue; if (zones.some((q) => q.hard && [a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]].some((p) => Math.hypot(p[0] - q.x, p[1] - q.z) < q.r - 8))) continue; segs.push({ a: a.slice(), b: b.slice(), type, w, kind }); } };
   const anchor = (D) => { let best = [D.cx, D.cz], bs = 1e18; for (let r = 0; r < 120; r += 12) for (let k = 0; k < 8; k++) { const x = D.cx + Math.cos(k * .785) * r, z = D.cz + Math.sin(k * .785) * r; if (Dm.at(x, z) !== D.id || T.heightAt(x, z) < 1.6) continue; const s = T.slopeAt(x, z) + r * .001; if (s < bs) { bs = s; best = [x, z]; } } return best; };
   const anchors = Dm.districts.filter((d) => d.cells > 20).map((d) => ({ d, p: anchor(d) }));
   const core0 = anchors.reduce((b, a) => (Math.hypot(a.p[0] - core.x, a.p[1] - core.z) < Math.hypot(b.p[0] - core.x, b.p[1] - core.z) ? a : b), anchors[0]);
@@ -45,7 +45,7 @@ export function generateRoads(T, F, Dm, core, landmarks, zones, rng) {
     addPoly(chaikin(path), type, rw(rng, type), 'arterial'); arterialPaths.push(path); }
   /* acceso a hitos */
   for (const L of landmarks) { let near = null, nd = 1e18; for (const s of segs) { const d = Math.hypot((s.a[0] + s.b[0]) / 2 - L.x, (s.a[1] + s.b[1]) / 2 - L.z); if (d < nd) { nd = d; near = s; } }
-    if (near && nd > L.radius * .6) { const tgt = [(near.a[0] + near.b[0]) / 2, (near.a[1] + near.b[1]) / 2]; const p = astar(G, [L.x, L.z], tgt); if (p) addPoly(chaikin(p), 'main', rw(rng, 'access'), 'access'); } }
+    if (near && nd > L.radius * .6) { const tgt = [(near.a[0] + near.b[0]) / 2, (near.a[1] + near.b[1]) / 2]; let st = [L.x, L.z]; if (L.archetype === 'landing_pad') { const dx = tgt[0] - L.x, dz = tgt[1] - L.z, dl = Math.hypot(dx, dz) || 1, rr = L.radius + 12; st = [L.x + dx / dl * rr, L.z + dz / dl * rr]; } const p = astar(G, st, tgt); if (p) addPoly(chaikin(p), 'main', rw(rng, 'access'), 'access'); } }
   /* calles locales */
   const half = 900, lm = (x, z) => zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r);
   const okPt = (x, z, id) => Dm.at(x, z) === id && T.heightAt(x, z) > 1.3 && T.slopeAt(x, z) < .22 && !lm(x, z);

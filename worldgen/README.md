@@ -156,3 +156,8 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Nuevo material `floor` (suelos planos sin oscurecer) para plazas, jardines, monumentos, landing pad y patios.
 - `cn_gate`: sin puerta; tiras de papel y farolillos colgando del travesaño.
 - Pages: la entrada de desarrollo pasa a `dev.html`; `npm run build` genera `index.html` autocontenido (el que sirve Pages).
+
+## Pulido 28 — giros en U, paredes de madera, espaciopuerto
+- Callejones sin salida: el coche hace un giro de tres puntos (adelante, marcha atrás, adelante) con modelo de bicicleta, sin cambio brusco de rumbo.
+- `cn_courtyard`: paredes y muro perimetral de listones de madera (nuevo material `plank`, UV en metros).
+- Espaciopuerto: radio 130 (pistas de ~65 m para dropships), valla perimetral con puerta y garita, zona "dura" sin carreteras (el A* la evita y se recortan tramos dentro) y acceso hasta la puerta.

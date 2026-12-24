@@ -24,7 +24,7 @@ export function placeLandmarks(T, F, Dm, core, rng) {
     if (!s) s = find(() => 0, 100, 700) || { x: core.x + 120, z: core.z + 120, h: T.heightAt(core.x + 120, core.z + 120) };
     const level = L.site === 'dominant_hill' ? s.h * .94 : Math.max(2.2, T.heightAt(s.x, s.z));
     if (L.flatten) T.flatten(s.x, s.z, R, level, R * .7);
-    const lm = { id: 'landmark_' + L.id, key: L.id, archetype: L.archetype, x: s.x, z: s.z, y: level, radius: R, district: Dm.at(s.x, s.z) }; out.push(lm); zones.push({ x: s.x, z: s.z, r: R + 4 });
+    const lm = { id: 'landmark_' + L.id, key: L.id, archetype: L.archetype, x: s.x, z: s.z, y: level, radius: R, district: Dm.at(s.x, s.z) }; out.push(lm); zones.push({ x: s.x, z: s.z, r: R + (L.archetype === 'landing_pad' ? 10 : 4), hard: L.archetype === 'landing_pad' });
   }
   return { landmarks: out, zones };
 }

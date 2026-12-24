@@ -15,7 +15,7 @@ export const FACTIONS = {
     },
     palette: { wall: ['#2d221b', '#4a3a2c', '#6e6a62', '#d9cfba'], roof: ['#1c1c22', '#2a2630', '#3a2b2b'], accent: '#b3262a', banner: ['#a3141c', '#111114'] },
     landmarks: [
-      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 62, flatten: 1 },
+      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 130, flatten: 1 },
       { id: 'castle', archetype: 'jp_castle', site: 'dominant_hill', radius: 34, flatten: 1 },
       { id: 'temple_complex', archetype: 'temple', site: 'hill_near_core', radius: 30, flatten: 1 },
       { id: 'torii', archetype: 'torii', site: 'main_road', radius: 6, flatten: 0, repeat: 3 },
@@ -35,7 +35,7 @@ export const FACTIONS = {
     },
     palette: { wall: ['#7c7f86', '#a8a79f', '#5d6168', '#c9c6bd'], roof: ['#3b4047', '#4d3b34', '#2d3036'], accent: '#2f5fa8', banner: ['#2f5fa8', '#e8ecf2'] },
     landmarks: [
-      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 62, flatten: 1 },
+      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 130, flatten: 1 },
       { id: 'fortress', archetype: 'mountain_fortress', site: 'dominant_hill', radius: 42, flatten: 1 },
       { id: 'palace', archetype: 'government_palace', site: 'core', radius: 40, flatten: 1 },
       { id: 'heavy_industry', archetype: 'heavy_industrial_complex', site: 'low_flat', radius: 60, flatten: 1 },
@@ -55,7 +55,7 @@ export const FACTIONS = {
     },
     palette: { wall: ['#d8d0bd', '#cbbf9f', '#e6e1d4', '#b9ae92'], roof: ['#4a4e55', '#6b4a3a', '#3d4a52'], accent: '#c8a548', banner: ['#d4a017', '#1c3d8c'] },
     landmarks: [
-      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 62, flatten: 1 },
+      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 130, flatten: 1 },
       { id: 'palace', archetype: 'government_palace', site: 'core', radius: 44, flatten: 1 },
       { id: 'academy', archetype: 'military_academy', site: 'military_edge', radius: 44, flatten: 1 },
       { id: 'university', archetype: 'university', site: 'cultural', radius: 48, flatten: 1 },
@@ -75,7 +75,7 @@ export const FACTIONS = {
     },
     palette: { wall: ['#7a2d24', '#3b2a22', '#cfc6a8', '#57655c'], roof: ['#2f6b52', '#c9a64a', '#23402f'], accent: '#c9a64a', banner: ['#2f9a6b', '#d9b24a'] },
     landmarks: [
-      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 62, flatten: 1 },
+      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 130, flatten: 1 },
       { id: 'imperial_palace', archetype: 'imperial_palace', site: 'core', radius: 52, flatten: 1 },
       { id: 'admin_complex', archetype: 'cn_admin_mega', site: 'near_core', radius: 40, flatten: 1 },
       { id: 'gardens', archetype: 'garden', site: 'park', radius: 40, flatten: 1 },
@@ -95,7 +95,7 @@ export const FACTIONS = {
     },
     palette: { wall: ['#d9c39a', '#c98c5c', '#e8dcc0', '#b98a6a'], roof: ['#a24b2d', '#8c3f27', '#b5623e'], accent: '#7d3c98', banner: ['#7d3c98', '#f4f0f7'] },
     landmarks: [
-      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 62, flatten: 1 },
+      { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 130, flatten: 1 },
       { id: 'civic_plaza', archetype: 'civic_plaza', site: 'core', radius: 46, flatten: 1 },
       { id: 'palace', archetype: 'renaissance_palace', site: 'near_core', radius: 40, flatten: 1 },
       { id: 'exchange', archetype: 'commercial_exchange', site: 'near_core', radius: 36, flatten: 1 },
