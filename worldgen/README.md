@@ -149,3 +149,10 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 26 — siheyuan (casa con patio) chino
 - `cn_courtyard` rehecho: muro perimetral con puerta orientada a la calle (pilares rojos, tejado de puerta), sala norte con veranda, columnas rojas y celosías, dos alas laterales que miran al patio, tejas grises uniformes con cumbrera y plataforma de piedra.
 - Patio zen: grava rastrillada, rocas, pino bonsái, estanque, linterna de piedra y pasaderas.
+
+## Pulido 27 — caminos, patios y GitHub Pages
+- Caminos de losas de piedra desde cada puerta hasta la acera (`pathMesh`).
+- `cn_courtyard` con 3 estilos de patio: zen rastrillado, jardín, tatami con bonsáis.
+- Nuevo material `floor` (suelos planos sin oscurecer) para plazas, jardines, monumentos, landing pad y patios.
+- `cn_gate`: sin puerta; tiras de papel y farolillos colgando del travesaño.
+- Pages: la entrada de desarrollo pasa a `dev.html`; `npm run build` genera `index.html` autocontenido (el que sirve Pages).
