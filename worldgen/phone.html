@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b0e13">
+<title>BattleTech WorldGen (móvil)</title>
+<style>html,body{margin:0;height:100%;background:#0b0e13;color:#dfe6ee;font:16px system-ui,sans-serif}</style>
+</head><body><div id="boot" style="padding:24px;font:18px system-ui">Cargando WorldGen móvil…<br><small>Si esto no desaparece, tu navegador no ejecuta JavaScript moderno (módulos ES2020).</small></div>
+<script>/* errores muy tempranos (antes de que cargue el modulo): visibles en pantalla */
+addEventListener('error', function (e) { var b = document.getElementById('boot'); if (b) b.innerHTML = '<b>Error al cargar:</b><br>' + String(e.message || e.error) + '<br><small>' + String((e.filename || '') + ':' + (e.lineno || '')) + '</small>'; });</script>
+<script type="module" src="/src/mainPhone.js"></script></body></html>

@@ -1,7 +1,14 @@
 import { Viewer } from './viewer.js';
 import { generateWorld } from './world.js';
 import { FACTIONS } from './factions.js';
+import { detectMobile } from './mobileProfile.js';
+import { startPhone } from './mainPhone.js';
 
+/* Perfil movil solo con ?movil=1 (o desde indexphone.html). En pantallas tactiles estrechas solo se ofrece un aviso opcional: nada cambia sin que el usuario lo pida. */
+const det = detectMobile({ search: location.search, userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, width: innerWidth, height: innerHeight, coarse: matchMedia('(pointer:coarse)').matches });
+if (det.mobile) startPhone(); else { startDesktop(); if (det.suggest) suggestPhone(); }
+function suggestPhone() { const b = document.createElement('div'); b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#10161f;border:1px solid #2a3442;border-radius:10px;padding:10px;font:15px system-ui;color:#dfe6ee;display:flex;gap:10px;align-items:center'; b.innerHTML = '<span style="flex:1">¿Abrir la versión móvil (más ligera, con controles táctiles)?</span>'; const a = document.createElement('a'); a.href = '?movil=1'; a.textContent = 'Abrir'; a.style.cssText = 'color:#e0a33a;font-weight:700;padding:8px'; const x = document.createElement('button'); x.textContent = '✕'; x.style.cssText = 'background:none;border:0;color:#dfe6ee;font-size:18px;padding:8px'; x.onclick = () => b.remove(); b.append(a, x); document.body.appendChild(b); }
+function startDesktop() {
 const $ = (id) => document.getElementById(id), fs = $('faction');
 for (const f of Object.values(FACTIONS)) { const o = document.createElement('option'); o.value = f.id; o.textContent = f.name; fs.appendChild(o); }
 const v = new Viewer($('c')); window.viewer = v;
@@ -12,3 +19,4 @@ fs.onchange = gen;
 setInterval(() => { const w = v.world; if (!w) return; const p = v.cam.position, d = w.districtAt(p.x, p.z), i = v.r.info;
   $('dbg').textContent = `FPS ${v.fps.toFixed(0)}  ${(1000 / v.fps).toFixed(1)} ms\nllamadas ${i.render.calls}  tris ${(i.render.triangles / 1000).toFixed(0)}k\nedificios ${w.stats.buildings}\ngranjas ${w.stats.farms} campos ${w.stats.fields}  río ${w.stats.river ? 'sí' : 'no'}\ncarreteras ${w.stats.roadEdges} (${w.stats.roadLengthKm} km)\ncam ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)}\ndistrito ${d >= 0 ? w.districts[d].type : '-'}\nsemilla ${w.seed}  ${w.faction}\ngen ${v.genMs ? v.genMs.map((x) => x.toFixed(0)).join('+') : ''} ms`; }, 250);
 gen();
+}

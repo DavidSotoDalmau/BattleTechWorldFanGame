@@ -12,18 +12,30 @@ import { generateFarmland } from './farmland.js';
 import { detectRoundabouts, roundaboutLamps, roundaboutTrees } from './roundabout.js';
 import { applyCastleRing } from './castleRing.js';
 import { identityPass, identityProps } from './identityBuildings.js';
+import { trimProps } from './mobileProfile.js';
 export const GENERATOR_VERSION = '0.1.0';
 
 /* Modelo de mundo compartido: terreno, distritos, red viaria, parcelas/edificios, hitos, navegacion, spawns.
    Independiente de Three.js: el mismo objeto sirve para la vista aerea, la primera persona, vehiculos, mechs, tactica y destruccion. */
-export function generateWorld(seed = 1, factionId = 'kurita', config = {}) {
+export function generateWorld(seed = 1, factionId = 'kurita', config = {}) { const it = worldSteps(seed, factionId, config); let r; while (!(r = it.next()).done); return r.value; }
+/* Version no bloqueante: cede al navegador entre fases (misma logica y mismo consumo de RNG que generateWorld) */
+export async function generateWorldAsync(seed = 1, factionId = 'kurita', config = {}, onProgress = null, tick = () => new Promise((r) => setTimeout(r, 0))) {
+  const it = worldSteps(seed, factionId, config); let r; while (!(r = it.next()).done) { if (onProgress) onProgress(r.value[0], r.value[1]); await tick(); } return r.value; }
+/* Generador por fases: cada yield es [mensaje, fraccion]. Solo el perfil movil (config.profile.mobile) recorta; sin perfil el resultado es el de siempre. */
+function* worldSteps(seed, factionId, config) {
   const F = FACTIONS[factionId]; if (!F) throw new Error('Facción desconocida: ' + factionId);
+  const P = config && config.profile && config.profile.mobile ? config.profile : null;
+  yield ['Generando terreno', .02];
   const S = (n) => stream(seed, factionId + ':' + n + ':' + GENERATOR_VERSION);
   const terrain = generateTerrain(seed, F, S('terrain'), config);
   const core = findCore(terrain);
+  yield ['Trazando distritos', .12];
   const districts = generateDistricts(terrain, F, core, S('districts'));
+  yield ['Colocando hitos', .18];
   const lm = placeLandmarks(terrain, F, districts, core, S('landmarks'));
+  yield ['Trazando calles', .24];
   const { segs, ident } = generateRoads(terrain, F, districts, core, lm.landmarks, lm.zones, S('roads'), lm.axis);
+  yield ['Uniendo cruces y rotondas', .38];
   const g0 = planarize(segs, terrain), castleStats = lm.castle ? applyCastleRing(g0, terrain, lm.castle, lm.zones) : null; /* Pulido 45 */
   const graph = roadGraph(g0, terrain, F);
   if (castleStats) graph.edges.forEach((e) => { if (e.kind === 'castle_ring' || e.kind === 'castle_link') { graph.nodes[e.a].ring = true; graph.nodes[e.b].ring = true; } });
@@ -32,19 +44,25 @@ export function generateWorld(seed = 1, factionId = 'kurita', config = {}) {
   graph.roundabouts.forEach((r) => { graph.nodes[r.node].rb = r; });
   const mask = roadMask(graph);
   if (ident && ident.gate) { lm.zones.push({ x: ident.gate.x, z: ident.gate.z, r: 32 }); for (const p of ident.pailou) lm.zones.push({ x: p.x, z: p.z, r: 20 }); } /* Pulido 39: reserva de sitio para la puerta y los pailou */
-  const buildings = generateBuildings(terrain, F, districts, graph, mask, lm.zones, lm.landmarks, core, S('buildings'), seed);
+  yield ['Levantando edificios', .46];
+  const buildings = generateBuildings(terrain, F, districts, graph, mask, lm.zones, lm.landmarks, core, S('buildings'), seed, P ? { maxD: P.radius + 40, cx: core.x, cz: core.z } : undefined);
   /* torii kurita sobre vias principales */
   if (factionId === 'kurita') { const r = S('decor'), mains = graph.edges.filter((e) => e.type === 'main' && e.length > 60 && !e.bridge); for (let k = 0; k < ((F.identity && F.identity.torii) || 3) && mains.length; k++) { const e = mains.splice(Math.floor(r.next() * mains.length), 1)[0], A = graph.nodes[e.a], B = graph.nodes[e.b], x = (A.x + B.x) / 2, z = (A.z + B.z) / 2;
       buildings.push({ id: 'building_t' + k, faction: F.id, district: 'infrastructure', archetype: 'torii', landmark: true, position: { x, y: terrain.heightAt(x, z), z }, rotation: Math.atan2(B.x - A.x, B.z - A.z), dimensions: { width: e.width + 8, height: 11, depth: 3 }, structure: { material: 'wood', integrity: 600, maxIntegrity: 600, armor: 40 }, tactical: { blocksLineOfSight: false, coverValue: .1, traversable: true }, destructionState: 'intact', foundation: { level: terrain.heightAt(x, z), depth: 0 } }); } }
   /* Pulido 39: elementos emblematicos de identidad (pailou, puerta, soportales, muros de contencion, chimeneas...) */
+  yield ['Detalles de identidad', .72];
   const identityStats = identityPass({ T: terrain, F, Dm: districts, graph, mask, buildings, core, ident, landmarks: lm.landmarks, zones: lm.zones });
   /* zona agricola (despues de calles y edificios); la vegetacion generica no invade campos ni patios */
-  const farmland = generateFarmland(terrain, F, districts, graph, mask, lm.zones, buildings, core, S('farmland'));
+  yield ['Zona agrícola y vegetación', .78];
+  const farmland = P ? emptyFarmland() : generateFarmland(terrain, F, districts, graph, mask, lm.zones, buildings, core, S('farmland'));
   const props = generateProps(terrain, F, districts, graph, mask, buildings, lm.zones, S('decor2')).filter((p) => !farmland.farms.length || !(p.type === 'tree' || p.type === 'lamp' || p.type === 'car') || !farmland.occupied(p.x, p.z, 3));
   props.push(...identityProps({ T: terrain, graph, mask, buildings, props }));
   props.push(...commercialLampProps(terrain, districts, graph, props, buildings, lm.zones).filter((p) => !farmland.farms.length || !farmland.occupied(p.x, p.z, 3))); /* farolas extra del distrito comercial (tampoco sobre campos) */
   /* farolas y arboles de las rotondas (despues del resto de props para no alterar su azar) */
   { const rbKind = F.vegetation.kind, tmp = { roundabouts: graph.roundabouts, terrain, roads: graph }; props.push(...roundaboutLamps(tmp), ...roundaboutTrees(tmp, typeof rbKind === 'string' ? rbKind : 'broadleaf')); }
+  /* perfil movil: solo el entorno del nucleo (los mas cercanos primero, orden determinista) */
+  if (P) { const R2 = (P.radius + 40) ** 2, keep = buildings.map((b, i) => [(b.position.x - core.x) ** 2 + (b.position.z - core.z) ** 2, i]).filter((q) => q[0] <= R2).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, P.maxBuildings), ks = new Set(keep.map((q) => q[1])), kept = buildings.filter((b, i) => ks.has(i)); buildings.splice(0, buildings.length, ...kept); const tp = trimProps(props, core, P); props.splice(0, props.length, ...tp); }
+  yield ['Navegación y salida', .92];
   /* navegacion y spawns */
   const sp = S('spawns'), nodeNear = (x, z) => { let b = 0, bd = 1e18; graph.nodes.forEach((n, i) => { if (n.rb) return; const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd) { bd = d; b = i; } }); return graph.nodes[b]; };
   const start = nodeNear(core.x, core.z), spawns = { player: { x: start.x, y: start.y + 1, z: start.z, nodeId: start.id }, vehicles: [], mechs: [], aircraft: [] };
@@ -53,7 +71,10 @@ export function generateWorld(seed = 1, factionId = 'kurita', config = {}) {
   for (const d of districts.districts.filter((q) => q.type === 'spaceport')) { const n = nodeNear(d.cx, d.cz); spawns.aircraft.push({ x: n.x, y: n.y + .5, z: n.z, kind: 'vtol' }); }
   const world = { drive: F.drive || 'right', driveSide: F.drive === 'left' ? -1 : 1, roundabouts: graph.roundabouts, seed, faction: factionId, version: GENERATOR_VERSION, config, terrain, core, districts: districts.districts, districtAt: districts.at, landmarks: lm.landmarks, zones: lm.zones, roads: graph, roadMask: mask, buildings, farmland, props, navigation: { nodes: graph.nodes, edges: graph.edges, mechEdges: graph.edges.filter((e) => e.mechPassable).map((e) => e.id) }, spawns, castle: lm.castle ? { ...lm.castle, stats: castleStats } : null, identity: { axis: lm.axis, ...ident, stats: identityStats } };
   world.padAccess = computePadAccess(world);
+  if (P) world.mobile = { radius: P.radius, level: P.level || 0 };
   world.stats = { buildings: buildings.length, roadEdges: graph.edges.length, roadLengthKm: +(graph.edges.reduce((a, e) => a + e.length, 0) / 1000).toFixed(1), districts: districts.districts.length, cars: props.filter((p) => p.type === 'car').length, trees: props.filter((p) => p.type === 'tree').length, lamps: props.filter((p) => p.type === 'lamp').length, farms: farmland.farms.length, fields: farmland.fields.length, river: !!terrain.hasRiver };
+  yield ['Listo', 1];
   return world;
 }
+function emptyFarmland() { return { farms: [], fields: [], buildings: [], enclosures: [], troughs: [], trees: [], bales: [], tractors: [], pens: [], animals: [], occupied: () => false, stats: { farms: 0, fields: 0 } }; }
 export { FACTIONS };

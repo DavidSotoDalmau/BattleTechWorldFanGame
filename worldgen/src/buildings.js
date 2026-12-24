@@ -26,16 +26,17 @@ function sat(a, b) { // OBB overlap (cx,cz,hw,hd,tx,tz)
   const ax = [[a.tx, a.tz], [-a.tz, a.tx]], bx = [[b.tx, b.tz], [-b.tz, b.tx]], dx = b.x - a.x, dz = b.z - a.z;
   for (const ax2 of ax.concat(bx)) { const ra = a.hw * Math.abs(ax2[0] * a.tx + ax2[1] * a.tz) + a.hd * Math.abs(ax2[0] * -a.tz + ax2[1] * a.tx), rb = b.hw * Math.abs(ax2[0] * b.tx + ax2[1] * b.tz) + b.hd * Math.abs(ax2[0] * -b.tz + ax2[1] * b.tx); if (Math.abs(dx * ax2[0] + dz * ax2[1]) > ra + rb) return false; } return true; }
 
-export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core, rng, seed) {
+export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core, rng, seed, mob) {
+  const farM = mob ? (x, z) => Math.hypot(x - mob.cx, z - mob.cz) > mob.maxD : null; /* solo perfil movil: ignora lo lejano al nucleo */
   const CS = (landmarks.find((l) => l.castle) || {}).castle || null; /* Pulido 45: explanada del castillo (hasta la acera interior de la perimetral) */
   const out = [], hash = new Map(), K = 48, key = (i, j) => i * 7919 + j;
   const put = (r) => { for (let i = Math.floor((r.x - 60) / K); i <= Math.floor((r.x + 60) / K); i++) for (let j = Math.floor((r.z - 60) / K); j <= Math.floor((r.z + 60) / K); j++) { const k = key(i, j); (hash.get(k) || hash.set(k, []).get(k)).push(r); } };
   const hit = (r) => { for (let i = Math.floor((r.x - 60) / K); i <= Math.floor((r.x + 60) / K); i++) for (let j = Math.floor((r.z - 60) / K); j <= Math.floor((r.z + 60) / K); j++) { const l = hash.get(key(i, j)); if (l) for (const q of l) if (sat(r, q)) return true; } return false; };
   const rect = (x, z, tx, tz, hw, hd, grow = 0) => ({ x, z, tx, tz, hw: hw + grow, hd: hd + grow });
   /* huella libre: muestreo denso (cada ~3 m, incluidos bordes) contra calzada+acera, agua/cota baja, zonas de hitos y distritos agricolas */
-  const footOk = (r) => { const nx = Math.max(1, Math.ceil(r.hw * 2 / 3)), nz = Math.max(1, Math.ceil(r.hd * 2 / 3));
+  const footOk = (r) => { const nx = Math.max(1, Math.ceil(r.hw * 2 / 3)), nz = Math.max(1, Math.ceil(r.hd * 2 / 3)), RR = Math.hypot(r.hw, r.hd) + 1, zn = zones.filter((q) => Math.hypot(q.x - r.x, q.z - r.z) < q.r + 2 + RR); /* solo zonas que pueden tocar la huella: mismo resultado, menos trabajo */
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const a = (i / nx * 2 - 1) * r.hw, c = (j / nz * 2 - 1) * r.hd, x = r.x + r.tx * a - r.tz * c, z = r.z + r.tz * a + r.tx * c;
-      if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || (CS && inEsplanade(CS, x, z, -1)) || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) return false; const di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; }
+      if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || (CS && inEsplanade(CS, x, z, -1)) || zn.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) return false; const di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; }
     /* el limite del distrito agricola se comprueba tambien 1,5 m fuera de la huella, para que el muestreo de 3 m no se salte una esquina del limite */
     for (const [a, c] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1], [1, 0], [-1, 0]]) for (let k = 0; k <= 4; k++) { const aa = a * (r.hw + 1.5) * (a ? 1 : (k / 2 - 1)), cc = c * (r.hd + 1.5) * (c ? 1 : (k / 2 - 1)), x = r.x + r.tx * aa - r.tz * cc, z = r.z + r.tz * aa + r.tx * cc, di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; }
     return true; };
@@ -43,7 +44,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   const corners = (r) => { const o = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) o.push([r.x + r.tx * r.hw * a - r.tz * r.hd * b, r.z + r.tz * r.hw * a + r.tx * r.hd * b]); return o; };
   /* hitos primero */
   let id = 0; const bid = () => 'building_' + String(++id).padStart(4, '0');
-  for (const L of landmarks) { const w = L.w || L.radius * 1.2, d = L.d || L.radius * 1.0, h = { ...IDENTITY_LANDMARK_H, jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18, landing_pad: 6 }[L.archetype] || 24;
+  for (const L of landmarks) { if (farM && farM(L.x, L.z)) continue; const w = L.w || L.radius * 1.2, d = L.d || L.radius * 1.0, h = { ...IDENTITY_LANDMARK_H, jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18, landing_pad: 6 }[L.archetype] || 24;
     const rot = L.rot !== undefined ? L.rot : Math.atan2(core.x - L.x, core.z - L.z); const mat = ([...IDENTITY_STONE, 'jp_castle', 'mountain_fortress', 'government_palace', 'renaissance_palace', 'university', 'historic_monument'].includes(L.archetype)) ? 'stone' : 'reinforced';
     const b = { id: bid(), faction: F.id, district: L.district >= 0 ? Dm.districts[L.district].type : 'government', archetype: L.archetype, landmark: true, key: L.key, position: { x: L.x, y: L.y, z: L.z }, rotation: rot, dimensions: { width: w, height: h, depth: d },
       structure: { material: mat, integrity: w * d * h * .12, maxIntegrity: w * d * h * .12, armor: 150 }, tactical: { blocksLineOfSight: L.archetype !== 'garden' && L.archetype !== 'civic_plaza' && L.archetype !== 'landing_pad', coverValue: .9, traversable: L.archetype === 'garden' || L.archetype === 'civic_plaza' || L.archetype === 'landing_pad' }, destructionState: 'intact', foundation: { level: L.y, depth: 0 } };
@@ -51,7 +52,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
     out.push(b); put(rect(L.x, L.z, Math.cos(rot), -Math.sin(rot), w / 2, d / 2, 2)); }
   const coreD = (x, z) => Math.hypot(x - core.x, z - core.z);
   /* anillo obligatorio de hangares y almacenes alrededor del espaciopuerto (antes de las parcelas de calle) */
-  for (const L of landmarks) { if (L.archetype !== 'landing_pad') continue; let placedN = 0; const want = 8, cand = [];
+  for (const L of landmarks) { if (L.archetype !== 'landing_pad' || (farM && farM(L.x, L.z))) continue; let placedN = 0; const want = 8, cand = [];
     for (let a = 0; a < 36; a++) for (const rr of [185, 205, 225, 245]) cand.push([a * Math.PI / 18 + rng.range(-.06, .06), rr + rng.range(-8, 8), rng.next()]);
     cand.sort((p, q) => p[2] - q[2]);
     for (const [ang, rr] of cand) { if (placedN >= want) break;
@@ -89,7 +90,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
           destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: e.id, seed: Math.floor(rng.next() * 1e9) });
         put(rect(cx, cz, ux, uz, w / 2, d / 2)); done = true; } } }
   const edges = graph.edges.filter((e) => !e.bridge && e.kind !== 'access' || e.kind === 'access').slice().sort((a, b) => (a.id < b.id ? -1 : 1));
-  for (const e of edges) { if (e.bridge) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
+  for (const e of edges) { if (e.bridge) continue; if (farM && farM((graph.nodes[e.a].x + graph.nodes[e.b].x) / 2, (graph.nodes[e.a].z + graph.nodes[e.b].z) / 2)) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
     for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3; const rowSb = rng.range(1.5, 3.5);
       while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId], isCom = D.type === 'commercial';
         if (D.type === 'park' || D.type === 'agricultural' || (e.width < 6 && D.type !== 'historical' && D.type !== 'cultural')) { t += 8; continue; }

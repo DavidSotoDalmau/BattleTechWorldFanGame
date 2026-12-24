@@ -3,6 +3,7 @@
      usando sigPhase de traffic.js), doblan esquinas por la acera y entran/salen de tiendas y centros comerciales (aparecen y desaparecen en la puerta).
    - Grupos (solos, parejas, familias con ninos), bolsas de colores tras comprar y algunos con carrito. Determinista por semilla de mundo. */
 import * as THREE from 'three';
+import { SM } from './mat.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sigPhase } from './traffic.js';
 import { shopVenues } from './mallGeo.js';
@@ -75,14 +76,14 @@ const hexc = new THREE.Color();
 function bx(list, x, y, z, w, h, d, hex, part) { const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); g.translate(x, y + h / 2, z); const n = g.attributes.position.count, c = new Float32Array(n * 3); hexc.set(hex); for (let i = 0; i < n; i++) { c[i * 3] = hexc.r; c[i * 3 + 1] = hexc.g; c[i * 3 + 2] = hexc.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('part', new THREE.BufferAttribute(new Float32Array(n).fill(part), 1)); g.deleteAttribute('uv'); list.push(g); }
 
 export function createShoppers(V, w, group) {
-  if (!V.sim) return null; const S = createShopperSim(w, V.sim); if (!S.people.length) return null; const P = S.people, N = P.length, hT = w.terrain.heightAt;
+  if (!V.sim) return null; const S = createShopperSim(w, V.sim, V.P ? { min: V.P.maxShoppers, max: V.P.maxShoppers } : {}); if (!S.people.length) return null; const P = S.people, N = P.length, hT = w.terrain.heightAt;
   /* cuerpo: mismas proporciones que los peatones de viewer.js (piernas .85, torso .62, cabeza .24) con piezas coloreables por instancia */
   const parts = []; for (const sx of [-.1, .1]) { bx(parts, sx, 0, .03, .15, .85, .2, '#000', 1); bx(parts, sx, 0, .06, .16, .07, .27, '#1c1c20', 4); }
   bx(parts, 0, .85, 0, .46, .62, .26, '#fff', 0); for (const sx of [-.3, .3]) { bx(parts, sx, .98, 0, .12, .44, .16, '#fff', 0); bx(parts, sx, .86, 0, .1, .12, .14, '#000', 2); }
   bx(parts, 0, 1.47, 0, .2, .24, .2, '#000', 2); bx(parts, 0, 1.69, 0, .22, .08, .22, '#000', 3); bx(parts, 0, 1.52, -.09, .22, .18, .06, '#000', 3);
   const geo = mergeGeometries(parts, false), attr = (n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); geo.setAttribute(n, a); return a; }, aS = attr('cShirt'), aP = attr('cPants'), aK = attr('cSkin'), aH = attr('cHair'), aW = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2); geo.setAttribute('aw', aW);
   const c = new THREE.Color(); P.forEach((p, i) => { for (const [a, hx] of [[aS, p.shirt], [aP, p.pants], [aK, p.skin], [aH, p.hair]]) { c.set(hx); a.setXYZ(i, c.r, c.g, c.b); } aW.setXY(i, p.ph, 0); });
-  const U = { t: { value: 0 } }, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }); mat.customProgramCacheKey = () => 'shopper';
+  const U = { t: { value: 0 } }, mat = new SM({ vertexColors: true, roughness: .9 }); mat.customProgramCacheKey = () => 'shopper';
   mat.onBeforeCompile = (sh) => { sh.uniforms.uT = U.t;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float part; attribute vec3 cShirt, cPants, cSkin, cHair; attribute vec2 aw; uniform float uT;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -94,7 +95,7 @@ export function createShoppers(V, w, group) {
   const body = new THREE.InstancedMesh(geo, mat, N); body.frustumCulled = false; body.castShadow = true; group.add(body);
   /* bolsas (hasta 2 por persona, en la mano) y carritos */
   const bagParts = []; bx(bagParts, 0, -.36, 0, .3, .34, .14, '#fff', 4); bx(bagParts, 0, -.02, 0, .12, .04, .03, '#444', 4); bx(bagParts, -.05, -.06, 0, .02, .1, .03, '#444', 4); bx(bagParts, .05, -.06, 0, .02, .1, .03, '#444', 4); bx(bagParts, 0, -.2, .075, .22, .06, .01, '#ffffff', 4);
-  const bagGeo = mergeGeometries(bagParts, false); bagGeo.deleteAttribute('part'); const bagMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 }); (V.extraMats).push(bagMat);
+  const bagGeo = mergeGeometries(bagParts, false); bagGeo.deleteAttribute('part'); const bagMat = new SM({ vertexColors: true, roughness: .75 }); (V.extraMats).push(bagMat);
   const bags = new THREE.InstancedMesh(bagGeo, bagMat, N * 2); bags.frustumCulled = false; bags.castShadow = false; group.add(bags);
   const cp = []; bx(cp, 0, .3, 0, .5, .05, .8, '#9aa0a8', 4); bx(cp, 0, .35, .4, .5, .4, .03, '#b8bec6', 4); bx(cp, 0, .35, -.4, .5, .4, .03, '#b8bec6', 4); for (const sx of [-.25, .25]) bx(cp, sx, .35, 0, .03, .4, .8, '#b8bec6', 4);
   bx(cp, 0, .9, -.42, .5, .04, .04, '#e07a1f', 4); for (const sx of [-.25, .25]) { bx(cp, sx, .35, -.42, .03, .58, .03, '#8a9099', 4); bx(cp, sx, .02, -.3, .05, .1, .1, '#202226', 4); bx(cp, sx, .02, .3, .05, .1, .1, '#202226', 4); } bx(cp, 0, .42, .05, .3, .22, .4, '#d9a441', 4); bx(cp, .1, .42, -.1, .2, .3, .2, '#3a86ff', 4);

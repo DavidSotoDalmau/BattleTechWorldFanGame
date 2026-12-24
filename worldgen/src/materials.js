@@ -1,6 +1,7 @@
 /* Texturas procedurales (teselables) y shader de detalle triplanar en espacio mundo. */
 import * as THREE from 'three';
 import { mulberry32 } from './rng.js';
+import { MOB, ANI } from './mat.js';
 
 const N = 256;
 const imgs = import.meta.glob('./tex/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -9,7 +10,7 @@ const loader = new THREE.TextureLoader();
 const REAL = {};
 export function realTex(id, kind) { // kind 'd' (albedo normalizado + rugosidad en alfa) o 'n' (normal GL)
   const k = id + '_' + kind; if (REAL[k]) return REAL[k];
-  const t = loader.load(imgs['./tex/' + k + '.webp']); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return (REAL[k] = t);
+  const t = loader.load(imgs['./tex/' + k + '.webp']); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANI(8); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return (REAL[k] = t);
 }
 /* ruido de valor periodico: lattice f x f envuelto */
 function tile(f, rnd, oct = 4) {
@@ -31,7 +32,7 @@ const clamp = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 function make(fn) { // fn(x,y) -> [lum 0..1 (0.5 neutral), rough 0..1]
   const d = new Uint8Array(N * N * 4);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [l, r] = fn(x, y), k = (y * N + x) * 4; d[k] = d[k + 1] = d[k + 2] = clamp(l) * 255; d[k + 3] = clamp(r) * 255; }
-  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = ANI(8); t.needsUpdate = true; return t;
 }
 const cache = {};
 export function procTex(kind) {
@@ -118,7 +119,12 @@ wn=normalize(mix(wn,triN(nR,vWP,tw,sR,wN),asphv));wn=normalize(mix(wn,triN(nS,vW
 #endif
 vec3 vn=normalize((viewMatrix*vec4(wn,0.)).xyz);
 normal=normalize(mix(normal,vn,clamp(nk*fdist,0.,1.)));}`);
+    /* perfil movil: una sola lectura por textura (eje dominante) y sin mapas de normales; en escritorio este bloque no se ejecuta */
+    if (MOB.on) sh.fragmentShader = sh.fragmentShader
+      .replace(/vec4 tri\(sampler2D t,vec3 p,vec3 w,float s\)\{[^\n]*\}/, 'vec4 tri(sampler2D t,vec3 p,vec3 w,float s){vec2 uv=w.y>.5?p.xz:(w.x>w.z?p.zy:p.xy);return texture2D(t,uv*s);}')
+      .replace(/vec3 triN\([\s\S]*?w\.z\);\}/, '')
+      .replace(/\{vec3 wn=triN[\s\S]*?clamp\(nk\*fdist,0\.,1\.\)\)\);\}/, '');
   };
-  const uid = 'det' + (++UID); mat.customProgramCacheKey = () => uid + (o.b ? 'B' : '') + (o.selB ? 'L' : '') + (o.streak ? 'S' : '') + (o.topDark ? 'T' : '') + (o.road ? 'R' : '');
+  const uid = 'det' + (++UID); mat.customProgramCacheKey = () => uid + (o.b ? 'B' : '') + (o.selB ? 'L' : '') + (o.streak ? 'S' : '') + (o.topDark ? 'T' : '') + (o.road ? 'R' : '') + (MOB.on ? 'M' : '');
   return mat;
 }

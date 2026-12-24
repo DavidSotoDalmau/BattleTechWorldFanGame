@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SM } from './mat.js';
 
 /* Geometria de las rotondas (Pulido 37). El asfalto del anillo sale del SDF (roadSdf.js: disco de radio R) y la acera de la propia acera del SDF;
    aqui se dibuja lo que va encima: isla central elevada con bordillo y decoracion (arbol / fuente / monumento / jardin), bordillo exterior del anillo,
@@ -85,7 +86,7 @@ export function roundaboutMesh(w, sdf, faction) {
         for (const a of r.arms) { const o = [Math.cos(a.ang), Math.sin(a.ang)], s = (mx - cx) * o[0] + (mz - cz) * o[1], l = Math.abs(-(mx - cx) * o[1] + (mz - cz) * o[0]); if (s > 0 && l < a.hw + 1.2) { skip = true; break; } } if (skip) continue;
         const P = (q, d) => { const x = cx + Math.cos(q) * (rr + d), z = cz + Math.sin(q) * (rr + d); return [x, Y(x, z) + .14, z]; }; M.quad(P(t, -.08), P(t1, -.08), P(t1, .08), P(t, .08), '#ece8da'); } }
   }
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }), mmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const mat = new SM({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }), mmat = new SM({ vertexColors: true, roughness: .85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const m1 = S.mesh(mat), m2 = M.mesh(mmat); if (m1) { m1.castShadow = true; m1.receiveShadow = true; grp.add(m1); } if (m2) { m2.receiveShadow = true; grp.add(m2); }
   return grp;
 }

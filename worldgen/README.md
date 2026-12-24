@@ -310,3 +310,33 @@ Nuevo módulo que genera SOLO la estructura visual de cada puente (`buildBridge(
 - **Tráfico**: sin rotondas en nodos de la perimetral/enlaces (`roundabout.js`) y sin semáforos (`traffic.js`, `props.js`: `node.ring`); cruces con reserva de nodo. No hay calles ni coches en la explanada.
 - **Medidas** (arnés `scripts/castleMetrics.mjs`, davion, sim 10 min): calles a <140 m del castillo 3,6/3,15/3,0/3,1 km (semillas 11-14) -> 0,77 km (solo perimetral); manzanas 43/36/28/33 -> 1 (la explanada). Componente principal >= 98,9 %, sin cabos nuevos (muertos 28->25, 29->27, 30->30, 25->26 aprox.), coches en marcha 53-60 %, 0 solapes, 0 saltos de rumbo.
 - Test: `tests/castle.test.js`.
+
+## Pulido 47 — versión para teléfono móvil (`indexphone.html`)
+
+Objetivo: que cargue y corra en un Xiaomi Redmi 13 (Helio G91-Ultra, Mali-G52 MC2, Chrome Android) y en iOS Safari de gama media. **El escritorio no cambia**: todo recorte cuelga de `profile.mobile` (por defecto `false`); `index.html` y `dev.html` generan exactamente el mismo mundo, geometría, materiales, sombras, luces y `pixelRatio` que antes (ver "Prueba de que el escritorio no ha cambiado").
+
+### Cómo abrirlo
+- **`indexphone.html`** (autocontenido, ~3,1 MB): ábrelo en el móvil (GitHub Pages: `.../worldgen/indexphone.html`). `npm run build` genera ahora los dos: `index.html` (desde `dev.html`) e `indexphone.html` (desde `phone.html`, config `vite.phone.config.js`, salida intermedia `dist-phone/`).
+- **`index.html?movil=1`** arranca el mismo modo teléfono sin cambiar de archivo; `?movil=0` lo desactiva. En `index.html` el perfil móvil **nunca** se activa por heurística: en pantallas táctiles estrechas solo aparece un aviso opcional "¿Abrir la versión móvil?" con enlace a `?movil=1`.
+- Parámetros (en `indexphone.html` o `index.html?movil=1&...`): `faccion=davion|kurita|marik|liao|steiner`, `semilla=N`, `hora=morning|noon|sunset|night`, `nivel=0..3` (0 normal, 3 ultraligero), `rio=auto|si|no`, `camara=aerial|walk|fly`, `fps=1` (contador pequeño de fps/llamadas/triángulos).
+
+### Qué se recorta en móvil (`src/mobileProfile.js`, `MOBILE_PROFILE`)
+- **Mundo**: se genera solo el entorno del núcleo urbano (radio 330 m, ≤330 edificios), sin zona agrícola; el resto del mapa es terreno con niebla. La semilla sigue dando la misma ciudad base, pero el recorte hace que no sea idéntica a la de escritorio.
+- **Props** (más cercanos al núcleo, orden determinista): ≤260 árboles, ≤110 farolas, ≤36 coches aparcados, ≤120 vallas, ≤24 semáforos; tráfico ≤24 coches (3 modelos) y ≤24 peatones + ≤14 compradores. Sin flores, sin nubes, sin bordillos sueltos ni aceras en relieve (la acera se pinta en el shader del terreno), sin caminos de losas, sin luces del distrito comercial, sin granjas.
+- **Render**: `devicePixelRatio` 1 con **resolución dinámica** (55–100 %) para mantener 30 fps y tope de 30 fps, sin antialias, sin sombras, sin postproceso, sin mapa de entorno; solo 2 luces (hemisférica + sol); no hay focos reales de farolas/coches; niebla 120–760 m; terreno a 12 m (1/3 de resolución); LOD0 de edificios solo a <150 m; chunks de 300 m; materiales `MeshLambertMaterial`; shader de detalle con una lectura de textura por capa (sin triplanar ni mapas de normales); texturas de ventanas a 512 px; anisotropía 1; edificios fusionados en 4 materiales (ventana, cristal, liso, tejado).
+- **Límites del GPU** (`adaptProfile`): `maxTextureSize`, `maxVertexUniforms` y `OES_element_index_uint` (sin él se evitan índices de 32 bits: terreno más grueso y `toNonIndexed`) bajan los parámetros. Si la generación falla (memoria, WebGL) se reintenta sola en el nivel inmediatamente más ligero (radio y población ×0,8/0,62/0,5); si el contexto WebGL se pierde y no vuelve en 4 s, la página se recarga con el nivel siguiente.
+- **Generación no bloqueante**: `generateWorldAsync` (misma lógica que `generateWorld`, por fases) y `Viewer.loadAsync` ceden al navegador entre fases con barra de progreso. Los errores salen en un cuadro rojo visible (con `userAgent`), útil para depurar desde el móvil.
+
+### Controles táctiles
+Joystick flotante en la mitad izquierda (mover), arrastre en la derecha (mirar), pellizco/arrastre en la cámara aérea (OrbitControls), botones grandes: Cámara (Aérea/Infantería/Libre), Hora, Saltar o Subir/Bajar y Correr. ⚙ abre el panel plegable (facción, semilla, hora, calidad, río, FPS, resolución dinámica, Generar). `touch-action:none`, `user-select:none`, `viewport-fit=cover`, tamaños en `dvh`, vertical y apaisado, `prefers-reduced-motion` (sin transiciones CSS), sin teclado ni pointer lock.
+
+### Presupuestos medidos (arnés `tests/mobileMetrics.test.js`, escena real de `viewer.js` con renderer falso)
+Escena visible (aérea / infantería / libre), 5 facciones × semillas 11 y 12: 254–354k triángulos, 36–53 draw calls, 4–11 MB de geometría y ~5 MB de texturas de lienzo (+~15 MB de las texturas WebP); generación 1,3–4 s en un PC (≈7–20 s estimados en el Helio G91). Escritorio, mismo arnés (kurita 11, davion 12): 3,6–5,2 M triángulos y 163–368 draw calls, idénticos antes y después. `METRICS=1 npx vitest run tests/mobileMetrics.test.js` imprime la tabla completa.
+
+### Prueba de que el escritorio no ha cambiado
+- `tests/fixtures/desktopHash.json`: huella (edificios, calles, props, granjas, spawns, rampa del espaciopuerto y estado inicial + 15 s de simulación de tráfico) de 5 facciones × semillas 11, 12 y 14, generada con `scripts/desktopHash.mjs` en el commit anterior a los cambios; `tests/desktopUnchanged.test.js` la exige idéntica.
+- `tests/fixtures/desktopScene.json`: triángulos, draw calls (visibles y de sombras), MB de geometría, tipos de material, `pixelRatio`, sombras, luces, antialias y niebla de la escena de escritorio; `tests/viewerMetrics.test.js` la exige idéntica.
+- Tamaño de `index.html`: +0,7 % respecto al build de `main` (`tests/phoneBuild.test.js`, tope 5 %). Única optimización compartida: `footOk` de `buildings.js` prefiltra las zonas de hitos (mismo resultado exacto, la generación de escritorio es ~30 % más rápida).
+
+### Limitaciones conocidas
+No se ha podido probar en un teléfono real ni con GPU (el entorno prohíbe lanzar navegador): shaders (Lambert parcheado), táctil y pérdida de contexto están verificados solo por pruebas de texto/arnés. La generación sigue en el hilo principal (por fases); un Web Worker no se usa para no complicar el HTML autocontenido.
