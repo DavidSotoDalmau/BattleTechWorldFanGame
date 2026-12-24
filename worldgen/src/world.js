@@ -30,7 +30,7 @@ export function generateWorld(seed = 1, factionId = 'kurita', config = {}) {
   /* zona agricola (despues de calles y edificios); la vegetacion generica no invade campos ni patios */
   const farmland = generateFarmland(terrain, F, districts, graph, mask, lm.zones, buildings, core, S('farmland'));
   const props = generateProps(terrain, F, districts, graph, mask, buildings, lm.zones, S('decor2')).filter((p) => !farmland.farms.length || !(p.type === 'tree' || p.type === 'lamp' || p.type === 'car') || !farmland.occupied(p.x, p.z, 3));
-  props.push(...commercialLampProps(terrain, districts, graph, props, buildings, lm.zones)); /* farolas extra del distrito comercial */
+  props.push(...commercialLampProps(terrain, districts, graph, props, buildings, lm.zones).filter((p) => !farmland.farms.length || !farmland.occupied(p.x, p.z, 3))); /* farolas extra del distrito comercial (tampoco sobre campos) */
   /* navegacion y spawns */
   const sp = S('spawns'), nodeNear = (x, z) => { let b = 0, bd = 1e18; graph.nodes.forEach((n, i) => { const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd) { bd = d; b = i; } }); return graph.nodes[b]; };
   const start = nodeNear(core.x, core.z), spawns = { player: { x: start.x, y: start.y + 1, z: start.z, nodeId: start.id }, vehicles: [], mechs: [], aircraft: [] };

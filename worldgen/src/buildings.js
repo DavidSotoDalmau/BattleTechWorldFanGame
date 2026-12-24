@@ -47,13 +47,33 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
         structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: true, coverValue: .85, traversable: false },
         destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: null, seed: Math.floor(rng.next() * 1e9), padRing: true });
       put(rect(cx, cz, tx, tz, w / 2, d / 2)); placedN++; } }
+  /* centro comercial garantizado: cada distrito comercial reserva (antes de las parcelas corrientes) el mejor solar para un shopping_mall,
+     probando tamanos decrecientes porque el trazado de calles puede dejar manzanas mas pequenas que el modelo grande */
+  if (F.families.commercial && F.families.commercial.some((q) => q[0] === 'shopping_mall')) {
+    const fp = FOOT.shopping_mall, mat = fp[6], medges = graph.edges.filter((e) => !e.bridge && e.width >= 9 && e.length > 20).sort((a, b) => (a.id < b.id ? -1 : 1));
+    for (const D of Dm.districts) { if (D.type !== 'commercial' || !D.cells) continue; let done = false;
+      for (const sc of [1, .85, .72, .6]) { if (done) break; let best = null, bd = 1e18;
+        for (const e of medges) { const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
+          for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side;
+            for (let t = 4; t < len - 4; t += 7) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6); if (Dm.at(px + nx * 14, pz + nz * 14) !== D.id) continue;
+              const w = (fp[0] + fp[1]) / 2 * sc, d = (fp[2] + fp[3]) / 2 * sc, off = e.width / 2 + 5 + d / 2, cx = A.x + ux * (t + w / 2) + nx * off, cz = A.z + uz * (t + w / 2) + nz * off, dd = Math.hypot(cx - D.cx, cz - D.cz); if (dd >= bd || Dm.at(cx, cz) !== D.id) continue;
+              const r = rect(cx, cz, ux, uz, w / 2, d / 2), pts = corners(r); let ok = true;
+              for (const [x, z] of pts) { if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) { ok = false; break; } } if (!ok) continue;
+              const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs); if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18) || hit(rect(cx, cz, ux, uz, w / 2, d / 2, 1.2))) continue;
+              bd = dd; best = { e, ux, uz, nx, nz, cx, cz, w, d, hs, hmax, hmin }; } } }
+        if (!best) continue; const { e, ux, uz, nx, nz, cx, cz, w, d, hs, hmax, hmin } = best, height = Math.round(fp[4] + (fp[5] - fp[4]) * rng.next() * .6), level = Math.max(hs.reduce((a, b) => a + b, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height;
+        out.push({ id: bid(), faction: F.id, district: D.type, districtId: D.id, archetype: 'shopping_mall', position: { x: cx, y: level, z: cz }, rotation: Math.atan2(-nx, -nz), dimensions: { width: +w.toFixed(1), height, depth: +d.toFixed(1) },
+          structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: true, coverValue: .85, traversable: false },
+          destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: e.id, seed: Math.floor(rng.next() * 1e9) });
+        put(rect(cx, cz, ux, uz, w / 2, d / 2)); done = true; } } }
   const edges = graph.edges.filter((e) => !e.bridge && e.kind !== 'access' || e.kind === 'access').slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of edges) { if (e.bridge) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
     for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3; const rowSb = rng.range(1.5, 3.5);
       while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId];
         if (D.type === 'park' || D.type === 'agricultural' || (e.width < 6 && D.type !== 'historical' && D.type !== 'cultural')) { t += 8; continue; }
         let placed = false, fam = null, fp = null;
-        for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]]); fp = FOOT[fam]; if (!fp) continue;
+        for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]]);
+          fp = FOOT[fam]; if (!fp) continue;
         for (let row = 0; row < 2 && !placed; row++) {
           const w = rng.range(fp[0], fp[1]), d = rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : rowSb; rng.range(0, 1);
           const off = e.width / 2 + 3 + setback + d / 2 + row * (d + 6), cx = A.x + ux * (t + w / 2) + nx * off, cz = A.z + uz * (t + w / 2) + nz * off, r = rect(cx, cz, ux, uz, w / 2, d / 2);

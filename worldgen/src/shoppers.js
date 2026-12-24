@@ -18,6 +18,7 @@ const BAG = ['#e63946', '#ffbe0b', '#3a86ff', '#06d6a0', '#ff006e', '#8338ec', '
 export function createShopperSim(world, traffic, opts = {}) {
   const { nodes, edges } = world.roads, deg = traffic.deg, mw = traffic.mw, sdf = world.roads._sdf, rnd = mulberry32((world.seed ^ hashStr('shoppers:' + world.faction)) >>> 0);
   const G = (e) => e._sg || (e._sg = (() => { const A = nodes[e.a], B = nodes[e.b], L = e.length; return { A, B, L, ux: (B.x - A.x) / L, uz: (B.z - A.z) / L, ax: Math.abs(B.x - A.x) > Math.abs(B.z - A.z) ? 0 : 1 }; })());
+  const CV = 2.1, cross = (w) => (w + 3) / CV + 1.5; /* paso ligero (rojo dura 11 s): las calzadas comerciales son anchas */
   const zd = (e, end) => mw[end ? e.b : e.a] / 2 + 3.5, signalised = (n) => deg[n] >= 3 && mw[n] >= 8;
   const comm = (x, z) => { const d = world.districtAt(x, z); return d >= 0 && world.districts[d].type === 'commercial'; };
   const E = edges.filter((e) => { if (e.bridge || e.type === 'pedestrian' || e.type === 'military' || e.width < 6 || e.length < zd(e, 0) + zd(e, 1) + 10) return false; const g = G(e), mx = (g.A.x + g.B.x) / 2, mz = (g.A.z + g.B.z) / 2; return comm(mx, mz) || comm(mx - g.uz * 14, mz + g.ux * 14) || comm(mx + g.uz * 14, mz - g.ux * 14); });
@@ -38,7 +39,7 @@ export function createShopperSim(world, traffic, opts = {}) {
   const mkPerson = (g, k, kid) => { const hs = kid ? .64 + rnd() * .14 : .9 + rnd() * .2, p = { g, dl: LAYOUT[g.k][k][0], ds: LAYOUT[g.k][k][1], hs, wd: kid ? .85 : .92 + rnd() * .22, shirt: pick(SHIRT), pants: pick(PANTS), skin: pick(SKIN), hair: pick(HAIR), ph: rnd() * 6.28, kid, bags: [], cart: false };
     if (!kid && rnd() < .45) { p.bags.push(pick(BAG)); if (rnd() < .4) p.bags.push(pick(BAG)); } p.carry = p.bags.length > 0; return p; };
   const lens = E.map((e) => e.length), tot = lens.reduce((a, b) => a + b, 0), pickEdge = () => { let x = rnd() * tot, i = 0; while (i < E.length - 1 && (x -= lens[i]) > 0) i++; return E[i]; };
-  let guard = 0; while (people.length < N) { const e = pickEdge(), g = G(e), r = rnd(), k = r < .55 ? 1 : r < .85 ? 2 : r < .95 ? 3 : 4, lo = zd(e, 0), hi = g.L - zd(e, 1), s0 = lo + rnd() * (hi - lo), sd0 = rnd() < .5 ? 1 : -1; if (!okAt(e, sd0, s0)) { if (++guard > 4000) break; continue; }
+  let guard = 0; while (people.length < N) { const e = pickEdge(), g = G(e), r = rnd(), k = Math.min(N - people.length, r < .55 ? 1 : r < .85 ? 2 : r < .95 ? 3 : 4), /* tope duro: nunca mas de N personas */ lo = zd(e, 0), hi = g.L - zd(e, 1), s0 = lo + rnd() * (hi - lo), sd0 = rnd() < .5 ? 1 : -1; if (!okAt(e, sd0, s0)) { if (++guard > 4000) break; continue; }
     const grp = { e, s: s0, dir: rnd() < .5 ? 1 : -1, side: sd0, sp: .9 + rnd() * .55, mode: 'walk', cl: 0, k, vis: true, t: 0, cool: rnd() * 6, x: 0, z: 0, hd: 0, yo: .15, y: null, members: [], u: 0, v: null, f: 1 };
     for (let i = 0; i < k; i++) { const p = mkPerson(grp, i, k === 4 && i >= 2); grp.members.push(p); people.push(p); }
     if (k === 1 && rnd() < .1) { grp.members[0].cart = true; grp.members[0].bags = []; grp.members[0].carry = false; } else if (k === 2 && rnd() < .07) grp.members[0].cart = true;
@@ -53,9 +54,9 @@ export function createShopperSim(world, traffic, opts = {}) {
     switch (g.mode) {
       case 'walk': { const sp = g.s; g.s += g.dir * g.sp * dt; const lo = zd(e, 0), hi = gg.L - zd(e, 1); if (g.s > lo && g.s < hi && !okAt(e, g.side, g.s) && okAt(e, g.side, sp)) { g.s = sp; g.dir = -g.dir; }
         if (g.cool <= 0) { for (const v of venues.get(e) || []) if (v.side === g.side && (v.s - sp) * (v.s - g.s) < 0 && rnd() < (v.big ? .6 : .42)) { place(g); enter(g, v); break; } }
-        if (g.mode === 'walk' && (g.s >= hi || g.s <= lo)) { const end = g.s >= hi ? 1 : 0, n = end ? e.b : e.a; g.s = end ? hi : lo; place(g); if (rnd() < (signalised(n) ? .6 : .6) && tryTurn(g, n)) break; if (signalised(n) && (w + 3) / 1.4 + 2.5 < 10.6 && okAt(e, -g.side, g.s)) { g.mode = 'wait'; g.t = 0; } else g.dir = -g.dir; } break; }
-      case 'wait': { const n = g.dir > 0 ? e.b : e.a, ph = sigPhase(simT, n, gg.ax); g.t += dt; if (ph.state === 0 && ph.redLeft >= (w + 3) / 1.4 + 2.5) { g.mode = 'cross'; g.cl = 0; } else if (g.t > 20) { g.mode = 'walk'; g.dir = -g.dir; g.cool = 3; } break; }
-      case 'cross': { g.cl += 1.4 * dt / (w + 3); if (g.cl >= 1) { g.mode = 'walk'; g.side = -g.side; g.dir = -g.dir; g.cl = 0; } break; }
+        if (g.mode === 'walk' && (g.s >= hi || g.s <= lo)) { const end = g.s >= hi ? 1 : 0, n = end ? e.b : e.a; g.s = end ? hi : lo; place(g); if (rnd() < (signalised(n) ? .6 : .6) && tryTurn(g, n)) break; if (signalised(n) && cross(w) < 10.9 && okAt(e, -g.side, g.s)) { g.mode = 'wait'; g.t = 0; } else g.dir = -g.dir; } break; }
+      case 'wait': { const n = g.dir > 0 ? e.b : e.a, ph = sigPhase(simT, n, gg.ax); g.t += dt; if (ph.state === 0 && ph.redLeft >= cross(w)) { g.mode = 'cross'; g.cl = 0; } else if (g.t > 20) { g.mode = 'walk'; g.dir = -g.dir; g.cool = 3; } break; }
+      case 'cross': { g.cl += CV * dt / (w + 3); if (g.cl >= 1) { g.mode = 'walk'; g.side = -g.side; g.dir = -g.dir; g.cl = 0; } break; }
       case 'turn': { g.u += g.sp * dt / g.len; if (g.u >= 1) { const t = g.tn; g.e = t.e; g.s = t.s; g.dir = t.dir; g.side = t.side; g.mode = 'walk'; g.u = 0; place(g); break; }
         g.x = g.p0[0] + (g.p1[0] - g.p0[0]) * g.u; g.z = g.p0[1] + (g.p1[1] - g.p0[1]) * g.u; g.hd = Math.atan2(g.p1[0] - g.p0[0], g.p1[1] - g.p0[1]); break; }
       case 'in': case 'out': { const fw = g.mode === 'in'; g.u += g.sp * 1.05 * dt / g.len; const u = Math.min(1, g.u), a = fw ? g.p0 : g.p1, b2 = fw ? g.p1 : g.p0; g.x = a[0] + (b2[0] - a[0]) * u; g.z = a[1] + (b2[1] - a[1]) * u; g.hd = Math.atan2(b2[0] - a[0], b2[1] - a[1]);

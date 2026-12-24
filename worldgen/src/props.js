@@ -48,6 +48,13 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
       push((xL - gap / 2) / 2, dd, xL * -1 - gap / 2, b.rotation); push((xR + gap / 2) / 2, dd, xR - gap / 2, b.rotation);
       const sl = d + 6.2, [sx0, sz0] = L(xR, .1); if (hr > .4 && sdf.at(sx0, sz0) > 2) push(xR, .1, sl, b.rotation + Math.PI / 2);
       if (!nl && hl > .4) { const [qx, qz] = L(xL, .1); if (sdf.at(qx, qz) > 2) push(xL, .1, sl, b.rotation + Math.PI / 2); } }); }
+  /* los coches aparcados nunca se solapan con las vallas (la valla manda): se retiran los que tocan algun tramo */
+  { const fences = props.filter((p) => p.type === 'fence'); if (fences.length) { const fh = new Map(), FK = 24;
+      for (const f of fences) { const R = f.len / 2 + 3; for (let i = Math.floor((f.x - R) / FK); i <= Math.floor((f.x + R) / FK); i++) for (let j = Math.floor((f.z - R) / FK); j <= Math.floor((f.z + R) / FK); j++) { const k = i + ',' + j; (fh.get(k) || fh.set(k, []).get(k)).push(f); } }
+      const hits = (car) => { for (const f of fh.get(Math.floor(car.x / FK) + ',' + Math.floor(car.z / FK)) || []) { const cs = Math.cos(f.rot), sn = Math.sin(f.rot), dx = car.x - f.x, dz = car.z - f.z, lx = dx * cs - dz * sn, lz = dx * sn + dz * cs, hl = f.len / 2;
+          /* coche: ~2.1 x 4.8 m con su eje largo en 'rot'; muestras sobre su eje en el sistema local de la valla */
+          const ch = Math.cos(car.rot - f.rot), sh = Math.sin(car.rot - f.rot); for (const q of [-2.5, -1.2, 0, 1.2, 2.5]) for (const w of [-1.1, 0, 1.1]) { const px = lx + q * sh + w * ch, pz = lz + q * ch - w * sh; if (Math.abs(px) < hl + .3 && Math.abs(pz) < .6) return true; } } return false; };
+      for (let i = props.length - 1; i >= 0; i--) if (props[i].type === 'car' && hits(props[i])) props.splice(i, 1); } }
   /* puertas de garaje donde una calle entra o sale de un edificio (sin rng) */
   { for (const b of buildings) { if (['torii', 'garden', 'civic_plaza', 'historic_monument', 'cn_gate', 'landing_pad'].includes(b.archetype)) continue; const W = b.dimensions.width / 2, D = b.dimensions.depth / 2, c = Math.cos(b.rotation), s = Math.sin(b.rotation); let n = 0;
       for (const e of graph.edges) { if (e.bridge || e.width > 12 || n >= 4) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b]; if (Math.hypot(A.x - b.position.x, A.z - b.position.z) > e.length + Math.hypot(W, D) + 2 && Math.hypot(B.x - b.position.x, B.z - b.position.z) > e.length + Math.hypot(W, D) + 2) continue;
