@@ -1,0 +1,112 @@
+{
+ "kurita:11": {
+  "settings": {
+   "pixelRatio": 2,
+   "shadowsEnabled": true,
+   "sunCast": true,
+   "shadowMap": [
+    2048,
+    2048
+   ],
+   "lights": 2,
+   "antialias": true,
+   "fogFar": 2600,
+   "quality": "medium",
+   "clouds": true,
+   "matTypes": {
+    "plank": "MeshStandardMaterial",
+    "floor": "MeshStandardMaterial",
+    "wood": "MeshStandardMaterial",
+    "metal": "MeshStandardMaterial",
+    "win": "MeshStandardMaterial",
+    "plain": "MeshStandardMaterial",
+    "glass": "MeshStandardMaterial",
+    "roof": "MeshStandardMaterial",
+    "foliage": "MeshStandardMaterial"
+   }
+  },
+  "aerial": {
+   "draws": 368,
+   "tris": 5219534,
+   "shadowDraws": 120,
+   "shadowTris": 2613395,
+   "geoMB": 236.1,
+   "texMB": 26.6,
+   "byMat": {
+    "MeshBasicMaterial": 6,
+    "MeshStandardMaterial": 360,
+    "MeshLambertMaterial": 1,
+    "ShaderMaterial": 1
+   }
+  },
+  "walk": {
+   "draws": 181,
+   "tris": 4414435,
+   "shadowDraws": 228,
+   "shadowTris": 3109437,
+   "geoMB": 299.7,
+   "texMB": 26.6,
+   "byMat": {
+    "MeshBasicMaterial": 6,
+    "MeshStandardMaterial": 173,
+    "MeshLambertMaterial": 1,
+    "ShaderMaterial": 1
+   }
+  }
+ },
+ "davion:12": {
+  "settings": {
+   "pixelRatio": 2,
+   "shadowsEnabled": true,
+   "sunCast": true,
+   "shadowMap": [
+    2048,
+    2048
+   ],
+   "lights": 2,
+   "antialias": true,
+   "fogFar": 2600,
+   "quality": "medium",
+   "clouds": true,
+   "matTypes": {
+    "plank": "MeshStandardMaterial",
+    "floor": "MeshStandardMaterial",
+    "wood": "MeshStandardMaterial",
+    "metal": "MeshStandardMaterial",
+    "win": "MeshStandardMaterial",
+    "plain": "MeshStandardMaterial",
+    "glass": "MeshStandardMaterial",
+    "roof": "MeshStandardMaterial",
+    "foliage": "MeshStandardMaterial"
+   }
+  },
+  "aerial": {
+   "draws": 319,
+   "tris": 4041355,
+   "shadowDraws": 126,
+   "shadowTris": 2022220,
+   "geoMB": 157.6,
+   "texMB": 27,
+   "byMat": {
+    "MeshBasicMaterial": 6,
+    "MeshStandardMaterial": 311,
+    "MeshLambertMaterial": 1,
+    "ShaderMaterial": 1
+   }
+  },
+  "walk": {
+   "draws": 163,
+   "tris": 3576389,
+   "shadowDraws": 243,
+   "shadowTris": 2208950,
+   "geoMB": 182.1,
+   "texMB": 27,
+   "byMat": {
+    "MeshBasicMaterial": 6,
+    "MeshStandardMaterial": 155,
+    "MeshLambertMaterial": 1,
+    "ShaderMaterial": 1
+   }
+  }
+ }
+}
