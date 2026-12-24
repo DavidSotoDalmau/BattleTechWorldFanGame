@@ -5,14 +5,14 @@
 /* huellas de parcela [wmin,wmax,dmin,dmax,hmin,hmax,material] de los arquetipos nuevos que salen de familias */
 export const IDENTITY_FOOT = {
   tudor_house: [9, 13, 10, 14, 8, 11, 'wood'], baroque_block: [22, 36, 15, 21, 16, 26, 'stone'], baroque_palace: [44, 66, 30, 42, 20, 30, 'stone'],
-  corp_complex: [56, 90, 40, 58, 20, 36, 'concrete'], terrace_house: [10, 15, 10, 14, 7, 12, 'stucco'],
+  corp_complex: [56, 90, 40, 58, 20, 36, 'concrete'], terrace_house: [10, 15, 10, 14, 7, 12, 'stucco'], jp_ministry: [20, 32, 15, 20, 12, 22, 'concrete'],
 };
 /* altura por defecto de los hitos nuevos y material de piedra */
-export const IDENTITY_LANDMARK_H = { norman_castle: 34, gothic_cathedral: 36, shrine_compound: 12, baroque_palace: 28, parliament_hall: 30, ceremonial_square: 3, pailou: 14, city_gate: 22 };
-export const IDENTITY_STONE = ['norman_castle', 'gothic_cathedral', 'baroque_palace', 'parliament_hall', 'city_gate'];
+export const IDENTITY_LANDMARK_H = { norman_castle: 34, gothic_cathedral: 36, shrine_compound: 12, baroque_palace: 28, parliament_hall: 30, ceremonial_square: 3, pailou: 14, city_gate: 22, jp_palace_compound: 14, jp_plaza: 10 };
+export const IDENTITY_STONE = ['norman_castle', 'gothic_cathedral', 'baroque_palace', 'parliament_hall', 'city_gate', 'jp_palace_compound', 'jp_plaza'];
 /* arquetipos de infraestructura/hito sin puerta de calle, sin camino de losas ni puerta de garaje */
-export const IDENTITY_NODOOR = ['norman_castle', 'gothic_cathedral', 'shrine_compound', 'parliament_hall', 'ceremonial_square', 'pailou', 'city_gate', 'terrace_wall', 'smokestack', 'rail_siding'];
-export const IDENTITY_ARCHETYPES = ['norman_castle', 'gothic_cathedral', 'tudor_house', 'shrine_compound', 'baroque_palace', 'baroque_block', 'corp_complex', 'parliament_hall', 'terrace_house', 'pailou', 'city_gate', 'ceremonial_square', 'terrace_wall', 'smokestack', 'rail_siding'];
+export const IDENTITY_NODOOR = ['norman_castle', 'gothic_cathedral', 'shrine_compound', 'parliament_hall', 'ceremonial_square', 'pailou', 'city_gate', 'terrace_wall', 'smokestack', 'rail_siding', 'jp_palace_compound', 'jp_plaza'];
+export const IDENTITY_ARCHETYPES = ['norman_castle', 'gothic_cathedral', 'tudor_house', 'shrine_compound', 'baroque_palace', 'baroque_block', 'corp_complex', 'parliament_hall', 'terrace_house', 'pailou', 'city_gate', 'ceremonial_square', 'terrace_wall', 'smokestack', 'rail_siding', 'jp_ministry', 'jp_palace_compound', 'jp_plaza'];
 
 const ST = '#9b968a', STL = '#b9b4a6', STD = '#77736a', SL = '#3f464c', DK = '#17181b';
 
@@ -227,6 +227,59 @@ export function identityBuild(arc, A, b, pal, r) {
       for (let i = 0; i < n; i++) A.box(-L / 2 + .9 + i * (L - 1.8) / (n - 1), .26, 0, .3, .14, 2.7, '#4a3a2c', 'wood');
       for (const s of [-1, 1]) A.box(0, .4, s * .72, L, .16, .12, '#3a3d42', 'metal');
       const wag = Math.min(2, Math.floor(L / 16)); for (let k = 0; k < wag; k++) { const x = -L / 2 + 9 + k * 14; A.box(x, .75, 0, 10.6, .5, 2.7, '#2a2d32', 'plain'); A.box(x, 1.25, 0, 10.4, 2.4, 2.6, r.pick(['#7a3a2e', '#4a5a4a', '#5a4a3a']), 'plain'); A.box(x, 3.65, 0, 10.6, .2, 2.8, '#2d3036', 'plain'); }
+      break; }
+    case 'jp_ministry': { /* Pulido 46: ministerio de la capital Kurita: zocalo de piedra, cuerpo de oficinas con ventanas y tejado japones de teja gris con porche de entrada */
+      const wall = r.pick(['#d9cfba', '#cfc6b0', '#e2dccb', '#bfb8a8']), roof = '#2a2630', gold = '#c9a64a', RED = '#a3141c', ph = 1.4, rh = Math.min(5.2, h * .26), bodyH = Math.max(5, h - ph - rh), tall = h > 17;
+      A.box(0, 0, 0, w, ph, d, '#8d8a82', 'plain'); A.box(0, ph, 0, w * .94, bodyH, d * .94, wall, 'win'); A.box(0, ph + bodyH - .2, 0, w * .98, .4, d * .98, '#4a4d52', 'plain');
+      A.hip(0, ph + bodyH, 0, w * 1.12, rh, d * 1.14, roof); A.box(0, ph + bodyH + rh, 0, w * .26, .3, d * .22, gold, 'plain');
+      for (const s2 of [-1, 1]) A.cone(s2 * w * .13, ph + bodyH + rh - .1, 0, .3, 1.4, gold, 5);
+      if (tall) { const uh = 3.4; A.box(0, ph + bodyH + rh * .5, 0, w * .5, uh, d * .5, wall, 'win'); A.hip(0, ph + bodyH + rh * .5 + uh, 0, w * .62, rh * .5, d * .62, roof); }
+      const px = w * .16; A.box(0, ph, d * .47 + 1.1, px * 2 + 3, 3.9, 2.6, wall, 'plain'); A.hip(0, ph + 3.9, d * .47 + 1.1, px * 2 + 5.6, 1.7, 4.6, roof); for (const s2 of [-1, 1]) A.cyl(s2 * (px + .8), ph, d * .47 + 2.2, .26, 3.9, RED, 'plain', 8); A.box(0, ph, d * .5 + 2.6, 5.4, .3, 2.2, '#a29f96', 'plain');
+      break; }
+    case 'jp_plaza': { /* plaza ceremonial de Kurita: losas de piedra, torii monumental hacia la avenida, estela de piedra negra, linternas y cerezos */
+      const GR = '#cfc8b3', GR2 = '#bdb5a0', RED = '#b01820', K = '#16161a', sp = hd + 8;
+      A.box(0, 0, 0, w, .18, d, GR, 'plain'); A.box(0, .18, 0, w * .96, .03, d * .96, GR2, 'floor'); A.box(0, .18, hd + 5.5, 24, .14, 11.2, '#b9b2a0', 'floor'); A.box(0, .21, hd * .0 + 3, 5.6, .03, d + 11, '#8a2f24', 'floor');
+      A.cyl(0, .18, -hd * .2, 7.4, .5, '#8d8a82', 'plain', 18); A.cyl(0, .68, -hd * .2, 6.2, .22, '#a29f96', 'plain', 18); A.box(0, .9, -hd * .2, 2.6, 8.4, 1.3, '#26272b', 'plain'); A.box(0, 8.2, -hd * .2, 3.1, .5, 1.7, '#3a3d44', 'plain'); A.box(0, 4.4, -hd * .2 + .68, 1.2, 2.6, .08, '#c9a64a', 'plain'); A.cone(0, 8.7, -hd * .2, .7, 1.6, '#c9a64a', 5);
+      { const px = 12.2; for (const s2 of [-1, 1]) A.cyl(s2 * px, 0, sp, .72, 11.4, RED, 'plain', 10, .62); A.box(0, 9.6, sp, px * 2 + 3.6, .7, 1.3, K, 'plain'); A.box(0, 8.7, sp, px * 2 + .6, .55, .7, RED, 'plain'); A.box(0, 10.2, sp, 1.0, 1.4, .6, RED, 'plain'); A.box(0, 11.4, sp, px * 2 + 5, .4, 1.5, K, 'plain'); }
+      for (const z of [-hd * .7, -hd * .3 + 3, hd * .15, hd * .55]) for (const s2 of [-1, 1]) lantern(A, s2 * 5.4, z, 1.1);
+      for (const [x, z] of [[-hw + 3, -hd + 3], [hw - 3, -hd + 3], [-hw + 3, hd - 4], [hw - 3, hd - 4]]) { A.cyl(x, .18, z, .3, 2.6, '#4a3524', 'wood', 6); A.cone(x, 2.2, z, 2.7, 3.2, '#e8a8b8', 7); A.cone(x, 3.8, z, 1.8, 2.2, '#f0bccb', 7); }
+      break; }
+    case 'jp_palace_compound': { /* Pulido 46: palacio imperial Kurita. Recinto de muro blanco con zocalo de piedra y teja gris, foso opcional, puerta principal (mon) hacia la avenida, torii de acceso, sala principal de tejados escalonados, patio de grava rastrillada, ala lateral, jardin con estanque, puente arqueado y casa de te */
+      const WL = 29, WT = '#2d5f78', PL = '#efe9d8', CAP = '#2a2630', RED = '#b01820', STB = '#8d8a82', GR = '#d9d3c0', GRL = '#bdb5a0', GOLD = '#c9a64a', WOOD = '#6b4a2a', moat = (Math.abs(Math.round(b.position.x * 7 + b.position.z * 13)) % 2) === 0, gate = 5.6;
+      A.box(0, 0, 0, 70, .1, 70, moat ? '#9d9684' : '#cfc7b0', 'floor');
+      if (moat) { const mw = 5, mc = WL + 1.6 + mw / 2; A.box(0, 0, -mc, 70, .16, mw, WT, 'plain'); A.box(-mc, 0, 0, mw, .16, 70, WT, 'plain'); A.box(mc, 0, 0, mw, .16, 70, WT, 'plain'); A.box(-(gate + (35 - gate) / 2), 0, mc, 35 - gate, .16, mw, WT, 'plain'); A.box(gate + (35 - gate) / 2, 0, mc, 35 - gate, .16, mw, WT, 'plain');
+        A.box(0, 0, mc, gate * 2, .16, mw, WT, 'plain'); A.box(0, .08, mc, 8.6, .3, mw + .8, WOOD, 'wood'); for (const sx of [-1, 1]) A.box(sx * 4.1, .38, mc, .22, .9, mw + .8, RED, 'plain'); }
+      A.box(0, .1, 0, WL * 2 - 2, .04, WL * 2 - 2, GR, 'floor');
+      const wallBox = (x, z, ww, dd) => { A.box(x, 0, z, ww, 1.4, dd, STB, 'plain'); A.box(x, 1.4, z, ww - .2, 2.3, dd - .2, PL, 'plain'); A.box(x, 3.7, z, ww + .5, .45, dd + .5, CAP, 'plain'); };
+      wallBox(0, -WL, WL * 2 + 1.4, 1.4); wallBox(-WL, 0, 1.4, WL * 2); wallBox(WL, 0, 1.4, WL * 2); wallBox(-(gate + (WL - gate) / 2), WL, WL - gate, 1.4); wallBox(gate + (WL - gate) / 2, WL, WL - gate, 1.4);
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * WL, z = sz * WL; A.box(x, 0, z, 7.4, 1.6, 7.4, STB, 'plain'); A.box(x, 1.6, z, 5.8, 4.4, 5.8, PL, 'plain'); A.hip(x, 6.0, z, 8.6, 2.6, 8.6, CAP); A.hip(x, 8.4, z, 4.2, 1.4, 4.2, CAP); A.cone(x, 9.8, z, .25, 1.1, GOLD, 5); }
+      /* mon: cuatro pilares rojos, viga y tejado doble */
+      for (const s2 of [-1, 1]) for (const dz of [-1.5, 1.5]) A.cyl(s2 * (gate - .4), 0, WL + dz, .42, 6.0, RED, 'plain', 8);
+      A.box(0, 5.6, WL, gate * 2 + 1.6, .6, 4.4, '#16161a', 'plain'); A.hip(0, 6.2, WL, gate * 2 + 5.6, 2.2, 8.6, CAP); A.box(0, 8.4, WL, gate * 1.6, 1.4, 4.2, PL, 'plain'); A.hip(0, 9.8, WL, gate * 1.6 + 3, 1.7, 6.4, CAP); for (const s2 of [-1, 1]) A.cone(s2 * (gate * .8 + 1), 11.3, WL, .3, 1.5, GOLD, 5);
+      /* acceso: camino de losas, torii y linternas hasta la avenida */
+      A.box(0, .1, 46, 9, .06, 22, '#a59f8f', 'floor');
+      { const px = 5.4, zt = 46; for (const s2 of [-1, 1]) A.cyl(s2 * px, 0, zt, .46, 7.4, RED, 'plain', 10, .4); A.box(0, 6.2, zt, px * 2 + 3.2, .55, 1.0, '#16161a', 'plain'); A.box(0, 5.3, zt, px * 2 + .6, .4, .5, RED, 'plain'); A.box(0, 5.9, zt, .6, .8, .45, RED, 'plain'); }
+      for (const z of [40, 51]) for (const s2 of [-1, 1]) lantern(A, s2 * 6.4, z, 1.1);
+      /* patio de grava rastrillada (kare-sansui) con rocas y camino procesional */
+      for (let i = -9; i <= 9; i++) { if (Math.abs(i) < 2) continue; A.box(i * 2.4, .14, 12, .16, .03, 24, GRL, 'floor'); }
+      A.box(0, .14, 14.5, 4.4, .05, 27, '#8f8a7e', 'floor');
+      for (const [x, z, sc] of [[-15, 10, 1.1], [11, 16, .9], [18, 7, 1.3], [-8, 20, .8]]) { A.tbox(x, .6 * sc, z, 2.6 * sc, 1.4 * sc, 1.9 * sc, '#6e6a62', .1, x); A.tbox(x + .9 * sc, .35 * sc, z + .5, 1.3 * sc, .8 * sc, 1.1 * sc, '#7c776d', 0, 1); A.cyl(x, .1, z, 2.3 * sc, .08, '#5f7f4b', 'plain', 8); }
+      /* sala principal (shinden): plataforma, columnas rojas, veranda y tres tejados escalonados */
+      const hz = -8; A.box(0, 0, hz, 36, 1.6, 19, STB, 'plain'); for (let k = 0; k < 4; k++) A.box(0, 0, hz + 9.5 + 1.8 - k * .55, 7, .4 + k * .4, .6, '#a29f96', 'plain');
+      A.box(0, 1.6, hz, 28, 5.2, 11, PL, 'plain'); A.box(0, 1.6, hz + 5.6, 29, .3, 2.6, '#7a5a3a', 'wood');
+      for (let i = 0; i <= 8; i++) A.cyl(-14 + i * 3.5, 1.9, hz + 6.6, .3, 5.0, RED, 'plain', 8); A.box(0, 6.4, hz + 5.7, 30, .5, .5, '#16161a', 'plain'); A.box(0, 2.2, hz + 5.52, 6.6, 3.8, .2, '#241209', 'plain'); for (const s2 of [-1, 1]) A.box(s2 * 9, 2.6, hz + 5.52, 6, 2.6, .12, '#3a3226', 'plain');
+      A.hip(0, 6.8, hz, 38, 3.4, 21.5, CAP); A.box(0, 10.0, hz, 22, 4.2, 9, PL, 'plain'); A.hip(0, 14.2, hz, 27, 3.4, 13.4, CAP); A.hip(0, 17.4, hz, 12, 2.1, 6.2, CAP);
+      A.box(0, 19.4, hz, 8, .3, .5, GOLD, 'plain'); for (const s2 of [-1, 1]) { A.cone(s2 * 4.4, 19.3, hz, .35, 2.4, GOLD, 5); A.cone(s2 * 13.4, 17.0, hz, .3, 2.0, GOLD, 5); }
+      for (const s2 of [-1, 1]) { const x = s2 * 25; A.box(x, 0, -4, 12, 1.0, 11, STB, 'plain'); A.box(x, 1.0, -4, 10, 3.8, 8.6, PL, 'plain'); A.hip(x, 4.8, -4, 13.4, 2.8, 12, CAP); A.box(s2 * 17.6, 0, -7, 7.6, 3.0, 2.6, '#8a6a4a', 'wood'); A.hip(s2 * 17.6, 3.0, -7, 8.8, 1.2, 4.2, CAP); }
+      /* jardin norte: estanque con isla, puente arqueado de madera roja, casa de te, farolas de piedra */
+      const px0 = -8, pz0 = -21; A.cyl(px0, .1, pz0, 7.7, .06, '#6e6a62', 'plain', 18); A.cyl(px0, .12, pz0, 7.0, .1, WT, 'plain', 18); A.cyl(px0 + 6, .1, pz0 - 1.4, 4.6, .06, '#6e6a62', 'plain', 14); A.cyl(px0 + 6, .12, pz0 - 1.4, 4.0, .1, WT, 'plain', 14); A.cyl(px0 - 5.5, .1, pz0 + 1.2, 4.2, .06, '#6e6a62', 'plain', 14); A.cyl(px0 - 5.5, .12, pz0 + 1.2, 3.6, .1, WT, 'plain', 14);
+      { const n = 7, bx0 = px0 - 7.2, bz = pz0 + .4, Lb = 14.4; for (let i = 0; i < n; i++) { const t = (i + .5) / n, y = .32 + 1.6 * (1 - (2 * t - 1) ** 2); A.box(bx0 + t * Lb, y - .15, bz, Lb / n + .1, .3, 2.6, '#a3141c', 'plain'); } for (const s2 of [-1, 1]) for (let i = 0; i <= n; i++) { const t = i / n, y = .32 + 1.6 * (1 - (2 * t - 1) ** 2); A.box(bx0 + t * Lb, y, bz + s2 * 1.2, .16, .9, .16, '#16161a', 'plain'); } }
+      A.cyl(px0 + 2, .1, pz0 - 1, 1.2, .5, '#6e6a62', 'plain', 7); A.cone(px0 + 2, .5, pz0 - 1, 1.6, 2.4, '#2e5a35', 7);
+      A.box(20, 0, -21, 8, .6, 8, STB, 'plain'); A.box(20, .6, -21, 5.6, 3.0, 5.6, PL, 'plain'); A.hip(20, 3.6, -21, 9.6, 2.5, 9.6, '#8a7a5a'); A.box(20, .6, -17.4, 2.4, .12, 3, '#8f8a7e', 'floor');
+      for (const [x, z] of [[-14.5, -17], [-1.5, -18], [-12, -26], [8, -16]]) lantern(A, x, z, .9);
+      const pine = (x, z, sc) => { A.cyl(x, .1, z, .32 * sc, 3.0 * sc, '#4a3524', 'wood', 6); A.cone(x, 1.4 * sc, z, 2.3 * sc, 3.0 * sc, '#2e5a35', 7); A.cone(x, 2.9 * sc, z, 1.7 * sc, 2.5 * sc, '#37663d', 7); A.cone(x, 4.2 * sc, z, 1.05 * sc, 1.9 * sc, '#2e5a35', 7); };
+      for (const [x, z, sc] of [[-24, -24, 1.2], [24, -25, 1.1], [-24, 4, 1], [24, 8, 1.1], [-20, 22, .9], [22, 22, .9], [2, -26, 1.1], [-26, -10, 1]]) pine(x, z, sc);
+      for (const [x, z, c] of [[-4, -27, '#e8a8b8'], [14, -27, '#d9795a'], [-17, 25, '#e8a8b8'], [17, 25, '#d9795a']]) { A.cyl(x, .1, z, .28, 2.4, '#4a3524', 'wood', 6); A.cone(x, 2.0, z, 2.6, 2.4, c, 7); A.cone(x, 3.6, z, 1.7, 1.8, c, 7); }
       break; }
     default: A.box(0, 0, 0, w, h, d, W(), 'win'); }
 }

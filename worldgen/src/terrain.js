@@ -19,8 +19,8 @@ export function generateTerrain(seed, faction, rng, config = {}) {
     let a = N.fbm(x * P.scale, z * P.scale, 5) * .5 + .5;
     if (P.ridged) a = lerp(a, N.ridged(x * P.scale * .8 + 11, z * P.scale * .8 - 7, 5), P.ridged);
     let h = a * P.amp;
-    if (P.bowl) h *= .15 + .85 * sm(180, 900, d); else h = lerp(P.amp * .22, h, sm(P.coreFlat * .5, P.coreFlat * 2.4, d));
-    if (P.terrace) { const q = h / P.terraceStep, f = q - Math.floor(q), st = (Math.floor(q) + sm(.25, .75, f)) * P.terraceStep; h = lerp(h, st, P.terrace); }
+    if (P.bowl) h *= .15 + .85 * sm(180, 900, d); else h = lerp(P.amp * .22, h, sm(P.coreFlat * .5, P.coreFlat * (P.coreBlend ? 4.2 : 2.4), d)); /* Pulido 46: con coreBlend el llano del nucleo sube suavemente hacia las colinas (sin muro de ladera a 80 m) */
+    if (P.terrace) { const q = h / P.terraceStep, f = q - Math.floor(q), st = (Math.floor(q) + sm(.25, .75, f)) * P.terraceStep; h = lerp(h, st, P.coreBlend ? P.terrace * sm(P.coreFlat * 1.3, P.coreFlat * 2.8, d) : P.terrace); } /* Pulido 46: coreBlend funde las terrazas con el nucleo plano (sin anillos de escalones alrededor del nucleo) */
     h += 3;
     if (hasRiver) { const dr = Math.abs(x - riverX(z)); h = lerp(h, 2.6, sm(150, riverW + 8, dr)); h = lerp(h, -3.2, sm(riverW + 8, riverW - 6, dr)); }
     if (lake) { const dl = Math.hypot(x - lake.x, z - lake.z); h = lerp(h, 2.4, sm(lake.r + 90, lake.r + 8, dl)); h = lerp(h, -3, sm(lake.r + 8, lake.r - 8, dl)); }

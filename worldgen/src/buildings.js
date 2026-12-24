@@ -17,6 +17,8 @@ export const FOOT = { // familia: [wmin,wmax,dmin,dmax,hmin,hmax,material]
   renaissance_palace: [44, 70, 30, 44, 22, 32, 'stone'], domed_hall: [30, 44, 30, 44, 25, 38, 'stone'], port_crane_shed: [36, 60, 28, 40, 12, 20, 'steel'], mech_factory: [70, 110, 50, 80, 28, 40, 'steel'],
   shopping_mall: [60, 92, 50, 62, 10.4, 16, 'concrete'], shop_row: [24, 44, 12, 17, 6.2, 11, 'stucco'],
 };
+/* Pulido 46: huellas estrechas de las manzanas densas de gobierno de Kurita (bloques de ~36 m entre calles) */
+const GOV_FOOT = { jp_ministry: [24, 36, 16, 22], corp_tower: [26, 35, 24, 33], jp_apartment: [14, 22, 13, 17] }, GOV_MIN = { jp_ministry: 14, corp_tower: 20, jp_apartment: 12 }, GOV_DMIN = { jp_ministry: 12, corp_tower: 18, jp_apartment: 11 };
 Object.assign(FOOT, IDENTITY_FOOT); /* Pulido 39: arquetipos de identidad */
 const SIZE = { historical: 1, residential_low: 1, residential_high: 1, commercial: 1, government: 1, industrial: 1, military: 1, cultural: 1, spaceport: 1 };
 const MAXRANGE = { wood: 2.6, concrete: 3.2, glass: 3.2, steel: 3.5, reinforced: 3.5, stone: 3, stucco: 2.8 };
@@ -44,10 +46,10 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   const corners = (r) => { const o = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) o.push([r.x + r.tx * r.hw * a - r.tz * r.hd * b, r.z + r.tz * r.hw * a + r.tx * r.hd * b]); return o; };
   /* hitos primero */
   let id = 0; const bid = () => 'building_' + String(++id).padStart(4, '0');
-  for (const L of landmarks) { if (farM && farM(L.x, L.z)) continue; const w = L.w || L.radius * 1.2, d = L.d || L.radius * 1.0, h = { ...IDENTITY_LANDMARK_H, jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18, landing_pad: 6 }[L.archetype] || 24;
+  for (const L of landmarks) { if (farM && farM(L.x, L.z)) continue; const w = L.w || L.radius * 1.2, d = L.d || L.radius * 1.0, h = { ...IDENTITY_LANDMARK_H, jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, jp_palace_compound: 14, jp_plaza: 10, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18, landing_pad: 6 }[L.archetype] || 24;
     const rot = L.rot !== undefined ? L.rot : Math.atan2(core.x - L.x, core.z - L.z); const mat = ([...IDENTITY_STONE, 'jp_castle', 'mountain_fortress', 'government_palace', 'renaissance_palace', 'university', 'historic_monument'].includes(L.archetype)) ? 'stone' : 'reinforced';
     const b = { id: bid(), faction: F.id, district: L.district >= 0 ? Dm.districts[L.district].type : 'government', archetype: L.archetype, landmark: true, key: L.key, position: { x: L.x, y: L.y, z: L.z }, rotation: rot, dimensions: { width: w, height: h, depth: d },
-      structure: { material: mat, integrity: w * d * h * .12, maxIntegrity: w * d * h * .12, armor: 150 }, tactical: { blocksLineOfSight: L.archetype !== 'garden' && L.archetype !== 'civic_plaza' && L.archetype !== 'landing_pad', coverValue: .9, traversable: L.archetype === 'garden' || L.archetype === 'civic_plaza' || L.archetype === 'landing_pad' }, destructionState: 'intact', foundation: { level: L.y, depth: 0 } };
+      structure: { material: mat, integrity: w * d * h * .12, maxIntegrity: w * d * h * .12, armor: 150 }, tactical: { blocksLineOfSight: L.archetype !== 'garden' && L.archetype !== 'civic_plaza' && L.archetype !== 'landing_pad' && L.archetype !== 'jp_plaza', coverValue: .9, traversable: L.archetype === 'garden' || L.archetype === 'civic_plaza' || L.archetype === 'landing_pad' || L.archetype === 'jp_plaza' }, destructionState: 'intact', foundation: { level: L.y, depth: 0 } };
     if (L.castle) b.explanade = { rx: L.castle.rx, base: L.castle.base, amp: L.castle.amp, ph: L.castle.ph, ringW: L.castle.ringW, x: L.castle.x, z: L.castle.z };
     out.push(b); put(rect(L.x, L.z, Math.cos(rot), -Math.sin(rot), w / 2, d / 2, 2)); }
   const coreD = (x, z) => Math.hypot(x - core.x, z - core.z);
@@ -92,26 +94,26 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   const edges = graph.edges.filter((e) => !e.bridge && e.kind !== 'access' || e.kind === 'access').slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of edges) { if (e.bridge) continue; if (farM && farM((graph.nodes[e.a].x + graph.nodes[e.b].x) / 2, (graph.nodes[e.a].z + graph.nodes[e.b].z) / 2)) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
     for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3; const rowSb = rng.range(1.5, 3.5);
-      while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId], isCom = D.type === 'commercial';
+      while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId], isCom = D.type === 'commercial', dense = !!(F.identity && F.identity.imperial) && D.type === 'government'; /* Pulido 46: manzanas de gobierno densas (Kurita) */
         if (D.type === 'park' || D.type === 'agricultural' || (e.width < 6 && D.type !== 'historical' && D.type !== 'cultural')) { t += 8; continue; }
         let placed = false, fam = null, fp = null;
         for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(identityFamilies(F, D, e, px + nx * 14, pz + nz * 14, core, Dm) || (F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]])); fp = FOOT[fam]; if (!fp) continue;
         for (let row = 0; row < (isCom ? 1 : 2) && !placed; row++) {
-          const cw = isCom ? COM_FOOT[fam] : null, w0 = cw ? rng.range(cw[0], cw[1]) : rng.range(fp[0], fp[1]), d0 = cw ? rng.range(cw[2], cw[3]) : rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : isCom ? COM_SB : rowSb; rng.range(0, 1);
-          for (const wf of isCom ? [1, .8, .64, .5, .4] : [1]) { /* en el comercial, si no cabe, se prueba una parcela mas estrecha (rellena huecos y esquinas) */
-          const w = wf === 1 ? w0 : Math.max(COM_MIN[fam] || 18, w0 * wf); if (wf < 1 && w >= w0 - 1) continue;
-          for (const df of isCom ? [1, .78] : [1]) { const d = df === 1 ? d0 : Math.max(COM_DMIN[fam] || 12, d0 * df); if (df < 1 && d >= d0 - 1) continue;
+          const cw = isCom ? COM_FOOT[fam] : dense ? GOV_FOOT[fam] : null, w0 = cw ? rng.range(cw[0], cw[1]) : rng.range(fp[0], fp[1]), d0 = cw ? rng.range(cw[2], cw[3]) : rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : isCom ? COM_SB : dense ? 2 : rowSb; rng.range(0, 1);
+          for (const wf of isCom || dense ? [1, .8, .64, .5, .4] : [1]) { /* en el comercial, si no cabe, se prueba una parcela mas estrecha (rellena huecos y esquinas) */
+          const w = wf === 1 ? w0 : Math.max(dense ? GOV_MIN[fam] || 12 : COM_MIN[fam] || 18, w0 * wf); if (wf < 1 && w >= w0 - 1) continue;
+          for (const df of isCom || dense ? [1, .78] : [1]) { const d = df === 1 ? d0 : Math.max(dense ? GOV_DMIN[fam] || 11 : COM_DMIN[fam] || 12, d0 * df); if (df < 1 && d >= d0 - 1) continue;
           const off = e.width / 2 + 3 + setback + d / 2 + row * (d + 6), cx = A.x + ux * (t + w / 2) + nx * off, cz = A.z + uz * (t + w / 2) + nz * off, r = rect(cx, cz, ux, uz, w / 2, d / 2);
           const pts = corners(r); const ok = Dm.at(cx, cz) >= 0 && Dm.districts[Dm.at(cx, cz)].type !== 'park' && Dm.districts[Dm.at(cx, cz)].type !== 'agricultural' && footOk(r);
           if (!ok) continue; const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs), mat = fp[6];
-          if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18)) continue; if (hit(rect(cx, cz, ux, uz, w / 2, d / 2, isCom ? .05 : 1.2))) continue;
+          if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18)) continue; if (hit(rect(cx, cz, ux, uz, w / 2, d / 2, isCom ? .05 : dense ? .8 : 1.2))) continue;
           const dist = coreD(cx, cz), dens = Math.max(.35, 1 - dist / 850), height = Math.round(fp[4] + (fp[5] - fp[4]) * Math.pow(rng.next(), 1.6) * (fam === 'corp_tower' || fam === 'glass_tower' || fam === 'fut_apartment' || fam === 'cn_tower_block' || fam === 'modern_residential' || fam === 'cn_admin_mega' ? dens : 1));
           const level = Math.max(hs.reduce((a, b) => a + b, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height;
           const b = { id: bid(), faction: F.id, district: D.type, districtId: D.id, archetype: fam, position: { x: cx, y: level, z: cz }, rotation: Math.atan2(-nx, -nz), dimensions: { width: +w.toFixed(1), height, depth: +d.toFixed(1) },
             structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: height > 4, coverValue: mat === 'wood' ? .5 : mat === 'glass' ? .6 : .85, traversable: false },
             destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: e.id, seed: Math.floor(rng.next() * 1e9) };
-          out.push(b); const rc = rect(cx, cz, ux, uz, w / 2, d / 2); put(rc); rcOf.set(b, rc); placed = true; t += w + (isCom ? (rng.chance(.45) ? .12 : rng.range(.3, 2.6)) : rng.range(.5, 2.5)); } } } }
-        if (!placed) t += isCom ? 1 : 4; } } }
+          out.push(b); const rc = rect(cx, cz, ux, uz, w / 2, d / 2); put(rc); rcOf.set(b, rc); placed = true; t += w + (isCom ? (rng.chance(.45) ? .12 : rng.range(.3, 2.6)) : dense ? rng.range(.3, 1.6) : rng.range(.5, 2.5)); } } } }
+        if (!placed) t += isCom ? 1 : dense ? 1.5 : 4; } } }
   frontSidesPass(out, rcOf, hash, K, graph, T);
   return out;
 }

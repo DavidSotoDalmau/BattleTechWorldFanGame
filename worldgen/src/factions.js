@@ -7,17 +7,19 @@ export const driveSideOf = (F) => (F && F.drive === 'left' ? -1 : 1);
 export const FACTIONS = {
   kurita: {
     id: 'kurita', drive: 'left', name: 'Draconis Combine', style: 'mixed-neon',
-    terrain: { amp: 85, scale: 1 / 520, ridged: .55, terrace: .55, terraceStep: 7, river: true, sea: false, snow: false, coreFlat: 90, bowl: 0 },
-    roads: { pattern: 'contour', gridAngleJitter: .25, spacing: { historical: 34, residential_low: 46, residential_high: 52, commercial: 62, government: 70, industrial: 100, military: 120, cultural: 56, park: 0, spaceport: 130 } },
+    terrain: { amp: 85, scale: 1 / 520, ridged: .55, terrace: .55, terraceStep: 7, river: true, sea: false, snow: false, coreFlat: 90, bowl: 0, coreBlend: true },
+    roads: { pattern: 'contour', gridAngleJitter: .25, spacing: { historical: 34, residential_low: 46, residential_high: 52, commercial: 62, government: 58, industrial: 100, military: 120, cultural: 56, park: 0, spaceport: 130 } },
     weights: { historical: 14, residential_low: 20, residential_high: 14, commercial: 12, government: 4, industrial: 12, military: 8, cultural: 10, park: 8, spaceport: 3 },
     families: {
       historical: [['jp_house', 8], ['pagoda', 1], ['temple', 1]], residential_low: [['jp_house', 8], ['jp_apartment', 2]], residential_high: [['fut_apartment', 6], ['jp_apartment', 3]],
-      commercial: [['corp_tower', 5], ['fut_apartment', 3], ['shopping_mall', 3], ['shop_row', 9]], government: [['corp_tower', 3], ['jp_apartment', 1]], industrial: [['factory', 5], ['warehouse', 5]],
+      commercial: [['corp_tower', 5], ['fut_apartment', 3], ['shopping_mall', 3], ['shop_row', 9]], government: [['jp_ministry', 3], ['corp_tower', 6], ['jp_apartment', 2]], industrial: [['factory', 5], ['warehouse', 5]],
       military: [['bunker', 5], ['hangar', 3]], cultural: [['temple', 4], ['pagoda', 2], ['jp_house', 3]], park: [], spaceport: [['terminal', 3], ['hangar', 4], ['warehouse', 2]],
     },
     palette: { wall: ['#2d221b', '#4a3a2c', '#6e6a62', '#d9cfba'], roof: ['#1c1c22', '#2a2630', '#3a2b2b'], accent: '#b3262a', banner: ['#a3141c', '#111114'] },
     landmarks: [
       { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 130, flatten: 1 },
+      { id: 'imperial_compound', archetype: 'jp_palace_compound', site: 'axis', along: 0, radius: 52, w: 72, d: 72, flatten: 1, solid: true, facing: 'axis' }, /* Pulido 46: palacio imperial en el nucleo */
+      { id: 'torii_plaza', archetype: 'jp_plaza', site: 'axis', along: 236, radius: 24, w: 34, d: 34, flatten: 1, blend: 70, solid: true, facing: 'origin' },
       { id: 'castle', archetype: 'jp_castle', site: 'dominant_hill', radius: 34, flatten: 1 },
       { id: 'temple_complex', archetype: 'temple', site: 'hill_near_core', radius: 30, flatten: 1 },
       { id: 'torii', archetype: 'torii', site: 'main_road', radius: 6, flatten: 0, repeat: 3 },
@@ -25,7 +27,7 @@ export const FACTIONS = {
       { id: 'shrine_historic', archetype: 'shrine_compound', site: 'historical', radius: 30, flatten: 1 },
       { id: 'academy', archetype: 'military_academy', site: 'military_edge', radius: 40, flatten: 1 },
     ],
-    identity: { torii: 6, terraces: true, megaCity: true },
+    identity: { torii: 6, terraces: true, megaCity: true, imperial: { width: 22, from: 56, to: 236 } },
     vegetation: { kind: 'cherry', density: .5, mix: [['cherry', .5], ['conifer', .25], ['maple', .25]] }, banners: 'red-black',
   },
   steiner: {

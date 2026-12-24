@@ -16,7 +16,7 @@ function runs(fn, s0, s1, step, ok, minLen = 40) {
 }
 
 export function identityRoads(ctx) {
-  const { F, core, addPoly, classify, axis } = ctx, I = F.identity || {}, ok = (x, z) => classify(x, z)[1] < 2, info = { axis, avenue: null, pailou: [], gate: null, rings: [] };
+  const { F, core, addPoly, classify, axis, landmarks = [] } = ctx, I = F.identity || {}, ok = (x, z) => classify(x, z)[1] < 2, info = { axis, avenue: null, imperial: null, pailou: [], gate: null, rings: [] };
   if (I.avenue && axis) { /* Liao */
     const A = I.avenue, { ox, oz, dx, dz } = axis, end = Math.min(axis.run - 16, 480), P = (t) => [ox + dx * t, oz + dz * t];
     for (const run of runs(P, A.from, end, 8, ok, 60)) { const a = run[0], b = run[run.length - 1]; addPoly([a, b], 'main', A.width, 'avenue'); info.avenue = info.avenue ? { ...info.avenue, x1: b[0], z1: b[1] } : { x0: a[0], z0: a[1], x1: b[0], z1: b[1], width: A.width }; }
@@ -26,6 +26,11 @@ export function identityRoads(ctx) {
     const gridU = Math.round(F.roads.spacing.residential_low * 1.25 / 2), alongX = Math.abs(dz) > .5, base = P(A.cross);
     const line = alongX ? Math.round(base[1] / gridU) * gridU : Math.round(base[0] / gridU) * gridU, Q = (s) => alongX ? [base[0] + s, line] : [line, base[1] + s];
     for (const run of runs(Q, -270, 270, 8, ok, 80)) addPoly([run[0], run[run.length - 1]], 'main', 22, 'axis');
+  }
+  if (I.imperial && axis) { /* Pulido 46 · Kurita: avenida ceremonial recta desde el recinto imperial hasta la plaza del torii (sobre una linea de la rejilla) */
+    const A = I.imperial, { ox, oz, dx, dz } = axis, P = (t) => [ox + dx * t, oz + dz * t], plaza = landmarks.find((l) => l.archetype === 'jp_plaza'), comp = landmarks.find((l) => l.archetype === 'jp_palace_compound');
+    const t0 = comp ? A.from : A.from, t1 = plaza && plaza.along !== undefined ? plaza.along - plaza.radius - 4 : A.to;
+    for (const run of runs(P, t0, t1, 8, ok, 60)) { const a = run[0], b = run[run.length - 1]; addPoly([a, b], 'main', A.width, 'imperial'); info.imperial = info.imperial ? { ...info.imperial, x1: b[0], z1: b[1], t1: Math.hypot(b[0] - ox, b[1] - oz) } : { x0: a[0], z0: a[1], x1: b[0], z1: b[1], width: A.width, t0: Math.hypot(a[0] - ox, a[1] - oz), t1: Math.hypot(b[0] - ox, b[1] - oz) }; }
   }
   if (I.rings) { /* Davion: anillos poligonales suaves y radios alrededor del castillo */
     for (const rr of I.rings) { const N = Math.ceil(rr * 6.283 / 20); for (const run of runs((k) => [core.x + Math.cos(k / N * 6.283) * rr, core.z + Math.sin(k / N * 6.283) * rr], 0, N, 1, ok, 60)) { addPoly(run, 'main', 12, 'local'); info.rings.push(rr); } }
