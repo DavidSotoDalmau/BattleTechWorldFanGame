@@ -1,3 +1,4 @@
+import { buildBridge } from './bridgeGeo.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -166,18 +167,12 @@ export class Viewer {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     { const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); }
     const m = new THREE.Mesh(g, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: 'asphalt_02', b: 'concrete_pavement', selB: true, scaleA: .22, scaleB: .3, str: .95, nk: 1, fade: 260, wet: this.wet, neon: this.neon })); m.receiveShadow = true; return m; }
-  bridgeMesh(w, F) {
-    const nodes = w.roads.nodes, T = w.terrain, geos = [], col = (g, c) => { const cl = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) { a[i] = cl.r; a[i + 1] = cl.g; a[i + 2] = cl.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-    const accent = ['kurita', 'liao'].includes(F.id) ? (F.id === 'kurita' ? '#a3262a' : '#8a2f24') : '#8d8a82';
-    const place = (g, cx, cy, cz, head, pitch) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(cx, cy, cz), new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch, head, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)); g.applyMatrix4(m); return g; };
-    for (const e of w.roads.edges) { if (!e.bridge) continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, head = Math.atan2(ux, uz), yA = Math.max(1.2, A.y) + .75, yB = Math.max(1.2, B.y) + .75, pitch = Math.atan2(yB - yA, L), len = Math.hypot(L, yB - yA), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, my = (yA + yB) / 2, W = e.width;
-      geos.push(place(col(new THREE.BoxGeometry(W, .9, len + .6).toNonIndexed(), '#8b8d92'), mx, my - .45, mz, head, pitch)); // tablero
-      geos.push(place(col(new THREE.BoxGeometry(W - 5.2, .1, len + .6).toNonIndexed(), '#3c3f46'), mx, my + .05, mz, head, pitch)); // asfalto
-      for (const s of [-1, 1]) { geos.push(place(col(new THREE.BoxGeometry(.32, 1.05, len + .6).toNonIndexed(), accent), mx + Math.cos(head) * s * (W / 2 - .16), my + .52 - 0, mz - Math.sin(head) * s * (W / 2 - .16), head, pitch)); // pretil
-        for (let t = 2; t < len - 1; t += 6) { const px = A.x + ux * t * (L / len) + Math.cos(head) * s * (W / 2 - .16), pz = A.z + uz * t * (L / len) + (-Math.sin(head)) * s * (W / 2 - .16), py = yA + (yB - yA) * t / len; geos.push(col(new THREE.BoxGeometry(.5, 1.6, .5).toNonIndexed(), '#3a3d42').translate(px, py + .8, pz)); } }
-      const n = Math.max(1, Math.floor(len / 22)); for (let k = 1; k <= n; k++) { const t = len * k / (n + 1), px = A.x + ux * t * (L / len), pz = A.z + uz * t * (L / len), py = yA + (yB - yA) * t / len, base = Math.min(T.heightAt(px, pz), -1) - 2;
-        geos.push(place(col(new THREE.BoxGeometry(W * .7, py - .9 - base, 1.8).toNonIndexed(), '#7d7f84'), px, (py - .9 + base) / 2, pz, head + Math.PI / 2, 0)); } }
-    if (!geos.length) return new THREE.Group(); const m = new THREE.Mesh(mergeGeometries(geos, false), this.mats.plain); m.castShadow = true; m.receiveShadow = true; return m; }
+  bridgeMesh(w, F) { /* Pulido 44: estructura por faccion y longitud (src/bridgeGeo.js); la cubierta conserva su cota */
+    const nodes = w.roads.nodes, T = w.terrain, grp = new THREE.Group(); this.bridgeMeta = [];
+    for (const e of w.roads.edges) { if (!e.bridge) continue;
+      const r = buildBridge({ A: nodes[e.a], B: nodes[e.b], width: e.width, length: e.length, faction: F.id, seed: w.seed, id: e.id, heightAt: (x, z) => T.heightAt(x, z), waterLevel: T.waterLevel || 0 }); this.bridgeMeta.push({ id: e.id, ...r.meta, parts: undefined });
+      for (const p of r.parts) { const m = new THREE.Mesh(p.geo, this.mats[p.kind] || this.mats.plain); m.castShadow = true; m.receiveShadow = true; grp.add(m); } }
+    return grp; }
   sidewalkMesh(w) { /* acera elevada a nivel de bordillo (.15 m), recortada del SDF por marching squares */
     const S = this.sdf, T = w.terrain, n = S.n, res = S.res, half = S.half, CH = 200, chunks = new Map(), col = new THREE.Color('#b9b4a8'), CB = .15, D = S.data;
     const clip = (poly, f) => { const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b); if (fa >= 0) out.push(a); if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, s: a.s + (b.s - a.s) * t }); } } return out; };
