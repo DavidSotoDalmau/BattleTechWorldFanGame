@@ -209,10 +209,16 @@ export function roadGraph(g, T, F) {
         const r = (B.x - A.x) * (D.z - C.z) - (B.z - A.z) * (D.x - C.x); if (Math.abs(r) < 1e-9) continue; const t = ((C.x - A.x) * (D.z - C.z) - (C.z - A.z) * (D.x - C.x)) / r, u = ((C.x - A.x) * (B.z - A.z) - (C.z - A.z) * (B.x - A.x)) / r; if (t <= .005 || t >= .995 || u <= .005 || u >= .995) continue;
         const nv = V.length; V.push({ id: nv, x: A.x + (B.x - A.x) * t, z: A.z + (B.z - A.z) * t }); g.E[i] = { ...e1, b: nv }; g.E.push({ ...e1, a: nv, b: e1.b }); g.E[j] = { ...e2, b: nv }; g.E.push({ ...e2, a: nv, b: e2.b }); n++; break; } }
     if (!n) break; }
-  const adj = g.V.map(() => []); g.E.forEach((e) => { adj[e.a].push(e); adj[e.b].push(e); });
-  const comp = new Int32Array(g.V.length).fill(-1); let best = -1, bc = 0, nc = 0; const sizes = [];
-  for (let s = 0; s < g.V.length; s++) { if (comp[s] >= 0 || !adj[s].length) continue; let c = 0; const st = [s]; comp[s] = nc; while (st.length) { const u = st.pop(); c++; for (const e of adj[u]) { const v = e.a === u ? e.b : e.a; if (comp[v] < 0) { comp[v] = nc; st.push(v); } } } sizes.push(c); if (c > bc) { bc = c; best = nc; } nc++; }
-  const E2 = g.E.filter((e) => comp[e.a] === best);
+  /* componente principal + limpieza final de puentes (Pulido 42): un puente solo se conserva si AMBOS extremos estan en tierra
+     (fuera del agua) y conectados a la red (grado >= 2); si no, se elimina (mejor sin puente que roto) y se repite */
+  let E2 = g.E, comp, best;
+  for (let it = 0; it < 12; it++) {
+    const adj = g.V.map(() => []); E2.forEach((e) => { adj[e.a].push(e); adj[e.b].push(e); });
+    comp = new Int32Array(g.V.length).fill(-1); best = -1; let bc = 0, nc = 0;
+    for (let s = 0; s < g.V.length; s++) { if (comp[s] >= 0 || !adj[s].length) continue; let c = 0; const st = [s]; comp[s] = nc; while (st.length) { const u = st.pop(); c++; for (const e of adj[u]) { const v = e.a === u ? e.b : e.a; if (comp[v] < 0) { comp[v] = nc; st.push(v); } } } if (c > bc) { bc = c; best = nc; } nc++; }
+    const main = E2.filter((e) => comp[e.a] === best), dg = new Int16Array(g.V.length); main.forEach((e) => { dg[e.a]++; dg[e.b]++; });
+    const wet = (v) => T.heightAt(g.V[v].x, g.V[v].z) < .2, bad = (e) => e.bridge && (wet(e.a) || wet(e.b) || dg[e.a] < 2 || dg[e.b] < 2);
+    const next = main.filter((e) => !bad(e)); if (next.length === main.length) { E2 = main; break; } E2 = next; }
   const used = new Map(); E2.forEach((e) => { [e.a, e.b].forEach((v) => { if (!used.has(v)) used.set(v, used.size); }); });
   const V2 = []; used.forEach((nid, v) => { V2[nid] = { id: nid, x: g.V[v].x, z: g.V[v].z, y: T.heightAt(g.V[v].x, g.V[v].z) }; });
   const E3 = E2.map((e, i) => { const a = used.get(e.a), b = used.get(e.b), len = Math.hypot(V2[a].x - V2[b].x, V2[a].z - V2[b].z); return { id: 'road_' + String(i).padStart(4, '0'), a, b, width: e.w, type: e.bridge ? 'bridge' : e.type, kind: e.kind, length: len, bridge: !!e.bridge, ...streetProfile(e.bridge ? 'bridge' : e.type, e.w, e.bridge ? 0 : (e.ow || 0)), oneway: e.bridge ? 0 : (e.ow || 0),
