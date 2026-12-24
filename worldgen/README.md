@@ -125,3 +125,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 
 ## Pulido 21 — ventanas con vida
 - Reloj nocturno (1 h cada 25 s; atardecer 18:30, noche 21:30, ciclo 18–07 h). Cada ventana tiene su propio horario en el shader (hash por celda de ventana + id de edificio): se enciende entre 17:48 y 21:00, se apaga al irse a dormir entre 22 y 03 h (algunas lechuzas no se apagan), hay luces breves de madrugada (baño/cocina), algunos madrugadores encienden a las 5:30–7:30 y ciertas ventanas parpadean en azul como una tele.
+
+## Pulido 22 — torii detallado y sin puertas de garaje
+- Los monumentos abiertos (torii, jardín, plaza, monumento, puerta china) ya no generan puertas de garaje donde la calle los atraviesa: los coches pasan libremente por debajo.
+- Torii nuevo: pilares cónicos con zócalo de piedra y base negra, nuki con cuñas (kusabi), placa dorada central, kasagi/shimaki con extremos alzados, cuerda ritual con papeles shide y un par de linternas de piedra (tōrō).
