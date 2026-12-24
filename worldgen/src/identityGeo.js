@@ -23,6 +23,19 @@ function merlons(A, x0, z0, x1, z1, y, col, step = 3.2, th = 1.2, hh = 1.1) {
 }
 const lantern = (A, x, z, s = 1) => { A.box(x, 0, z, .9 * s, .25 * s, .9 * s, '#a29f96', 'plain'); A.cyl(x, .25 * s, z, .26 * s, 1.5 * s, '#a29f96', 'plain', 8); A.cyl(x, 1.75 * s, z, .5 * s, .2 * s, '#8d8a82', 'plain', 8); A.box(x, 1.95 * s, z, .55 * s, .55 * s, .55 * s, '#ffd890', 'plain'); A.pyramid(x, 2.5 * s, z, 1.35 * s, .65 * s, 1.35 * s, '#8d8a82'); };
 
+/* Pulido 45: senderos de la explanada (el cesped va en el color del terreno, ver viewer.terrainMesh): explanada de gravilla junto al castillo,
+   camino axial hacia la plaza, 8 senderos radiales y paseo circular. Coordenadas locales del castillo; el anillo se define en el mundo (angulo atan2(dz,dx)). */
+const ringRb = (E, th) => E.base + E.amp[0] * Math.sin(th + E.ph[0]) + E.amp[1] * Math.sin(2 * th + E.ph[1]) + E.amp[2] * Math.sin(3 * th + E.ph[2]);
+function esplanadePaths(A, b) {
+  const E = b.explanade, c = Math.cos(b.rotation), s = Math.sin(b.rotation), toL = (wx, wz) => [wx * c - wz * s, wx * s + wz * c], GR = '#b5ab92', CB = '#9d9585', Y = .05;
+  A.cyl(0, 0, 0, 64, .08, GR, 'floor', 48);
+  const th0 = Math.atan2(c, s), ze = ringRb(E, th0) - 10; /* direccion local +z (puerta) en angulo del mundo */
+  A.box(0, Y, (ze + 30) / 2, 7.5, .08, ze - 30, CB, 'floor');
+  for (let k = 0; k < 8; k++) { const ph = (k + .5) * Math.PI / 4, r0 = 60, r1 = ringRb(E, ph) - 10, rm = (r0 + r1) / 2, [x, z] = toL(Math.cos(ph) * rm, Math.sin(ph) * rm), [dx, dz] = toL(Math.cos(ph), Math.sin(ph)); A.box(x, Y, z, 2.8, .07, r1 - r0, CB, 'floor', Math.atan2(dx, dz)); }
+  const rp = E.rx - 14, n = 60, len = Math.PI * 2 * rp / n + .6;
+  for (let i = 0; i < n; i++) { const ph = (i + .5) / n * Math.PI * 2, [x, z] = toL(Math.cos(ph) * rp, Math.sin(ph) * rp), [dx, dz] = toL(-Math.sin(ph), Math.cos(ph)); A.box(x, Y, z, 3.2, .07, len, CB, 'floor', Math.atan2(dx, dz)); }
+}
+
 export function identityBuild(arc, A, b, pal, r) {
   const { width: w, height: h, depth: d } = b.dimensions, hw = w / 2, hd = d / 2, W = () => r.pick(pal.wall), banner = (pal && pal.banner) || ['#c8a548', '#1c3d8c'];
   switch (arc) {
@@ -48,6 +61,7 @@ export function identityBuild(arc, A, b, pal, r) {
       A.box(kx, y0 + 31.5, kz, .25, 7, .25, '#3a3d42', 'metal'); A.box(kx + 1.6, y0 + 36, kz, 3.2, 2.2, .1, banner[0], 'plain'); A.box(kx + 1.6, y0 + 36, kz + .06, 3.2, .7, .1, banner[1], 'plain');
       A.box(-hw2 * .55, y0, hd * .28, 15, 7, 9, '#b3a88f', 'plain'); A.gable(-hw2 * .55, y0 + 7, hd * .28, 16.4, 5, 10.2, SL); A.box(hw2 * .5, y0, hd * .3, 11, 6, 8, '#b3a88f', 'plain'); A.gable(hw2 * .5, y0 + 6, hd * .3, 12.2, 4.2, 9.2, SL);
       A.cyl(hw2 * .5 - 4, y0, hd * .3 + 6, 1.6, 4, STD, 'plain', 8); /* pozo */
+      if (b.explanade) esplanadePaths(A, b);
       break; }
     case 'gothic_cathedral': {
       const nw = w * .30, aw = w * .19, xN = nw / 2, xA = xN + aw, z1 = hd, zA = -d * .42, nH = h * .62, aH = h * .34, SLATE = '#475057', STC = '#b2ab9a';

@@ -30,7 +30,7 @@ export function detectRoundabouts(graph, T, Dm, zones = [], opts = {}) {
   const wmax = (n) => inc[n].reduce((a, e) => Math.max(a, e.width), 0);
   const cands = [];
   nodes.forEach((N, n) => {
-    const es = inc[n]; if (es.length < 3 || es.some((e) => e.bridge)) return;
+    const es = inc[n]; if (es.length < 3 || es.some((e) => e.bridge || e.kind === 'castle_ring' || e.kind === 'castle_link')) return; /* Pulido 45: sin rotondas en la perimetral del castillo */
     const arms = es.map((e) => { const o = nodes[e.a === n ? e.b : e.a]; return { e, ang: Math.atan2(o.z - N.z, o.x - N.x), hw: e.width / 2, other: e.a === n ? e.b : e.a, ok: drivable(e) }; }).sort((p, q) => p.ang - q.ang);
     const dr = arms.filter((a) => a.ok); if (dr.length < 3) return;
     /* calles: pares colineales + sueltos (solo tramos transitables) */
