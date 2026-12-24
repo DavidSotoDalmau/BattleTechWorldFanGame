@@ -14,7 +14,12 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
   const deg = new Uint8Array(nodes.length), mw = new Float32Array(nodes.length);
   for (const e of edges) { if (e.bridge) continue; deg[e.a]++; deg[e.b]++; for (const n of [e.a, e.b]) mw[n] = Math.max(mw[n], e.width); }
   const G = (e) => e._g || (e._g = (() => { const A = nodes[e.a], B = nodes[e.b], L = e.length; return { A, B, L, ux: (B.x - A.x) / L, uz: (B.z - A.z) / L, ax: Math.abs(B.x - A.x) > Math.abs(B.z - A.z) ? 0 : 1 }; })());
-  const ces = edges.filter((e) => okE(e) && e.length > 40 && e.width >= 7), adj = new Map();
+  let ces = edges.filter((e) => okE(e) && e.length > 26 && e.width >= 6), adj = new Map();
+  const ces0 = ces; { /* podar callejones sin salida y quedarse con la mayor componente conexa */
+    for (let ch = true; ch;) { ch = false; const dg = new Map(); for (const e of ces) for (const n of [e.a, e.b]) dg.set(n, (dg.get(n) || 0) + 1); const k = ces.filter((e) => dg.get(e.a) > 1 && dg.get(e.b) > 1); if (k.length !== ces.length) { ces = k; ch = true; } }
+    const comp = new Map(), ad = new Map(); for (const e of ces) for (const n of [e.a, e.b]) (ad.get(n) || ad.set(n, []).get(n)).push(e); let best = [], id = 0;
+    for (const n0 of ad.keys()) { if (comp.has(n0)) continue; const st = [n0], mem = []; comp.set(n0, id); while (st.length) { const n = st.pop(); mem.push(n); for (const e of ad.get(n)) { const m = e.a === n ? e.b : e.a; if (!comp.has(m)) { comp.set(m, id); st.push(m); } } } if (mem.length > best.length) best = mem; id++; }
+    const bs = new Set(best); ces = ces.filter((e) => bs.has(e.a)); if (ces.length < Math.min(40, ces0.length * .5)) ces = ces0; }
   for (const e of ces) for (const n of [e.a, e.b]) (adj.get(n) || adj.set(n, []).get(n)).push(e);
   const signalised = (n) => deg[n] >= 3 && mw[n] >= 8;
   const laneLat = (e, dir) => dir * e.width * .19, parkLat = (e, dir) => dir * (e.width / 2 - 1.0);
@@ -62,7 +67,7 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
       if (gp < 1e8) { const safe = 5.5 + it.v * .9; if (gp < 4.2) tgt = 0; else if (gp < safe) tgt = Math.min(tgt, lv * (gp - 4.2) / (safe - 4.2)); }
       let latT = laneLat(e, it.dir);
       if (!nxt && it.parkS != null) { const ds = it.parkS - s0; if (ds < 30) latT = parkLat(e, it.dir); if (ds < 40) tgt = Math.min(tgt, Math.sqrt(2 * 2.8 * Math.max(0, ds)) + .15); if (ds <= .5 && it.v < .8) { it.state = 'parked'; it.until = simT + 25 + R() * 50; it.v = 0; it.ox = G(e).uz * parkLat(e, it.dir); it.oz = -G(e).ux * parkLat(e, it.dir); it.t = it.dir > 0 ? it.parkS / L : 1 - it.parkS / L; place(it); return; } it.state = ds < 30 ? 'parking' : 'drive'; }
-      else if (!nxt) { /* vagar: elegir siguiente al acercarse */ if (dn < stopAt + 12 && !it.wn) { const o2 = (adj.get(end) || []).filter((o) => o !== e); it.wn = o2.length ? o2[Math.floor(R() * o2.length)] : null; } if (it.wn) it.route = [{ e: it.wn, dir: legDir(it.wn, end) }]; if (!it.route.length) { if (dn < 6) { it.dir = -it.dir; it.v = 0; } } }
+      else if (!nxt) { /* vagar: elegir siguiente al acercarse */ if (dn < stopAt + 12 && !it.wn) { const o2 = (adj.get(end) || []).filter((o) => o !== e); it.wn = o2.length ? o2[Math.floor(R() * o2.length)] : null; } if (it.wn) it.route = [{ e: it.wn, dir: legDir(it.wn, end) }]; if (!it.route.length) { tgt = Math.min(tgt, Math.sqrt(2 * 3.5 * Math.max(0, dn - 3)) + .2); if (dn < 3.6 && it.v < .5) { it.dir = -it.dir; it.v = 0; it.wn = null; } } }
       if (nxt || it.route[0]) { const nx = it.route[0], sig = signalised(end), red = sig && sigPhase(simT, end, g.ax).state < 2;
         if (deg[end] >= 3) { if (it.res !== end && dn < stopAt + 8) { const blocked = (bk.get(nx.e) || []).some((o) => o.dir === nx.dir && o.state !== 'parked' && prog(o) < 16), taken = busy.get(end) && busy.get(end) !== it; it.wait = (it.v < .3 ? it.wait + dt : 0); const hold = red || taken || (blocked && it.wait < 25);
             if (!hold) { busy.set(end, it); it.res = end; it.wait = 0; } else tgt = Math.min(tgt, Math.sqrt(2 * 4 * Math.max(0, dn - (stopAt - 1.5)))); } }

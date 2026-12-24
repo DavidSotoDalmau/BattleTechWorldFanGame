@@ -110,3 +110,7 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Puertas realistas: embocadura con pilastras y dintel, hoja de madera con paneles, aluminio+vidrio o metal (texturas procedurales `wood`/`metal`), tiradores, escalones, luz; entradas grandes con marquesina y doble puerta de vidrio.
 - Plaza cívica con adoquinado, fuente de dos niveles con agua, bancos, parterres y farolas; jardín con estanque, caminos, parterres floridos y bancos; monumento (obelisco / estatua / arco) sobre plinto escalonado.
 - Árboles de Marik/Liao más consistentes; nuevo `traffic.js` (rutas, aparcamiento, giros, peatones en cebras).
+
+## Pulido 18 — puertas a nivel de calle y tráfico sin U-turns
+- Cada edificio muestrea el terreno frente a su puerta: si queda por encima del suelo se añade escalera (peldaños de ~18 cm, rellano y barandillas laterales); si el terreno queda por encima del umbral (puerta enterrada), la puerta pasa a la fachada lateral con menor desnivel.
+- Tráfico: red de coches podada (sin callejones sin salida, mayor componente conexa; fallback si la red queda demasiado pequeña); en un callejón sin salida los coches frenan hasta parar antes de dar la vuelta, ya no giran 180° en marcha.
