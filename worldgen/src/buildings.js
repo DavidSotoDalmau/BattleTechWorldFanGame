@@ -32,6 +32,20 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
       structure: { material: mat, integrity: w * d * h * .12, maxIntegrity: w * d * h * .12, armor: 150 }, tactical: { blocksLineOfSight: L.archetype !== 'garden' && L.archetype !== 'civic_plaza' && L.archetype !== 'landing_pad', coverValue: .9, traversable: L.archetype === 'garden' || L.archetype === 'civic_plaza' || L.archetype === 'landing_pad' }, destructionState: 'intact', foundation: { level: L.y, depth: 0 } };
     out.push(b); put(rect(L.x, L.z, Math.cos(rot), -Math.sin(rot), w / 2, d / 2, 2)); }
   const coreD = (x, z) => Math.hypot(x - core.x, z - core.z);
+  /* anillo obligatorio de hangares y almacenes alrededor del espaciopuerto (antes de las parcelas de calle) */
+  for (const L of landmarks) { if (L.archetype !== 'landing_pad') continue; let placedN = 0; const want = 8, cand = [];
+    for (let a = 0; a < 36; a++) for (const rr of [185, 205, 225, 245]) cand.push([a * Math.PI / 18 + rng.range(-.06, .06), rr + rng.range(-8, 8), rng.next()]);
+    cand.sort((p, q) => p[2] - q[2]);
+    for (const [ang, rr] of cand) { if (placedN >= want) break;
+      const fam = placedN % 3 === 2 ? 'warehouse' : (placedN % 2 ? 'hangar' : 'warehouse'), fp = FOOT[fam], w = rng.range(fp[0], fp[1] * .9), d = rng.range(fp[2], fp[3] * .9), cx = L.x + Math.cos(ang) * rr, cz = L.z + Math.sin(ang) * rr, rot = Math.atan2(L.x - cx, L.z - cz), tx = Math.cos(rot), tz = -Math.sin(rot), r = rect(cx, cz, tx, tz, w / 2, d / 2);
+      if (Dm.at(cx, cz) < 0 || Dm.districts[Dm.at(cx, cz)].type === 'park') continue; const pts = corners(r); let ok = true;
+      for (const [x, z] of pts) { if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) { ok = false; break; } } if (!ok) continue;
+      const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs), mat = fp[6]; if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18)) continue; if (hit(rect(cx, cz, tx, tz, w / 2, d / 2, 1.5))) continue;
+      const height = Math.round(fp[4] + (fp[5] - fp[4]) * rng.next() * .6), level = Math.max(hs.reduce((x, y) => x + y, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height, D = Dm.districts[Dm.at(cx, cz)];
+      out.push({ id: bid(), faction: F.id, district: D.type, districtId: D.id, archetype: fam, position: { x: cx, y: level, z: cz }, rotation: rot, dimensions: { width: +w.toFixed(1), height, depth: +d.toFixed(1) },
+        structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: true, coverValue: .85, traversable: false },
+        destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: null, seed: Math.floor(rng.next() * 1e9), padRing: true });
+      put(rect(cx, cz, tx, tz, w / 2, d / 2)); placedN++; } }
   const edges = graph.edges.filter((e) => !e.bridge && e.kind !== 'access' || e.kind === 'access').slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of edges) { if (e.bridge) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
     for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3; const rowSb = rng.range(1.5, 3.5);
