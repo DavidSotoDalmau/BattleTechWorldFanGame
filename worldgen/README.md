@@ -200,3 +200,10 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - **Sentidos únicos**: la red se reduce a la mayor componente *fuertemente* conexa dirigida; A*, aparición, destino y vagar respetan `edge.oneway`.
 - **Carriles**: en calles con 2+ carriles por sentido cada coche tiene carril (`ln`) con desplazamiento lateral propio; los seguidores sólo miran su carril y adelantan cambiando al contiguo si está libre.
 - **Aparcamiento**: sólo si `edge.parking`; lado derecho, o ambos lados en sentido único con `parkingSides` 2; nunca en puentes ni avenidas.
+
+## Pulido 36 — coches variados (`src/carModels.js`)
+- Ocho modelos procedurales sin DOM (BufferGeometry fusionada con vertex colors, mismo material que el coche original): turismo sedán, hatchback, SUV con barras de techo, pickup con caja abierta (suelo, paredes, portón, pasos de rueda), deportivo bajo con alerón/splitter/difusor y llantas grandes, monovolumen, furgón de reparto y camión ligero (eje trasero gemelo). Frente +z, centrados en el eje, ruedas apoyadas (-4 cm, como compensa `carBasis`), neumáticos dentro del ancho de la carrocería.
+- Largos reales entre 4,1 y 5,1 m (tope de 5,15 m para que quepan en las colas de `traffic.js`, que no se ha tocado). Cada modelo declara `lights` (faros y pilotos) y el viewer los usa para los focos nocturnos, el haz y el foco real, en lugar de los offsets fijos.
+- Reparto determinista (`hash32` + `pickCarModel`): sedán 38 %, hatchback 14 %, SUV 19 %, pickup 9 %, deportivo 7 %, monovolumen 7 %, furgón 3,5 %, camión 2,5 %. El tráfico lo asigna en el viewer (`it.model`, `it.ci`, `it.slot`) a partir del índice y del color base; los aparcados, por posición. Una `InstancedMesh` por modelo (máx. 8 + las de focos).
+- Paleta de 14 colores (8 base + metalizados y colores de flota/taxi); los furgones y camiones usan colores de flota. La escala de los aparcados se acota para no superar ~5,2 m.
+- Tests: `tests/carModels.test.js` (caja, triángulos, simetría, ruedas, faros, pesos y paleta).
