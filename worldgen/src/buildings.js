@@ -30,7 +30,10 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   /* huella libre: muestreo denso (cada ~3 m, incluidos bordes) contra calzada+acera, agua/cota baja, zonas de hitos y distritos agricolas */
   const footOk = (r) => { const nx = Math.max(1, Math.ceil(r.hw * 2 / 3)), nz = Math.max(1, Math.ceil(r.hd * 2 / 3));
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const a = (i / nx * 2 - 1) * r.hw, c = (j / nz * 2 - 1) * r.hd, x = r.x + r.tx * a - r.tz * c, z = r.z + r.tz * a + r.tx * c;
-      if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) return false; const di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; } return true; };
+      if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) return false; const di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; }
+    /* el limite del distrito agricola se comprueba tambien 1,5 m fuera de la huella, para que el muestreo de 3 m no se salte una esquina del limite */
+    for (const [a, c] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1], [1, 0], [-1, 0]]) for (let k = 0; k <= 4; k++) { const aa = a * (r.hw + 1.5) * (a ? 1 : (k / 2 - 1)), cc = c * (r.hd + 1.5) * (c ? 1 : (k / 2 - 1)), x = r.x + r.tx * aa - r.tz * cc, z = r.z + r.tz * aa + r.tx * cc, di = Dm.at(x, z); if (di >= 0 && Dm.districts[di].type === 'agricultural') return false; }
+    return true; };
   const rcOf = new Map(); /* edificio -> rect (para calcular lados con calle sin contarse a si mismo) */
   const corners = (r) => { const o = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) o.push([r.x + r.tx * r.hw * a - r.tz * r.hd * b, r.z + r.tz * r.hw * a + r.tx * r.hd * b]); return o; };
   /* hitos primero */
@@ -55,18 +58,23 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
         structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: true, coverValue: .85, traversable: false },
         destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: null, seed: Math.floor(rng.next() * 1e9), padRing: true });
       put(rect(cx, cz, tx, tz, w / 2, d / 2)); placedN++; } }
+  /* huellas del distrito comercial: manzanas de ~36-42 m entre calles, asi que las hileras se estrechan y los centros comerciales
+   (60-92 x 50-62 en otros usos) se reducen a galerias que si caben sin pisar calzada ni acera */
+  const COM_FOOT = { shop_row: [14, 27, 16, 22], shopping_mall: [34, 46, 26, 32], corp_tower: [24, 36, 24, 34], glass_tower: [24, 36, 24, 34], fut_apartment: [22, 32, 22, 32], cn_tower_block: [24, 34, 24, 34], euro_block: [24, 38, 20, 28], neoclassical: [26, 40, 22, 32], arcade_row: [24, 38, 14, 20] };
+  const COM_MIN = { shop_row: 12, shopping_mall: 30 }, COM_DMIN = { shop_row: 11, shopping_mall: 22 }; /* anchura minima al estrechar una parcela comercial */
+  const COM_SB = 1.8; /* retranqueo constante del distrito comercial: los frentes quedan alineados de una parcela a la siguiente */
   /* centro comercial garantizado: cada distrito comercial reserva (antes de las parcelas corrientes) el mejor solar para un shopping_mall,
      probando tamanos decrecientes porque el trazado de calles puede dejar manzanas mas pequenas que el modelo grande */
   if (F.families.commercial && F.families.commercial.some((q) => q[0] === 'shopping_mall')) {
-    const fp = FOOT.shopping_mall, mat = fp[6], medges = graph.edges.filter((e) => !e.bridge && e.width >= 9 && e.length > 20).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const fp = COM_FOOT.shopping_mall, mat = FOOT.shopping_mall[6], medges = graph.edges.filter((e) => !e.bridge && e.width >= 9 && e.length > 20).sort((a, b) => (a.id < b.id ? -1 : 1));
     for (const D of Dm.districts) { if (D.type !== 'commercial' || !D.cells) continue; let done = false;
-      for (const sc of [1, .85, .72, .6]) { if (done) break; let best = null, bd = 1e18;
+      for (const sc of [1, .9, .8, .7]) { if (done) break; let best = null, bd = 1e18;
         for (const e of medges) { const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
           for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side;
             for (let t = 4; t < len - 4; t += 7) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6); if (Dm.at(px + nx * 14, pz + nz * 14) !== D.id) continue;
-              const w = (fp[0] + fp[1]) / 2 * sc, d = (fp[2] + fp[3]) / 2 * sc, off = e.width / 2 + 5 + d / 2, cx = A.x + ux * (t + w / 2) + nx * off, cz = A.z + uz * (t + w / 2) + nz * off, dd = Math.hypot(cx - D.cx, cz - D.cz); if (dd >= bd || Dm.at(cx, cz) !== D.id) continue;
-              const r = rect(cx, cz, ux, uz, w / 2, d / 2), pts = corners(r); let ok = true;
-              for (const [x, z] of pts) { if (mask.at(x, z) || T.heightAt(x, z) < 1.3 || zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2)) { ok = false; break; } } if (!ok) continue;
+              const w = Math.max(COM_MIN.shopping_mall, (fp[0] + fp[1]) / 2 * sc), d = Math.max(COM_DMIN.shopping_mall, (fp[2] + fp[3]) / 2 * sc), off = e.width / 2 + 5 + d / 2, cx = A.x + ux * (t + w / 2) + nx * off, cz = A.z + uz * (t + w / 2) + nz * off, dd = Math.hypot(cx - D.cx, cz - D.cz); if (dd >= bd || Dm.at(cx, cz) !== D.id) continue;
+              const r = rect(cx, cz, ux, uz, w / 2, d / 2), pts = corners(r); 
+              if (!footOk(r)) continue; /* muestreo denso: calzada/acera, agua, hitos y zona agricola */
               const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs); if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18) || hit(rect(cx, cz, ux, uz, w / 2, d / 2, 1.2))) continue;
               bd = dd; best = { e, ux, uz, nx, nz, cx, cz, w, d, hs, hmax, hmin }; } } }
         if (!best) continue; const { e, ux, uz, nx, nz, cx, cz, w, d, hs, hmax, hmin } = best, height = Math.round(fp[4] + (fp[5] - fp[4]) * rng.next() * .6), level = Math.max(hs.reduce((a, b) => a + b, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height;
@@ -74,11 +82,6 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
           structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: true, coverValue: .85, traversable: false },
           destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: e.id, seed: Math.floor(rng.next() * 1e9) });
         put(rect(cx, cz, ux, uz, w / 2, d / 2)); done = true; } } }
-  /* huellas del distrito comercial: manzanas de ~36-42 m entre calles, asi que las hileras se estrechan y los centros comerciales
-   (60-92 x 50-62 en otros usos) se reducen a galerias que si caben sin pisar calzada ni acera */
-  const COM_FOOT = { shop_row: [14, 27, 16, 22], shopping_mall: [34, 46, 26, 32], corp_tower: [24, 36, 24, 34], glass_tower: [24, 36, 24, 34], fut_apartment: [22, 32, 22, 32], cn_tower_block: [24, 34, 24, 34], euro_block: [24, 38, 20, 28], neoclassical: [26, 40, 22, 32], arcade_row: [24, 38, 14, 20] };
-  const COM_MIN = { shop_row: 12, shopping_mall: 30 }, COM_DMIN = { shop_row: 11, shopping_mall: 22 }; /* anchura minima al estrechar una parcela comercial */
-  const COM_SB = 1.8; /* retranqueo constante del distrito comercial: los frentes quedan alineados de una parcela a la siguiente */
   const edges = graph.edges.filter((e) => !e.bridge && e.kind !== 'access' || e.kind === 'access').slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of edges) { if (e.bridge) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
     for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3; const rowSb = rng.range(1.5, 3.5);
@@ -88,7 +91,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
         for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]]); fp = FOOT[fam]; if (!fp) continue;
         for (let row = 0; row < (isCom ? 1 : 2) && !placed; row++) {
           const cw = isCom ? COM_FOOT[fam] : null, w0 = cw ? rng.range(cw[0], cw[1]) : rng.range(fp[0], fp[1]), d0 = cw ? rng.range(cw[2], cw[3]) : rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : isCom ? COM_SB : rowSb; rng.range(0, 1);
-          for (const wf of isCom ? [1, .8, .64, .5] : [1]) { /* en el comercial, si no cabe, se prueba una parcela mas estrecha (rellena huecos y esquinas) */
+          for (const wf of isCom ? [1, .8, .64, .5, .4] : [1]) { /* en el comercial, si no cabe, se prueba una parcela mas estrecha (rellena huecos y esquinas) */
           const w = wf === 1 ? w0 : Math.max(COM_MIN[fam] || 18, w0 * wf); if (wf < 1 && w >= w0 - 1) continue;
           for (const df of isCom ? [1, .78] : [1]) { const d = df === 1 ? d0 : Math.max(COM_DMIN[fam] || 12, d0 * df); if (df < 1 && d >= d0 - 1) continue;
           const off = e.width / 2 + 3 + setback + d / 2 + row * (d + 6), cx = A.x + ux * (t + w / 2) + nx * off, cz = A.z + uz * (t + w / 2) + nz * off, r = rect(cx, cz, ux, uz, w / 2, d / 2);
@@ -101,7 +104,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
             structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: height > 4, coverValue: mat === 'wood' ? .5 : mat === 'glass' ? .6 : .85, traversable: false },
             destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: e.id, seed: Math.floor(rng.next() * 1e9) };
           out.push(b); const rc = rect(cx, cz, ux, uz, w / 2, d / 2); put(rc); rcOf.set(b, rc); placed = true; t += w + (isCom ? (rng.chance(.45) ? .12 : rng.range(.3, 2.6)) : rng.range(.5, 2.5)); } } } }
-        if (!placed) t += isCom ? 1.5 : 4; } } }
+        if (!placed) t += isCom ? 1 : 4; } } }
   frontSidesPass(out, rcOf, hash, K, graph, T);
   return out;
 }
