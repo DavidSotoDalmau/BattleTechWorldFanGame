@@ -16,13 +16,13 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
   const G = (e) => e._g || (e._g = (() => { const A = nodes[e.a], B = nodes[e.b], L = e.length; return { A, B, L, ux: (B.x - A.x) / L, uz: (B.z - A.z) / L, ax: Math.abs(B.x - A.x) > Math.abs(B.z - A.z) ? 0 : 1 }; })());
   let ces = edges.filter((e) => okE(e) && e.length > 12 && e.width >= 6), adj = new Map();
   const ces0 = ces; { /* podar callejones sin salida y quedarse con la mayor componente conexa */
-    for (let ch = true; ch;) { ch = false; const dg = new Map(); for (const e of ces) for (const n of [e.a, e.b]) dg.set(n, (dg.get(n) || 0) + 1); const k = ces.filter((e) => dg.get(e.a) > 1 && dg.get(e.b) > 1); if (k.length !== ces.length) { ces = k; ch = true; } }
+    /* los callejones sin salida se quedan: los coches hacen giro de 3 puntos */
     const comp = new Map(), ad = new Map(); for (const e of ces) for (const n of [e.a, e.b]) (ad.get(n) || ad.set(n, []).get(n)).push(e); let best = [], id = 0;
     for (const n0 of ad.keys()) { if (comp.has(n0)) continue; const st = [n0], mem = []; comp.set(n0, id); while (st.length) { const n = st.pop(); mem.push(n); for (const e of ad.get(n)) { const m = e.a === n ? e.b : e.a; if (!comp.has(m)) { comp.set(m, id); st.push(m); } } } if (mem.length > best.length) best = mem; id++; }
     const bs = new Set(best); ces = ces.filter((e) => bs.has(e.a)); if (ces.length < Math.min(40, ces0.length * .5)) ces = ces0; }
   for (const e of ces) for (const n of [e.a, e.b]) (adj.get(n) || adj.set(n, []).get(n)).push(e);
   const signalised = (n) => deg[n] >= 3 && mw[n] >= 8;
-  const laneLat = (e, dir) => dir * e.width * .19, parkLat = (e, dir) => dir * (e.width / 2 - 1.0);
+  const laneLat = (e, dir) => dir * (e.width >= 9 ? Math.min(e.width * .19, e.width / 2 - 3.4) : e.width * .19), parkLat = (e, dir) => dir * (e.width / 2 - 1.3);
   const at = (e, t, lat) => { const g = G(e); return [g.A.x + (g.B.x - g.A.x) * t + g.uz * lat, g.A.z + (g.B.z - g.A.z) * t - g.ux * lat]; };
   const endNode = (e, dir) => (dir > 0 ? e.b : e.a), startNode = (e, dir) => (dir > 0 ? e.a : e.b), legDir = (e, n) => (e.a === n ? 1 : -1);
   /* coches aparcados de decoracion */
@@ -36,7 +36,7 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
   const bk = new Map(), busy = new Map();
   const prog = (o) => (o.dir > 0 ? o.t : 1 - o.t) * o.e.length;
   const lead = (it, e, dir, from, lim) => { let g = 1e9, lv = 0; for (const o of bk.get(e) || []) { if (o === it || o.dir !== dir || o.state === 'parked') continue; const d = prog(o) - from; if (d > .3 && d < g && d < lim) { g = d; lv = o.v; } } return [g, lv]; };
-  const pickSpot = (e, dir, self) => { const g = G(e), end = endNode(e, dir); const hi = g.L - (mw[end] / 2 + 16); if (hi < 16) return null; for (let k = 0; k < 10; k++) { const sp = 14 + R() * (hi - 14), t = dir > 0 ? sp / g.L : 1 - sp / g.L, [x, z] = at(e, t, parkLat(e, dir)); if (staticNear(x, z, 5)) continue; let clash = false; for (const o of bk.get(e) || []) if (o !== self && o.dir === dir && (o.state === 'parked' || o.state === 'parking') && Math.abs(prog(o) - sp) < 7.5) { clash = true; break; } if (!clash) return sp; } return null; };
+  const pickSpot = (e, dir, self) => { if (e.width < 9) return null; const g = G(e), end = endNode(e, dir); const hi = g.L - (mw[end] / 2 + 16); if (hi < 16) return null; for (let k = 0; k < 10; k++) { const sp = 14 + R() * (hi - 14), t = dir > 0 ? sp / g.L : 1 - sp / g.L, [x, z] = at(e, t, parkLat(e, dir)); if (staticNear(x, z, 5)) continue; let clash = false; for (const o of bk.get(e) || []) if (o !== self && o.dir === dir && (o.state === 'parked' || o.state === 'parking') && Math.abs(prog(o) - sp) < 7.5) { clash = true; break; } if (!clash) return sp; } return null; };
   const plan = (it, fromNode, banned) => { for (let tries = 0; tries < 8; tries++) { const e2 = ces[Math.floor(R() * ces.length)], dir2 = R() < .5 ? 1 : -1, tn = startNode(e2, dir2); if (e2 === banned && tn === fromNode) continue; const sp = pickSpot(e2, dir2, it); if (sp == null) continue; const legs = tn === fromNode ? [] : astar(fromNode, tn, banned); if (legs === null) continue; it.route = [...legs, { e: e2, dir: dir2 }]; it.fin = { e: e2, dir: dir2, s: sp }; it.parkS = null; return true; } it.route = []; it.fin = null; it.parkS = null; return false; };
 
   const cars = [];
@@ -53,8 +53,10 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
 
   const stepCars = (dt, simT) => {
     bk.clear(); for (const it of cars) (bk.get(it.e) || bk.set(it.e, []).get(it.e)).push(it);
+    const recycle = [];
     cars.forEach((it, i) => {
       const e = it.e, g = G(e), L = g.L;
+      it.stk = it.state !== 'parked' && it.state !== 'u3' && it.v < .1 ? (it.stk || 0) + dt : 0; if (it.stk > 40) recycle.push(it);
       if (it.state === 'parked') { if (simT < it.until) return; const s0 = prog(it); let clear = true; for (const o of bk.get(e) || []) if (o !== it && o.dir === it.dir && o.state !== 'parked' && prog(o) < s0 && s0 - prog(o) < 20 && o.v > 1) clear = false; if (!clear) return;
         if (!plan(it, endNode(e, it.dir), e)) { it.until = simT + 15; return; } it.state = 'drive'; it.v = 0; it.parkS = null; return; }
       if (it.state === 'turn') {
@@ -68,7 +70,7 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
         if (q.a >= lim) { if (ph < 2) q.ph++; else { const g2 = G(e), t2 = Math.min(1, Math.max(0, ((it.x - g2.A.x) * g2.ux + (it.z - g2.A.z) * g2.uz) / g2.L)); it.dir = -it.dir; it.t = t2; it.ox = it.x - (g2.A.x + (g2.B.x - g2.A.x) * t2); it.oz = it.z - (g2.A.z + (g2.B.z - g2.A.z) * t2); it.state = 'drive'; it.u3 = null; it.v = 1.5; place(it); } }
         return; }
       /* drive / parking */
-      const s0 = prog(it), dn = L - s0, end = endNode(e, it.dir), nw = mw[end] || e.width, stopAt = nw / 2 + 7.5, nxt = it.route[0] || null; let tgt = it.sp, [gp, lv] = lead(it, e, it.dir, s0, 60);
+      const s0 = prog(it), dn = L - s0, end = endNode(e, it.dir), nw = mw[end] || e.width, stopAt = nw / 2 + 9.2, nxt = it.route[0] || null; let tgt = it.sp, [gp, lv] = lead(it, e, it.dir, s0, 60);
       if (gp > 40 && nxt && dn < 40) { const [g2, lv2] = lead(it, nxt.e, nxt.dir, -dn, 60); if (g2 < 1e8) { gp = g2; lv = lv2; } }
       if (gp < 1e8) { const safe = 5.5 + it.v * .9; if (gp < 4.2) tgt = 0; else if (gp < safe) tgt = Math.min(tgt, lv * (gp - 4.2) / (safe - 4.2)); }
       let latT = laneLat(e, it.dir);
@@ -83,6 +85,7 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
       it.v += (tgt - it.v) * Math.min(1, (tgt < it.v ? 6 : 2.5) * dt); if (it.v < .02) it.v = 0; it.t += it.dir * it.v * dt / L; it.t = Math.min(1, Math.max(0, it.t));
       const kk = Math.min(1, 2.2 * dt), tx = g.uz * latT, tz = -g.ux * latT; it.ox += (tx - it.ox) * kk; it.oz += (tz - it.oz) * kk; place(it);
     });
+    for (const it of recycle) { for (const [k, v] of busy) if (v === it) busy.delete(k); const n = spawn(); if (n) { cars.pop(); Object.assign(it, n); } it.stk = 0; }
   };
 
   /* peatones */
