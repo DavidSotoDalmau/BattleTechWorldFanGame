@@ -114,3 +114,6 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 18 — puertas a nivel de calle y tráfico sin U-turns
 - Cada edificio muestrea el terreno frente a su puerta: si queda por encima del suelo se añade escalera (peldaños de ~18 cm, rellano y barandillas laterales); si el terreno queda por encima del umbral (puerta enterrada), la puerta pasa a la fachada lateral con menor desnivel.
 - Tráfico: red de coches podada (sin callejones sin salida, mayor componente conexa; fallback si la red queda demasiado pequeña); en un callejón sin salida los coches frenan hasta parar antes de dar la vuelta, ya no giran 180° en marcha.
+
+## Pulido 19 — portones industriales
+- Hangares, naves, fábricas, fábricas de mechs y complejos industriales llevan portón corredero alto (hasta 13 m en hangares/mechs, 15 m de ancho): hojas metálicas nervadas entreabiertas, marco de hormigón con franjas de peligro, luces, solera de acceso con líneas guía amarillas.

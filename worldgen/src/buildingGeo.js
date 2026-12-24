@@ -122,9 +122,19 @@ export function buildParts(b, pal, F) {
     case 'cn_admin_mega': { A.box(0, 0, 0, w, h * .1, d, '#57655c', 'win'); A.box(-w * .22, h * .1, 0, w * .32, h * .9, d * .5, '#cfc6a8', 'win'); A.box(w * .22, h * .1, 0, w * .32, h * .75, d * .5, '#cfc6a8', 'win'); A.hip(-w * .22, h, 0, w * .4, 7, d * .6, '#2f6b52'); A.hip(w * .22, h * .85, 0, w * .4, 7, d * .6, '#2f6b52'); break; }
     default: A.box(0, 0, 0, w, h, d, W(), 'win'); A.box(0, h, 0, w, .6, d, '#4a4d52', 'plain');
   }
-  if (!['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda'].includes(arc)) { const big = h > 30 || w > 22 || !!b.landmark, dr = b.door || { side: 0, drop: 0 }, sd = dr.side ? 1 : 0, p0 = A.parts.length, zf = (arc === 'jp_house' ? .41 : .5) * (sd ? w : d), dw = big ? 4.4 : 2.1, dh = big ? 3.6 : 2.7;
+  if (!['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda'].includes(arc)) { const big = h > 30 || w > 22 || !!b.landmark, dr = b.door || { side: 0, drop: 0 }, sd = dr.side ? 1 : 0, p0 = A.parts.length, zf = (arc === 'jp_house' ? .41 : .5) * (sd ? w : d), IND = ['hangar', 'warehouse', 'factory', 'mech_factory', 'heavy_industrial_complex', 'port_crane_shed'].includes(arc), dw = IND ? Math.min(sd ? d : w, (w + d) * .5) * .42 > 16 ? 16 : Math.max(6, Math.min((sd ? d : w) * .42, arc === 'hangar' || arc === 'mech_factory' ? 15 : 9)) : big ? 4.4 : 2.1, dh = IND ? Math.max(4.2, Math.min(arc === 'hangar' ? h * .5 : h * .72, arc === 'mech_factory' || arc === 'hangar' ? 13 : 8.5)) : big ? 3.6 : 2.7;
     const dk = (c, f) => { const n = parseInt(c.slice(1), 16), cl = (v) => Math.max(0, Math.min(255, Math.round(v * f))); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => cl(v).toString(16).padStart(2, '0')).join(''); };
     const ALU = '#b4b9bf', ALUL = '#d8dce0', GLS = '#142029', ST = '#a39e92';
+    if (IND) { const CC = '#8d8a82', Y = '#e0b21a', K = '#26282b', lw = dw * .36, gap = dw - lw * 2 - .3, hz = (x0, y0, z0, hh, n) => { for (let i = 0; i < n; i++) A.box(x0, y0 + i * hh / n, z0, .62, hh / n * .98, .05, i % 2 ? K : Y, 'plain'); };
+      A.box(0, 0, zf + .08, dw + 2.6, dh + 1.5, .2, CC, 'plain'); A.box(0, 0, zf + .14, dw, dh, .2, '#0d0e10', 'plain');
+      for (const sx of [-1, 1]) { A.box(sx * (dw / 2 + .55), 0, zf + .3, .9, dh + .6, .6, '#a8a498', 'plain'); hz(sx * (dw / 2 + .55), 0, zf + .62, Math.min(dh, 3), 6); }
+      A.box(0, dh, zf + .3, dw + 2.2, .7, .7, '#a8a498', 'plain'); A.box(0, dh + .7, zf + .35, dw + 2.4, .3, .8, '#4a4d52', 'plain'); A.box(0, dh - .35, zf + .62, dw + .4, .3, .12, K, 'metal');
+      for (const sx of [-1, 1]) { const cx = sx * (dw / 2 - lw / 2 - .02 - (sx < 0 ? 0 : 0)) * 1; A.box(sx * (gap / 2 + lw / 2 + .15), .1, zf + .36, lw, dh - .35, .14, sx < 0 ? '#5f6b72' : '#66727a', 'metal');
+        for (let i = 1; i < 9; i++) A.box(sx * (gap / 2 + .15 + lw * i / 9), .1, zf + .45, .07, dh - .35, .06, '#4a555c', 'metal');
+        A.box(sx * (gap / 2 + lw / 2 + .15), dh * .45, zf + .46, lw, .08, .06, '#4a555c', 'metal'); A.box(sx * (gap / 2 + lw / 2 + .15), .1, zf + .43, lw, .4, .08, Y, 'plain'); A.box(sx * (gap / 2 + .3), dh * .4, zf + .5, .08, .9, .08, '#d8dce0', 'metal'); }
+      A.box(0, dh - .3, zf + .7, dw + 1, .12, .08, '#d8dce0', 'metal'); for (const sx of [-1, 1]) { A.box(sx * (dw / 2 + 1.8), dh * .72, zf + .3, .5, .35, .3, '#2a2d33', 'plain'); A.box(sx * (dw / 2 + 1.8), dh * .72 - .06, zf + .46, .36, .2, .04, '#ffe8b0', 'plain'); }
+      A.box(0, 0, zf + 3, dw + 2.6, .12, 5.6, '#8d8a82', 'plain'); for (const sx of [-1, 1]) A.box(sx * (gap / 2), .12, zf + 3, .18, .02, 5.2, Y, 'plain'); A.box(0, .12, zf + 4.5, dw * .8, .02, .3, Y, 'plain'); }
+    else {
     /* embocadura: placa de yeso, pilastras, dintel, hueco oscuro y escalones */
     A.box(0, 0, zf + .06, dw + .9, dh + .55, .2, '#8f8a7f', 'plain'); A.box(-(dw / 2 + .32), 0, zf + .14, .3, dh + .28, .3, ST, 'plain'); A.box(dw / 2 + .32, 0, zf + .14, .3, dh + .28, .3, ST, 'plain'); A.box(0, dh + .02, zf + .14, dw + 1.2, .28, .34, ST, 'plain');
     A.box(0, 0, zf + .1, dw, dh, .2, '#14110e', 'plain'); if (!(dr.drop > .12)) { A.box(0, 0, zf + .65, dw + 1.6, .16, 1.1, '#8a867c', 'plain'); A.box(0, .16, zf + .45, dw + .9, .15, .7, '#9a968b', 'plain'); }
@@ -141,6 +151,7 @@ export function buildParts(b, pal, F) {
         A.box(0, .12, zf + .22, lw, dh - .15, .12, ALU, 'metal'); A.box(0, .62, zf + .3, lw - .4, dh - .85, .04, GLS, 'glass'); A.box(0, .12, zf + .3, lw - .3, .45, .05, '#8d9298', 'metal'); A.box(0, .62, zf + .33, .05, dh - .85, .05, ALU, 'metal'); A.box(0, 1.1, zf + .36, lw * .55, .05, .05, ALUL, 'metal'); }
       else { const mc = r.pick(['#6d7479', '#4f5d52', '#5a4a44', '#3f4a58']), lw = dw - .1;
         A.box(0, .12, zf + .22, lw, dh - .15, .1, mc, 'metal'); for (const px of [-.55, 0, .55]) A.box(px, .5, zf + .29, .12, dh - .85, .04, dk(mc, .75), 'metal'); A.box(0, .12, zf + .28, lw, .35, .05, '#8d9298', 'metal'); A.box(lw * .36, 1.0, zf + .31, .06, .22, .07, ALUL, 'metal'); A.box(0, dh - .45, zf + .3, .8, .22, .05, '#23272b', 'metal'); } } 
+    }
     if (dr.drop > .12) { const n = Math.ceil(dr.drop / .18), rise = dr.drop / n, sw = dw + 1.6, L = 1.5 + (n - 1) * .45; for (let k = 1; k <= n; k++) { const top = -(k - 1) * rise, ln = k === 1 ? 1.5 : .45, zc = k === 1 ? zf + .75 : zf + 1.5 + (k - 2) * .45 + .225; A.box(0, -dr.drop - .3, zc, sw, top + dr.drop + .3, ln, k % 2 ? '#a39e92' : '#9a958a', 'plain'); }
       for (const sx of [-1, 1]) A.box(sx * (sw / 2 + .06), -dr.drop - .3, zf + L / 2, .12, dr.drop + .8, L, '#8a867c', 'plain'); }
     if (dr.side) { const th = dr.side * Math.PI / 2; for (let i = p0; i < A.parts.length; i++) A.parts[i].geo.rotateY(th); }
