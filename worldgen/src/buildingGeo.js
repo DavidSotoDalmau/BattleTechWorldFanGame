@@ -10,7 +10,7 @@ function uvWall(g, off = [0, 0]) { /* uv: ventanas de ~4 m x ~3.6 m, la textura 
   for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * Math.max(2, Math.round(dims[f][0] / 4)) / 8 + off[0], uv.getY(i) * Math.max(2, Math.round(dims[f][1] / 3.6)) / 8 + off[1]); } return g; }
 export function mk(P) {
   let cnt = 0; const hs = (n) => { let h = Math.imul((P.seed || 1) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(n + 1, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; }, offs = () => { const n = cnt++; return [Math.floor(hs(n * 2) * 8) / 8, Math.floor(hs(n * 2 + 1) * 8) / 8]; }; const parts = [], rot = (g, ry) => { if (ry) g.rotateY(ry); return g; };
-  const finish = (g, color, kind) => { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); paint(g, color); parts.push({ geo: g, kind }); };
+  const finish = (g, color, kind) => { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); paint(g, color); parts.push({ geo: g, kind, l1: !!api.l1 }); };
   const api = {
     parts,
     box(x, y, z, w, h, d, color, kind = 'win', ry = 0) { const g = new THREE.BoxGeometry(w, h, d); uvWall(g, offs()); g.translate(0, h / 2, 0); rot(g, ry); g.translate(x, y, z); finish(g, color, kind); },
@@ -48,10 +48,27 @@ export function buildParts(b, pal, F) {
     A.box(0, 0, d / 2 + .05, w * .98, 3.1, .12, '#2a2d33', 'plain');
     for (let i = 0; i < nAw; i++) { const x = (i - (nAw - 1) / 2) * (w * .9 / nAw); A.box(x, 3.0, d / 2 + .75, w * .8 / nAw, .12, 1.5, awn, 'plain'); A.box(x, 2.6, d / 2 + 1.45, w * .8 / nAw, .45, .08, awn, 'plain'); }
     if (arc !== 'euro_block' && arc !== 'med_block' && h > 14) for (let y = fl * 2; y < h - fl; y += fl * 2) { const nb = Math.max(1, Math.floor(w / 9)); for (let i = 0; i < nb; i++) { const x = (i - (nb - 1) / 2) * (w * .9 / nb), bw = w * .7 / nb; A.box(x, y, d / 2 + .55, bw, .18, 1.1, '#8c8f94', 'plain'); A.box(x, y + .18, d / 2 + 1.05, bw, .9, .06, '#4a4d52', 'plain'); } } };
+  const pagodaBuild = (cn) => { const n = cont(h / 7), roofC = cn ? pal.roof[0] : '#1c1c22', wallC = cn ? '#8a2f24' : '#7a2a22', colC = cn ? '#5e1914' : '#43170f', gold = '#c9a64a', beam = cn ? '#1f6a6a' : '#2a2a30', baseH = Math.max(1.2, h * .04), bw = w * 1.4, bd = d * 1.4, tf = h * .14, y0 = baseH * 1.5, u = (h - y0 - tf) / n;
+    A.box(0, 0, 0, bw, baseH, bd, '#8d8a82', 'plain'); A.box(0, baseH, 0, bw * .94, baseH * .5, bd * .94, '#a29e94', 'plain');
+    for (let st = 0; st < 4; st++) A.box(0, 0, bd / 2 + (3 - st) * .55, w * .36, (st + 1) * y0 / 4, .6, '#9a968b', 'plain');
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { A.cyl(sx * bw * .46, baseH * 1.5, sz * bd * .46, .22, .9, '#b8b4a8', 'plain', 6); }
+    A.l1 = true; let y = y0;
+    for (let i = 0; i < n; i++) { const k = 1 - i * .12, ww = w * k, dd = d * k, bh = u * .58, rh = u * .42, bx = ww * .37, bz = dd * .37;
+      A.l1 = true; A.box(0, y, 0, ww * .74, bh, dd * .74, i % 2 ? wallC : cn ? '#913322' : '#823027', 'plain'); A.l1 = false;
+      A.box(0, y, 0, ww * .86, .28, dd * .86, '#3a2a20', 'plain');
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) A.cyl(sx * bx, y, sz * bz, .3, bh, colC, 'plain', 8);
+      for (const sg of [-1, 1]) { A.box(0, y + bh * .22, sg * (bz + .04), ww * .27, bh * .58, .1, gold, 'plain'); A.box(0, y + bh * .26, sg * (bz + .1), ww * .22, bh * .5, .08, '#241209', 'plain'); A.box(0, y + bh * .26, sg * (bz + .14), .12, bh * .5, .05, gold, 'plain');
+        A.box(sg * (bx + .04), y + bh * .22, 0, .1, bh * .58, dd * .27, gold, 'plain'); A.box(sg * (bx + .1), y + bh * .26, 0, .08, bh * .5, dd * .22, '#241209', 'plain'); }
+      for (let q = -2; q <= 2; q++) for (const sg of [-1, 1]) { const c = (q & 1) ? gold : beam; A.box(q * ww * .15, y + bh - .5, sg * (bz + .22), ww * .08, .42, .5, c, 'plain'); A.box(sg * (bx + .22), y + bh - .5, q * dd * .15, .5, .42, dd * .08, c, 'plain'); }
+      A.box(0, y + bh - .12, 0, ww * .8, .3, dd * .8, beam, 'plain'); A.l1 = true;
+      A.hip(0, y + bh, 0, ww * 1.55, rh * .3, dd * 1.55, roofC); A.hip(0, y + bh + rh * .22, 0, ww * 1.2, rh * .78, dd * 1.2, roofC); A.l1 = false;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { A.cone(sx * ww * .7, y + bh + rh * .04, sz * dd * .7, .26, 1.2, gold, 5); A.box(sx * ww * .7, y + bh, sz * dd * .7, .6, .2, .6, gold, 'plain'); }
+      A.box(0, y + bh + rh * .98, 0, ww * .56, .3, dd * .56, gold, 'plain'); y += u; }
+    A.l1 = true; A.cyl(0, y, 0, 1, .4, '#6b6a66', 'plain', 10); for (let j = 0; j < 4; j++) A.cyl(0, y + .4 + j * .55, 0, .85 - j * .13, .42, gold, 'plain', 10); A.cone(0, y + 2.7, 0, .3, tf * .55, gold, 6); A.l1 = false; };
   const gabled = (wallC, k = .45) => { A.box(0, 0, 0, w, h * .72, d, wallC, 'win'); A.gable(0, h * .72, 0, w * 1.06, h * k, d * 1.1, R()); };
   switch (arc) {
     case 'jp_house': A.box(0, 0, 0, w * .82, h * .55, d * .82, '#4a3a2c', 'plain'); A.hip(0, h * .55, 0, w * 1.15, h * .45, d * 1.15, R()); A.box(0, 0, d * .42, w * .5, h * .4, .3, '#d9cfba', 'plain'); break;
-    case 'pagoda': case 'cn_pagoda': { const n = cont(h / 7), hh = h / (n * 1.5 + .4), rc = arc === 'cn_pagoda' ? pal.roof[0] : '#1c1c22'; const top = tiers(A, b, pal, rc, arc === 'cn_pagoda' ? '#8a2f24' : '#6b2a22', n, w, d, hh); A.cyl(0, top, 0, .25, h * .12, '#c9a64a', 'plain', 6); break; }
+    case 'pagoda': case 'cn_pagoda': pagodaBuild(arc === 'cn_pagoda'); break;
     case 'temple': case 'imperial_hall': { A.box(0, 0, 0, w, 1.4, d, '#6e6a62', 'plain'); A.box(0, 1.4, 0, w * .78, h * .5, d * .78, '#7a2d24', 'plain'); A.hip(0, 1.4 + h * .5, 0, w * 1.12, h * .42, d * 1.12, R()); if (arc === 'imperial_hall') A.hip(0, 1.4 + h * .72, 0, w * .7, h * .3, d * .7, pal.roof[1]); for (let i = -2; i <= 2; i++) A.cyl(i * w * .17, 1.4, d * .4, .35, h * .5, '#a3141c', 'plain', 8); break; }
     case 'jp_apartment': case 'euro_block': case 'med_block': case 'modern_residential': case 'cn_tower_block': case 'fut_apartment': { const tall = h > 45; if (tall) tower(false); else { A.box(0, 0, 0, w, h, d, W(), 'win'); A.box(0, h, 0, w * 1.02, .8, d * 1.02, '#4a4d52', 'plain'); facadeDetail(); if (arc !== 'euro_block' && arc !== 'med_block') clutter(h + .8); if (arc === 'euro_block' || arc === 'med_block') A.gable(0, h, 0, w, 3.5, d, R()); } break; }
     case 'corp_tower': case 'glass_tower': tower(true); break;

@@ -95,3 +95,9 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 - Bordillos inclinados siguiendo la pendiente de la calle; las aceras son ahora una malla elevada 0,15 m (marching squares sobre el SDF) a la altura del bordillo, con bisel hacia el cesped. Farolas, arboles de acera, semaforos y peatones se elevan a ese nivel.
 - Coches (aparcados y en movimiento) se orientan segun la pendiente longitudinal y transversal del terreno.
 - Corregido el sentido de las caras de los tejados a dos aguas (causaba rayas en los tejados claros).
+
+## Pulido 15 (pagodas, banderas, farolas, trafico)
+- Pagodas rehechas: plataforma de piedra con escalinata, columnas lacadas, paneles de celosia con marco dorado, ménsulas bajo los aleros, doble alero con remates dorados en las esquinas, cumbrera y remate escalonado. Las partes de baja resolucion (LOD1) incluyen ahora cuerpos y tejados de todos los pisos (antes solo el primero).
+- Banderas: tela con tejido (mapa + bump), emblema propio de cada faccion (dragon, sol, estrella...; inspirados, no oficiales), borde y cola en V, con ondulacion en la malla; cuelgan de un soporte lateral.
+- Farolas redisenadas (base, poste ahusado, brazo escalonado, luminaria) y, de noche, piscina de luz en el suelo (mas intensa en el centro, se desvanece hacia fuera), cono tenue y 6 focos reales para las farolas mas cercanas.
+- Trafico: los coches pasan de una calle a la siguiente en los nodos (sin saltos ni reaparicion), mantienen distancia con el coche de delante (incluida la calle siguiente), no entran a una calle ocupada, suavizan carril y giro. En una simulacion de 150 s no hubo ningun salto >2 m y ~43 de 2,4 M comprobaciones de pares quedaron a <3,3 m (cruces).
