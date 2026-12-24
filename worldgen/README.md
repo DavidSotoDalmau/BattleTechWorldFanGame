@@ -105,3 +105,8 @@ Albedo, normales y rugosidad reales (512 px) de [Poly Haven](https://polyhaven.c
 ## Pulido 16 (logotipos reales)
 - Las banderas usan los logotipos de cada casa aportados por el usuario (`src/tex/logo_<faccion>.webp`, 256 px, reducidos de los House-*.webp originales) en lugar de emblemas dibujados. Se cargan con `logoUrl()` en `materials.js` y se pintan sobre la tela al terminar de cargar la imagen.
 - Nota de licencia: los logotipos son material de fans/BattleTech aportado por el usuario; no se distribuyen como recurso CC0.
+
+## Pulido 17 — puertas, plazas y tráfico
+- Puertas realistas: embocadura con pilastras y dintel, hoja de madera con paneles, aluminio+vidrio o metal (texturas procedurales `wood`/`metal`), tiradores, escalones, luz; entradas grandes con marquesina y doble puerta de vidrio.
+- Plaza cívica con adoquinado, fuente de dos niveles con agua, bancos, parterres y farolas; jardín con estanque, caminos, parterres floridos y bancos; monumento (obelisco / estatua / arco) sobre plinto escalonado.
+- Árboles de Marik/Liao más consistentes; nuevo `traffic.js` (rutas, aparcamiento, giros, peatones en cebras).

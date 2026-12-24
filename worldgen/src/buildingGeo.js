@@ -88,14 +88,58 @@ export function buildParts(b, pal, F) {
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { A.box(sx * w * .42, 0, sz * d * .42, 6, 6, 6, '#d9d3c4', 'plain'); A.hip(sx * w * .42, 6, sz * d * .42, 8, 3, 8, '#1c1c22'); } break; }
     case 'mountain_fortress': { for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { A.cyl(sx * w * .42, 0, sz * d * .42, 5, h, '#7d7a73', 'plain', 12); A.cone(sx * w * .42, h, sz * d * .42, 5.8, 9, '#3b4047', 12); } A.box(0, 0, -d * .42, w * .84, h * .7, 3, '#6f6c66', 'plain'); A.box(0, 0, d * .42, w * .84, h * .7, 3, '#6f6c66', 'plain'); A.box(-w * .42, 0, 0, 3, h * .7, d * .84, '#6f6c66', 'plain'); A.box(w * .42, 0, 0, 3, h * .7, d * .84, '#6f6c66', 'plain'); A.box(0, 0, 0, w * .4, h * 1.1, d * .4, '#8a877f', 'win'); A.gable(0, h * 1.1, 0, w * .44, 10, d * .44, '#3b4047'); break; }
     case 'imperial_palace': { A.box(0, 0, 0, w, 2, d, '#c9c2b0', 'plain'); A.box(0, 2, 0, w * .7, h * .4, d * .6, '#7a2d24', 'plain'); A.hip(0, 2 + h * .4, 0, w * .85, h * .3, d * .75, '#2f6b52'); A.box(0, 2 + h * .65, 0, w * .4, h * .25, d * .3, '#7a2d24', 'plain'); A.hip(0, 2 + h * .9, 0, w * .55, h * .22, d * .45, '#c9a64a'); for (const s of [-1, 1]) { A.box(s * w * .38, 2, d * .1, w * .18, h * .3, d * .3, '#7a2d24', 'plain'); A.hip(s * w * .38, 2 + h * .3, d * .1, w * .26, h * .2, d * .4, '#2f6b52'); } break; }
-    case 'garden': A.box(0, 0, 0, w, .2, d, '#4d7a45', 'plain'); A.cyl(0, .2, 0, w * .12, .5, '#3f8f9a', 'plain', 20); break;
-    case 'civic_plaza': A.box(0, 0, 0, w, .3, d, '#d9c8a0', 'plain'); A.cyl(0, .3, 0, 5, 1, '#c9b88a', 'plain', 20); A.cyl(0, 1.3, 0, 1, 4, '#e8dcc0', 'plain', 8); break;
-    case 'historic_monument': A.box(0, 0, 0, 5, 1.5, 5, '#c9c2b0', 'plain'); A.pyramid(0, 1.5, 0, 2.4, h, 2.4, '#e8e1d0'); break;
+    case 'garden': { const W = '#2f7f98', ST = '#9c978a', G = '#4d7a45';
+      A.box(0, 0, 0, w, .18, d, G, 'plain'); A.box(0, .18, 0, w * .96, .04, d * .96, '#5b8a4e', 'plain');
+      A.box(0, .18, 0, 3.2, .06, d * .96, '#cfc3a4', 'plain'); A.box(0, .18, 0, w * .96, .06, 3.2, '#cfc3a4', 'plain');
+      const pr = Math.min(w, d) * .2; A.cyl(0, .18, 0, pr + 2.6, .1, '#cfc3a4', 'plain', 28); A.cyl(0, .2, 0, pr + 1, .5, ST, 'plain', 28); A.cyl(0, .7, 0, pr + .6, .12, '#4aa9c4', 'plain', 28);
+      for (let i = 0; i < 9; i++) { const a = i * 2.4 + .5, rr = pr * (.2 + (i % 3) * .28); A.box(Math.cos(a) * rr, .8, Math.sin(a) * rr, 1.2 + (i % 2), .3, 1 + (i % 3) * .3, '#6a665c', 'plain', a); }
+      A.cyl(0, .8, 0, .3, 2.1, ST, 'plain', 10); A.cyl(0, 2.9, 0, 1.0, .12, '#5bbad4', 'plain', 16);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const cx = sx * w * .3, cz = sz * d * .3;
+        A.box(cx, .18, cz, w * .2, .6, d * .2, '#3f6a3a', 'plain'); const fc = ['#c94a6a', '#e0b13a', '#a05ac8', '#d97a3a'][(sx + 1 + (sz + 1) / 2) | 0]; for (let i = 0; i < 26; i++) { const fx = cx + ((i % 6) - 2.5) * w * .028 + ((i * 7) % 3 - 1) * .3, fz = cz + (((i / 6) | 0) - 2) * d * .035 + ((i * 5) % 3 - 1) * .3; A.cyl(fx, .78, fz, .5 + (i % 3) * .12, .45 + (i % 4) * .1, i % 5 === 0 ? '#e8e0d0' : fc, 'plain', 6); A.cyl(fx, .78, fz, .08, .2, '#2f5f2a', 'plain', 4); }
+        A.box(sx * w * .43, .18, sz * 2.8, .7, .5, 2.6, '#6b4528', 'wood'); A.box(sx * w * .43 - sx * .35, .5, sz * 2.8, .15, .7, 2.6, '#6b4528', 'wood'); A.box(sx * 2.8, .18, sz * d * .43, 2.6, .5, .7, '#6b4528', 'wood'); }
+    } break;
+    case 'civic_plaza': { const ST = '#cdbf9c', ST2 = '#b9aa86', WT = '#2f7f98', MR = '#e4dcc8';
+      A.box(0, 0, 0, w, .22, d, ST, 'plain'); A.box(0, .22, 0, w * .985, .03, d * .985, ST2, 'plain');
+      for (let i = -3; i <= 3; i++) { A.box(i * w * .14, .25, 0, .35, .02, d * .96, '#9c8f70', 'plain'); A.box(0, .25, i * d * .14, w * .96, .02, .35, '#9c8f70', 'plain'); }
+      A.cyl(0, .25, 0, 9.4, .04, '#a89a78', 'plain', 36);
+      A.cyl(0, .22, 0, 8, .6, MR, 'plain', 36); A.cyl(0, .82, 0, 8.3, .18, '#d6cdb6', 'plain', 36); A.cyl(0, .82, 0, 7.4, .02, WT, 'metal', 36);
+      A.cyl(0, .82, 0, 4.4, .55, MR, 'plain', 28); A.cyl(0, 1.37, 0, 4.6, .14, '#d6cdb6', 'plain', 28); A.cyl(0, 1.5, 0, 4.0, .02, WT, 'metal', 28);
+      A.cyl(0, 1.4, 0, .7, 3.2, MR, 'plain', 12); A.cyl(0, 3.0, 0, 2.2, .3, MR, 'plain', 20, 1.4); A.cyl(0, 3.3, 0, 1.9, .02, WT, 'metal', 20); A.cyl(0, 3.3, 0, .35, 1.2, '#d6cdb6', 'plain', 10); A.cone(0, 4.5, 0, .45, 1.2, '#c9a64a', 10);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; A.cyl(Math.cos(a) * 6.2, 1.0, Math.sin(a) * 6.2, .09, 1.6, '#cfe8f2', 'metal', 5); }
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .39, x = Math.cos(a) * 12.5, z = Math.sin(a) * 12.5; A.box(x, .25, z, 2.6, .5, .7, '#8a8478', 'plain', -a + Math.PI / 2); A.box(x, .75, z, 2.6, .1, .55, '#6b4528', 'wood', -a + Math.PI / 2); }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * w * .36, z = sz * d * .34; A.box(x, .22, z, 6, .7, 6, '#7a756a', 'plain'); A.box(x, .92, z, 5.4, .1, 5.4, '#4a6a3a', 'plain'); for (let q = 0; q < 6; q++) A.cyl(x - 2 + (q % 3) * 2, 1.0, z - 1 + ((q / 3) | 0) * 2, .5, .5, ['#c94a6a', '#e0b13a', '#d97a3a'][q % 3], 'plain', 6);
+        for (const t of [-1, 1]) A.cyl(sx * w * .46, .22, t * d * .3, .09, 4.2, '#2a2d32', 'metal', 6), A.box(sx * w * .46, 4.3, t * d * .3, .5, .3, .5, '#fff0c8', 'plain'); }
+    } break;
+    case 'historic_monument': { const ST = '#c9c2b0', MR = '#e8e1d0', BR = '#6f5a3a', v = r.pick(['obelisk', 'statue', 'arch']);
+      A.box(0, 0, 0, w, .25, d, '#bdb5a2', 'plain'); A.box(0, .25, 0, w * .86, .1, d * .86, '#d3ccb8', 'plain'); A.cyl(0, .35, 0, Math.min(w, d) * .36, .1, '#a89f8a', 'plain', 28);
+      A.box(0, .35, 0, 7, .5, 7, ST, 'plain'); A.box(0, .85, 0, 5.8, .5, 5.8, MR, 'plain'); A.box(0, 1.35, 0, 4.6, .5, 4.6, ST, 'plain');
+      if (v === 'obelisk') { A.box(0, 1.85, 0, 3.0, 2.2, 3.0, MR, 'plain'); A.box(0, 4.05, 0, 2.6, .3, 2.6, ST, 'plain'); A.pyramid(0, 4.35, 0, 2.2, h * .78, 2.2, MR); A.cone(0, 4.35 + h * .78, 0, .2, .6, '#c9a64a', 6); }
+      else if (v === 'statue') { A.box(0, 1.85, 0, 2.6, 3.4, 2.6, MR, 'plain'); A.box(0, 5.25, 0, 3.0, .35, 3.0, ST, 'plain'); A.box(0, 5.6, 0, 1.0, 1.5, .6, BR, 'metal'); A.cyl(-.0, 7.1, 0, .32, .55, BR, 'metal', 10); A.cyl(0, 5.6, 0, .55, 1.0, BR, 'metal', 10, .4); A.box(.8, 6.4, 0, .25, 1.5, .25, BR, 'metal', 0); A.box(0, 5.6, .2, .8, .3, .4, BR, 'metal'); A.cone(1.0, 7.9, 0, .4, .5, '#c9a64a', 6); }
+      else { for (const sx of [-1, 1]) A.box(sx * 2.4, 1.85, 0, 1.8, h * .45, 2.2, MR, 'plain'); A.box(0, 1.85 + h * .45 - 1.6, 0, 6.6, 1.6, 2.4, ST, 'plain'); A.box(0, 1.85 + h * .45, 0, 7.2, .4, 2.8, MR, 'plain'); A.box(0, 2.6 + h * .45, 0, 2.2, 1.4, 1.2, ST, 'plain'); A.box(0, 1.85, 0, 3.2, .3, 2.2, '#8f8a7f', 'plain'); }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { A.cyl(sx * w * .4, .25, sz * d * .4, .28, .9, ST, 'plain', 8); A.box(sx * w * .4, 1.15, sz * d * .4, .6, .12, .6, MR, 'plain'); }
+      for (const sx of [-1, 1]) { A.box(sx * w * .3, .35, d * .34, 2.4, .45, .6, '#8a8478', 'plain'); A.box(sx * w * .3, .8, d * .34, 2.4, .1, .5, '#6b4528', 'wood'); }
+    } break;
     case 'cn_admin_mega': { A.box(0, 0, 0, w, h * .1, d, '#57655c', 'win'); A.box(-w * .22, h * .1, 0, w * .32, h * .9, d * .5, '#cfc6a8', 'win'); A.box(w * .22, h * .1, 0, w * .32, h * .75, d * .5, '#cfc6a8', 'win'); A.hip(-w * .22, h, 0, w * .4, 7, d * .6, '#2f6b52'); A.hip(w * .22, h * .85, 0, w * .4, 7, d * .6, '#2f6b52'); break; }
     default: A.box(0, 0, 0, w, h, d, W(), 'win'); A.box(0, h, 0, w, .6, d, '#4a4d52', 'plain');
   }
-  if (!['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda'].includes(arc)) { const big = h > 30 || w > 22 || !!b.landmark, zf = arc === 'jp_house' ? d * .41 : d / 2, dw = big ? 4.4 : 2.1, dh = big ? 3.6 : 2.7, leaf = pal.accent || '#444';
-    A.box(0, 0, zf + .05, dw + .6, dh + .3, .5, '#9d988c', 'plain'); A.box(0, 0, zf + .3, dw, dh, .25, big ? '#16202a' : leaf, big ? 'glass' : 'plain'); A.box(0, 0, zf + .95, dw + 1.4, .22, 1.8, '#8a867c', 'plain');
-    if (big) { A.box(0, dh + .5, zf + 1.3, dw + 2.4, .3, 2.6, '#2a2d32', 'plain'); } else A.box(0, dh + .35, zf + .6, dw + 1, .18, 1.2, '#4a4d52', 'plain'); }
+  if (!['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda'].includes(arc)) { const big = h > 30 || w > 22 || !!b.landmark, zf = arc === 'jp_house' ? d * .41 : d / 2, dw = big ? 4.4 : 2.1, dh = big ? 3.6 : 2.7;
+    const dk = (c, f) => { const n = parseInt(c.slice(1), 16), cl = (v) => Math.max(0, Math.min(255, Math.round(v * f))); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => cl(v).toString(16).padStart(2, '0')).join(''); };
+    const ALU = '#b4b9bf', ALUL = '#d8dce0', GLS = '#142029', ST = '#a39e92';
+    /* embocadura: placa de yeso, pilastras, dintel, hueco oscuro y escalones */
+    A.box(0, 0, zf + .06, dw + .9, dh + .55, .2, '#8f8a7f', 'plain'); A.box(-(dw / 2 + .32), 0, zf + .14, .3, dh + .28, .3, ST, 'plain'); A.box(dw / 2 + .32, 0, zf + .14, .3, dh + .28, .3, ST, 'plain'); A.box(0, dh + .02, zf + .14, dw + 1.2, .28, .34, ST, 'plain');
+    A.box(0, 0, zf + .1, dw, dh, .2, '#14110e', 'plain'); A.box(0, 0, zf + .65, dw + 1.6, .16, 1.1, '#8a867c', 'plain'); A.box(0, .16, zf + .45, dw + .9, .15, .7, '#9a968b', 'plain');
+    A.box(dw / 2 + .85, dh * .78, zf + .12, .22, .34, .16, '#2a2d33', 'plain'); A.box(dw / 2 + .85, dh * .78 - .02, zf + .22, .14, .22, .04, '#ffe2a8', 'plain'); A.box(-(dw / 2 + .85), dh * .7, zf + .1, .3, .2, .04, '#e6e6e0', 'plain');
+    if (big) { /* entrada de vidrio y aluminio con marquesina */
+      A.box(0, .16, zf + .2, dw + .3, dh, .16, ALU, 'metal'); A.box(-dw * .25, .3, zf + .29, dw * .46, dh - .75, .05, GLS, 'glass'); A.box(dw * .25, .3, zf + .29, dw * .46, dh - .75, .05, GLS, 'glass'); A.box(0, dh - .36, zf + .29, dw - .25, .3, .05, GLS, 'glass');
+      A.box(0, .3, zf + .32, .1, dh - .75, .06, ALU, 'metal'); A.box(0, dh - .45, zf + .32, dw - .2, .08, .06, ALU, 'metal'); for (const sx of [-1, 1]) { A.box(sx * .3, .8, zf + .36, .05, 1.2, .07, ALUL, 'metal'); A.box(sx * dw * .25, .3, zf + .33, dw * .44, .35, .05, '#8d9298', 'metal'); }
+      A.box(0, dh + .5, zf + 1.3, dw + 2.6, .28, 2.6, '#2a2d32', 'plain'); A.box(0, dh + .44, zf + 1.3, dw + 1.4, .05, 1.8, '#fff0c8', 'plain'); for (const sx of [-1, 1]) A.cyl(sx * (dw / 2 + 1.1), 0, zf + 2.4, .1, dh + .5, ALU, 'metal', 8); }
+    else { const style = r.pick(['wood', 'wood', 'alu', 'metal']); A.box(0, dh + .34, zf + .6, dw + 1, .14, 1.2, '#4a4d52', 'plain');
+      if (style === 'wood') { const wc = r.pick(['#8a5a34', '#6b4528', '#5a3a22', '#9a6b3e', '#3f2a1c', '#7a2f26', '#2f4a3a']), lw = dw - .15;
+        A.box(0, .12, zf + .22, lw, dh - .15, .1, wc, 'wood'); for (const px of [-1, 1]) { const pw = lw * .38; A.box(px * lw * .25, .3, zf + .29, pw, .9, .05, dk(wc, .8), 'wood'); A.box(px * lw * .25, 1.35, zf + .29, pw, .75, .05, dk(wc, .8), 'wood'); A.box(px * lw * .25, 2.2, zf + .29, pw, .3, .05, dk(wc, .8), 'wood'); }
+        A.box(0, .12, zf + .21, .04, dh - .15, .12, dk(wc, .6), 'wood'); A.box(lw * .38, 1.0, zf + .31, .06, .2, .07, '#c9a64a', 'metal'); A.cyl(lw * .34, 1.0, zf + .38, .045, .08, '#c9a64a', 'metal', 8); A.box(0, 1.6, zf + .3, .42, .08, .05, '#c9a64a', 'metal'); A.box(0, .12, zf + .27, lw, .2, .06, '#c9a64a', 'metal'); }
+      else if (style === 'alu') { const lw = dw - .1;
+        A.box(0, .12, zf + .22, lw, dh - .15, .12, ALU, 'metal'); A.box(0, .62, zf + .3, lw - .4, dh - .85, .04, GLS, 'glass'); A.box(0, .12, zf + .3, lw - .3, .45, .05, '#8d9298', 'metal'); A.box(0, .62, zf + .33, .05, dh - .85, .05, ALU, 'metal'); A.box(0, 1.1, zf + .36, lw * .55, .05, .05, ALUL, 'metal'); }
+      else { const mc = r.pick(['#6d7479', '#4f5d52', '#5a4a44', '#3f4a58']), lw = dw - .1;
+        A.box(0, .12, zf + .22, lw, dh - .15, .1, mc, 'metal'); for (const px of [-.55, 0, .55]) A.box(px, .5, zf + .29, .12, dh - .85, .04, dk(mc, .75), 'metal'); A.box(0, .12, zf + .28, lw, .35, .05, '#8d9298', 'metal'); A.box(lw * .36, 1.0, zf + .31, .06, .22, .07, ALUL, 'metal'); A.box(0, dh - .45, zf + .3, .8, .22, .05, '#23272b', 'metal'); } } }
   return A.parts;
 }

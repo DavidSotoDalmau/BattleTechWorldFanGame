@@ -77,7 +77,7 @@ export const FACTIONS = {
       { id: 'gardens', archetype: 'garden', site: 'park', radius: 40, flatten: 1 },
       { id: 'hq', archetype: 'military_hq', site: 'military_edge', radius: 40, flatten: 1 },
     ],
-    vegetation: { kind: 'willow', density: .5, mix: [['willow', .4], ['broadleaf', .3], ['cypress', .3]] }, banners: 'jade-gold',
+    vegetation: { kind: 'willow', density: .5, mix: [['willow', .45], ['broadleaf', .4], ['cypress', .15]] }, banners: 'jade-gold',
   },
   marik: {
     id: 'marik', name: 'Free Worlds League', style: 'realistic-warm',
@@ -96,7 +96,7 @@ export const FACTIONS = {
       { id: 'exchange', archetype: 'commercial_exchange', site: 'near_core', radius: 36, flatten: 1 },
       { id: 'monument', archetype: 'historic_monument', site: 'historic', radius: 16, flatten: 1 },
     ],
-    vegetation: { kind: 'cypress', density: .45, mix: [['cypress', .5], ['broadleaf', .3], ['willow', .2]] }, banners: 'purple-white',
+    vegetation: { kind: 'broadleaf', density: .6, mix: [['broadleaf', .86], ['cypress', .14]] }, banners: 'purple-white',
   },
 };
 export const FACTION_IDS = Object.keys(FACTIONS);

@@ -1,0 +1,92 @@
+/* Simulacion de trafico y peatones (sin dependencias de three).
+   Coches: rutas A* entre calles, giros con curvas de Bezier, exclusion mutua en cruces,
+   semaforos, distancia de seguridad, aparcamiento y salida de plazas.
+   Peatones: caminan por la acera y cruzan por el paso de cebra solo cuando los coches tienen rojo. */
+
+export const sigPhase = (simT, n, ax) => { const ph = (simT + n * 3.7 + (ax ? 11 : 0)) % 22; return { state: ph < 9 ? 2 : ph < 11 ? 1 : 0, redLeft: ph >= 11 ? 22 - ph : 0 }; };
+
+const heapPush = (h, k, v) => { h.push([k, v]); let i = h.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
+const heapPop = (h) => { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { let l = i * 2 + 1, r = l + 1, m = i; if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } } return top; };
+
+export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPeds = 260, seed = 12345 }) {
+  let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const okE = (e) => !e.bridge && e.type !== 'pedestrian' && e.type !== 'military';
+  const deg = new Uint8Array(nodes.length), mw = new Float32Array(nodes.length);
+  for (const e of edges) { if (e.bridge) continue; deg[e.a]++; deg[e.b]++; for (const n of [e.a, e.b]) mw[n] = Math.max(mw[n], e.width); }
+  const G = (e) => e._g || (e._g = (() => { const A = nodes[e.a], B = nodes[e.b], L = e.length; return { A, B, L, ux: (B.x - A.x) / L, uz: (B.z - A.z) / L, ax: Math.abs(B.x - A.x) > Math.abs(B.z - A.z) ? 0 : 1 }; })());
+  const ces = edges.filter((e) => okE(e) && e.length > 40 && e.width >= 7), adj = new Map();
+  for (const e of ces) for (const n of [e.a, e.b]) (adj.get(n) || adj.set(n, []).get(n)).push(e);
+  const signalised = (n) => deg[n] >= 3 && mw[n] >= 8;
+  const laneLat = (e, dir) => dir * e.width * .19, parkLat = (e, dir) => dir * (e.width / 2 - 1.0);
+  const at = (e, t, lat) => { const g = G(e); return [g.A.x + (g.B.x - g.A.x) * t + g.uz * lat, g.A.z + (g.B.z - g.A.z) * t - g.ux * lat]; };
+  const endNode = (e, dir) => (dir > 0 ? e.b : e.a), startNode = (e, dir) => (dir > 0 ? e.a : e.b), legDir = (e, n) => (e.a === n ? 1 : -1);
+  /* coches aparcados de decoracion */
+  const hash = new Map(), CELL = 6; for (const p of statics) { const k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); (hash.get(k) || hash.set(k, []).get(k)).push(p); }
+  const staticNear = (x, z, r) => { const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of hash.get((cx + i) + ',' + (cz + j)) || []) if (Math.hypot(p.x - x, p.z - z) < r) return true; return false; };
+
+  const astar = (from, to, banned) => { const goal = nodes[to], dist = new Map([[from, 0]]), prev = new Map(), h = [], done = new Set(); heapPush(h, 0, from);
+    let guard = 0; while (h.length && guard++ < 6000) { const [, n] = heapPop(h); if (done.has(n)) continue; done.add(n); if (n === to) break; for (const e of adj.get(n) || []) { if (n === from && e === banned) continue; const m = e.a === n ? e.b : e.a, nd = dist.get(n) + e.length; if (nd < (dist.get(m) ?? 1e18)) { dist.set(m, nd); prev.set(m, [n, e]); heapPush(h, nd + Math.hypot(nodes[m].x - goal.x, nodes[m].z - goal.z), m); } } }
+    if (!prev.has(to) && from !== to) return null; const legs = []; let n = to; while (n !== from) { const [p, e] = prev.get(n); legs.push({ e, dir: legDir(e, p) }); n = p; } return legs.reverse(); };
+
+  const bk = new Map(), busy = new Map();
+  const prog = (o) => (o.dir > 0 ? o.t : 1 - o.t) * o.e.length;
+  const lead = (it, e, dir, from, lim) => { let g = 1e9, lv = 0; for (const o of bk.get(e) || []) { if (o === it || o.dir !== dir || o.state === 'parked') continue; const d = prog(o) - from; if (d > .3 && d < g && d < lim) { g = d; lv = o.v; } } return [g, lv]; };
+  const pickSpot = (e, dir, self) => { const g = G(e), end = endNode(e, dir); const hi = g.L - (mw[end] / 2 + 16); if (hi < 16) return null; for (let k = 0; k < 10; k++) { const sp = 14 + R() * (hi - 14), t = dir > 0 ? sp / g.L : 1 - sp / g.L, [x, z] = at(e, t, parkLat(e, dir)); if (staticNear(x, z, 5)) continue; let clash = false; for (const o of bk.get(e) || []) if (o !== self && o.dir === dir && (o.state === 'parked' || o.state === 'parking') && Math.abs(prog(o) - sp) < 7.5) { clash = true; break; } if (!clash) return sp; } return null; };
+  const plan = (it, fromNode, banned) => { for (let tries = 0; tries < 8; tries++) { const e2 = ces[Math.floor(R() * ces.length)], dir2 = R() < .5 ? 1 : -1, tn = startNode(e2, dir2); if (e2 === banned && tn === fromNode) continue; const sp = pickSpot(e2, dir2, it); if (sp == null) continue; const legs = tn === fromNode ? [] : astar(fromNode, tn, banned); if (legs === null) continue; it.route = [...legs, { e: e2, dir: dir2 }]; it.fin = { e: e2, dir: dir2, s: sp }; it.parkS = null; return true; } it.route = []; it.fin = null; it.parkS = null; return false; };
+
+  const cars = [];
+  const spawn = () => { for (let tries = 0; tries < 40; tries++) { const e = ces[Math.floor(R() * ces.length)], dir = R() < .5 ? 1 : -1, g = G(e), end = endNode(e, dir), lo = mw[startNode(e, dir)] / 2 + 14, hi = g.L - (mw[end] / 2 + 22); if (hi < lo) continue; const sp = lo + R() * (hi - lo), t = dir > 0 ? sp / g.L : 1 - sp / g.L;
+      if (cars.some((o) => o.e === e && o.dir === dir && Math.abs(prog(o) - sp) < 16)) continue;
+      const it = { e, dir, t, sp: 7 + R() * 6, c: Math.floor(R() * 8), v: 0, state: 'drive', route: [], fin: null, parkS: null, res: null, wait: 0, u: 0 };
+      cars.push(it); (bk.get(e) || bk.set(e, []).get(e)).push(it);
+      if (R() < .5) { const ps = pickSpot(e, dir, it); if (ps != null) { const t2 = dir > 0 ? ps / g.L : 1 - ps / g.L; it.t = t2; it.state = 'parked'; it.until = R() * 40; const [ox, oz] = [g.uz * parkLat(e, dir), -g.ux * parkLat(e, dir)]; it.ox = ox; it.oz = oz; it.parkS = ps; } }
+      if (it.state === 'drive') { plan(it, endNode(e, dir), e); const [ox, oz] = [g.uz * laneLat(e, dir), -g.ux * laneLat(e, dir)]; it.ox = ox; it.oz = oz; it.v = it.sp; }
+      return it; } return null; };
+  for (let i = 0; i < nCars; i++) if (!spawn()) break;
+  const place = (it) => { const g = G(it.e); it.x = g.A.x + (g.B.x - g.A.x) * it.t + it.ox; it.z = g.A.z + (g.B.z - g.A.z) * it.t + it.oz; it.hd = Math.atan2(g.ux * it.dir, g.uz * it.dir); };
+  for (const it of cars) place(it);
+
+  const stepCars = (dt, simT) => {
+    bk.clear(); for (const it of cars) (bk.get(it.e) || bk.set(it.e, []).get(it.e)).push(it);
+    cars.forEach((it, i) => {
+      const e = it.e, g = G(e), L = g.L;
+      if (it.state === 'parked') { if (simT < it.until) return; const s0 = prog(it); let clear = true; for (const o of bk.get(e) || []) if (o !== it && o.dir === it.dir && o.state !== 'parked' && prog(o) < s0 && s0 - prog(o) < 20 && o.v > 1) clear = false; if (!clear) return;
+        if (!plan(it, endNode(e, it.dir), e)) { it.until = simT + 15; return; } it.state = 'drive'; it.v = 0; it.parkS = null; return; }
+      if (it.state === 'turn') {
+        const [gl, lv] = lead(it, it.nx.e, it.nx.dir, -(1 - it.u) * it.tl - it.r2, 40); let tgt = Math.min(it.sp, it.turnV); if (gl < 1e8 && gl < 6) tgt = Math.min(tgt, lv * .7); it.v += (tgt - it.v) * Math.min(1, 3 * dt); it.u += it.v * dt / it.tl;
+        if (it.u >= 1) { const nx = it.nx, ng = G(nx.e); busy.delete(it.node); it.e = nx.e; it.dir = nx.dir; const sp2 = it.r2; it.t = nx.dir > 0 ? sp2 / ng.L : 1 - sp2 / ng.L; const lat = laneLat(nx.e, nx.dir); it.ox = ng.uz * lat; it.oz = -ng.ux * lat; it.route.shift(); it.state = 'drive'; it.res = null; it.wn = null; it.parkS = it.route.length ? null : (it.fin ? it.fin.s : null); it.nx = null; place(it); return; }
+        const u = it.u, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u; it.x = a * it.P0[0] + b * it.C[0] + c * it.P2[0]; it.z = a * it.P0[1] + b * it.C[1] + c * it.P2[1]; const tx = 2 * (1 - u) * (it.C[0] - it.P0[0]) + 2 * u * (it.P2[0] - it.C[0]), tz = 2 * (1 - u) * (it.C[1] - it.P0[1]) + 2 * u * (it.P2[1] - it.C[1]); it.hd = Math.atan2(tx, tz); return; }
+      /* drive / parking */
+      const s0 = prog(it), dn = L - s0, end = endNode(e, it.dir), nw = mw[end] || e.width, stopAt = nw / 2 + 7.5, nxt = it.route[0] || null; let tgt = it.sp, [gp, lv] = lead(it, e, it.dir, s0, 60);
+      if (gp > 40 && nxt && dn < 40) { const [g2, lv2] = lead(it, nxt.e, nxt.dir, -dn, 60); if (g2 < 1e8) { gp = g2; lv = lv2; } }
+      if (gp < 1e8) { const safe = 5.5 + it.v * .9; if (gp < 4.2) tgt = 0; else if (gp < safe) tgt = Math.min(tgt, lv * (gp - 4.2) / (safe - 4.2)); }
+      let latT = laneLat(e, it.dir);
+      if (!nxt && it.parkS != null) { const ds = it.parkS - s0; if (ds < 30) latT = parkLat(e, it.dir); if (ds < 40) tgt = Math.min(tgt, Math.sqrt(2 * 2.8 * Math.max(0, ds)) + .15); if (ds <= .5 && it.v < .8) { it.state = 'parked'; it.until = simT + 25 + R() * 50; it.v = 0; it.ox = G(e).uz * parkLat(e, it.dir); it.oz = -G(e).ux * parkLat(e, it.dir); it.t = it.dir > 0 ? it.parkS / L : 1 - it.parkS / L; place(it); return; } it.state = ds < 30 ? 'parking' : 'drive'; }
+      else if (!nxt) { /* vagar: elegir siguiente al acercarse */ if (dn < stopAt + 12 && !it.wn) { const o2 = (adj.get(end) || []).filter((o) => o !== e); it.wn = o2.length ? o2[Math.floor(R() * o2.length)] : null; } if (it.wn) it.route = [{ e: it.wn, dir: legDir(it.wn, end) }]; if (!it.route.length) { if (dn < 6) { it.dir = -it.dir; it.v = 0; } } }
+      if (nxt || it.route[0]) { const nx = it.route[0], sig = signalised(end), red = sig && sigPhase(simT, end, g.ax).state < 2;
+        if (deg[end] >= 3) { if (it.res !== end && dn < stopAt + 8) { const blocked = (bk.get(nx.e) || []).some((o) => o.dir === nx.dir && o.state !== 'parked' && prog(o) < 16), taken = busy.get(end) && busy.get(end) !== it; it.wait = (it.v < .3 ? it.wait + dt : 0); const hold = red || taken || (blocked && it.wait < 25);
+            if (!hold) { busy.set(end, it); it.res = end; it.wait = 0; } else tgt = Math.min(tgt, Math.sqrt(2 * 4 * Math.max(0, dn - (stopAt - 1.5)))); } }
+        const r = deg[end] >= 3 ? nw / 2 + 3.5 : 4, ngL = G(nx.e).L;
+        if (dn <= r && (it.res === end || deg[end] < 3) && ngL > r * 2 + 4) { const ng = G(nx.e), r2 = r, t2 = nx.dir > 0 ? r2 / ngL : 1 - r2 / ngL, P0 = [it.x, it.z], P2 = at(nx.e, t2, laneLat(nx.e, nx.dir)), d0 = [g.ux * it.dir, g.uz * it.dir], d1 = [ng.ux * nx.dir, ng.uz * nx.dir], cr = d0[0] * d1[1] - d0[1] * d1[0]; let C = [(P0[0] + P2[0]) / 2, (P0[1] + P2[1]) / 2]; if (Math.abs(cr) > .05) { const a = ((P2[0] - P0[0]) * d1[1] - (P2[1] - P0[1]) * d1[0]) / cr; if (a > 0 && a < 4 * r) C = [P0[0] + d0[0] * a, P0[1] + d0[1] * a]; }
+          it.state = 'turn'; it.nx = nx; it.P0 = P0; it.P2 = P2; it.C = C; it.r2 = r2; it.node = end; it.u = 0; it.tl = Math.hypot(C[0] - P0[0], C[1] - P0[1]) + Math.hypot(P2[0] - C[0], P2[1] - C[1]); it.turnV = Math.abs(cr) < .15 ? 99 : 4.8; return; } }
+      it.v += (tgt - it.v) * Math.min(1, (tgt < it.v ? 6 : 2.5) * dt); if (it.v < .02) it.v = 0; it.t += it.dir * it.v * dt / L; it.t = Math.min(1, Math.max(0, it.t));
+      const kk = Math.min(1, 2.2 * dt), tx = g.uz * latT, tz = -g.ux * latT; it.ox += (tx - it.ox) * kk; it.oz += (tz - it.oz) * kk; place(it);
+    });
+  };
+
+  /* peatones */
+  const pes = edges.filter((e) => okE(e) && e.width >= 6 && e.length > (mw[e.a] / 2 + 3.5) + (mw[e.b] / 2 + 3.5) + 10), peds = [];
+  const zd = (e, end) => mw[end ? e.b : e.a] / 2 + 3.5;
+  for (let i = 0; i < nPeds && pes.length; i++) { const e = pes[Math.floor(R() * pes.length)], g = G(e), lo = zd(e, 0), hi = g.L - zd(e, 1); peds.push({ e, s: lo + R() * (hi - lo), dir: R() < .5 ? 1 : -1, side: R() < .5 ? 1 : -1, sp: 1.1 + R() * .7, mode: 'walk', cl: 0, ph: R() * 6.28, c: i % 8, x: 0, z: 0, hd: 0, yo: .15 }); }
+  const stepPeds = (dt, simT) => {
+    for (const p of peds) { const e = p.e, g = G(e), w = e.width;
+      if (p.mode === 'walk') { p.s += p.dir * p.sp * dt; const hi = g.L - zd(e, 1), lo = zd(e, 0);
+        if (p.s >= hi || p.s <= lo) { const end = p.s >= hi ? 1 : 0, n = end ? e.b : e.a; p.s = end ? hi : lo; if (signalised(n)) p.mode = 'wait'; else p.dir = -p.dir; } }
+      else if (p.mode === 'wait') { const n = p.dir > 0 ? e.b : e.a, ph = sigPhase(simT, n, g.ax); if (ph.state === 0 && ph.redLeft >= (w + 3) / 1.4 + 2.5) { p.mode = 'cross'; p.cl = 0; } }
+      else { p.cl += 1.4 * dt / (w + 3); if (p.cl >= 1) { p.mode = 'walk'; p.side = -p.side; p.dir = -p.dir; p.cl = 0; } }
+      const lat = p.side * (w / 2 + 1.5) * (p.mode === 'cross' ? 1 - 2 * p.cl : 1);
+      p.x = g.A.x + g.ux * p.s + g.uz * lat; p.z = g.A.z + g.uz * p.s - g.ux * lat; const al = Math.abs(lat), k = Math.min(1, Math.max(0, (al - (w / 2 - .2)) / .4)); p.yo = .15 * k;
+      p.hd = p.mode === 'cross' ? Math.atan2(-p.side * g.uz, p.side * g.ux) : Math.atan2(g.ux * p.dir, g.uz * p.dir); }
+  };
+  return { cars, peds, stepCars, stepPeds, deg, mw };
+}
