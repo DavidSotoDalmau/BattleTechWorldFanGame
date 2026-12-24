@@ -13,7 +13,12 @@ export function placeLandmarks(T, F, Dm, core, rng) {
       case 'dominant_hill': s = find((x, z, h) => h - Math.abs(Math.hypot(x - core.x, z - core.z) - 300) * .04, 160, 600, (x, z) => T.slopeAt(x, z) < .3); break;
       case 'hill_near_core': s = find((x, z, h) => h, 130, 380); break;
       case 'near_core': s = find((x, z, h, d) => -Math.abs(d - 190) - T.slopeAt(x, z) * 300, 110, 320); break;
-      case 'military_edge': { const m = distOf('military'); const t = m[0]; s = t ? find((x, z, h, d) => -Math.hypot(x - t.cx, z - t.cz) - T.slopeAt(x, z) * 300, 0, 800, inType('military')) : null; break; }
+      case 'military_edge': if (L.archetype === 'landing_pad') { /* espaciopuerto: cerca de hangares/almacenes -> zona industrial + militar + puerto espacial */
+          const pts = []; const IW = { industrial: 2, military: 1.2, spaceport: 1.6 }; for (const D of Dm.districts) { const wgt = IW[D.type]; if (!wgt) continue; for (let z = -half; z < half; z += 24) for (let x = -half; x < half; x += 24) if (Dm.at(x, z) === D.id) pts.push([x, z, wgt]); }
+          const near = (x, z) => { let c = 0; for (const p of pts) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < 250 * 250) c += p[2]; return c; };
+          const okT = (x, z) => { const t = Dm.typeAt(x, z); return t === 'military' || t === 'industrial' || t === 'spaceport'; };
+          s = find((x, z) => near(x, z) * .6 - T.slopeAt(x, z) * 300 - Math.max(0, Math.hypot(x, z) - 800) * .1, 0, 820, okT); break; }
+        { const m = distOf('military'); const t = m[0]; s = t ? find((x, z, h, d) => -Math.hypot(x - t.cx, z - t.cz) - T.slopeAt(x, z) * 300, 0, 800, inType('military')) : null; break; }
       case 'industrial_edge': { const m = distOf('industrial'); const t = m[0]; s = t ? find((x, z, h, d) => d * .2 - Math.hypot(x - t.cx, z - t.cz) - T.slopeAt(x, z) * 300, 0, 800, inType('industrial')) : null; break; }
       case 'low_flat': s = find((x, z, h) => -h * 3 - T.slopeAt(x, z) * 800, 120, 700, inType('industrial')); break;
       case 'cultural': s = find((x, z, h) => -T.slopeAt(x, z) * 500, 80, 600, inType('cultural')); break;

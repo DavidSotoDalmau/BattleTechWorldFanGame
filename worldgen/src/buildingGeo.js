@@ -10,12 +10,22 @@ function uvPlank(g) { const p = g.parameters, dims = [[p.depth, p.height], [p.de
 function uvWall(g, off = [0, 0]) { /* uv: ventanas de ~4 m x ~3.6 m, la textura tiene 8x8 ventanas; caras px,nx (d,h) pz,nz (w,h) py,ny (w,d) */
   const p = g.parameters, dims = [[p.depth, p.height], [p.depth, p.height], [p.width, p.depth], [p.width, p.depth], [p.width, p.height], [p.width, p.height]], uv = g.attributes.uv;
   for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * Math.max(2, Math.round(dims[f][0] / 4)) / 8 + off[0], uv.getY(i) * Math.max(2, Math.round(dims[f][1] / 3.6)) / 8 + off[1]); } return g; }
+function mixHex(a, b, k) { const A = new THREE.Color(a), B = new THREE.Color(b); return '#' + A.lerp(B, k).getHexString(); }
+/* separa de una geometria no indexada la cara f (0..5 = px,nx,py,ny,pz,nz) del resto */
+function splitFace(g, f) { const out = { rest: new THREE.BufferGeometry(), face: new THREE.BufferGeometry() }, a = g.attributes;
+  for (const k of ['position', 'normal', 'uv']) { const it = a[k].itemSize, arr = a[k].array, v0 = f * 6 * it, v1 = (f + 1) * 6 * it, face = arr.slice(v0, v1), rest = new Float32Array(arr.length - face.length); rest.set(arr.subarray(0, v0), 0); rest.set(arr.subarray(v1), v0);
+    out.face.setAttribute(k, new THREE.BufferAttribute(face, it)); out.rest.setAttribute(k, new THREE.BufferAttribute(rest, it)); } return out; }
 export function mk(P) {
   let cnt = 0; const hs = (n) => { let h = Math.imul((P.seed || 1) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(n + 1, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; }, offs = () => { const n = cnt++; return [Math.floor(hs(n * 2) * 8) / 8, Math.floor(hs(n * 2 + 1) * 8) / 8]; }; const parts = [], rot = (g, ry) => { if (ry) g.rotateY(ry); return g; };
   const finish = (g, color, kind) => { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); paint(g, color); parts.push({ geo: g, kind, l1: !!api.l1 }); };
   const api = {
     parts,
-    box(x, y, z, w, h, d, color, kind = 'win', ry = 0) { const g = new THREE.BoxGeometry(w, h, d); kind === 'plank' ? uvPlank(g) : uvWall(g, offs()); g.translate(0, h / 2, 0); rot(g, ry); g.translate(x, y, z); finish(g, color, kind); },
+    box(x, y, z, w, h, d, color, kind = 'win', ry = 0) { const g = new THREE.BoxGeometry(w, h, d); kind === 'plank' ? uvPlank(g) : uvWall(g, offs()); g.translate(0, h / 2, 0); rot(g, ry); g.translate(x, y, z);
+      if (kind === 'win' || kind === 'glass') { /* nunca ventanas en una cara superior: la tapa va aparte, lisa y mas oscura */
+        const ng = g.toNonIndexed(), top = splitFace(ng, 2); finish(top.rest, color, kind); finish(top.face, mixHex(color, '#5d6065', .6), 'plain'); return; }
+      finish(g, color, kind); },
+    tbox(x, y, z, w, h, d, color, rx = 0, ry = 0) { const g = new THREE.BoxGeometry(w, h, d); g.rotateX(rx); rot(g, ry); g.translate(x, y, z); finish(g, color, 'plain'); },
+    disc(x, y, z, r, t, color, seg = 12, kind = 'plain') { const g = new THREE.CylinderGeometry(r, r, t, seg, 1); g.rotateX(Math.PI / 2); g.translate(x, y, z); finish(g, color, kind); },
     pyramid(x, y, z, w, h, d, color, ry = 0) { const g = new THREE.ConeGeometry(.7071, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w, h, d); g.translate(0, h / 2, 0); rot(g, ry); g.translate(x, y, z); finish(g, color, 'roof'); },
     hip(x, y, z, w, h, d, color, ry = 0) { const g = new THREE.CylinderGeometry(.35, .7071, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w, h, d); g.translate(0, h / 2, 0); rot(g, ry); g.translate(x, y, z); finish(g, color, 'roof'); },
     gable(x, y, z, w, h, d, color, ry = 0) { /* prisma triangular con cumbrera a lo largo de x */
@@ -37,6 +47,7 @@ export function buildParts(b, pal, F) {
   const GL = ['#5b7690', '#4a6a62', '#6a7482', '#3d5568', '#7a8a99', '#4b5f7a'];
   const tower = (glass) => { const kind = glass ? 'glass' : 'win', body = glass ? r.pick(GL) : W(), podH = Math.min(14, Math.max(7.2, h * .09)), H = h - podH, dark = '#2d3036', v = w >= 26 && r.chance(.28) ? 2 : r.chance(.4) ? 1 : 0;
     A.box(0, 0, 0, w, podH, d, glass ? '#2c3944' : '#6b6a66', 'plain'); A.box(0, 1.2, 0, w * 1.002, podH - 2.4, d * 1.002, glass ? '#3a5064' : W(), kind); A.box(0, podH - .5, 0, w * 1.03, .9, d * 1.03, dark, 'plain');
+    shopfront();
     const bands = (tw, td, y0, hh) => { for (let y = y0 + 28.8; y < y0 + hh - 4; y += 28.8) A.box(0, y, 0, tw + .5, .45, td + .5, dark, 'plain'); };
     const fins = (tw, td, y0, hh) => { const n = Math.max(1, Math.floor(tw / 8)); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * (tw / n); A.box(x, y0, td / 2 + .1, .5, hh, .45, dark, 'plain'); A.box(x, y0, -td / 2 - .1, .5, hh, .45, dark, 'plain'); } };
     if (v === 0) { const tw = w * .86, td = d * .86, sh = H * .9; A.box(0, podH, 0, tw, sh, td, body, kind); bands(tw, td, podH, sh); fins(tw, td, podH, sh); let y = podH + sh; A.box(0, y, 0, tw * .72, H * .06, td * .72, dark, 'plain'); y += H * .06; A.box(0, y, 0, tw * .46, H * .04, td * .46, '#3a3d44', 'plain'); y += H * .04; A.cyl(tw * .1, y, 0, .3, H * .1, '#9aa0a8', 'plain', 6); A.box(-tw * .15, y, td * .08, 3, 1.8, 2.4, '#8c8f94', 'plain'); }
@@ -46,9 +57,37 @@ export function buildParts(b, pal, F) {
       A.box(0, podH + H * .5, 0, w * .12, 5, td * .5, glass ? '#4a6075' : body, kind); } };
   const clutter = (y) => { const n = 2 + Math.floor(r.range(0, 4)); for (let i = 0; i < n; i++) { const bw = r.range(1.4, 3.2), bd = r.range(1.2, 2.6), bh = r.range(.8, 1.8), x = r.range(-w * .3, w * .3), z = r.range(-d * .3, d * .3); A.box(x, y, z, bw, bh, bd, r.pick(['#8c8f94', '#a5a8ad', '#6f7378']), 'plain'); }
     if (r.chance(.45)) A.cyl(r.range(-w * .25, w * .25), y, r.range(-d * .25, d * .25), 1, 2.4, '#7d6f62', 'plain', 12); if (r.chance(.6)) A.cyl(r.range(-w * .3, w * .3), y, r.range(-d * .3, d * .3), .07, r.range(3, 7), '#3a3d42', 'plain', 4); };
+  /* locales comerciales en planta baja: escaparate de cristal, cartel con motivo, toldo a rayas y puerta. Variedad por el stream r del edificio. */
+  const SHOPS = [
+    { n: 'fruteria', sign: '#2f7d32', awn: ['#2f7d32', '#f1f1e6'], motif: 'fruit' }, { n: 'ropa', sign: '#8e1f6b', awn: ['#222226', '#e8e8e8'], motif: 'cloth' },
+    { n: 'telefonia', sign: '#1b5fb4', awn: ['#1b5fb4', '#dfe8f2'], motif: 'phone' }, { n: 'farmacia', sign: '#0e8a55', awn: ['#0e8a55', '#f4f4f0'], motif: 'cross' },
+    { n: 'cafeteria', sign: '#5a3a22', awn: ['#a3261f', '#efe3c8'], motif: 'cup' }, { n: 'panaderia', sign: '#c9792a', awn: ['#c9792a', '#f3e2bd'], motif: 'bread' },
+    { n: 'floristeria', sign: '#c04a7e', awn: ['#c04a7e', '#f3dfe8'], motif: 'flower' }, { n: 'libreria', sign: '#3a3f8f', awn: ['#3a3f8f', '#e6d9a8'], motif: 'books' },
+  ];
+  const shopfront = () => { const dr0 = b.door || { side: 0 }, big = h > 30 || w > 22 || !!b.landmark, dw0 = big ? 4.4 : 2.1, gh = 4.3, zf = d / 2, gap = dr0.side ? 0 : dw0 / 2 + (big ? 2.2 : 1.6), segs = gap ? [[-w / 2 + .5, -gap], [gap, w / 2 - .5]] : [[-w / 2 + .5, w / 2 - .5]];
+    const frame = '#2b2e33', ALU = '#b4b9bf', pool = SHOPS.slice(); let last = -1;
+    A.box(0, 0, zf + .04, w * 1.004, gh + .1, .14, '#3a3d43', 'plain'); /* zocalo oscuro continuo */
+    for (const [x0, x1] of segs) { const L = x1 - x0; if (L < 3.6) continue; const n = Math.max(1, Math.round(L / 7.5)), sw = L / n;
+      for (let i = 0; i < n; i++) { let k; do { k = Math.floor(r.next() * pool.length); } while (k === last && pool.length > 1); last = k; const S = pool[k], cx = x0 + sw * (i + .5), z0 = zf + .12, gw = sw - .5, rightDoor = r.chance(.5), dwd = Math.min(1.5, gw * .3), dx = (rightDoor ? 1 : -1) * (gw / 2 - dwd / 2 - .05);
+        A.box(cx, .1, z0, gw, gh - 1.25, .12, frame, 'plain'); /* marco */
+        A.box(cx, .55, z0 + .07, gw - .4, gh - 2.0, .05, '#4a6b7d', 'glass'); /* escaparate */
+        A.box(cx, .1, z0 + .08, gw - .2, .45, .1, mixHex(S.sign, '#222', .5), 'plain'); /* zocalo del escaparate */
+        A.box(cx + dx, .1, z0 + .1, dwd + .2, gh - 1.25, .08, ALU, 'metal'); A.box(cx + dx, .2, z0 + .15, dwd, gh - 1.75, .05, '#34526a', 'glass'); A.box(cx + dx + (rightDoor ? -dwd * .38 : dwd * .38), 1.0, z0 + .2, .05, .7, .05, '#d8dce0', 'metal');
+        /* cartel */ const sy = gh - 1.05, sz = z0 + .22; A.box(cx, sy, z0 + .05, sw - .25, .95, .3, S.sign, 'plain'); const fz = z0 + .22;
+        const M = S.motif, cy = sy + .48, lx = cx - (sw - .8) / 2;
+        if (M === 'fruit') { ['#d9322b', '#f08a1c', '#f2d21f', '#7bbf2e'].forEach((c, j) => A.disc(lx + .45 + j * .8, cy, fz, .33, .05, c, 12)); A.box(cx + sw * .12, sy + .3, fz, sw * .3, .22, .04, '#f1f1e6', 'plain'); }
+        else if (M === 'cloth') { for (let j = 0; j < 4; j++) { const c = ['#f2f2f2', '#e8b10f', '#2fa3c9', '#e85d8a'][j]; A.box(lx + .3 + j * .55, sy + .15, fz, .36, .6, .04, c, 'plain'); A.box(lx + .3 + j * .55, sy + .62, fz, .14, .15, .04, c, 'plain'); } A.box(cx + sw * .18, sy + .3, fz, sw * .26, .2, .04, '#f2f2f2', 'plain'); }
+        else if (M === 'phone') { for (let j = 0; j < 3; j++) { A.box(lx + .35 + j * .6, sy + .15, fz, .34, .65, .04, '#0c0d10', 'plain'); A.box(lx + .35 + j * .6, sy + .22, fz + .02, .26, .5, .03, ['#7ad0ff', '#ffffff', '#ffd25a'][j], 'plain'); } A.box(cx + sw * .22, sy + .3, fz, sw * .26, .2, .04, '#e8f0fa', 'plain'); }
+        else if (M === 'cross') { A.box(cx - sw * .22, sy + .1, fz, .22, .75, .04, '#f4f4f0', 'plain'); A.box(cx - sw * .22, sy + .37, fz, .75, .22, .04, '#f4f4f0', 'plain'); A.box(cx + sw * .12, sy + .3, fz, sw * .34, .2, .04, '#f4f4f0', 'plain'); }
+        else if (M === 'cup') { A.cyl(cx - sw * .25, sy + .15, fz + .02, .26, .45, '#f1e6cf', 'plain', 10, .32); A.cyl(cx - sw * .25, sy + .6, fz + .02, .3, .03, '#3a2616', 'plain', 10); A.disc(cx - sw * .25 + .4, sy + .38, fz, .14, .04, '#f1e6cf', 8); A.box(cx + sw * .1, sy + .3, fz, sw * .34, .2, .04, '#efe3c8', 'plain'); }
+        else if (M === 'bread') { for (let j = 0; j < 3; j++) { A.disc(lx + .5 + j * .85, cy, fz, .36, .05, ['#d9a04e', '#e8c07a', '#b87b34'][j], 10); A.box(lx + .5 + j * .85, cy, fz + .03, .35, .05, .02, '#7a4a1c', 'plain'); } A.box(cx + sw * .22, sy + .3, fz, sw * .22, .2, .04, '#f3e2bd', 'plain'); }
+        else if (M === 'flower') { ['#ffd23a', '#ff8fb3', '#ffffff', '#c58aff'].forEach((c, j) => { const fx = lx + .45 + j * .8; A.disc(fx, cy + .06, fz, .26, .05, c, 8); A.disc(fx, cy + .06, fz + .03, .09, .05, '#c4501e', 6); A.box(fx, sy + .05, fz, .06, .2, .04, '#2f7a2f', 'plain'); }); }
+        else { ['#c23b2e', '#e8b010', '#2e7ac2', '#3d9a4a', '#e8e8e0'].forEach((c, j) => A.box(lx + .3 + j * .32, sy + .12, fz, .24, .7 - (j % 2) * .1, .04, c, 'plain')); A.box(cx + sw * .22, sy + .3, fz, sw * .22, .2, .04, '#e6d9a8', 'plain'); }
+        /* toldo a rayas, inclinado */ const ns = 4, stw = (gw + .2) / ns, aw = gh - 1.28; for (let j = 0; j < ns; j++) A.tbox(cx - (gw + .2) / 2 + stw * (j + .5), aw, z0 + .85, stw, .06, 1.7, S.awn[j % 2], .26); A.box(cx, aw - .62, z0 + 1.65, gw + .2, .22, .05, S.awn[0], 'plain');
+        /* expositor en la calle segun la tienda */ if (S.motif === 'fruit' && r.chance(.7)) { A.box(cx - gw * .22, 0, z0 + 1.1, gw * .45, .7, .7, '#8a5a34', 'wood'); for (let j = 0; j < 4; j++) A.disc(cx - gw * .22 - gw * .15 + j * gw * .1, .8, z0 + 1.1, .12, .24, ['#d9322b', '#f08a1c', '#7bbf2e', '#f2d21f'][j], 6); }
+        if (S.motif === 'flower' && r.chance(.7)) for (let j = 0; j < 3; j++) A.cyl(cx - gw * .3 + j * .5, 0, z0 + 1.0, .22, .6, ['#c58aff', '#ff8fb3', '#ffd23a'][j], 'plain', 7); } } };
   const facadeDetail = () => { const AW = ['#8a2f24', '#2f5a7a', '#3d6b4a', '#b0843a', '#6a3a6e'], awn = r.pick(AW), nAw = Math.max(1, Math.floor(w / 6)), fl = 3.6;
-    A.box(0, 0, d / 2 + .05, w * .98, 3.1, .12, '#2a2d33', 'plain');
-    for (let i = 0; i < nAw; i++) { const x = (i - (nAw - 1) / 2) * (w * .9 / nAw); A.box(x, 3.0, d / 2 + .75, w * .8 / nAw, .12, 1.5, awn, 'plain'); A.box(x, 2.6, d / 2 + 1.45, w * .8 / nAw, .45, .08, awn, 'plain'); }
+    shopfront();
     if (arc !== 'euro_block' && arc !== 'med_block' && h > 14) for (let y = fl * 2; y < h - fl; y += fl * 2) { const nb = Math.max(1, Math.floor(w / 9)); for (let i = 0; i < nb; i++) { const x = (i - (nb - 1) / 2) * (w * .9 / nb), bw = w * .7 / nb; A.box(x, y, d / 2 + .55, bw, .18, 1.1, '#8c8f94', 'plain'); A.box(x, y + .18, d / 2 + 1.05, bw, .9, .06, '#4a4d52', 'plain'); } } };
   const pagodaBuild = (cn) => { const n = cont(h / 7), roofC = cn ? pal.roof[0] : '#1c1c22', wallC = cn ? '#8a2f24' : '#7a2a22', colC = cn ? '#5e1914' : '#43170f', gold = '#c9a64a', beam = cn ? '#1f6a6a' : '#2a2a30', baseH = Math.max(1.2, h * .04), bw = w * 1.4, bd = d * 1.4, tf = h * .14, y0 = baseH * 1.5, u = (h - y0 - tf) / n;
     A.box(0, 0, 0, bw, baseH, bd, '#8d8a82', 'plain'); A.box(0, baseH, 0, bw * .94, baseH * .5, bd * .94, '#a29e94', 'plain');
