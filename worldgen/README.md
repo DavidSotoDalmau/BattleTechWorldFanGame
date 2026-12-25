@@ -692,3 +692,86 @@ Petición: la `imperial_hall` de Liao (sala roja con dos tejados planos, puertas
 - **Arreglo**: `yieldDist` (rotondas) y `stopDist` (nudos) retrasan la línea de ceda/parada solo donde hay solape (>= 4,6 / 4 m de separación entre carriles, tope +16 / +14 m); el cambio de carril comprueba los coches que giran con destino a esa calle y carril; `spawn` descarta posiciones a < 4,5 m de otro coche; el giro en U espera (máx. 8 s) si hay un coche a < 3,3 m.
 - **Medidas** (60 s, semillas 11/12/14 x 5 facciones x 4 tamaños = 60 casos): overlap + parkOv antes: medium 2 casos (1 solape), small 3 casos (81, 33+1, 1); después: 0 en todos. Coches en marcha >= 52,9 % (mín.), saltos de rumbo 0. El test de `small` pasa a exigir 0 como el resto.
 - **Líneas base**: solo cambian `t0`/`t1`/`all` (tráfico) en `desktopHash.json`, `noVenuesHash.json`, `portHash.json` y el digest de `mobileBaseline.json`.
+
+## Pulido 62 — prototipo de planeta: `planet.html` → `indexplanet.html` (`src/planet/*`, `src/mainPlanet.js`)
+Aplicación NUEVA e independiente (no toca las ciudades: `desktopUnchanged`, `viewerMetrics`, etc. pasan tal cual). Reutiliza solo `rng.js` (mulberry32/hash), las texturas CC0 de `src/tex` (`grass_path_2`, `rock_boulder_cracked`), `factions.js` (nombres) y THREE. Misma semilla + mismos parámetros = mismo planeta bit a bit; **el radio también define el planeta** (cambiarlo da otro mundo, no el mismo escalado).
+- **Ejecutar**: `npm run dev` y abrir `/planet.html`; `npm run build` genera además `indexplanet.html` (autocontenido, ~2,7 MB; no se edita a mano). URL: `?semilla=&clima=&edad=&radio=&mar=&hora=&calidad=` (la UI la actualiza al generar).
+- **Parámetros (UI)**: `#seed`, `#clima` (húmedo, templado, árido, volcánico, oceánico, glacial, tropical/selva), `#edad` (viejo, normal, nuevo), `#radio` (60/120/240 km; 120 por defecto), `#mar` (bajo/medio/alto: ±10 puntos de mar), `#hora`, `#calidad`, cámara (órbita/vuelo), "Ir a" un asentamiento, capas (etiquetas, carreteras, ríos), Generar y Semilla aleatoria.
+
+### Arquitectura (puro separado de THREE)
+| Módulo | Contenido |
+|---|---|
+| `noise3.js` | simplex 3D determinista, `fbm3` (normalizado por la suma infinita: las octavas bajas no cambian al añadir altas), hash 3D |
+| `cubesphere.js` | cubo-esfera de 6 caras (ángulo igual; los extremos ±1 son exactos, así las costuras entre caras coinciden), malla global 6·N² con 8 vecinos (N = `max(48, 8·round(R/8 km))`: 120 en R=120 km, celdas de ~1,6 km) |
+| `climate.js` | tablas de clima/edad/mar, `planetParams`, pesos regionales, biomas y color (rejilla temperatura×humedad bilineal), densidad de árboles |
+| `heightfield.js` | `makeField(P)`: altura `height(dir, spacing)` pura de la dirección unitaria; clima local; volcanes; lava; ganchos de ríos/terrazas/carreteras |
+| `continents.js` | etiquetado de componentes conexas (continente ≥ 2 % de la superficie / isla / islote) |
+| `hydrology.js` | priority-flood (relleno de depresiones), flujo, lagos (endorreicos en clima seco), ríos suavizados (Chaikin), índice espacial y consulta del surco |
+| `settlements.js`, `names.js` | ciudades/medianas/pueblos/aldeas, facción por reino (Voronoi + 12 % de aleatoriedad), `citySize`, nombres por sílabas con sabor de facción |
+| `roads.js` | MST + extras + ramales, A*, suavizado, perfil de diseño, puentes y vados |
+| `planet.js` | `generatePlanet(opts)`: orquesta todo, estadísticas y huella (`digest`) |
+| `chunk.js`, `quadtree.js` | parche 33×33 + faldón (puro), selección de LOD (pura) |
+| `planetMats.js`, `planetScene.js`, `roadView.js`, `trees.js`, `settleView.js` | THREE: materiales/shaders, visor, cintas de carretera, bosques instanciados, manchas urbanas |
+
+### Campo de altura (`height`)
+Altura en metros sobre el nivel del mar (0 = mar), función pura de la dirección. `h = batimetría/tierra baja(c) + lf(c)·Rm·máscara·relieve + conos + (octavas finas)`, con `c = continente(dir) − T`:
+- **Continentes**: `NC` (4–6 según clima) "cascos" esféricos repelidos entre sí (radio angular según la fracción de tierra), deformación de dominio y ruido fractal (costa). El umbral `T` se resuelve por bisección sobre ~5–9 k puntos de Fibonacci para que la **fracción de mar sea exactamente la objetivo** (`mar objetivo ± 3 %` de jitter por semilla). Plataforma continental ~120 m·S en el primer 5 %, talud y abismo hasta ~5 km·S (S = R/120 km).
+- **Relieve**: bucle de octavas desde λ₀ = R/4 hasta `minWave = 2·separación de vértices` (≥ 2,5 m); cada octava mezcla ridged (picos) y fbm suave según la edad local; ganancia por octava `g` (viejo .33 / normal .37 / nuevo .42), máscara orogénica con suelo (`floor`) para que haya relieve también en llanuras. **El LOD solo añade octavas finas**: la parte gruesa es idéntica (`tests/planet.test.js`: continuar el bucle = recalcular desde cero, bit a bit).
+- **Edad** (Rm = relieve máximo, fracción del radio; a 120 km: viejo ≈ 1,4 km, normal ≈ 3,1 km, nuevo ≈ 6 km de amplitud; con la tierra baja el máximo medido es ~4 / 5,3 / 9,5 km):
+
+| edad | Rm | g | ridged | floor | valle (× ancho de río) | meandro |
+|---|---|---|---|---|---|---|
+| viejo | .012 R | .33 | .12 | .22 | 10 | 1,0 |
+| normal | .026 R | .37 | .55 | .12 | 6 | .55 |
+| nuevo | .050 R | .42 | .92 | .06 | 3,5 | .25 |
+
+- **"Todo es mezcla"**: la edad (y el clima) se mezclan por región: `w_i = base_i · exp(1,25·ruido_i(dir))` normalizado, con base 74 % para lo seleccionado y 26 % repartido entre los demás (ruido de baja frecuencia). Pesos regionales de clima: temperatura, humedad y vulcanismo se promedian con esos pesos.
+- **Volcanes**: lista determinista (`volcanoes`), cono `H·(1−t)^1.6` con caldera; lava emisiva en cráteres, coladas y "campos de lava" (clima volcánico). Conos aislados también en edad nueva (≈3,5 por planeta de 120 km) y normal.
+
+### Tabla de pesos por clima (clima predominante; el resto se mezcla a ~26 %)
+| clima | mar | T (temp.) | H (humedad) | vulcanismo | escorrentía | umbral río | lagos | islas | endorreicos (acc <) |
+|---|---|---|---|---|---|---|---|---|---|
+| húmedo | 40 % | +.04 | +.34 | .04 | 1,25 | 30 | 1,0 | .16 | — |
+| templado | 50 % | 0 | +.04 | .04 | 1,0 | 40 | .6 | .18 | 25 |
+| árido | 20 % | +.14 | −.44 | .05 | .40 | 36 | .2 | .12 | 700 (salinas) |
+| volcánico | 26 % | +.12 | −.12 | 1,0 | .85 | 40 | .3 | .24 | 120 |
+| oceánico | 76 % | +.02 | +.16 | .08 | 1,1 | 30 | .5 | .62 (archipiélagos) | — |
+| glacial | 40 % | −.44 | −.08 | .03 | .8 | 40 | .5 | .20 | 60 |
+| tropical | 42 % | +.28 | +.38 | .06 | 1,4 | 26 | .8 | .20 | — |
+
+Temperatura efectiva `t = .02 + .98·cos(lat)^1.25 + T + ruido − 0,42·h/(0,045 R)` (latitud + altitud); humedad `m = .5 + H + ruido + banda latitudinal (ecuador y ±55° húmedos, ±28° secos) − polos secos`. Bioma = color por rejilla (t,m) + playa (costa), roca (pendiente y por encima del límite arbóreo), nieve (`t < .15`), sal (cuencas cerradas), ceniza (vulcanismo regional), ribera (junto a ríos), lava. Mares helados donde `t < .1` en latitud alta.
+
+### Hidrología
+Sobre la malla global se rellenan las depresiones (priority-flood con ε; el padre de cada celda es la celda por la que se la descubrió: árbol sin ciclos hacia el mar), se acumula la escorrentía por orden de extracción y se definen **lagos** (depresiones ≥ 30·S m con tamaño mínimo por clima; **endorreicos** si el caudal de entrada < umbral del clima: no desbordan, quedan como salinas) y **ríos** (celdas con `acc ≥ umbral`, no lago). Cada cadena entre confluencias se suaviza con Chaikin (extremos fijos); anchura `(3+1,4·acc^.62)·√S` m y profundidad `.8+.06·w`; el nivel del agua baja monótonamente hacia la desembocadura (los `filled` son no decrecientes aguas arriba). El **surco** no es un campo precalculado en la malla sino la distancia a los segmentos (indexados por celda) con una deformación de dominio (meandros) y se aplica dentro de `height`: dentro del cauce el terreno se fija al lecho (`surf − profundidad`), el valle se mezcla con `smoothstep` hasta `hw + 4 + hw·valle` (tope ≈ 1 celda) y las octavas finas se atenúan en el valle (evita "acueductos"). Visibilidad por LOD: `fade = smoothstep(0,4·sep, 2,2·sep, radio de valle)` (el surco solo aparece cuando el valle es mayor que ~0,4–2 vértices); de lejos los ríos se pintan en el color del terreno y como líneas finas (`LineSegments`).
+
+### Asentamientos y carreteras
+- Candidatos: celdas de tierra con pendiente gruesa < 8°, `t ∈ [.12,.98]`, `m ≥ .12`, altitud < 1,8 km·S, no sal ni lago. Puntuación: agua dulce o costa cercana, desembocadura (+1,5), confluencia, bahía, fertilidad, menos pendiente, con jitter hash. Número por categoría = `área habitable / (18 000 | 7 000 | 2 000 | 800 km²)` (escala del planeta, no de la Tierra: ≈ 2–3 ciudades, 5–7 medianas, 20 pueblos y 50–60 aldeas a 120 km), separación `0,55·max(sep)` (28/17/9,5/5 km·√S). Posición final por plantilla de 13 desplazamientos: sin agua, sin pendiente (relieve en el anillo de la terraza ≤ 2·relief·√S + 8 m).
+- **Terraza**: `h = mix(h, hc, 1−smoothstep(r0,r1,d))` alrededor del centro (ciudades y medianas plena; pueblos .7; aldeas .6); radio r0/r1 = huella×(1,05/1,7) (metrópolis 1,3 km). `hc` = media de centro + anillo.
+- Ciudad grande → `large` (70 %) o `metropolis` (30 %); mediana → `medium`; pueblo y aldea → `small` (solo large/metrópolis llevan palacio: lo gestiona el generador de ciudades). Facción por reino (5–8 semillas Voronoi) con 12 % de aleatoriedad.
+- **Carreteras**: por continente, MST (Prim) sobre ciudades+medianas, +≤35 % de aristas extra (3 vecinos, ≤ 1,7× el más cercano, ≤ 25 % de solape), ramales de pueblos/aldeas a la carretera más cercana (T con enganche al punto más cercano) y una pasada final que garantiza que nadie queda aislado del nodo principal. A*: coste `d·(1+30g²+80·(g−.09)+)·bioma` (nieve ×3, montaña ×1,3–1,8, selva/pantano ×1,3, sal ×1,5), solo celdas con h > 8·S m, **ríos solo por celdas de cruce** (puente si `w ≥ 14√S` m, vado si no; coste 3000/1200 m) y los pares diagonales que cruzarían un segmento de río sin pasar por celda de río están prohibidos. Polilínea: Chaikin ×2 (reduce si toca el mar), remuestreo cada 24 m, perfil de diseño = terreno suavizado ±150 m con pendiente ≤ 9 % (cortes/rellenos; talud `sh + 1,6·|corte|`), cota mínima 2 m (nunca en el mar), tablero a `superficie + 4 m` en los puentes (sin terraplén bajo el puente). Ancho: autopista 20 m (metrópolis↔metrópolis), principal 13, secundaria 10, camino 7.
+- **Barreras documentadas** (`roads.barriers`, con `why`): nodos aislados por mar, lago o costa baja (< 8 m) dentro del mismo continente (≈ 1 de 63 planetas de 60 km). Los ferries entre islas no existen (las islas no se conectan).
+
+### Render (verificado solo numéricamente: ver límites)
+- **Parches** 33×33 + faldón (sin grietas entre LOD; costuras del mismo nivel idénticas, medido < 2 mm incluido float32), quadtree por cara, `K` = 1,7/2,3/3,0 (baja/media/alta) y nivel mínimo 2/3/3, nivel máximo = separación ~3 m (11 a 120 km), culling por horizonte y frustum, cola de generación por prioridad con presupuesto 6/9/12 ms por fotograma, caché de ≤ 900 parches. Un parche cuesta ~5 ms (objetivo < 6). Los parches con todo el fondo a < −60·S m no generan terreno (solo agua opaca).
+- **Origen flotante**: la cámara está siempre en (0,0,0); cada malla lleva `position = centro − cámara` y los vértices son relativos al centro del parche (float32 con < 1 cm de error); `uCam` (posición de la cámara en el sistema del planeta) alimenta las texturas triplanares, el agua y las líneas. Near/far dinámicos (near = 4 % de la altura, far = horizonte + montañas).
+- **Terreno**: `MeshStandardMaterial` + `onBeforeCompile`: color de vértice (bioma) × detalle triplanar de `grass_path_2`/`rock_boulder_cracked` (roca por pendiente, desvanecido a 650 m), emisión de lava. **Agua**: `ShaderMaterial` por parche (misma rejilla; vértices sin agua quedan 0,5 m bajo el terreno): color por profundidad, Fresnel con el color del cielo, especular y ondas (solo calidad media/alta, cerca), hielo polar. Ríos y lagos salen del mismo mecanismo (nivel de agua por vértice).
+- **Cielo**: color de fondo y niebla por altitud y elevación solar, estrellas, halo atmosférico (concha invertida con intensidad por parámetro de impacto), luz solar direccional + hemisférica, hora relativa a la posición de la cámara (mañana/mediodía/atardecer/noche) o ciclo de 10 min. **Noche**: luces de ciudades como puntos aditivos desde lejos y ventanas en las manchas urbanas.
+- **Bosques**: teselas fijas de nivel `maxL−1` (≈ 184 m a 120 km), candidatos cada 11 m con densidad por bioma (clima t/m, pendiente < ~37°, sin agua, sin carretera ni terraza), árbol de ~28 tris instanciado (conífera/frondosa/selva por clima); radio 800 m (media) / 1,7 km (alta), 0 en baja.
+- **Ciudades**: dentro de 30/16/7/3,5 km (ciudad/mediana/pueblo/aldea) se dibuja una mancha procedural (cajas instanciadas en rejilla de 55 m con altura según categoría y distancia al centro, calles pintadas sobre la terraza como casquete proyectado en la esfera, puntos de luz nocturnos); etiquetas DOM con nombre y categoría, panel con el enlace **"Entrar en la ciudad"**.
+- **Sombras**: solo calidad alta (mapa 2048, ±450 m, parches de los 3 niveles más finos). Sin verificar visualmente.
+
+### Enlace con el visor de ciudades y diseño de incrustación
+- `main.js` acepta (sin alterar el comportamiento por defecto ni los hashes) **`?faccion=<id>&semilla=<n>&tam=<small|medium|large|metropolis>`** (además de `?movil=1`, `?tam=`). El planeta genera `index.html?faccion=<f>&semilla=<citySeed>&tam=<size>` con `citySeed = (semilla·31 + id·977 + 12345) mod 1 000 003`. En el artefacto de planeta ese `index.html` debe estar en el mismo directorio.
+- **Diseño de la incrustación real (pendiente)**: la ciudad como LOD cercano dentro del parche del planeta: (1) la terraza de `height()` ya reserva un disco plano radial de radio `r0` (≥ huella de la ciudad: 1,8 km → radio 1 km, metrópolis 1,3 km) rodeado de un talud de mezcla hasta `r1`, de modo que el generador de ciudades puede imponer su `heightAt` plano en ese disco sin costuras; (2) el mundo de la ciudad (`generateWorld(citySeed, faction, {citySize})`) se coloca en el marco local (este, arriba, norte) del asentamiento, rotado por `heading`, y se activa al entrar en `r1`; el terreno del planeta bajo la huella se sustituye (o se oculta con el casquete) por el de la ciudad; (3) las carreteras de salida: las polilíneas del planeta ya terminan en el centro del asentamiento; la ciudad debe exponer sus puertas de entrada (`world.roads` con borde del cuadrado) y la polilínea del planeta se enlaza al punto de borde más cercano (anchos 13–20 m coinciden con las calzadas principales); (4) a distancia se mantiene la mancha procedural simple.
+
+### Rendimiento medido (2 núcleos)
+- Generación global (malla, mar, altura+clima, continentes, hidrología, ríos, asentamientos, carreteras): **R = 60 km: ~0,4 s; R = 120 km: ~1,5 s (máx. 2,7 s en húmedo/viejo); R = 240 km: ~8 s** (objetivo < 8 s a 120 km: cumplido con holgura). Parche de terreno+agua+color: 4,5–6,5 ms.
+- `scripts/planetMetrics.mjs` (`--radio= --semillas= --clima= --edad=`): tabla por clima × edad. Resumen a 120 km, semilla 1: mar 40/50/20/26/76/40/42 % (húmedo/templado/árido/volcánico/oceánico/glacial/tropical), continentes 1–4 y 12–38 islas, ríos principales 4–8 (árido) / 37–48 (oceánico) / 60–90 (templado, glacial, volcánico) / 177–285 (húmedo, tropical), carreteras 0,6–4,2 mil km, picos de 4,0 / 5,3 / 9,5 km (viejo/normal/nuevo).
+- Tests: `tests/planet.test.js` (20: determinismo, LOD, costuras, parámetros, ríos, asentamientos, carreteras; ~15 s con radio 30–60 km) y `tests/planetView.test.js` (visor con renderer falso). Los shaders se validaron compilándolos en un contexto GL sin pantalla (xvfb + headless-gl, WebGL1/GLSL ES 1.0: 0 errores), sin guardar capturas.
+
+### Límites del prototipo
+- **Nada se ha visto en pantalla** (ver informe): colores, escala de las olas, aspecto del halo, densidad de bosques y manchas urbanas, rendimiento real en GPU, sombras en alta y la sensación de velocidad del vuelo están sin revisar. Solo hay comprobaciones numéricas de píxeles (no negro, matices de azul/verde) en un renderizado GL sin pantalla.
+- Los ríos pequeños solo se esculpen en los niveles más finos (< ~25 m de separación); de lejos son pintura de vértice y líneas. La generación de parches es en el hilo principal (sin `Worker`: un worker en línea dentro de un artefacto de una sola página es arriesgado); al volar rápido el LOD fino llega con retraso.
+- Carreteras en terreno muy escarpado (edad nueva) abren desmontes de hasta ~50 m (p95) con talud ancho; no hay serpenteo (zigzag) ni túneles: solo A* por pendiente gruesa y perfil con pendiente ≤ 9 %. Sin ferries, sin tráfico entre ciudades, sin clima dinámico.
+- Árido tiene casi siempre un único supercontinente (80 % de tierra); los lagos endorreicos son numerosos en árido (salinas). Las manchas urbanas son cajas, no la ciudad real. Sin perfil móvil (no hace falta por ahora; WebGL de PC).
+- Radios 60/120/240 km: la separación de la malla global es ~1,6 km en todos (N escala con R); el nivel máximo del quadtree sube con el radio.

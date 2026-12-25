@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite --open /dev.html", "build": "vite build && vite build -c vite.phone.config.js && node scripts/standalone.mjs", "preview": "vite preview", "test": "vitest run" },
+  "scripts": { "dev": "vite --open /dev.html", "build": "vite build && vite build -c vite.phone.config.js && vite build -c vite.planet.config.js && node scripts/standalone.mjs", "preview": "vite preview", "test": "vitest run" },
   "dependencies": { "three": "^0.160.0" },
   "devDependencies": { "vite": "^5.4.0", "vitest": "^2.0.0" }
 }

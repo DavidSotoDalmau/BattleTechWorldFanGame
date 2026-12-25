@@ -14,6 +14,9 @@ const $ = (id) => document.getElementById(id), fs = $('faction');
 for (const f of Object.values(FACTIONS)) { const o = document.createElement('option'); o.value = f.id; o.textContent = f.name; fs.appendChild(o); }
 /* Pulido 57: tamano de ciudad (#size, ?tam=small|medium|large|metropolis; por defecto Grande) */
 const tamQ = /[?&]tam=([^&#]*)/.exec(location.search); $('size').value = resolveCitySize(tamQ ? decodeURIComponent(tamQ[1]) : 'large').id;
+/* Pulido 62: enlace desde el planeta (indexplanet.html): ?faccion=<id>&semilla=<n>&tam=<small|medium|large|metropolis>. Sin parametros nada cambia. */
+const facQ = /[?&]faccion=([^&#]*)/.exec(location.search); if (facQ && FACTIONS[decodeURIComponent(facQ[1])]) fs.value = decodeURIComponent(facQ[1]);
+const semQ = /[?&]semilla=(\d+)/.exec(location.search); if (semQ) $('seed').value = String(Math.min(2147483647, +semQ[1]));
 const v = new Viewer($('c')); window.viewer = v;
 function gen() { const t = performance.now(); const w = generateWorld(+$('seed').value || 1, fs.value, { river: $('river').value, citySize: $('size').value }); window.world = w; const t1 = performance.now(); v.load(w, $('dbgmode').value); v.setTod($('tod').value); v.setQuality($('quality').value); v.genMs = [t1 - t, performance.now() - t1]; }
 $('gen').onclick = gen; $('rnd').onclick = () => { $('seed').value = Math.floor(Math.random() * 1e6); gen(); }; // la semilla del usuario es entrada de UI, no generacion
