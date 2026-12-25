@@ -26,25 +26,25 @@
    }
   },
   "aerial": {
-   "draws": 404,
-   "tris": 5345184,
-   "shadowDraws": 123,
-   "shadowTris": 2794866,
-   "geoMB": 245.1,
+   "draws": 413,
+   "tris": 5373213,
+   "shadowDraws": 124,
+   "shadowTris": 2807591,
+   "geoMB": 249,
    "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 7,
-    "MeshStandardMaterial": 395,
+    "MeshStandardMaterial": 404,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
   },
   "walk": {
    "draws": 200,
-   "tris": 4572164,
-   "shadowDraws": 221,
-   "shadowTris": 3163304,
-   "geoMB": 292.2,
+   "tris": 4578622,
+   "shadowDraws": 223,
+   "shadowTris": 3191057,
+   "geoMB": 296.9,
    "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 7,
@@ -81,29 +81,29 @@
    }
   },
   "aerial": {
-   "draws": 369,
-   "tris": 4231655,
+   "draws": 377,
+   "tris": 4257281,
    "shadowDraws": 155,
-   "shadowTris": 2198719,
-   "geoMB": 175.1,
+   "shadowTris": 2207918,
+   "geoMB": 178.6,
    "texMB": 31.8,
    "byMat": {
     "MeshBasicMaterial": 7,
-    "MeshStandardMaterial": 360,
+    "MeshStandardMaterial": 368,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
   },
   "walk": {
-   "draws": 165,
-   "tris": 3716573,
+   "draws": 166,
+   "tris": 3775308,
    "shadowDraws": 272,
-   "shadowTris": 2403327,
-   "geoMB": 200.1,
+   "shadowTris": 2511259,
+   "geoMB": 215.2,
    "texMB": 31.8,
    "byMat": {
     "MeshBasicMaterial": 7,
-    "MeshStandardMaterial": 156,
+    "MeshStandardMaterial": 157,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
@@ -136,29 +136,29 @@
    }
   },
   "aerial": {
-   "draws": 412,
-   "tris": 4583587,
+   "draws": 418,
+   "tris": 4614195,
    "shadowDraws": 171,
-   "shadowTris": 2316295,
-   "geoMB": 203.8,
+   "shadowTris": 2318063,
+   "geoMB": 208,
    "texMB": 33.3,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 402,
+    "MeshStandardMaterial": 408,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
   },
   "walk": {
-   "draws": 223,
-   "tris": 4147368,
-   "shadowDraws": 277,
-   "shadowTris": 2844541,
-   "geoMB": 270.2,
+   "draws": 228,
+   "tris": 4183211,
+   "shadowDraws": 275,
+   "shadowTris": 2894776,
+   "geoMB": 277.2,
    "texMB": 33.3,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 213,
+    "MeshStandardMaterial": 218,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }

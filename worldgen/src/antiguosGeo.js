@@ -62,8 +62,8 @@ export function pagodaTier(A, o) {
   for (const sz of [-1, 1]) { A.box(0, y + .28, sz * dd * .42, ww * .84, .42, .08, RL, 'plank'); A.box(0, y + .7, sz * dd * .42, ww * .86, .1, .14, CAP, 'plain'); }
   for (const sx of [-1, 1]) { A.box(sx * ww * .42, y + .28, 0, .08, .42, dd * .84, RL, 'plank'); A.box(sx * ww * .42, y + .7, 0, .14, .1, dd * .86, CAP, 'plain'); }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    eaveTip(A, sx * ww * .74, y + bh + rh * .1 + .3, sz * dd * .74, sx, sz, 1.5, o.tip, .2);
-    A.cone(sx * ww * .76, y + bh - .5, sz * dd * .76, .2, .42, GOLD, 4); }
+    if (!o.curved) eaveTip(A, sx * ww * .74, y + bh + rh * .1 + .3, sz * dd * .74, sx, sz, 1.5, o.tip, .2); /* con tejado curvo (Pulido 59) la punta ya va en la cubierta */
+    A.cone(sx * ww * (o.curved ? .62 : .76), y + bh - .5, sz * dd * (o.curved ? .62 : .76), .2, .42, GOLD, 4); }
 }
 /* base: balaustrada de piedra con pilastras y dos leones guardianes junto a la escalinata (hasta 160 tris) */
 export function pagodaBase(A, o) {

@@ -90,7 +90,7 @@ export function latticeDoor(A, cx, y, zf, wd, hd) {
 export function hall(A, o) {
   const { x, z, y, w, d, hb } = o, lite = !!o.lite, lvl = lite ? 0 : (o.lvl === undefined ? 3 : o.lvl), nb = o.nb || 7, rich = !!o.rich && lvl >= 3, col = o.col || C.RED, cm = .55, cd = o.cd || 2.3, rad = o.rad || .4, roof = o.roof || C.YEL;
   const nd = o.nd || Math.max(2, Math.round(d / 5.5)), bayW = (w - 2 * cm) / nb, bayD = (d - 2 * cm) / nd, wz = d / 2 - cm - cd, wx = w / 2 - cm - cd * .8, zf = z + wz, nDoor = o.nDoor === undefined ? 1 : o.nDoor;
-  const seg = lvl < 2 ? 6 : 8, lights = [];
+  const seg = o.seg || (lvl < 2 ? 6 : 8), lights = [];
   A.box(x, y, z, wx * 2, hb, wz * 2, col, 'plain');
   /* columnata: fachada y trasera completas, costados salvo esquinas */
   const colFn = () => {
@@ -101,7 +101,7 @@ export function hall(A, o) {
   /* fachada: puertas de celosia en los vanos centrales, ventanas de celosia en el resto */
   const c0 = (nb - 1) / 2, dh = Math.min(hb * .8, 7.4);
   for (let i = 0; i < nb; i++) { const cx = x - w / 2 + cm + (i + .5) * bayW, isDoor = Math.abs(i - c0) <= (nDoor - 1) / 2 + 1e-6;
-    if (isDoor) { if (lvl < 2) { A.box(cx, y, zf + .03, bayW * .8, dh, .1, '#5a1417', 'plain'); if (lvl === 1) A.box(cx, y + dh - .25, zf + .08, bayW * .8, .25, .12, C.GOLD, 'plain'); } else latticeDoor(A, cx, y, zf, bayW * .78, dh); }
+    if (isDoor) { if (lvl < 2) { A.box(cx, y, zf + .03, bayW * .8, dh, .1, '#5a1417', 'plain'); if (lvl === 1) A.box(cx, y + dh - .25, zf + .08, bayW * .8, .25, .12, C.GOLD, 'plain'); } else (o.doorFn || latticeDoor)(A, cx, y, zf, bayW * .78, dh); }
     else if (lvl >= 1) { A.box(cx, y + hb * .22, zf + .03, bayW * .74, hb * .56, .1, '#d9b870', 'win'); if (lvl >= 2) A.box(cx, y + hb * .2, zf + .01, bayW * .8, hb * .6, .08, C.GOLD, 'plain'); }
     if (lvl >= 3 && !isDoor) A.box(cx, y + hb * .22, z - wz - .03, bayW * .74, hb * .56, .1, '#d9b870', 'win'); }
   if (lvl >= 2) for (let j = 0; j < nd; j++) { const cz = z - d / 2 + cm + (j + .5) * bayD; for (const sx of [-1, 1]) A.box(x + sx * (wx + .03), y + hb * .22, cz, .1, hb * .56, bayD * .7, '#d9b870', 'win'); }
@@ -110,7 +110,7 @@ export function hall(A, o) {
   const y1 = y + hb + .85; let yr = y1;
   if (lvl >= 2 && o.dg !== false) { fine(A, () => dougongRing(A, x, y1, z, w - .2, d - .2, (o.sp || 1.9) * (lvl === 2 ? 1.5 : 1), [C.JADED, C.BLUE, C.TEAL])); yr = y1 + .72; A.box(x, yr, z, w + .1, .3, d + .1, C.REDD, 'plain'); yr += .3; } else { A.box(x, yr, z, w + .1, .4, d + .1, C.REDD, 'plain'); yr += .4; }
   const oh = o.oh || 2.5, W1 = w + 2 * oh, D1 = d + 2 * oh, h1 = o.h1 || 3.4, eaveY = yr;
-  const ro = { col: roof, lite: lvl < 1, tips: lvl >= 2, figs: lvl >= 3 ? o.figs : 0, hipRidge: lvl >= 3, ridge: o.ridge !== false, lift: o.lift, chi: o.chi, cell: o.cell };
+  const ro = { col: roof, lite: lvl < 1, tips: lvl >= 2, figs: lvl >= 3 ? o.figs : 0, hipRidge: lvl >= 3, ridge: o.ridge !== false, lift: o.lift, chi: o.chi, cell: o.cell, ...(o.roofOpts || {}) };
   let topY;
   if (o.double) {
     const dbl = o.double, tw = W1 * (dbl.kw || .76), td = D1 * (dbl.kd || .68), r1 = hipRoof(A, x, yr, z, W1, D1, h1, { ...ro, ridge: false, top: [tw, td], figs: 0 });
