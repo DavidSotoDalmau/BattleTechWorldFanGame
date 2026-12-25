@@ -195,11 +195,12 @@ function mallPrims(P, b, out) {
 }
 
 function shopRowPrims(P, b, out) {
-  for (const side of shopSidesOf(b)) { const th = side * Math.PI / 2; rowPrims(rotP(P, th), shopRowLayout(b, side), stream(b.seed || 1, side ? 'shoprowprims' + side : 'shoprowprims'), rotOut(out, th)); }
+  for (const side of shopSidesOf(b)) { const th = side * Math.PI / 2; rowPrims(rotP(P, th), Object.assign(shopRowLayout(b, side), { skip: b.venueSlots && b.venueSlots[side] }), stream(b.seed || 1, side ? 'shoprowprims' + side : 'shoprowprims'), rotOut(out, th)); }
 }
 function rowPrims(P, L, r, out) {
   const { w, d, fh } = L, zf = d / 2;
-  L.shops.forEach((s, i) => { const ws = s.w, gw = ws - 1.0, dx = s.door, doorW = 2.0, y0 = .2;
+  L.shops.forEach((s, i) => { if (L.skip && L.skip.includes(i)) return; /* Pulido 54: este local lo dibuja venueGeo.js */
+    const ws = s.w, gw = ws - 1.0, dx = s.door, doorW = 2.0, y0 = .2;
     pane(P, s.cx, y0 + 1.75, zf + .22, gw, 3.0, s.pane, 1.25);
     for (let k = 0; k <= 2; k++) P.box(s.cx - gw / 2 + k * gw / 2, y0 + 1.75, zf + .28, .09, 3.0, .08, { c: '#1d2025' });
     P.box(s.cx, y0 + .3, zf + .28, gw, .5, .06, { c: '#262a30' });

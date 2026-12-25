@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { stream } from './rng.js';
 import { buildMall, buildShopRow } from './mallGeo.js';
+import { buildVenueBuilding } from './venueGeo.js';
 import { shopSidesOf } from './frontSides.js';
 import * as AG from './antiguosGeo.js';
 import { identityBuild, IDENTITY_ARCHETYPES, IDENTITY_NODOOR } from './identityGeo.js';
@@ -137,6 +138,7 @@ export function buildParts(b, pal, F) {
     case 'jp_apartment': case 'euro_block': case 'med_block': case 'modern_residential': case 'cn_tower_block': case 'fut_apartment': { const tall = h > 45; if (tall) tower(false); else { A.box(0, 0, 0, w, h, d, W(), 'win'); A.box(0, h, 0, w * 1.02, .8, d * 1.02, '#4a4d52', 'plain'); facadeDetail(); if (arc !== 'euro_block' && arc !== 'med_block') clutter(h + .8); if (arc === 'euro_block' || arc === 'med_block') A.gable(0, h, 0, w, 3.5, d, R()); } break; }
     case 'shopping_mall': buildMall(A, b, pal); break;
     case 'shop_row': buildShopRow(A, b, pal); break;
+    case 'venue': buildVenueBuilding(A, b, pal); break; /* Pulido 54: local de ocio en edificio propio */
     case 'corp_tower': case 'glass_tower': tower(true); break;
     case 'euro_historic': case 'alpine_chalet': case 'georgian_house': case 'med_house': case 'renaissance': case 'arcade_row': gabled(W(), arc === 'alpine_chalet' ? .6 : .4); if (arc === 'arcade_row') { for (let i = -3; i <= 3; i++) A.cyl(i * w * .13, 0, d / 2 + .6, .3, 3.6, '#e8dcc0', 'plain', 8); shopfront(); } break; /* soportal con tiendas (solo distrito comercial: shopSidesOf) */
     case 'gothic': { A.box(0, 0, 0, w, h * .6, d, W(), 'win'); A.gable(0, h * .6, 0, w * 1.04, h * .22, d * 1.04, R()); A.box(w * .3, 0, d * .38, w * .22, h * .85, w * .22, '#8d8a82', 'plain'); A.cone(w * .3, h * .85, d * .38, w * .17, h * .3, R(), 4); A.box(-w * .3, 0, d * .38, w * .22, h * .75, w * .22, '#8d8a82', 'plain'); A.cone(-w * .3, h * .75, d * .38, w * .17, h * .28, R(), 4); break; }

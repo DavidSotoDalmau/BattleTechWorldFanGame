@@ -25,7 +25,7 @@
 - Comandos (en `worldgen/`): `npm install`, `npm run dev` (abre `/dev.html`), `npx vitest run` (~25 ficheros, ~370 tests; tarda ~10 min en 2 núcleos), `npm run build` (genera `worldgen/index.html` y `worldgen/indexphone.html`, ambos autocontenidos de ~3,1 MB; son artefactos generados: no editar a mano; se commitean en main).
 - Pruebas visuales: Playwright + Chrome (swiftshader, ~20 fps, ~4 min por captura con la máquina cargada). Globales de página: `world`, `viewer` (`viewer.setCamera('fly',true)`, `viewer.pos.set(x,y,z)`, `viewer.yaw`, `viewer.pitch`, `viewer.lodK=8`). Selectores: `#faction`, `#tod`, `#quality`, `#seed`, botón "Generar".
 - Mundo determinista por semilla, 1800 m, 5 facciones. `world.drive` = 'right'|'left' (derecha: steiner, marik, liao; izquierda: kurita, davion). Distritos Voronoi; carreteras por A*; ~60 arquetipos en `src/buildingGeo.js` (+ `antiguosGeo.js`, `identityGeo.js`, `mallGeo.js`, `bridgeGeo.js`); rotondas (`roundabout.js`, criterio A: >=4 ramas/3 calles; criterio B: cruces de dos vías multicarril); tráfico con carriles, sentidos únicos, aparcamiento, puentes, rotondas, giros en U de tres puntos; tiendas en todos los lados con calle; compradores; farmland/río opcional; flores.
-- README.md es el diario "Pulido N" (hasta el 49). `IDENTIDAD.md` audita la identidad por facción.
+- README.md es el diario "Pulido N" (hasta el 54). `IDENTIDAD.md` audita la identidad por facción.
 - Identidad por facción: Davion castillo normando con explanada y carretera perimetral irregular + catedral gótica en eje; Kurita recintos ceremoniales, núcleo imperial `jp_palace_compound` y avenida con torii, terrazas; Steiner barroco y ejes industriales; Marik barrios con estilo dominante distinto y parlamento; Liao avenida ceremonial de 28 m con pailou. Puentes por facción (`bridgeGeo.js`: madera Kurita, piedra Liao/Davion, cercha Steiner, colgante Marik).
 - Móvil: `src/mobileProfile.js`, `mainPhone.js`, `phone.html`, `vite.phone.config.js`; niveles 0 (alto, por defecto), 1 (seguro = perfil de Pulido 47, debe quedar idéntico), 2 y 3; escalado dinámico; objetivo Redmi 13 (Mali-G52): 30 fps. Parámetros `?movil=1&nivel=&fps=1`. En Chrome Android con "Sitio para ordenadores" activado falla WebGL: desmarcarlo.
 - LOD de edificios por chunk de 200 m: la versión LOD1 conserva solo las 2 primeras piezas + `A.l1` + (hitos) piezas grandes >5,5 m.
@@ -41,9 +41,12 @@
 
 - Aerodromos (Pulido 50): la ciudad (cuadrado 1800 m) NO se toca; los aerodromos viven en **periferias** (`terrain.exts`, parches pegados al borde, terreno = `baseHeight(seed,x,z)` fundido a una meseta, `terrain.inWorld`) generadas al final de `worldSteps` con RNG propio `S('airfield')` y nunca en móvil. `world.airfields`, `spawns.runway`, `config.airfield=false` = ciudad sola. `worldDigest` ignora `spawns.runway`; `viewerMetrics.test.js` mide la ciudad con `{airfield:false}` (línea base intacta) y `airfieldScene.test.js` mide las piezas nuevas. No alteres `heightAt` dentro de la ciudad ni consumas RNG antiguo.
 
+- Locales de ocio (Pulido 54): `src/venues.js` (planificación pura, RNG `S('venues')`, `world.venues`), `venueGeo.js` (fachadas y edificio `venue`), `venueMesh.js` (mobiliario, rótulos, clientes, rayos); fachadas emisivas dentro de `commercialLights.js`. `config.venues=false` = ciudad de antes (`noVenuesHash.json`). Móvil: solo nivel 0 (`MOBILE_HIGH.venues`).
+
 ## Pendiente
 - Aerodromos (Pulido 50, hecho en `wg-aeropuerto`): falta revisión visual (marcas, números, luces, terminales por facción, costura terreno-periferia) y fusionar a main (regenerar `index.html`/`indexphone.html`). Siguiente: pilotar cazas/VTOL sobre `world.airfields` (`onRunway`, `spawns.runway`, `viewer.toRunway`).
 - Planeta completo con generación al acercarse (la ciudad se incrusta en el terreno global, no al revés): prototipo del planeta primero.
+- Revisión visual de locales de ocio (Pulido 54: fachadas, rótulos, rayos de discoteca, clientes).
 - Revisión visual de rotondas multicarril, puentes, núcleo Kurita, avenida Liao, tiendas, edificios antiguos, luces comerciales móvil.
 - Tráfico: atascos en cruces (liao 12), peatones no cruzan calles anchas, 79 solapes de aparcados davion 15.
 - Hito posterior: mecánicas del trozo jugable (300×300 m: jugador, vehículo, VTOL, mech, edificio destruible).

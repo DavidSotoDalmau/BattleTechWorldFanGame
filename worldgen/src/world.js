@@ -14,6 +14,7 @@ import { applyCastleRing } from './castleRing.js';
 import { identityPass, identityProps } from './identityBuildings.js';
 import { trimProps } from './mobileProfile.js';
 import { planAirfields } from './airfield.js';
+import { planVenues } from './venues.js';
 export const GENERATOR_VERSION = '0.1.0';
 
 /* Modelo de mundo compartido: terreno, distritos, red viaria, parcelas/edificios, hitos, navegacion, spawns.
@@ -75,6 +76,9 @@ function* worldSteps(seed, factionId, config) {
   /* Pulido 50: aerodromos en una periferia fuera del cuadrado de la ciudad; despues de todo lo demas y con su propio RNG (la ciudad no cambia). Nunca en movil. */
   world.airfields = []; world.airfieldStats = null;
   if (!P && !(config && config.airfield === false)) { const af = planAirfields(world, S('airfield')); world.airfields = af.airfields; world.airfieldStats = af.stats; if (af.spawns.length) world.spawns.runway = af.spawns; }
+  /* Pulido 54: locales de ocio y restauracion (RNG propio; config.venues=false = ciudad de antes; en movil solo si el perfil lo pide) */
+  world.venues = []; world.venueStats = null; world.venueSitters = [];
+  if (!(config && config.venues === false) && (!P || P.venues)) { const vn = planVenues(world, S('venues'), P ? { ...P.venues, cx: core.x, cz: core.z, maxD: P.radius + 40 } : null); world.venues = vn.venues; world.venueStats = vn.stats; world.venueSitters = vn.sitters; }
   if (P) world.mobile = { radius: P.radius, level: P.level || 0 };
   world.stats = { buildings: buildings.length, roadEdges: graph.edges.length, roadLengthKm: +(graph.edges.reduce((a, e) => a + e.length, 0) / 1000).toFixed(1), districts: districts.districts.length, cars: props.filter((p) => p.type === 'car').length, trees: props.filter((p) => p.type === 'tree').length, lamps: props.filter((p) => p.type === 'lamp').length, farms: farmland.farms.length, fields: farmland.fields.length, river: !!terrain.hasRiver };
   yield ['Listo', 1];

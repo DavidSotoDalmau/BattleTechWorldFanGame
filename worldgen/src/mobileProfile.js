@@ -24,6 +24,7 @@ export const MOBILE_HIGH = Object.freeze({
   terrainStride: 2, sidewalks: true, sideChunk: 150, sideDist: 230, curbs: false, blob: true, leafK: .6,
   chunk: 300, lodDist: 140, fogNear: 160, fogFar: 980, aerial: [330, 420, 470],
   commercial: Object.freeze({ maxHalos: 400, maxPools: 260, chunk: 150, maxShops: 36, near: 300 }),
+  venues: Object.freeze({ max: 10, corner: 3, furnK: .25, near: 150, cell: 128 }), /* Pulido 54: locales de ocio (<= 25 % de PC, sin clientes ni rayos) */
   budget: Object.freeze({ tris: 700000, draws: 140, geoMB: 160, texMB: 40, totalMB: 400 }),
 });
 export const DESKTOP_PROFILE = Object.freeze({ mobile: false, name: 'escritorio' });

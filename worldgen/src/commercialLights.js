@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { roadSdf } from './roadSdf.js';
 import { shopfrontPrims } from './mallGeo.js';
+import { venuePrims } from './venueGeo.js';
 import { FACTIONS } from './factions.js';
 import { SM } from './mat.js';
 
@@ -59,6 +60,12 @@ export function createCommercialLights(V, w, group, opt = null) {
     for (const g of out.glow) { const [x, z] = wp(b, g.x, g.z); pools.push({ x, z, sx: g.w * 1.15, sz: g.d, rot: b.rotation, col: g.col, k: .38 }); }
     for (const q of out.pool) { const [x, z] = wp(b, q.x, q.z); pools.push({ x, z, sx: q.r * 1.6, sz: q.r * 1.6, rot: b.rotation, col: q.col, k: q.k }); }
     for (const q of out.halo) { const [x, z] = wp(b, q[0], q[2]); halos.push({ x, y: b.position.y + q[1], z, s: q[3] * 2.2, col: q[4] || WARM, k: .8 }); } }
+  /* Pulido 54: locales de ocio (fachadas, neones, linternas): mismos chunks, mismo material y mismos halos/charcos; en movil solo los mas cercanos al nucleo */
+  let venues = w.venues || []; if (opt && opt.maxVenues !== undefined && venues.length > opt.maxVenues) { const c0 = w.core, d2 = (q) => (q.x - c0.x) ** 2 + (q.z - c0.z) ** 2; venues = venues.map((q, i) => [q, i]).sort((A, B) => d2(A[0]) - d2(B[0]) || A[1] - B[1]).slice(0, opt.maxVenues).map((q) => q[0]); }
+  for (const v of venues) { const key = Math.floor(v.x / CH) + ',' + Math.floor(v.z / CH); let S = chunks.get(key); if (!S) chunks.set(key, S = newSink());
+    const out = { glow: [], halo: [], pool: [] }, cv = Math.cos(v.rot), sv = Math.sin(v.rot), wq = (x, z) => [v.x + x * cv + z * sv, v.z - x * sv + z * cv]; venuePrims(makeP(S, v.x, v.y, v.z, v.rot), v, out);
+    for (const q of out.pool) { const [x, z] = wq(q.x, q.z); pools.push({ x, z, sx: q.r * 1.6, sz: q.r * 1.6, rot: v.rot, col: q.col, k: q.k }); }
+    for (const q of out.halo) { const [x, z] = wq(q[0], q[2]); halos.push({ x, y: v.y + q[1], z, s: q[3] * 2.2, col: q[4] || WARM, k: .8 }); } }
   /* material emisivo: la emision (rgb*e) crece con la hora; a = fraccion que se mantiene de dia */
   const mat = opt ? SM({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .15, side: THREE.DoubleSide }); mat.customProgramCacheKey = () => 'comshop';
   mat.onBeforeCompile = (sh) => { sh.uniforms.uGlow = U.glow; sh.uniforms.uT = U.t;
@@ -102,7 +109,7 @@ export function createCommercialLights(V, w, group, opt = null) {
   pools.forEach((p, i) => { Q.setFromAxisAngle(UP, p.rot); M4.compose(P3.set(p.x, hT(p.x, p.z) + .21, p.z), Q, S3.set(p.sx, 1, p.sz)); pool.setMatrixAt(i, M4); pool.setColorAt(i, col.set(p.col).multiplyScalar(p.k * 1.25)); });
   pool.count = pools.length; pool.frustumCulled = false; pool.renderOrder = 6; pool.visible = false; group.add(pool);
 
-  const st = { mat, meshes, halo, pool, garlands, pennants, headKey, glow: 0, stats: { shops: shops.length, lamps: com.length, halos: NH, pools: pools.length, tris: Math.round(tris), garlands: wire.length / 6 } };
+  const st = { mat, meshes, halo, pool, garlands, pennants, headKey, glow: 0, stats: { shops: shops.length, venues: venues.length, lamps: com.length, halos: NH, pools: pools.length, tris: Math.round(tris), garlands: wire.length / 6 } };
   st.update = (dt) => { if (opt && opt.near) { const cp = V.cam.position; for (const m of meshes) m.visible = Math.hypot(m.userData.c[0] - cp.x, m.userData.c[1] - cp.z) < opt.near + CH * .7; } /* movil: las fachadas emisivas solo cerca de la camara */ const t = V.tod, g = t ? Math.min(1, Math.max(0, t.win / .55)) : 0; U.t.value = V.simT || 0; if (g !== st.glow) { st.glow = g; U.glow.value = g; hu.uK.value = g * 1.1; pm.opacity = g * .8; halo.visible = pool.visible = g > .02; if (garlands) garlands.material.color.setScalar(1 + g * 2); } if (pennants) pennants.material.color.setScalar(1 - g * .55);
     const sz = V.r.getDrawingBufferSize(V._dbs || (V._dbs = new THREE.Vector2())); hu.uScale.value = sz.y / (2 * Math.tan(V.cam.fov * Math.PI / 360));
     /* refuerza los focos reales de las farolas comerciales (no anade luces nuevas) */

@@ -5,15 +5,15 @@
    "meshes": 29
   },
   "runwayView": {
-   "draws": 93,
-   "tris": 4144532,
-   "shadowDraws": 101,
-   "shadowTris": 2531144,
-   "geoMB": 235.7,
-   "texMB": 26.6,
+   "draws": 95,
+   "tris": 4145668,
+   "shadowDraws": 106,
+   "shadowTris": 2536636,
+   "geoMB": 232.5,
+   "texMB": 35.5,
    "byMat": {
-    "MeshBasicMaterial": 6,
-    "MeshStandardMaterial": 85,
+    "MeshBasicMaterial": 7,
+    "MeshStandardMaterial": 86,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
@@ -25,15 +25,15 @@
    "meshes": 28
   },
   "runwayView": {
-   "draws": 109,
-   "tris": 3463841,
-   "shadowDraws": 119,
-   "shadowTris": 1968810,
-   "geoMB": 159.2,
-   "texMB": 27,
+   "draws": 111,
+   "tris": 3468451,
+   "shadowDraws": 125,
+   "shadowTris": 1975310,
+   "geoMB": 159,
+   "texMB": 31.1,
    "byMat": {
     "MeshBasicMaterial": 6,
-    "MeshStandardMaterial": 101,
+    "MeshStandardMaterial": 103,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
