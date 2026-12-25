@@ -41,7 +41,9 @@ function* worldSteps(seed, factionId, config) {
   const graph = roadGraph(g0, terrain, F, lm.axis);
   if (castleStats) graph.edges.forEach((e) => { if (e.kind === 'castle_ring' || e.kind === 'castle_link') { graph.nodes[e.a].ring = true; graph.nodes[e.b].ring = true; } });
   /* rotondas (Pulido 37): antes de la mascara y del SDF, que las incluyen; cada nodo-rotonda lleva su ficha en node.rb */
-  graph.roundabouts = detectRoundabouts(graph, terrain, { at: districts.at, districts: districts.districts }, lm.zones, { seed });
+  /* Pulido 51: la puerta y los pailou de la avenida de Liao (ident) reservan sitio mas abajo; la deteccion ya los ve como zonas para no poner una rotonda encima */
+  const rbZones = ident && ident.gate ? [...lm.zones, { x: ident.gate.x, z: ident.gate.z, r: 32 }, ...ident.pailou.map((p) => ({ x: p.x, z: p.z, r: 20 }))] : lm.zones;
+  graph.roundabouts = detectRoundabouts(graph, terrain, { at: districts.at, districts: districts.districts }, rbZones, { seed });
   graph.roundabouts.forEach((r) => { graph.nodes[r.node].rb = r; });
   const mask = roadMask(graph);
   if (ident && ident.gate) { lm.zones.push({ x: ident.gate.x, z: ident.gate.z, r: 32 }); for (const p of ident.pailou) lm.zones.push({ x: p.x, z: p.z, r: 20 }); } /* Pulido 39: reserva de sitio para la puerta y los pailou */

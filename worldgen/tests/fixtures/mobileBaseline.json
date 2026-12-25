@@ -113,21 +113,21 @@
   },
   "davion:12": {
    "digest": {
-    "stats": "0179d7831387",
-    "buildings": "dc89fd39d395",
-    "nodes": "dd2441e45c02",
-    "edges": "d71368c96923",
-    "props": "fc31cf3475e8",
+    "stats": "7d2af5fce4fc",
+    "buildings": "3e547ec5fd05",
+    "nodes": "b5b2d2082bf1",
+    "edges": "cd5b0a7795fd",
+    "props": "7336ca925122",
     "farm": "128c29bfee79",
-    "spawns": "ea78f89e00ce",
+    "spawns": "f3112c2a54ac",
     "pad": "97d170e1550e",
     "lm": "9f8727768768",
-    "t0": "cb2cf92693eb",
-    "t1": "e3e6000195cf",
-    "all": "eed10a87c621748b"
+    "t0": "7bbbf6667e82",
+    "t1": "5345f13d8f68",
+    "all": "469d3df3a2cc62ee"
    },
    "budget": {
-    "buildings": 70,
+    "buildings": 69,
     "cars": 36,
     "trees": 260,
     "lamps": 110,
@@ -137,11 +137,11 @@
     "farms": 0
    },
    "aerial": {
-    "draws": 45,
-    "tris": 300351,
+    "draws": 46,
+    "tris": 395773,
     "shadowDraws": 18,
     "shadowTris": 208804,
-    "geoMB": 7.8,
+    "geoMB": 17.5,
     "texMB": 5.4,
     "byMat": {
      "ShaderMaterial": 1,
@@ -150,11 +150,11 @@
     }
    },
    "walk": {
-    "draws": 39,
-    "tris": 293547,
+    "draws": 40,
+    "tris": 388207,
     "shadowDraws": 18,
     "shadowTris": 208804,
-    "geoMB": 7.2,
+    "geoMB": 16.8,
     "texMB": 5.4,
     "byMat": {
      "ShaderMaterial": 1,
@@ -163,11 +163,11 @@
     }
    },
    "fly": {
-    "draws": 44,
-    "tris": 296941,
+    "draws": 46,
+    "tris": 391179,
     "shadowDraws": 18,
     "shadowTris": 208804,
-    "geoMB": 7.2,
+    "geoMB": 16.8,
     "texMB": 5.4,
     "byMat": {
      "ShaderMaterial": 1,
@@ -180,21 +180,21 @@
   },
   "kurita:11": {
    "digest": {
-    "stats": "9981fba478a7",
-    "buildings": "6f60737d50a8",
-    "nodes": "954e1bc5c811",
-    "edges": "d7618b021e56",
-    "props": "e58069b09ab7",
+    "stats": "e53118b92510",
+    "buildings": "8f7f08363c51",
+    "nodes": "09b0d2f1a5cf",
+    "edges": "ec488b284ba2",
+    "props": "4b3654eca790",
     "farm": "128c29bfee79",
-    "spawns": "9dbbe7ab1aa0",
+    "spawns": "f9f852c55478",
     "pad": "97d170e1550e",
     "lm": "2d1521e3e2cc",
-    "t0": "30e89449f292",
-    "t1": "1569830d7eff",
-    "all": "a4080c3c320d91e7"
+    "t0": "f3bd1b5b03b8",
+    "t1": "24c4956067f4",
+    "all": "adeb5a7f7b6a2c30"
    },
    "budget": {
-    "buildings": 321,
+    "buildings": 318,
     "cars": 36,
     "trees": 260,
     "lamps": 110,
@@ -204,11 +204,11 @@
     "farms": 0
    },
    "aerial": {
-    "draws": 55,
-    "tris": 359719,
+    "draws": 54,
+    "tris": 441613,
     "shadowDraws": 19,
     "shadowTris": 240948,
-    "geoMB": 10.1,
+    "geoMB": 18.8,
     "texMB": 5.4,
     "byMat": {
      "ShaderMaterial": 1,
@@ -218,10 +218,10 @@
    },
    "walk": {
     "draws": 46,
-    "tris": 348569,
+    "tris": 430127,
     "shadowDraws": 19,
     "shadowTris": 240948,
-    "geoMB": 9.5,
+    "geoMB": 18.2,
     "texMB": 5.4,
     "byMat": {
      "ShaderMaterial": 1,
@@ -230,11 +230,11 @@
     }
    },
    "fly": {
-    "draws": 50,
-    "tris": 353433,
+    "draws": 52,
+    "tris": 436063,
     "shadowDraws": 19,
     "shadowTris": 240948,
-    "geoMB": 9.5,
+    "geoMB": 18.2,
     "texMB": 5.4,
     "byMat": {
      "ShaderMaterial": 1,
@@ -448,21 +448,21 @@
   },
   "liao:11": {
    "digest": {
-    "stats": "99af86c7e5be",
-    "buildings": "7f184a9cd130",
-    "nodes": "3c25f331b2b9",
-    "edges": "061cfac6267d",
-    "props": "2416526f99c7",
+    "stats": "aae7c42b49fc",
+    "buildings": "db5f4319c3bd",
+    "nodes": "5d25d9800e2e",
+    "edges": "daecc31ecc12",
+    "props": "753969fe88a9",
     "farm": "128c29bfee79",
-    "spawns": "2429b1655e04",
+    "spawns": "5cfbee5c8418",
     "pad": "97d170e1550e",
     "lm": "6004211f7a2d",
-    "t0": "bf6c6c7d4362",
-    "t1": "1d2009516e4d",
-    "all": "8c646937f7f4d91d"
+    "t0": "778eda23e085",
+    "t1": "3984396c1d2c",
+    "all": "b0073e20b84f8451"
    },
    "budget": {
-    "buildings": 149,
+    "buildings": 145,
     "cars": 36,
     "trees": 260,
     "lamps": 110,
@@ -472,11 +472,11 @@
     "farms": 0
    },
    "aerial": {
-    "draws": 48,
-    "tris": 312735,
+    "draws": 46,
+    "tris": 394743,
     "shadowDraws": 19,
     "shadowTris": 192435,
-    "geoMB": 10.8,
+    "geoMB": 19.5,
     "texMB": 4.7,
     "byMat": {
      "ShaderMaterial": 1,
@@ -485,11 +485,11 @@
     }
    },
    "walk": {
-    "draws": 41,
-    "tris": 302317,
+    "draws": 43,
+    "tris": 393549,
     "shadowDraws": 19,
     "shadowTris": 192435,
-    "geoMB": 10.1,
+    "geoMB": 19.1,
     "texMB": 4.7,
     "byMat": {
      "ShaderMaterial": 1,
@@ -499,10 +499,10 @@
    },
    "fly": {
     "draws": 45,
-    "tris": 304055,
+    "tris": 393875,
     "shadowDraws": 19,
     "shadowTris": 192435,
-    "geoMB": 10.1,
+    "geoMB": 19.1,
     "texMB": 4.7,
     "byMat": {
      "ShaderMaterial": 1,
