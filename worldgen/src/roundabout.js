@@ -93,6 +93,8 @@ export function detectRoundabouts(graph, T, Dm, zones = [], opts = {}) {
       if (dup) { if (dup.width >= f.width) { kill(f); continue; } kill(dup); }
       detach(f); if (f.a === o) f.a = n; else f.b = n; attach(f); relen(f); moved.push(f); }
     const undoAll = [() => restore(sn)], fail = () => { while (undoAll.length) undoAll.pop()(); return null; };
+    /* sin cabos nuevos: un vecino al que se le quito un duplicado no puede quedar con una sola calle */
+    for (const e0 of sn) if (e0.e._dead && !e0.dead) for (const v of [e0.a, e0.b]) if (v !== n && v !== o && inc[v].length === 1) return fail();
     /* sin cruces con otras calles ni nodos encima del tramo movido; los tramos que quedan minusculos (< 8 m) se contraen tambien */
     for (const f of moved) { if (f._dead) continue; const A = nodes[f.a], B = nodes[f.b];
       if (f.length < 8) { const p = f.a === n ? f.b : f.a, u2 = depth < 3 ? contract(n, p, depth + 1) : null; if (!u2) return fail(); undoAll.push(u2); continue; }

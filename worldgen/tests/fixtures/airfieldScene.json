@@ -5,15 +5,15 @@
    "meshes": 29
   },
   "runwayView": {
-   "draws": 93,
-   "tris": 4144532,
-   "shadowDraws": 101,
-   "shadowTris": 2531144,
-   "geoMB": 235.7,
+   "draws": 95,
+   "tris": 4310940,
+   "shadowDraws": 99,
+   "shadowTris": 2681002,
+   "geoMB": 236.7,
    "texMB": 26.6,
    "byMat": {
     "MeshBasicMaterial": 6,
-    "MeshStandardMaterial": 85,
+    "MeshStandardMaterial": 87,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
@@ -21,19 +21,19 @@
  },
  "davion:12": {
   "pieces": {
-   "tris": 256692,
+   "tris": 256794,
    "meshes": 28
   },
   "runwayView": {
-   "draws": 109,
-   "tris": 3463841,
-   "shadowDraws": 119,
-   "shadowTris": 1968810,
-   "geoMB": 159.2,
-   "texMB": 27,
+   "draws": 102,
+   "tris": 3632323,
+   "shadowDraws": 113,
+   "shadowTris": 2145824,
+   "geoMB": 176.3,
+   "texMB": 26.8,
    "byMat": {
     "MeshBasicMaterial": 6,
-    "MeshStandardMaterial": 101,
+    "MeshStandardMaterial": 94,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
