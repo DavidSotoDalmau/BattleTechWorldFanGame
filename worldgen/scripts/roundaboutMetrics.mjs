@@ -1,9 +1,9 @@
 /* Arnes Node (Pulido 43): rotondas por faccion/semilla, cruces multicarril sin rotonda y causas, y metricas de trafico.
-   Uso: node scripts/roundaboutMetrics.mjs [segundos_trafico=900] [sinTrafico] */
+   Uso: node scripts/roundaboutMetrics.mjs [segundos_trafico=900] [faccion|all] [semillas=11,12,14]  (Pulido 51: semillas y faccion configurables) */
 import { generateWorld, FACTIONS } from '../src/world.js';
 import { detectRoundabouts } from '../src/roundabout.js';
 import { createTraffic } from '../src/traffic.js';
-export function crossings(w) { const rep = [], why = {}; const out = detectRoundabouts(w.roads, w.terrain, { at: w.districtAt, districts: w.districts }, w.zones, { seed: w.seed, report: rep, why }); return { rep, why, n: out.length }; }
+export function crossings(w) { const rep = [], why = {}; const out = detectRoundabouts(w.roads, w.terrain, { at: w.districtAt, districts: w.districts }, w.zones, { seed: w.seed, report: rep, why, merge: false, failWhy: w.roads.rbFailWhy }); return { rep, why, n: out.length }; }
 export function traffic(w, secs) {
   const statics = w.props.filter((p) => p.type === 'car'), sim = createTraffic({ edges: w.roads.edges, nodes: w.roads.nodes, hT: w.terrain.heightAt, statics, nCars: 180, nPeds: 0, drive: w.drive });
   const m = { mov: 0, tot: 0, jump: 0, u3rb: 0, ovRb: 0, ovAll: 0, ring: 0, idle: 0 }; let t = 0; const prev = new Map(), nSteps = Math.round(secs * 10), rbs = w.roundabouts;
@@ -16,6 +16,7 @@ export function traffic(w, secs) {
   m.movPct = +(100 * m.mov / Math.max(1, m.tot)).toFixed(1); return m; }
 if (process.argv[1] && process.argv[1].endsWith('roundaboutMetrics.mjs')) {
   const secs = process.argv[2] === undefined ? 900 : +process.argv[2];
-  for (const f of Object.keys(FACTIONS)) for (const s of [11, 12]) { const w = generateWorld(s, f), c = crossings(w); const causes = {}; for (const r of c.rep) causes[r.result] = (causes[r.result] || 0) + 1;
+  const only = process.argv[3] && process.argv[3] !== 'all' ? [process.argv[3]] : Object.keys(FACTIONS), seeds = (process.argv[4] || '11,12,14').split(',').map(Number);
+  for (const f of only) for (const s of seeds) { const w = generateWorld(s, f), c = crossings(w); const causes = {}; for (const r of c.rep) causes[r.result] = (causes[r.result] || 0) + 1;
     const o = { f, s, drive: w.drive, rb: w.roundabouts.length, rbMulti: w.roundabouts.filter((r) => r.multi).length, rR: [...new Set(w.roundabouts.map((r) => r.radius))].sort((a, b) => a - b).slice(-1)[0], replay: c.n, multiCrossings: c.rep.length, causes };
     if (secs > 0) Object.assign(o, { traf: traffic(w, secs) }); console.log(JSON.stringify(o)); } }

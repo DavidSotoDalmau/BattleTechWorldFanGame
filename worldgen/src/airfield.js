@@ -123,7 +123,8 @@ function connect(world, af, pad) {
   /* 2) calle de rodaje a la puerta del espaciopuerto (solo la base de cazas) */
   if (af.kind === 'fighter' && pad) {
     const w = pad.dimensions.width, d = pad.dimensions.depth, c = Math.cos(pad.rotation), s = Math.sin(pad.rotation), P = pad.position, toW = (lx, lz) => [P.x + c * lx + s * lz, P.z - s * lx + c * lz], fz = d / 2 + 2, g0 = toW(0, fz), s0 = toW(0, fz + 14), a = af.apronGate; const tg = af.gates.find((g) => g.type === 'taxi');
-    const r2 = route(world, af, { start: f.W(tg.a, tg.v - 8), hw: 8, goal: (x, z) => Math.hypot(x - s0[0], z - s0[1]) < 7, cell: 4, pad });
+    let r2 = route(world, af, { start: f.W(tg.a, tg.v - 8), hw: 8, goal: (x, z) => Math.hypot(x - s0[0], z - s0[1]) < 7, cell: 4, pad });
+    if (!r2) r2 = route(world, af, { start: f.W(tg.a, tg.v - 8), hw: 8, goal: (x, z) => Math.hypot(x - s0[0], z - s0[1]) < 7, cell: 4, pad, margin: 420 }); /* Pulido 51: reintento con caja de busqueda mas ancha (rodeo por otro lado de los edificios) */
     if (r2) { let pts = [f.W(tg.a, 160), f.W(tg.a, 70), ...r2.pts, s0, g0]; pts = chaikin(pts, 1); af.taxiways.push(taxi('twy_f_pad', 'link', 16, pts)); af.linkedToPad = true; af.padLink = { length: Math.round(polyLen(pts)), crossings: r2.crossings, minClear: r2.minClear, steep: r2.steep }; }
     else af.padLink = null;
     af.padDistance = Math.round(Math.hypot(af.runways[0].x - P.x, af.runways[0].z - P.z));
@@ -142,7 +143,7 @@ function route(world, af, o) {
   const T = world.terrain, G = world.roads, sdf = G._sdf, f = af._f, CELL = o.cell, hw = o.hw, [sx, sz] = o.start;
   /* caja de busqueda: alrededor de la ciudad cercana, nunca fuera del mundo (ciudad + periferias) */
   const gx = o.pad ? o.pad.position.x : (G.nodes[0] ? sx : sx), gz = o.pad ? o.pad.position.z : sz; const near = G.nodes.filter((n) => Math.hypot(n.x - sx, n.z - sz) < 420); const cxs = o.pad ? [sx, gx] : near.map((n) => n.x).concat([sx]), czs = o.pad ? [sz, gz] : near.map((n) => n.z).concat([sz]);
-  const M = o.pad ? 215 : 160, bx0 = Math.min(...cxs) - M, bx1 = Math.max(...cxs) + M, bz0 = Math.min(...czs) - M, bz1 = Math.max(...czs) + M, W = Math.ceil((bx1 - bx0) / CELL), H = Math.ceil((bz1 - bz0) / CELL), N = W * H;
+  const M = o.margin || (o.pad ? 215 : 160), bx0 = Math.min(...cxs) - M, bx1 = Math.max(...cxs) + M, bz0 = Math.min(...czs) - M, bz1 = Math.max(...czs) + M, W = Math.ceil((bx1 - bx0) / CELL), H = Math.ceil((bz1 - bz0) / CELL), N = W * H;
   const cx = (i) => bx0 + (i + .5) * CELL, cz = (j) => bz0 + (j + .5) * CELL, ci = (x) => Math.floor((x - bx0) / CELL), cj = (z) => Math.floor((z - bz0) / CELL);
   const solid = new Uint8Array(N), propB = new Uint8Array(N), padZone = o.pad;
   const markCircle = (arr, x, z, r) => { for (let j = Math.max(0, cj(z - r)); j <= Math.min(H - 1, cj(z + r)); j++) for (let i = Math.max(0, ci(x - r)); i <= Math.min(W - 1, ci(x + r)); i++) { const dx = cx(i) - x, dz = cz(j) - z; if (dx * dx + dz * dz <= r * r) arr[j * W + i] = 1; } };

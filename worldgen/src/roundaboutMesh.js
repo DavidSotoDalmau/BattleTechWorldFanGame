@@ -32,10 +32,11 @@ export function roundaboutMesh(w, sdf, faction) {
   const LSm = w.drive === 'left' ? 1 : -1, /* +1: el carril de entrada queda en +tn (conduccion por la izquierda); -1: en -tn (derecha) */ T = w.terrain, S = new Soup(), M = new Soup(), byId = new Map(w.roads.edges.map((e) => [e.id, e]));
   const accent = faction === 'kurita' ? '#a3262a' : faction === 'liao' ? '#8a2f24' : '#8d8a82', GRASS = ['#5f8a46', '#6b9650', '#557d3f'], PET = ['#e8505b', '#f4d35e', '#b57edc', '#f4f1ea', '#ff9f1c', '#ee98b6'], CURB = '#b4ae9f';
   const flat = (x, z, y) => [x, y, z];
+  const lite = !!w.mobile; /* Pulido 51: con mas rotondas (hubs, R hasta 22 m) el perfil movil recorta isla y bordillo; el de PC no cambia */
   for (const r of w.roundabouts) {
     const { x: cx, z: cz, radius: R, islandRadius: rI } = r, Y = (x, z) => T.heightAt(x, z), CT = .3, GT = .24, yc = Y(cx, cz);
     /* --- isla central: cesped con ligera cupula y bordillo elevado --- */
-    const rg = rI - .35, NS = Math.max(20, Math.round(rg * 4.5)), NR = 4, dome = (rr) => .1 * (1 - (rr / rg) ** 2);
+    const rg = rI - .35, NS = lite ? Math.max(14, Math.round(rg * 2.2)) : Math.max(20, Math.round(rg * 4.5)), NR = lite ? 2 : 4, dome = (rr) => .1 * (1 - (rr / rg) ** 2);
     for (let a = 0; a < NS; a++) { const t0 = a / NS * TAU, t1 = (a + 1) / NS * TAU;
       for (let k = 0; k < NR; k++) { const r0 = rg * k / NR, r1 = rg * (k + 1) / NR, P = (rr, t) => { const x = cx + Math.cos(t) * rr, z = cz + Math.sin(t) * rr; return flat(x, z, Y(x, z) + GT + dome(rr)); }, col = GRASS[(a + k * 3 + r.node) % 3];
         if (k === 0) S.tri(P(0, 0), P(r1, t0), P(r1, t1), col); else S.quad(P(r0, t0), P(r0, t1), P(r1, t1), P(r1, t0), col); }
@@ -43,7 +44,7 @@ export function roundaboutMesh(w, sdf, faction) {
       S.quad(Q(rI - .35, t0, true), Q(rI - .35, t1, true), Q(rI, t1, true), Q(rI, t0, true), CURB); S.quad(Q(rI, t0, false), Q(rI, t1, false), Q(rI, t1, true), Q(rI, t0, true), '#9d978a');
       S.quad(Q(rI - .35, t0, true), Q(rI - .35, t1, true), flat(cx + Math.cos(t1) * (rI - .35), cz + Math.sin(t1) * (rI - .35), Y(cx + Math.cos(t1) * (rI - .35), cz + Math.sin(t1) * (rI - .35)) + GT), flat(cx + Math.cos(t0) * (rI - .35), cz + Math.sin(t0) * (rI - .35), Y(cx + Math.cos(t0) * (rI - .35), cz + Math.sin(t0) * (rI - .35)) + GT), '#9d978a'); }
     /* --- decoracion central segun la variedad --- */
-    const yI = yc + GT + .1, shrub = (rr, n, ph, size, cols) => { for (let k = 0; k < n; k++) { const t = ph + k / n * TAU, x = cx + Math.cos(t) * rr, z = cz + Math.sin(t) * rr; S.blob(x, Y(x, z) + GT + size * .5, z, size * (.85 + .3 * hash(k, r.node)), cols[(k + r.node) % cols.length], .75); } };
+    const yI = yc + GT + .1, shrub = (rr, n0, ph, size, cols) => { const n = lite ? Math.ceil(n0 / 2) : n0; for (let k = 0; k < n; k++) { const t = ph + k / n * TAU, x = cx + Math.cos(t) * rr, z = cz + Math.sin(t) * rr; S.blob(x, Y(x, z) + GT + size * .5, z, size * (.85 + .3 * hash(k, r.node)), cols[(k + r.node) % cols.length], .75); } };
     if (r.variety === 'tree') { /* el arbol es un prop; alrededor, arbustos y flores */
       shrub(Math.max(1.6, rg * .68), Math.max(5, Math.round(rg * 1.6)), r.node, .55, ['#4f8a34', '#3f7a2c', '#5c9638']); shrub(Math.max(1.0, rg * .42), 4, .4, .3, PET); }
     else if (r.variety === 'fountain') { const rb = Math.min(rg * .62, 3.4);
@@ -62,7 +63,7 @@ export function roundaboutMesh(w, sdf, faction) {
       shrub(rg * .9, Math.max(8, Math.round(rg * 2)), .1, .38, ['#3f7a2c', '#4f8a34']); }
 
     /* --- bordillo exterior del anillo (se omite donde entra una calle: misma comprobacion que curbMesh) --- */
-    if (sdf) { const step = 1.9 / (R + .12);
+    if (sdf) { const step = (lite ? 3.8 : 1.9) / (R + .12);
       for (let t = 0; t < TAU; t += step) { const tm = t + step / 2, nx = Math.cos(tm), nz = Math.sin(tm), x = cx + nx * (R + .12), z = cz + nz * (R + .12);
         if (Math.abs(sdf.at(x - nx * .12, z - nz * .12)) > .3 || sdf.at(x - nx * 1.2, z - nz * 1.2) > -.6 || sdf.at(x + nx * 1.2, z + nz * 1.2) < .6) continue; const y = Y(x, z); S.box(x, y - .17, z, .28, y + .17, 1.95, -tm, CURB); } }
 
