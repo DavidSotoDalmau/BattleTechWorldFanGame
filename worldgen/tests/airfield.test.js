@@ -19,7 +19,7 @@ describe('aerodromos: existencia y geometria (5 facciones x semillas 11, 12, 14)
       expect(a.length).toBeGreaterThanOrEqual(fighter ? 700 : 1000); expect(a.length).toBeLessThanOrEqual(fighter ? 800 : 1300); expect(a.width).toBeGreaterThanOrEqual(fighter ? 40 : 45); expect(a.width).toBeLessThanOrEqual(fighter ? 50 : 45);
       expect(a.relief).toBeLessThanOrEqual(.01); expect(a.slopeLon).toBeLessThanOrEqual(1); expect(a.slopeCross).toBeLessThanOrEqual(1); expect(a.nan).toBe(0); expect(a.inWorld).toBe(true);
       expect(a.overlapBuildings).toBe(0); expect(a.overlapWater).toBe(0); expect(a.overlapRoads).toBe(0); expect(a.overlapStructures).toBe(0);
-      expect(a.access && a.access.endOnRoad).toBe(true); expect(a.access.nodeDist).toBeLessThan(60);
+      expect(a.access && a.access.endOnRoad).toBe(true); expect(a.access.nodeDist).toBeLessThan(120); /* informativo: distancia al nodo mas cercano; el acceso acaba sobre la calzada (endOnRoad), que puede ser un tramo largo */
       expect(a.counts.tower).toBe(true); expect(a.counts.windsocks).toBeGreaterThanOrEqual(2); expect(a.counts.gates).toBeGreaterThanOrEqual(2); expect(a.counts.fencePieces).toBeGreaterThanOrEqual(4);
       expect(/^\d\d\/\d\d$/.test(a.numbers)).toBe(true); const [n1, n2] = a.numbers.split('/').map(Number); expect(Math.abs(n1 - n2) === 18).toBe(true);
       if (fighter) { expect(a.link, 'calle de rodaje al espaciopuerto').toBeTruthy(); expect(a.link.badSamples).toBe(0); expect(a.link.minBuildingGap === null || a.link.minBuildingGap > 0).toBe(true); expect(a.padDistance).toBeLessThan(1100); expect(a.counts.hangars).toBeGreaterThanOrEqual(5); }

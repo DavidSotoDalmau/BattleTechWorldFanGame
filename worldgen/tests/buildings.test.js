@@ -4,9 +4,9 @@ import { buildParts } from '../src/buildingGeo.js';
 
 const HW = ['hangar', 'warehouse'];
 describe('espaciopuerto con hangares/almacenes cerca', () => {
-  for (const f of Object.keys(FACTIONS)) for (const s of [11, 12]) it(`${f} semilla ${s}: >=4 hangares/almacenes a <250 m`, () => {
+  for (const f of Object.keys(FACTIONS)) for (const s of [11, 12]) it(`${f} semilla ${s}: >=4 hangares/almacenes a < radio + 185 m`, () => {
     const w = generateWorld(s, f), p = w.landmarks.find((l) => l.archetype === 'landing_pad');
-    const n = w.buildings.filter((b) => !b.landmark && HW.includes(b.archetype) && Math.hypot(b.position.x - p.x, b.position.z - p.z) < 250).length;
+    const n = w.buildings.filter((b) => !b.landmark && HW.includes(b.archetype) && Math.hypot(b.position.x - p.x, b.position.z - p.z) < p.radius + 185).length; /* Pulido 53: 250 m con radio 130 => radio + 185 (el anillo de hangares va a radio + 55..175, los mas cercanos primero) */
     expect(n).toBeGreaterThanOrEqual(4);
   });
 });

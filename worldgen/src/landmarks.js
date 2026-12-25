@@ -4,11 +4,14 @@ export function placeLandmarks(T, F, Dm, core, rng) {
   const out = [], zones = [], half = 900, step = 16; let castle = null;
   const axis = chooseAxis(T, F, core, rng); /* eje urbano de la facción (hitos 'axis'): lo usan landmarks, calles y post-pase de identidad */
   const find = (fn, minD = 0, maxD = 700, pred = () => true) => { let best = null, bs = -1e18; for (let z = -half; z <= half; z += step) for (let x = -half; x <= half; x += step) { const d = Math.hypot(x - core.x, z - core.z); if (d < minD || d > maxD) continue;
-      const h = T.heightAt(x, z); if (h < 2 || T.slopeAt(x, z) > .4 || !pred(x, z, h)) continue; if (zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 40)) continue; const sc = fn(x, z, h, d) + rng.range(0, 1); if (sc > bs) { bs = sc; best = { x, z, h }; } } return best; };
+      const h = T.heightAt(x, z); if (h < 2 || T.slopeAt(x, z) > .4 || !pred(x, z, h)) continue; if (zones.some((q) => Math.hypot(q.x - x, q.z - z) < (q.hard ? Math.max(q.r + 40, q.r - 5 + curR) : q.r + 40))) continue; const sc = fn(x, z, h, d) + rng.range(0, 1); if (sc > bs) { bs = sc; best = { x, z, h }; } } return best; };
+  let curR = 0; /* Pulido 53: radio del hito en curso; la zona dura del pad (rectangulo de 280 x 180) excluye solares cuyo radio llegaria a pisarla */
+  /* sitios de los hitos de eje (no usan RNG ni zonas): el espaciopuerto evita su entorno (castillo+explanada, catedral, palacios...) */
+  const axisAvoid = []; { const tmp = []; for (const L of F.landmarks) { if (L.site !== 'axis') continue; const ref = L.relTo && tmp.find((q) => q.id === L.relTo), o = axisSite(T, axis, L, [], tmp, ref ? ref.along : 0); if (o) { tmp.push({ id: L.id, along: o.along }); axisAvoid.push({ x: o.x, z: o.z, r: L.radius + (L.explanade ? L.explanade + 60 : 0) }); } } }
   const distOf = (type) => Dm.districts.filter((d) => d.type === type);
   for (const L of F.landmarks) {
     if (L.site === 'main_road') continue; /* los torii se colocan tras las carreteras */
-    const R = L.radius; let s = null, rotOv;
+    const R = L.radius; curR = L.explanade ? L.explanade + 30 : R; let s = null, rotOv;
     const inType = (type) => (x, z) => Dm.typeAt(x, z) === type;
     switch (L.site) {
       case 'core': s = { x: core.x, z: core.z, h: T.heightAt(core.x, core.z) }; break;
@@ -19,7 +22,7 @@ export function placeLandmarks(T, F, Dm, core, rng) {
           const pts = []; const IW = { industrial: 2, military: 1.2, spaceport: 1.6 }; for (const D of Dm.districts) { const wgt = IW[D.type]; if (!wgt) continue; for (let z = -half; z < half; z += 24) for (let x = -half; x < half; x += 24) if (Dm.at(x, z) === D.id) pts.push([x, z, wgt]); }
           const near = (x, z) => { let c = 0; for (const p of pts) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < 250 * 250) c += p[2]; return c; };
           const okT = (x, z) => { const t = Dm.typeAt(x, z); return t === 'military' || t === 'industrial' || t === 'spaceport'; };
-          s = find((x, z) => near(x, z) * .6 - T.slopeAt(x, z) * 300 - Math.max(0, Math.hypot(x, z) - 800) * .1, 0, 820, okT); break; }
+          s = find((x, z) => near(x, z) * .6 - T.slopeAt(x, z) * 300 - Math.max(0, Math.hypot(x, z) - 800) * .1 - Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - (half - R - 90)) * 6 - (axisAvoid.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + 185) ? 1e5 : 0), 0, 820, okT); break; } /* Pulido 53: el rectangulo del pad (radio R) debe caber dentro del mundo: penaliza (sin consumir RNG) el borde */
         { const m = distOf('military'); const t = m[0]; s = t ? find((x, z, h, d) => -Math.hypot(x - t.cx, z - t.cz) - T.slopeAt(x, z) * 300, 0, 800, inType('military')) : null; break; }
       case 'industrial_edge': { const m = distOf('industrial'); const t = m[0]; s = t ? find((x, z, h, d) => d * .2 - Math.hypot(x - t.cx, z - t.cz) - T.slopeAt(x, z) * 300, 0, 800, inType('industrial')) : null; break; }
       case 'low_flat': s = find((x, z, h) => -h * 3 - T.slopeAt(x, z) * 800, 120, 700, inType('industrial')); break;
@@ -35,6 +38,8 @@ export function placeLandmarks(T, F, Dm, core, rng) {
     if (L.explanade) { castle = makeCastle(s.x, s.z, level, L.explanade); T.flatten(s.x, s.z, castle.base + 20, level, 50); } else if (L.flatten) T.flatten(s.x, s.z, R, level, L.blend || R * .7);
     const lm = { id: 'landmark_' + L.id, key: L.id, archetype: L.archetype, x: s.x, z: s.z, y: level, radius: R, district: Dm.at(s.x, s.z) }; if (rotOv !== undefined) lm.rot = rotOv; if (s.along !== undefined) lm.along = s.along; if (L.explanade) { lm.explanade = L.explanade; lm.castle = castle; } if (L.w) { lm.w = L.w; lm.d = L.d || R; } out.push(lm); zones.push({ x: s.x, z: s.z, r: R + (L.archetype === 'landing_pad' ? 10 : 4), hard: L.archetype === 'landing_pad', ...(L.solid ? { solid: true } : {}) }); if (L.explanade) zones.push({ x: s.x, z: s.z, r: L.explanade, explanade: true });
   }
+  /* Pulido 53: los hitos posteriores pueden haber nivelado (flatten) parte de la huella del pad: se vuelve a nivelar su rectangulo al final (rampa de 8 m) */
+  for (const q of out) if (q.archetype === 'landing_pad') T.flatten(q.x, q.z, 176, q.y, 8);
   return { landmarks: out, zones, axis, castle };
 }
 
