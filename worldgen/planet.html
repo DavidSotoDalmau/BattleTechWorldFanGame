@@ -20,6 +20,14 @@ html,body{margin:0;height:100%;background:#02040a;color:#dfe6ee;font:13px system
 .lb small{opacity:.75;font-size:10px;margin-left:4px}
 #sel{position:fixed;right:10px;bottom:48px;background:rgba(8,12,20,.9);border:1px solid #3a4a60;border-radius:8px;padding:10px;width:260px;display:none;gap:4px}
 #sel b{font-size:15px;color:#ffd36a}#sel a,#sel button{color:#e0a33a;background:none;border:1px solid #4a5a70;border-radius:5px;padding:4px 8px;text-decoration:none;cursor:pointer;font:inherit;display:inline-block;margin:3px 4px 0 0}
+#hud{position:fixed;left:10px;bottom:10px;background:rgba(8,12,20,.82);border:1px solid #3a4a60;border-radius:8px;padding:8px 10px;font:12px ui-monospace,monospace;white-space:pre;display:none;min-width:250px}
+#hud b{color:#ffd36a}#hud .warn{color:#ff8a6a}
+#lmsg{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(8,12,20,.9);border:1px solid #e0a33a;border-radius:8px;padding:8px 16px;font-size:15px;display:none;z-index:6;max-width:70%;text-align:center}
+#lload{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(2,4,10,.55);font-size:18px;z-index:7;pointer-events:none}
+#lload i{display:block;width:260px;height:6px;background:#1b2433;border-radius:3px;overflow:hidden}#lload i u{display:block;height:100%;width:0;background:#e0a33a}
+#lbtn{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);display:none;gap:8px;z-index:6;flex-wrap:wrap;justify-content:center}
+#lbtn button,#lbtn a{background:rgba(8,12,20,.92);color:#e0a33a;border:1px solid #4a5a70;border-radius:6px;padding:7px 12px;font:13px system-ui;cursor:pointer;text-decoration:none}
+#lbtn button:hover,#lbtn a:hover{background:#1e2837}
 #gen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,4,10,.7);font-size:18px;z-index:9}
 </style></head><body><canvas id="c"></canvas><div id="labels"></div>
 <div id="ui">
@@ -33,10 +41,13 @@ html,body{margin:0;height:100%;background:#02040a;color:#dfe6ee;font:13px system
  <label>Calidad<select id="calidad"><option value="bajo">Baja</option><option value="medio" selected>Media</option><option value="alto">Alta</option></select></label>
  <label>Cámara<select id="cam"><option value="orbit">Órbita</option><option value="fly">Vuelo libre</option></select></label>
  <label>Ir a<select id="goto"><option value="">— asentamiento —</option></select></label>
+ <label>Aterrizar en<select id="landto"><option value="">— ciudad / pueblo —</option></select></label>
  <div class="chk"><label><input type="checkbox" id="lbl" checked>Etiquetas</label><label><input type="checkbox" id="rds" checked>Carreteras</label><label><input type="checkbox" id="rvs" checked>Ríos</label></div>
  <div class="row"><button id="genb">Generar</button><button id="rnd">Semilla aleatoria</button></div>
  <div id="stats"></div>
 </div>
+<div id="hud"></div><div id="lmsg"></div><div id="lload"><span id="lloadt">Cargando ciudad…</span><i><u id="lloadb"></u></i></div>
+<div id="lbtn"><button id="bman" title="M">Manual</button><button id="bcam" title="C">Cámara</button><button id="btake">Despegar</button><button id="bexp">Explorar a pie/vuelo</button><a id="bcity" target="_blank" rel="noopener">Entrar en el visor de ciudades ↗</a><button id="bcancel">Cancelar</button></div>
 <div id="dbg"></div><div id="sel"></div><div id="gen">Generando planeta…</div>
-<div id="hint">Órbita: arrastrar girar · rueda zoom · F vuelo. Vuelo: clic captura ratón, WASD, Espacio/Ctrl subir/bajar, Shift rápido, rueda velocidad, F órbita</div>
+<div id="hint">Órbita: arrastrar girar · rueda zoom · F vuelo. «Aterrizar en» o el panel de cada asentamiento inician el descenso (C cámara, M manual, H estabilización). Vuelo: clic captura ratón, WASD, Espacio/Ctrl subir/bajar, Shift rápido, rueda velocidad, F órbita</div>
 <script type="module" src="/src/mainPlanet.js"></script></body></html>

@@ -9,6 +9,8 @@ import { TreeLayer } from './trees.js';
 import { SettlementView } from './settleView.js';
 import { CATS } from './settlements.js';
 import { dirToFace } from './cubesphere.js';
+import { CityEmbed } from './cityEmbed.js';
+import { LandingSession } from './landingView.js';
 
 export const QUALITY = {
   bajo: { K: 1.7, minL: 2, budget: 6, pr: 1, trees: 0, ripple: 0, shadow: false, roads: 3000 },
@@ -44,11 +46,13 @@ export class PlanetViewer {
     // luces de ciudades vistas desde lejos
     { const L = model.settle.list, pos = new Float32Array(L.length * 3), sz = new Float32Array(L.length), SZ = [3000, 1600, 700, 300]; L.forEach((s, i) => { pos[3 * i] = s.dir[0] * (R + s.hc); pos[3 * i + 1] = s.dir[1] * (R + s.hc); pos[3 * i + 2] = s.dir[2] * (R + s.hc); sz[i] = SZ[s.cat] * (s.size === 'metropolis' ? 1.5 : 1); });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1)); g.boundingSphere = new THREE.Sphere(new V3(), R * 2); this.cityLights = new THREE.Points(g, makeCityLightMaterial()); this.cityLights.frustumCulled = false; this.cityLights.renderOrder = 4; this.root.add(this.cityLights); }
+    this.embed = new CityEmbed(this); this.landing = new LandingSession(this); /* Pulido 63 */
     this.setQuality(quality || this.quality); this.camMode('orbit', true); this.setHour(this.hour);
     // niveles bajos de forma sincrona (la esfera completa siempre existe)
     for (let L = 0; L <= 2; L++) { const n = 1 << L; for (let f = 0; f < 6; f++) for (let ix = 0; ix < n; ix++) for (let iy = 0; iy < n; iy++) this.generate(f, L, ix, iy); }
   }
   clear() {
+    if (this.landing) { this.landing.abort(true); if (this.landing.ship) { this.landing.ship.dispose(); this.landing.smoke.dispose(); this.landing.fire.dispose(); this.landing.root.parent && this.landing.root.parent.remove(this.landing.root); } this.landing = null; } if (this.embed) { this.embed.dispose(); this.embed = null; }
     for (const e of this.entries.values()) this.freeEntry(e); this.entries.clear(); this.reqs.clear(); this.active = [];
     for (const o of ['atmo', 'cityLights']) if (this[o]) { this[o].parent && this[o].parent.remove(this[o]); this[o].geometry.dispose(); this[o].material.dispose(); this[o] = null; }
     for (const o of ['roadsR', 'trees', 'settleV']) if (this[o]) { this[o].dispose(); this[o] = null; } if (this.far) { this.root.remove(this.far.group); this.far.roads.geometry.dispose(); this.far.rivers.geometry.dispose(); this.far = null; }
@@ -74,18 +78,24 @@ export class PlanetViewer {
 
   /* ---------- camara ---------- */
   camMode(mode, reset) {
+    if (mode !== 'landing' && this.landing && this.landing.active) this.landing.abort(true);
+    if (this.mode === 'landing') this.mode = 'fly'; /* la camara parte de donde estaba la nave */
     if (!this.model) { this.mode = mode; return; } const R = this.R;
     if (mode === 'orbit') { if (this.mode === 'fly' || reset) { const p = this.pos, l = p.length() || 1; if (reset) { this.lon = .6; this.lat = .35; this.dist = R * 3.3; } else { this.lon = Math.atan2(p.z, p.x); this.lat = Math.asin(Math.max(-1, Math.min(1, p.y / l))); this.dist = Math.max(l * 1.0, R * 1.3); } } this.mode = 'orbit'; }
     else { if (this.mode === 'orbit') { const dir = this.orbitPos().normalize(), g = this.groundAt(dir), alt = Math.max(500, Math.min(12000, (this.dist - R - g) * .25)); this.pos.copy(dir).multiplyScalar(R + g + alt); const up = dir, n = new V3(0, 1, 0); this.fwd.copy(n).addScaledVector(up, -n.dot(up)); if (this.fwd.lengthSq() < 1e-6) this.fwd.set(1, 0, 0); this.fwd.normalize(); this.pitch = -.45; } this.mode = 'fly'; }
   }
   orbitPos(out = new V3()) { return out.set(Math.cos(this.lat) * Math.cos(this.lon), Math.sin(this.lat), Math.cos(this.lat) * Math.sin(this.lon)).multiplyScalar(this.dist); }
-  groundAt(dir) { return Math.max(0, this.model.F.height(dir.x, dir.y, dir.z, 20)); }
+  groundAt(dir) { const F = this.model.F; let h = F.height(dir.x, dir.y, dir.z, 20); if (F.cityHook) { const s = F.cityHook.surface(dir.x, dir.y, dir.z); if (s != null && s > h) h = s; } return Math.max(0, h); } /* con una ciudad incrustada, el suelo es la malla de la ciudad */
+  /* descarta los parches finos (L >= 4) que tocan un circulo de radio r (m) en torno a la direccion `up`: se rehacen con el gancho activo/inactivo */
+  invalidateNear(up, r, R) { for (const [k, e] of [...this.entries]) { if (e.data.L < 4) continue; const c = e.data.center, cl = Math.hypot(c[0], c[1], c[2]) || 1, dd = Math.acos(Math.min(1, (c[0] * up[0] + c[1] * up[1] + c[2] * up[2]) / cl)) * R; if (dd < r + e.data.radius) { this.freeEntry(e); this.entries.delete(k); } } this.reqs.clear(); this.active = []; }
   /* teletransporta a una posicion de vuelo a `alt` m sobre una direccion, mirando hacia `lookDir` (o al norte) */
   goTo(dir, alt = 900, back = 1500, lookAt = null) {
+    if (this.landing && this.landing.active) this.landing.abort(true);
     const d = new V3(dir[0], dir[1], dir[2]).normalize(), g = this.groundAt(d), R = this.R; let east = new V3(-d.z, 0, d.x); if (east.lengthSq() < 1e-8) east.set(1, 0, 0); east.normalize(); const north = new V3().crossVectors(d, east).normalize();
     const p = d.clone().multiplyScalar(R + g).addScaledVector(north, -back / 1); p.normalize().multiplyScalar(R + g + alt); this.pos.copy(p); const to = d.clone().multiplyScalar(R + g).sub(p); const up = p.clone().normalize(); to.addScaledVector(up, -to.dot(up)); this.fwd.copy(to.lengthSq() > 1 ? to.normalize() : north); this.pitch = -Math.atan2(alt, Math.max(back, 1)) * .9; this.mode = 'fly'; this.speedK = 1; if (!this.auto) this.setHour(this.hour); /* la hora elegida se aplica en el destino */ }
   stepCamera(dt) {
     const R = this.R, k = this.keys;
+    if (this.mode === 'landing') { this.landing.stepCamera(dt); return; }
     if (this.mode === 'orbit') { const p = this.orbitPos(this.pos); const g = this.groundAt(p.clone().normalize()); this.dist = Math.max(this.dist, R + g + 250); this.orbitPos(this.pos); this.alt = this.dist - R - g; this.ground = g;
       const fx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), fy = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), sp = dt * Math.min(2, Math.max(.05, (this.dist - R) / R)) * .6; this.lon += fx * sp; this.lat = Math.max(-1.45, Math.min(1.45, this.lat + fy * sp)); this.cam.position.set(0, 0, 0);
       const up = new V3(0, 1, 0), m = new THREE.Matrix4().lookAt(new V3(0, 0, 0), this.pos.clone().negate().normalize(), up); this.cam.quaternion.setFromRotationMatrix(m); return; }
@@ -102,7 +112,7 @@ export class PlanetViewer {
   wheel(dy) { if (this.mode === 'orbit') { const alt = this.dist - this.R; this.dist = this.R + alt * Math.exp(dy * .0015); this.dist = Math.min(this.dist, this.R * 12); } else this.speedK = Math.max(.05, Math.min(20, this.speedK * Math.exp(-dy * .001))); }
   bind() {
     const cv = this.canvas; let drag = false;
-    addEventListener('keydown', (e) => { if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; this.keys[e.code] = true; if (e.code === 'KeyF') this.camMode(this.mode === 'orbit' ? 'fly' : 'orbit'); }); addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    addEventListener('keydown', (e) => { if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; this.keys[e.code] = true; if (this.landing && this.landing.onKey(e.code)) return; if (e.code === 'KeyF') this.camMode(this.mode === 'orbit' ? 'fly' : 'orbit'); }); addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     cv.addEventListener('mousedown', (e) => { drag = true; this.dragMoved = 0; }); addEventListener('mouseup', () => { drag = false; });
     addEventListener('mousemove', (e) => { if (document.pointerLockElement === cv) this.look(e.movementX, e.movementY); else if (drag) { this.dragMoved += Math.abs(e.movementX) + Math.abs(e.movementY); this.look(e.movementX, e.movementY); } });
     cv.addEventListener('click', () => { if (this.mode === 'fly' && !this.dragMoved) cv.requestPointerLock && cv.requestPointerLock(); }); cv.addEventListener('wheel', (e) => { e.preventDefault(); this.wheel(e.deltaY); }, { passive: false });
@@ -145,9 +155,12 @@ export class PlanetViewer {
       if (e.tm) { e.tm.visible = true; e.tm.position.set(x, y, z); tris += 2048 + 512; const sh = this.q.shadow && e.data.L >= fine; e.tm.castShadow = e.tm.receiveShadow = sh; } if (e.wm) { e.wm.visible = true; e.wm.position.set(x, y, z); tris += 2048 + 512; } }
     this.processQueue(this.q.budget); this.evict();
     this.trees && this.trees.update(cam, 2); this.roadsR && this.showRoads && this.roadsR.update(cam, 2); if (this.roadsR) this.roadsR.group.visible = this.showRoads; if (this.far) { this.far.roads.visible = this.showRoads; this.far.rivers.visible = this.showRivers; }
+    if (this.embed) { const dl = this.sunDir.dot(cam.clone().normalize()); this.embed.update(dt, cam, 1 - THREE.MathUtils.smoothstep(dl, -.15, .1), dl); } if (this.landing) this.landing.idleUpdate(dt);
     if (this.settleV) { const night = 1 - THREE.MathUtils.smoothstep(this.sunDir.dot(cam.clone().normalize()), -.15, .1); this.settleV.night = night; this.settleV.update(cam, this.sunDir); }
     this.stats = { patches: this.active.length, cached: this.entries.size, pending: this.reqs.size, tris: tris + (this.trees ? this.trees.count * 28 : 0) + (this.settleV ? this.settleV.tris : 0), genMs: this.genN ? this.genMs / this.genN : 0, trees: this.trees ? this.trees.count : 0, towns: this.settleV ? this.settleV.visible : 0 };
   }
+  startLanding(id, opts) { return this.landing ? this.landing.start(id, opts) : false; } /* Pulido 63: tambien window.planetViewer.startLanding(id) */
+  get landingState() { return this.landing ? this.landing.hud : null; }
   render() { this.r.render(this.scene, this.cam); }
   /* proyeccion a pantalla de un punto del sistema del planeta; devuelve null si queda detras o tapado por el planeta */
   screenOf(p, out = { x: 0, y: 0, d: 0 }) {

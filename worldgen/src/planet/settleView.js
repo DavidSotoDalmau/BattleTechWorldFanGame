@@ -48,6 +48,7 @@ export class SettlementView {
   update(cam, sun) {
     const R = this.R; let tris = 0, vis = 0;
     for (const s of this.model.settle.list) {
+      if (s.id === this.hideId) { const h = this.items.get(s.id); if (h) h.group.visible = false; continue; } /* Pulido 63: la ciudad real sustituye a la mancha */
       const dx = s.dir[0] * (R + s.hc) - cam.x, dy = s.dir[1] * (R + s.hc) - cam.y, dz = s.dir[2] * (R + s.hc) - cam.z, d = Math.hypot(dx, dy, dz), range = this.ranges[s.catId] * (s.size === 'metropolis' ? 1.3 : 1);
       let it = this.items.get(s.id);
       if (d < range) { if (!it) { it = this.build(s); this.items.set(s.id, it); } it.group.visible = true; it.group.position.set(dx, dy, dz); vis++; tris += it.tris; }

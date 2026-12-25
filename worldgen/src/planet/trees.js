@@ -20,7 +20,7 @@ export function buildTreeTile(model, f, L, ix, iy) {
     const u = hash3(seed, ix * 977 + i, iy * 131 + j, f * 7919 + L), p = dens * .72; if (u > p) continue;
     const jx = hash3(seed, ix * 31 + i, iy * 17 + j, 11) - .5, jz = hash3(seed, ix * 13 + i, iy * 29 + j, 12) - .5; const kk = k, x = D[3 * kk] + (D[3 * (kk + 1)] - D[3 * kk]) * jx, y = D[3 * kk + 1] + (D[3 * (kk + 1) + 1] - D[3 * kk + 1]) * jx, z = D[3 * kk + 2] + (D[3 * (kk + 1) + 2] - D[3 * kk + 2]) * jx;
     const x2 = x + (D[3 * (kk + G)] - D[3 * kk]) * jz, y2 = y + (D[3 * (kk + G) + 1] - D[3 * kk + 1]) * jz, z2 = z + (D[3 * (kk + G) + 2] - D[3 * kk + 2]) * jz, l = Math.hypot(x2, y2, z2), px = x2 / l, py = y2 / l, pz = z2 / l;
-    if (F.roads && F.roads.at(px, py, pz, rd) && rd.d < rd.hw + 5) continue; if (F.sett && F.sett.at(px, py, pz, sv) && sv.d < sv.r0 * 1.05) continue;
+    if (F.cityHook && F.cityHook.inside(px, py, pz, 40)) continue; /* Pulido 63: ni arboles del planeta dentro de la ciudad incrustada */ if (F.roads && F.roads.at(px, py, pz, rd) && rd.d < rd.hw + 5) continue; if (F.sett && F.sett.at(px, py, pz, sv) && sv.d < sv.r0 * 1.05) continue;
     const rr = R + H[k] - .25; const sc = (.75 + hash3(seed, i, j, ix + iy) * .7) * (kind === 2 ? 1.5 : 1) * (1 - .35 * (slope / .6));
     out.push(px * rr - center[0], py * rr - center[1], pz * rr - center[2], sc, kind, hash3(seed, i * 3, j * 5, f));
   }
@@ -41,6 +41,8 @@ export class TreeLayer {
     this.model = model; this.group = new THREE.Group(); parent.add(this.group); this.Lt = Math.max(2, maxL - 1); this.tiles = new Map(); this.geo = treeGeometry(); this.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); this.radius = 900; this.queue = []; this.R = model.P.R; this.count = 0;
   }
   setRadius(r) { this.radius = r; }
+  /* al activar/quitar una ciudad incrustada las teselas se recalculan (solo cambian las cercanas) */
+  setHook() { for (const t of this.tiles.values()) if (t.mesh) { this.group.remove(t.mesh); t.mesh.dispose(); } this.tiles.clear(); }
   /* lista de teselas a menos de `radius` de la camara (muestreo en el plano tangente) */
   wanted(cam) {
     const R = this.R, cl = Math.hypot(cam.x, cam.y, cam.z), up = [cam.x / cl, cam.y / cl, cam.z / cl]; let ex = -up[2], ez = up[0]; const el = Math.hypot(ex, ez) || 1; ex /= el; ez /= el; const nx = up[1] * ez, ny = up[2] * ex - up[0] * ez, nz = -up[1] * ex, nl = Math.hypot(nx, ny, nz) || 1;

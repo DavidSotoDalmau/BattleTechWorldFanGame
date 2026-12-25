@@ -142,7 +142,7 @@ export function makeField(P) {
   F.fieldsAt = (x, y, z) => cont(x, y, z) - F.T;
   F.reliefState = relief; F.reliefMore = reliefMore; F.baseCoarse = baseCoarse;
   /* ---- ganchos humanos y de agua (los rellena planet.js) ---- */
-  F.rivers = null; F.sett = null; F.roads = null; F.lakeLevel = null; F.saltAt = null;
+  F.rivers = null; F.cityHook = null; F.sett = null; F.roads = null; F.lakeLevel = null; F.saltAt = null;
   const rv = { d: 0, hw: 0, vr: 0, surf: 0, depth: 0, w: 0 }, sv = { d: 0, r0: 0, r1: 0, hc: 0, k: 0 }, rd = { d: 0, hw: 0, sh: 0, hr: 0, bridge: 0 }, stS = new Float64Array(12);
   F.rv = rv; F.rd = rd;
   /* ---- muestreo completo (spacing = separacion de vertices en metros; define las octavas y la visibilidad del surco) ----
@@ -164,6 +164,7 @@ export function makeField(P) {
     if (human) {
       if (F.sett && F.sett.at(x, y, z, sv)) { const w = (1 - sstep(sv.r0, sv.r1, sv.d)) * sv.k; if (w > 0) h = mix(h, sv.hc, w); }
       if (F.roads && F.roads.at(x, y, z, rd) && !rd.bridge) { const w = 1 - sstep(rd.hw, rd.hw + rd.sh, rd.d); if (w > 0) h = mix(h, rd.hr, w); }
+      if (F.cityHook) h = F.cityHook(x, y, z, h); /* Pulido 63: ciudad incrustada / campo de aterrizaje (null por defecto) */
     }
     if (h < 0 && W < 0) W = 0; else if (h < 0 && W > -Infinity) W = Math.max(W, 0);
     if (F.lakeLevel) { const L = F.lakeLevel(x, y, z); if (L > h && L > W) W = L; }

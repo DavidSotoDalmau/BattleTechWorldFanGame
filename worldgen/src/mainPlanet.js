@@ -14,8 +14,8 @@ setSel('clima', 'templado'); setSel('edad', 'normal');
 setSel('clima', qs.get('clima')); setSel('edad', qs.get('edad')); setSel('radio', qs.get('radio')); setSel('mar', qs.get('mar')); setSel('hora', qs.get('hora')); setSel('calidad', qs.get('calidad'));
 if (qs.get('semilla') && Number.isFinite(+qs.get('semilla'))) $('seed').value = Math.floor(+qs.get('semilla'));
 
-const canvas = $('c'); const v = new PlanetViewer(canvas, { width: innerWidth, height: innerHeight }); window.viewer = v; v.size(innerWidth, innerHeight);
-let model = null, selected = null; const labels = new Map();
+const canvas = $('c'); const v = new PlanetViewer(canvas, { width: innerWidth, height: innerHeight }); window.viewer = v; window.planetViewer = v; /* Pulido 63: depuracion (planetViewer.landingState, planetViewer.startLanding(id)) */ v.size(innerWidth, innerHeight);
+let firstGen = true, model = null, selected = null; const labels = new Map();
 
 function opts() { return { seed: Math.floor(+$('seed').value) || 1, clima: $('clima').value, edad: $('edad').value, radio: +$('radio').value, mar: $('mar').value }; }
 function gen() {
@@ -23,7 +23,8 @@ function gen() {
     const o = opts(); const t0 = performance.now(); model = generatePlanet(o); window.planet = model; const t1 = performance.now(); v.load(model, $('calidad').value); v.setHour($('hora').value); const t2 = performance.now(); v.genInfo = [t1 - t0, t2 - t1];
     for (const l of labels.values()) l.remove(); labels.clear(); selected = null; $('sel').style.display = 'none';
     const sel = $('goto'); sel.length = 1; model.settle.list.slice().sort((a, b) => a.cat - b.cat || a.id - b.id).forEach((s) => { const op = document.createElement('option'); op.value = s.id; op.textContent = `${s.name} · ${CATS[s.cat].label}`; sel.appendChild(op); });
-    $('cam').value = 'orbit'; statsPanel(); history.replaceState(null, '', `?semilla=${o.seed}&clima=${o.clima}&edad=${o.edad}&radio=${o.radio}&mar=${o.mar}&hora=${$('hora').value}&calidad=${$('calidad').value}`); $('gen').style.display = 'none';
+    const lt = $('landto'); lt.length = 1; model.settle.list.slice().sort((a, b) => a.cat - b.cat || a.id - b.id).forEach((s) => { const op = document.createElement('option'); op.value = s.id; op.textContent = `${s.name} · ${CATS[s.cat].label}${s.cat <= 1 ? ' (ciudad real)' : ' (campo)'}`; lt.appendChild(op); });
+    $('cam').value = 'orbit'; statsPanel(); history.replaceState(null, '', `?semilla=${o.seed}&clima=${o.clima}&edad=${o.edad}&radio=${o.radio}&mar=${o.mar}&hora=${$('hora').value}&calidad=${$('calidad').value}`); $('gen').style.display = 'none'; if (firstGen) { firstGen = false; if (qs.get('aterriza') != null && Number.isFinite(+qs.get('aterriza'))) v.startLanding(+qs.get('aterriza'), { cam: qs.get('cam') }); } /* ?aterriza=<id>&cam=lejana|lateral|cabina */
   }, 30);
 }
 function statsPanel() {
@@ -35,13 +36,31 @@ for (const id of ['clima', 'edad', 'radio', 'mar']) $(id).onchange = gen;
 $('hora').onchange = () => v.setHour($('hora').value); $('calidad').onchange = () => v.setQuality($('calidad').value); $('cam').onchange = () => v.camMode($('cam').value);
 $('rds').onchange = () => { v.showRoads = $('rds').checked; }; $('rvs').onchange = () => { v.showRivers = $('rvs').checked; };
 $('goto').onchange = (e) => { const s = model && model.settle.list.find((x) => x.id === +e.target.value); if (s) { v.goTo(s.dir, s.cat <= 1 ? 1100 : 420, s.cat <= 1 ? 2200 : 900); $('cam').value = 'fly'; select(s); } e.target.value = ''; };
+$('landto').onchange = (e) => { const id = e.target.value; if (id !== '' && model) { v.startLanding(+id); } e.target.value = ''; };
 addEventListener('resize', () => { v.size(innerWidth, innerHeight); });
+/* ---- HUD de aterrizaje (Pulido 63) ---- */
+$('bman').onclick = () => v.landing && v.landing.onKey('KeyM'); $('bcam').onclick = () => v.landing && v.landing.onKey('KeyC'); $('bcancel').onclick = () => { if (v.landing) { v.landing.abort(); $('cam').value = 'orbit'; } };
+$('btake').onclick = () => { const L = v.landing; if (!L) return; if (L.state === 'duro') L.retry(); else L.takeoff(); }; $('bexp').onclick = () => { if (v.landing) { v.landing.explore(); $('cam').value = 'fly'; } };
+const fmt = (x, n = 0) => (x == null || !Number.isFinite(x) ? '-' : x.toFixed(n));
+function hudTick() {
+  const L = v.landing, h = L && L.active ? L.hud : null, hud = $('hud'), lm = $('lmsg'), lb = $('lbtn'), ll = $('lload');
+  if (!h || h.state === 'idle') { hud.style.display = lm.style.display = lb.style.display = ll.style.display = 'none'; return; }
+  const dn = h.state === 'aterrizado' || h.state === 'duro', loading = h.state === 'preparando';
+  ll.style.display = loading ? 'flex' : 'none'; if (loading && h.loading) { $('lloadt').textContent = `Cargando ciudad… ${h.loading[0]}`; $('lloadb').style.width = Math.round(h.loading[1] * 100) + '%'; }
+  hud.style.display = 'block'; const vvw = h.vv < -3 && h.alt != null && h.alt < 60 ? ' class="warn"' : '';
+  hud.innerHTML = `<b>${h.city ? h.city.name : ''}</b>  ${h.phase}  [${h.mode === 'manual' ? 'MANUAL' : 'AUTO'}]  cám ${h.cam}\nAltitud   ${fmt(h.alt)} m\nV. vert.  <span${vvw}>${fmt(h.vv, 1)} m/s</span>   (máx. aterrizaje 3)\nVelocidad ${fmt(h.speed)} m/s\nCombust.  ${fmt(h.fuel)} %\nDist. pad ${fmt(h.dist)} m (anillo 55)\nTren      ${h.gear}${h.state === 'manual' ? '\nEstabiliz. ' + (h.assist ? 'sí' : 'no') : ''}\n${h.duration && h.state === 'descenso' ? 'Descenso  ' + fmt(h.t) + ' / ' + fmt(h.duration) + ' s' : ''}`;
+  lm.style.display = h.msg ? 'block' : 'none'; lm.textContent = h.msg || '';
+  lb.style.display = 'flex'; $('btake').style.display = dn || h.state === 'manual' ? '' : 'none'; $('btake').textContent = h.state === 'duro' || h.state === 'manual' ? 'Reintentar' : 'Despegar'; $('bexp').style.display = dn ? '' : 'none'; $('bman').style.display = h.state === 'descenso' || h.state === 'manual' ? '' : 'none'; $('bman').style.opacity = h.manualOk ? 1 : .5;
+  const a = $('bcity'); a.style.display = dn && L.city ? '' : 'none'; if (dn && L.city) { const s = model && model.settle.list.find((q) => q.id === L.city.id); if (s) a.href = cityUrl(s); }
+}
+setInterval(hudTick, 100);
 
 function cityUrl(s) { return `index.html?faccion=${s.faction}&semilla=${s.citySeed}&tam=${s.size}`; }
 function select(s) {
   selected = s; const p = $('sel'); if (!s) { p.style.display = 'none'; return; } const F = FACTIONS[s.faction], cont = model.cont.list[s.cont];
   p.style.display = 'grid'; p.innerHTML = `<b>${s.name}</b><span>${CATS[s.cat].label} · ${F ? F.name : s.faction}</span><span>Tamaño de ciudad: ${s.size}${s.aldea ? ' (aldea)' : ''}</span><span>${cont ? cont.kind + ' ' + cont.id + ' · ' + Math.round(cont.areaKm2) + ' km²' : ''}${s.coastal ? ' · costera' : ''}${s.river ? ' · fluvial' : ''}${s.mouth ? ' · desembocadura' : ''}</span><span>altitud ${Math.round(s.hc)} m</span>`
-    + `<div><button id="selgo">Ir</button><a href="${cityUrl(s)}" target="_blank" rel="noopener" title="Abre el visor de ciudades (index.html) con esta facción, semilla y tamaño">Entrar en la ciudad ↗</a></div><small style="opacity:.6">El enlace usa index.html del mismo directorio (visor de ciudades).</small>`;
+    + `<div><button id="selgo">Ir</button><button id="sella" title="Descenso desde la órbita con una DropShip Leopard">Aterrizar</button><a href="${cityUrl(s)}" target="_blank" rel="noopener" title="Abre el visor de ciudades (index.html) con esta facción, semilla y tamaño">Entrar en la ciudad ↗</a></div><small style="opacity:.6">El enlace usa index.html del mismo directorio (visor de ciudades).</small>`;
+  $('sella').onclick = () => { v.startLanding(s.id); };
   $('selgo').onclick = () => { v.goTo(s.dir, s.cat <= 1 ? 1100 : 420, s.cat <= 1 ? 2200 : 900); $('cam').value = 'fly'; };
 }
 const RANGE = [6e5, 1.4e5, 4.5e4, 1.3e4];
