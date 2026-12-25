@@ -29,7 +29,7 @@ const CASES = [['kurita', 11], ['davion', 12]];
 describe('escritorio: triangulos, draw calls y ajustes de render sin cambios', () => {
   const base = existsSync(new URL('./fixtures/desktopScene.json', import.meta.url)) ? JSON.parse(readFileSync(new URL('./fixtures/desktopScene.json', import.meta.url), 'utf8')) : null;
   for (const [f, s] of CASES) it(`${f}:${s}`, () => {
-    const cur = measureDesktop(s, f, 'medium', { airfield: false }); /* Pulido 50: ciudad SIN aerodromo = linea base de siempre (las piezas del aerodromo se miden en airfieldScene.test.js) */
+    const cur = measureDesktop(s, f, 'medium', { airfield: false, parks: false }); /* Pulido 52: tambien sin parques. Pulido 50: ciudad SIN aerodromo = linea base de siempre (las piezas del aerodromo se miden en airfieldScene.test.js) */
     if (process.env.WRITE_BASELINE) { const fp = new URL('./fixtures/desktopScene.json', import.meta.url), all = existsSync(fp) ? JSON.parse(readFileSync(fp, 'utf8')) : {}; all[f + ':' + s] = cur; writeFileSync(new URL('./fixtures/desktopScene.json', import.meta.url), JSON.stringify(all, null, 1) + '\n'); return; }
     expect(base, 'falta tests/fixtures/desktopScene.json').toBeTruthy(); expect(cur).toEqual(base[f + ':' + s]);
   }, 120000);
