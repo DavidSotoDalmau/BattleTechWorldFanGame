@@ -55,6 +55,7 @@ function* worldSteps(seed, factionId, config) {
   /* Pulido 39: elementos emblematicos de identidad (pailou, puerta, soportales, muros de contencion, chimeneas...) */
   yield ['Detalles de identidad', .72];
   const identityStats = identityPass({ T: terrain, F, Dm: districts, graph, mask, buildings, core, ident, landmarks: lm.landmarks, zones: lm.zones });
+  if (P) for (const b of buildings) if (b.archetype === 'imperial_palace') b.lite = true; /* Pulido 56: palacio imperial reducido en movil */
   /* zona agricola (despues de calles y edificios); la vegetacion generica no invade campos ni patios */
   yield ['Zona agrícola y vegetación', .78];
   const farmland = P ? emptyFarmland() : generateFarmland(terrain, F, districts, graph, mask, lm.zones, buildings, core, S('farmland'));

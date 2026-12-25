@@ -52,9 +52,10 @@ export function chooseAxis(T, F, core, rng) {
 }
 /* Sitio sobre el eje: along = distancia a lo largo, across = desplazamiento lateral (px a la izquierda). Si el punto no es valido se desplaza a lo largo del eje. */
 function axisSite(T, ax, L, zones, placed, base = 0) {
-  const R = L.radius, Rw = L.explanade ? L.explanade + 40 : 0, dry = (x, z) => { if (!Rw) return true; for (let k = 0; k < 16; k++) for (const rr of [Rw * .5, Rw]) if (T.heightAt(x + Math.cos(k * .3927) * rr, z + Math.sin(k * .3927) * rr) < 1.8) return false; return true; }, ok = (x, z) => dry(x, z) && T.heightAt(x, z) > 2 && T.slopeAt(x, z) < .38 && [[R * .7, 0], [-R * .7, 0], [0, R * .7], [0, -R * .7]].every(([a, b]) => T.heightAt(x + a, z + b) > 1.6);
-  for (const k of (L.explanade ? [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8] : [0, 1, -1, 2, -2, 3, -3])) { const al = base + (L.along || 0) + k * 10, ac = L.across || 0, x = ax.ox + ax.dx * al - ax.dz * ac, z = ax.oz + ax.dz * al + ax.dx * ac;
-    if (!ok(x, z)) continue; let rot; const f = L.facing || 'axis';
+  const R = L.radius, Rw = L.explanade ? L.explanade + 40 : 0, dry = (x, z) => { if (!Rw) return true; for (let k = 0; k < 16; k++) for (const rr of [Rw * .5, Rw]) if (T.heightAt(x + Math.cos(k * .3927) * rr, z + Math.sin(k * .3927) * rr) < 1.8) return false; return true; }, ok = (x, z, slack = 0) => dry(x, z) && T.heightAt(x, z) > 2 && T.slopeAt(x, z) < .38 && (L.rectSite ? rectFails(x, z) <= slack : [[R * .7, 0], [-R * .7, 0], [0, R * .7], [0, -R * .7]].every(([a, b]) => T.heightAt(x + a, z + b) > 1.6));
+  const rectFails = (x, z) => [[.9, 0], [-.9, 0], [0, .9], [0, -.9], [.9, .9], [.9, -.9], [-.9, .9], [-.9, -.9]].filter(([a, b]) => T.heightAt(x + ax.dx * b * (L.d || R) / 2 - ax.dz * a * L.w / 2, z + ax.dz * b * (L.d || R) / 2 + ax.dx * a * L.w / 2) <= 1.6).length; /* Pulido 56: muestras de la huella rectangular del recinto que caen en agua */
+  for (const slack of (L.rectSite ? [0, 2] : [0])) for (const k of (L.explanade ? [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8] : L.slide ? [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 10, -10] : [0, 1, -1, 2, -2, 3, -3])) { const al = base + (L.along || 0) + k * 10, ac = L.across || 0, x = ax.ox + ax.dx * al - ax.dz * ac, z = ax.oz + ax.dz * al + ax.dx * ac;
+    if (!ok(x, z, slack)) continue; let rot; const f = L.facing || 'axis';
     if (f === 'origin') rot = Math.atan2(ax.ox - x, ax.oz - z); else if (f === 'axisline') { const sg = ac > 0 ? 1 : -1; rot = Math.atan2(ax.dz * sg, -ax.dx * sg); } else rot = Math.atan2(ax.dx, ax.dz);
     return { x, z, h: T.heightAt(x, z), rot, along: al }; }
   return null;
