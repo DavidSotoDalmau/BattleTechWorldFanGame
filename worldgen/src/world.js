@@ -14,6 +14,7 @@ import { applyCastleRing } from './castleRing.js';
 import { identityPass, identityProps } from './identityBuildings.js';
 import { trimProps } from './mobileProfile.js';
 import { planAirfields } from './airfield.js';
+import { planParks } from './parks.js';
 export const GENERATOR_VERSION = '0.1.0';
 
 /* Modelo de mundo compartido: terreno, distritos, red viaria, parcelas/edificios, hitos, navegacion, spawns.
@@ -72,11 +73,14 @@ function* worldSteps(seed, factionId, config) {
   for (const d of districts.districts.filter((q) => q.type === 'spaceport')) { const n = nodeNear(d.cx, d.cz); spawns.aircraft.push({ x: n.x, y: n.y + .5, z: n.z, kind: 'vtol' }); }
   const world = { drive: F.drive || 'right', driveSide: F.drive === 'left' ? -1 : 1, roundabouts: graph.roundabouts, seed, faction: factionId, version: GENERATOR_VERSION, config, terrain, core, districts: districts.districts, districtAt: districts.at, landmarks: lm.landmarks, zones: lm.zones, roads: graph, roadMask: mask, buildings, farmland, props, navigation: { nodes: graph.nodes, edges: graph.edges, mechEdges: graph.edges.filter((e) => e.mechPassable).map((e) => e.id) }, spawns, castle: lm.castle ? { ...lm.castle, stats: castleStats } : null, identity: { axis: lm.axis, ...ident, stats: identityStats } };
   world.padAccess = computePadAccess(world);
+  /* Pulido 52: parques, plazas y fuentes (RNG propio S('parks'); sustituyen solares; config.parks=false = ciudad de antes). Movil: solo nivel 0 (P.parks), bolsillo y sin props. */
+  world.parks = []; world.parkStats = null;
+  if (!(config && config.parks === false) && (!P || P.parks)) { const pk = planParks(world, S('parks'), P ? { max: P.parks.max, radius: P.radius - 40, pocketAll: true, lite: true, tries: 200 } : {}); world.parks = pk.parks; world.parkStats = pk.stats; }
   /* Pulido 50: aerodromos en una periferia fuera del cuadrado de la ciudad; despues de todo lo demas y con su propio RNG (la ciudad no cambia). Nunca en movil. */
   world.airfields = []; world.airfieldStats = null;
   if (!P && !(config && config.airfield === false)) { const af = planAirfields(world, S('airfield')); world.airfields = af.airfields; world.airfieldStats = af.stats; if (af.spawns.length) world.spawns.runway = af.spawns; }
   if (P) world.mobile = { radius: P.radius, level: P.level || 0 };
-  world.stats = { buildings: buildings.length, roadEdges: graph.edges.length, roadLengthKm: +(graph.edges.reduce((a, e) => a + e.length, 0) / 1000).toFixed(1), districts: districts.districts.length, cars: props.filter((p) => p.type === 'car').length, trees: props.filter((p) => p.type === 'tree').length, lamps: props.filter((p) => p.type === 'lamp').length, farms: farmland.farms.length, fields: farmland.fields.length, river: !!terrain.hasRiver };
+  world.stats = { buildings: buildings.length, roadEdges: graph.edges.length, roadLengthKm: +(graph.edges.reduce((a, e) => a + e.length, 0) / 1000).toFixed(1), districts: districts.districts.length, cars: props.filter((p) => p.type === 'car').length, trees: props.filter((p) => p.type === 'tree').length, lamps: props.filter((p) => p.type === 'lamp').length, farms: farmland.farms.length, fields: farmland.fields.length, river: !!terrain.hasRiver }; if (world.parks.length) world.stats.parks = world.parks.length;
   yield ['Listo', 1];
   return world;
 }

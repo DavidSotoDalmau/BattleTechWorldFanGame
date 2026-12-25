@@ -90,15 +90,22 @@ const tfOf = (b) => { const c = Math.cos(b.rotation), s = Math.sin(b.rotation); 
 
 /* parterre rectangular/eliptico con tres alturas, manchas de color por ruido */
 function fillBed(pl, rng, N, tf, base, o) {
-  const { cx, cz, hw, hd, y, th, vo = [0, 1, 2, 3], k = 0, step = .4, shape = 'rect', excl = () => false, edge = .55 } = o, nzf = (x, z, f, off) => clamp(N.noise(x * f + off, z * f - off * .7) * .5 + .5, 0, 1);
+  const { cx, cz, hw, hd, y, th, vo = [0, 1, 2, 3], k = 0, step = .4, shape = 'rect', excl = () => false, edge = .55, hAt = null } = o, nzf = (x, z, f, off) => clamp(N.noise(x * f + off, z * f - off * .7) * .5 + .5, 0, 1);
   for (let gx = -hw; gx <= hw; gx += step) for (let gz = -hd; gz <= hd; gz += step) {
     const lx = gx + rng.range(-.18, .18), lz = gz + rng.range(-.18, .18), rho = shape === 'rect' ? Math.max(Math.abs(lx) / hw, Math.abs(lz) / hd) : Math.hypot(lx / hw, lz / hd); if (rho >= 1) continue;
     const X = cx + lx, Z = cz + lz; if (excl(X, Z)) continue; const [wx, wz] = tf(X, Z);
     const tt = clamp(.5 * nzf(wx, wz, .4, k) + .5 * (1 - rho) + (rng.next() - .5) * .08, 0, 1), sp = tt < .36 ? th.low : tt < .64 ? th.mid : th.tall, P = PLANT[sp];
     if (rng.next() > Math.min(1, (step / P.sp) ** 2) * sstep(1, edge, rho)) continue;
     const n = nzf(wx, wz, .5, k * 3.1 + SPECIES.indexOf(sp) * 9), tq = clamp((n - .3) / .4, 0, 1); let v = tq < .5 ? vo[0] : tq < .8 ? vo[1] : tq < .95 ? vo[2] : vo[3]; if (rng.next() < .04) v = Math.floor(rng.next() * 4);
-    pl.add(sp, wx, base + y, wz, v, rng.range(P.s[0], P.s[1]) * (1 - .15 * rho));
+    pl.add(sp, wx, hAt ? hAt(wx, wz) + y : base + y, wz, v, rng.range(P.s[0], P.s[1]) * (1 - .15 * rho));
   }
+}
+
+/* Pulido 52: parterres y matas de los parques (world.parks); RNG propio y despues de todo lo anterior */
+function planParkBeds(p, world, pl, rng, N) {
+  const T = world.terrain, tf = (lx, lz) => [p.x + lx * Math.cos(p.rotation) + lz * Math.sin(p.rotation), p.z - lx * Math.sin(p.rotation) + lz * Math.cos(p.rotation)], hAt = (x, z) => T.heightAt(x, z), L = p.layout, mini = p.kind === 'pocket';
+  for (const b of L.beds) fillBed(pl, rng, N, tf, 0, { cx: b.cx, cz: b.cz, hw: b.hw, hd: b.hd, y: b.y || .2, th: b.th, vo: shuf(rng), k: b.k || 0, step: mini ? .5 : .42, shape: b.shape === 'ell' ? 'ell' : 'rect', edge: .7, hAt });
+  for (const q of L.plants || []) for (let i = 0; i < q.n; i++) { const a = rng.range(0, TAU), r = Math.sqrt(rng.next()) * q.r, [wx, wz] = tf(q.cx + Math.cos(a) * r, q.cz + Math.sin(a) * r); pl.add(q.sp, wx, hAt(wx, wz), wz, q.sp === 'moss' ? rng.int(0, 3) : 0, rng.range(.85, 1.3)); }
 }
 
 /* ---- hito 'garden' ---- */
@@ -164,6 +171,7 @@ export function generateFlowers(world) {
   const fm = world.farmland; pl.reject = (x, z) => ctx.sdf.at(x, z) < .3 || (fm && fm.farms.length && fm.occupied(x, z, 1));
   for (const D of world.districts) if (D.type === 'park') planPark(world, F, ctx, pl, D, rng, N);
   for (const b of world.buildings) { if (b.archetype === 'garden') planGarden(b, F, pl, rng, N); else if (b.archetype === 'cn_courtyard') planCourtyard(b, F, pl, rng, N); }
+  if (world.parks && world.parks.length) { const rp = stream(world.seed, world.faction + ':parkflowers:1'); pl.rng = rp; for (const p of world.parks) planParkBeds(p, world, pl, rp, N); }
   const out = {}; for (const s of SPECIES) out[s] = new Float32Array(pl.d[s]);
   return { species: out, total: pl.count, ms: typeof performance !== 'undefined' ? performance.now() - t0 : 0 };
 }

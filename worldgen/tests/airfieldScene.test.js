@@ -23,7 +23,7 @@ const CASES = [['kurita', 11], ['davion', 12]];
 describe('aerodromos en la escena de escritorio', () => {
   const fp = new URL('./fixtures/airfieldScene.json', import.meta.url), base = existsSync(fp) ? JSON.parse(readFileSync(fp, 'utf8')) : null;
   for (const [f, s] of CASES) it(`${f}:${s}`, () => {
-    const w = generateWorld(s, f), v = new Viewer(fakeCanvas()); v.load(w, 'none'); v.setTod('night'); v.setQuality('medium');
+    const w = generateWorld(s, f, { parks: false }), v = new Viewer(fakeCanvas()); v.load(w, 'none'); v.setTod('night'); v.setQuality('medium');
     const pc = airfieldPieces(v), out = { pieces: { tris: pc.tris, meshes: pc.meshes } };
     expect(pc.bad).toBe(0); expect(pc.meshes).toBeGreaterThan(10); expect(v.airfieldApi).toBeTruthy(); expect(v.airfieldApi.lights.length).toBeGreaterThanOrEqual(4);
     /* vistas: despegue (camara libre en la cabecera) y aerea sobre la periferia */

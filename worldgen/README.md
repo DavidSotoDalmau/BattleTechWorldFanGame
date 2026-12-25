@@ -419,3 +419,53 @@ Con la regla "borde seco y con desnivel ≤ 42 m (cazas) / 36 m (civil) bajo la 
 
 ### Riesgos / no verificado
 Sin navegador (regla del entorno): nada se ha visto en pantalla; marcas, números, luces, modelos de caza/avión, estilos de terminal y la costura terreno-periferia están verificados solo por geometría/arnés. Posibles retoques visuales: color de la meseta, tamaño de números, cobertizos (usan el arquetipo `hangar`), rodajes de enlace con pendiente alta en Steiner (están dibujados sobre el terreno, no nivelados porque la ciudad no se puede tocar) y que la carretera de acceso se solapa unos metros con la calzada de destino. El rodaje de enlace cruza calles (0-2 cruces) sin señalizar.
+
+## Pulido 52 — parques, plazas y fuentes variados (`src/parks.js`, `src/parkGeo.js`)
+Antes: un único jardín/plaza/fuente por ciudad. Ahora cada ciudad tiene **5-12 espacios verdes** (`world.parks`) de **9 estilos** y **7 diseños de fuente**, repartidos por distritos residenciales, comerciales, de gobierno, históricos y culturales.
+
+### Cómo se generan
+- `planParks(world, S('parks'))` corre **al final de `worldSteps`** (tras los props, antes de los aerodromos) con RNG propio: no consume nada del azar anterior. Candidatos = lotes junto a calles (mismo marco que las parcelas de edificio, `+z` hacia la calle), a >= 3,3 m del borde de calzada (SDF >= 3), sin agua, hitos/zonas, explanada del castillo, espaciopuerto ni calzada de acceso; desnivel máximo 1,4 / 2,2 / 3,4 m (bolsillo / barrio / grande).
+- Tamaños: bolsillo 20-34 m, barrio 40-64 m, grande 80-108 m (0-2 por ciudad; solo si hay manzana libre: las calles no se tocan, así que la conectividad y el tráfico son idénticos). Soportales: 32-52 m.
+- Sustituyen solares: se retiran los edificios que pisan el lote (no hitos, ni anillo del espaciopuerto, ni piezas de identidad, máx. 5/9/16 por clase) y los props que quedan dentro (árboles, coches aparcados, vallas, garajes). **En distritos comerciales solo en solares libres** (no romper los frentes continuos). Puntuación: un parque por distrito primero, afinidad estilo-distrito, cerca del núcleo, separados >= 22 m.
+- Cada parque guarda su `layout` (datos puros: suelo, sendas, agua, parterres, árboles, mobiliario). Los árboles y farolas se añaden como props (`park: id`), las flores salen de `flowers.js` (`planParkBeds`, RNG propio `parkflowers`), el resto es malla propia.
+- `config.parks=false` reproduce la ciudad anterior **exactamente** (huella de `desktopHash.json` sin regenerar). `world.stats.parks` solo existe si hay parques.
+
+### Estilos por faccion (pesos base; ±30 % por semilla; cada estilo usado pierde peso para garantizar variedad)
+| estilo | qué es | kurita | liao | davion | steiner | marik |
+|---|---|---|---|---|---|---|
+| `barrio` | sendas curvas, bancos, farolas, zona infantil (columpios, tobogán, arenero de cajas) | 2 | 1,8 | 2,4 | 2 | 2 |
+| `plaza_fuente` | plaza dura con fuente central, maceteros y bancos | 1,6 | 1,6 | 1,6 | 2 | 2,6 |
+| `parterre` | formal barroco: setos recortados en cruz/estrella/anillo/voluta, fuente, cipreses, estatua u obelisco | 0,35 | 0,3 | **3** | 2,2 | 1,6 |
+| `zen` | kare-sansui de grava rastrillada, rocas con anillos, linternas, tsukubai, arces/cerezos, bambú | **3,2** | 0,45 | - | - | - |
+| `chino` | estanque, pabellón, puente en zigzag, rocas taihu, lotos, sauces, bambú, faroles rojos | - | **3,2** | - | - | - |
+| `estanque` | estanque con puentecito de madera, senda en anillo, bancos, sauces, iris y lirios | 1,8 | 1,6 | 2 | 1,4 | 1 |
+| `soportales` | plaza con galerías de columnas en U, quiosco de música octogonal, fuente | - | - | 0,4 | 0,5 | **3** |
+| `arboreto` | bosquecillo denso por especies de la facción, senda y claros con banco | 2 | 1,6 | 1,6 | 2 | 1 |
+| `deportivo` | pista con líneas, porterías o canastas, grada, bancos y farolas | 1 | 1 | 1 | 1,5 | 1 |
+
+### Fuentes (`parkGeo.fountain`, agua `kind` propio con brillo cian que respira solo en PC; chorros = cintas cónicas semitransparentes estáticas)
+`tiered` (pila escalonada de tres niveles con cascadas) · `bowl` (cuenco con surtidor central y arcos) · `statue` (obelisco o estatua de bronce con cuatro caños) · `jets` (chorros en fila, modernista) · `cross` (en cruz con cuatro cabezales) · `rock` (fuente-estanque con rocas y cascada) · `tsukubai` (cuenco japonés con caño de bambú y shishi-odoshi). Cada ciudad usa >= 3 diseños: la elección penaliza los ya usados y, si faltan, los barrios y estanques sin fuente la reciben. Pools por facción: kurita bowl/jets/rock/statue (+tsukubai en zen), liao rock/bowl/jets/cross, davion tiered/bowl/statue/cross, steiner bowl/statue/jets/cross/tiered, marik tiered/cross/bowl/jets/statue.
+`islandDecor(kind, rng)` (en `parkGeo.js`) devuelve las piezas de cualquier fuente o monumento centradas en el origen (y=0) para variar el centro de las rotondas; **no está integrada** (`roundabout*.js` es de otro agente).
+
+### Móvil
+Solo nivel 0 (`MOBILE_HIGH.parks = {max:6, tris:800}`): <= 6 parques de **bolsillo** de 5 estilos (barrio, plaza_fuente, zen, arboreto, deportivo), `lite` (árboles de pocos triángulos dentro de la malla, sin props ni farolas, sin agua animada, malla única por cubo = 5 draw calls). Niveles 1-3: sin parques y **idénticos a antes** (`mobileBaseline.json` no se regenera).
+
+### Medidas (`node scripts/parksMetrics.mjs [faccion|all] [segTrafico]`, 5 facciones × semillas 11/12/14)
+| | resultado |
+|---|---|
+| parques por ciudad | 6-12 (mediana 8-9); estilos distintos 4-7 (>= 4 en las 15); diseños de fuente 3-5 (>= 3 en las 15), 3-6 fuentes |
+| solapes con edificios / calzada / agua / espaciopuerto / otros parques | **0** en las 15 (SDF mínimo 3,0 m) |
+| edificios sustituidos | 7-20 por ciudad (1-3 % de los edificios); calles, hitos y nodos idénticos |
+| tiempo de planificación | 60-290 ms (2-6 % de la generación; el resto del tiempo es ruido de carga de la máquina) |
+| triángulos añadidos | 3 500-7 200 de malla (≈ 0,1 % de la escena aérea, 5,3 M) + 23-93 árboles instanciados; parque de bolsillo 170-1 000, barrio/soportales 1 100-2 100 |
+| tráfico (25 s, `driveMetrics`) | 59-74 % de coches en marcha (>= 25 %), 0 solapes (la red es la misma; solo se retiran coches aparcados bajo parques) |
+| móvil nivel 0 | 2-6 parques, <= 800 triángulos cada uno (`lite`) |
+
+### Pruebas
+`tests/parks.test.js` (cuenta/estilos/diseños por facción, tamaños, 0 solapes, accesibilidad, solo cambian los solares de los parques, props solo dentro de parques, geometría sin NaN y con presupuesto, flores, determinismo, `parks:false` idéntico, aerodromos intactos, móvil), `tests/parksScene.test.js` (malla en la escena de escritorio y móvil). `desktopUnchanged`, `viewerMetrics` y `airfieldScene` generan con `parks:false`: líneas base **sin regenerar**.
+
+### Riesgos / no verificado
+- Sin navegador (regla del entorno): **nada se ha visto en pantalla**. Hay que revisar proporciones y colores de cada estilo y fuente, transparencias del agua y los chorros, costura suelo-terreno (el suelo del parque va a +5-18 cm con `polygonOffset`; en pendientes de 1-3 m el brocal del estanque queda más alto en un lado), flores de los parterres y densidad de árboles.
+- Presupuesto: los parques de bolsillo `parterre`, `chino` y `estanque` rondan 700-1 000 triángulos (el objetivo era <= 600; los demás estilos de bolsillo están en 170-700). Los parques de barrio y soportales llegan a ~2 100.
+- Los peatones y compradores aún no cruzan los parques como zonas verdes (opcional, no implementado). `viewer.parkApi.api.parks` lista estilo, tamaño, triángulos y fuentes de cada parque; el modo de depuración `parcels` dibuja su contorno.
+- Con la máquina cargada, `mobileLevels.test.js` (nivel 0, kurita 11: `genMs <= 8000`) puede fallar por tiempo de pared: la generación móvil sin parques ya tardaba 8,4 s en esa máquina; los parques añaden ~0,1 s.

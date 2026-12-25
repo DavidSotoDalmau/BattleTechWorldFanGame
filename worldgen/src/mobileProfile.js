@@ -23,6 +23,7 @@ export const MOBILE_HIGH = Object.freeze({
   dprMax: 1.5, resMin: .5, resStart: .84, fpsCap: 60, antialias: false,
   terrainStride: 2, sidewalks: true, sideChunk: 150, sideDist: 230, curbs: false, blob: true, leafK: .6,
   chunk: 300, lodDist: 140, fogNear: 160, fogFar: 980, aerial: [330, 420, 470],
+  parks: Object.freeze({ max: 6, tris: 800 }), /* Pulido 52: parques de bolsillo (solo nivel 0; MOBILE_PROFILE no los tiene) */
   commercial: Object.freeze({ maxHalos: 400, maxPools: 260, chunk: 150, maxShops: 36, near: 300 }),
   budget: Object.freeze({ tris: 700000, draws: 140, geoMB: 160, texMB: 40, totalMB: 400 }),
 });

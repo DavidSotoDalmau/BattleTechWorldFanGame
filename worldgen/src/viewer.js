@@ -19,6 +19,7 @@ import { createCommercialLights } from './commercialLights.js';
 import { buildFarmland } from './farmlandMesh.js';
 import { buildAirfieldGroup, buildExtTerrain } from './airfieldGeo.js';
 import { fencePieces } from './airfield.js';
+import { buildParksGroup } from './parkGeo.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -149,7 +150,7 @@ export class Viewer {
   /* version no bloqueante (movil): cede al navegador entre fases y notifica el progreso */
   async loadAsync(world, dbgMode = 'none', onProgress = null, tick = () => new Promise((r) => setTimeout(r, 0))) { const it = this.loadSteps(world, dbgMode); let r; while (!(r = it.next()).done) { if (onProgress) onProgress(r.value[0], r.value[1]); await tick(); } }
   *loadSteps(world, dbgMode = 'none') {
-    this.flowers?.dispose(); this.flowers = null; this.nearMeshes = null;
+    this.flowers?.dispose(); this.flowers = null; this.nearMeshes = null; this.parkApi = null;
     if (this.worldGroup) { this.scene.remove(this.worldGroup); this.worldGroup.traverse((o) => { o.geometry?.dispose?.(); }); }
     this.rad = this.P ? { x: world.core.x, z: world.core.z, r: this.P.radius + 40 } : null;
     this.world = world; const F = FACTIONS[world.faction], g = new THREE.Group(); this.worldGroup = g; this.scene.add(g);
@@ -157,6 +158,8 @@ export class Viewer {
     yield ['Pintando calles', .2]; g.add(this.roadMesh(world), this.padAccessMesh(world)); yield ['Aceras y rotondas', .3]; g.add(this.curbMesh(world), this.sidewalkMesh(world), roundaboutMesh(world, this.sdf, world.faction));
     g.add(this.bridgeMesh(world, F)); yield ['Construyendo edificios', .45]; this.buildingMeshes(world, F, g); yield ['Árboles, coches y farolas', .75]; this.propMeshes(world, F, g); g.add(this.pathMesh(world)); this.farm = this.P ? null : buildFarmland(this, world, g);
     if (!this.P && !/[?&]flores=0/.test(location.search)) { this.flowers = new FlowerLayer(this, world); g.add(this.flowers.group); }
+    /* Pulido 52: parques, plazas y fuentes (world.parks; vacio con config.parks=false o en movil nivel 1+) */
+    if (world.parks && world.parks.length) { const pk = buildParksGroup(this, world); g.add(pk.group); this.parkApi = pk; }
     /* Pulido 50: periferia y aerodromos (solo escritorio; world.airfields vacio en movil) */
     this.airfieldApi = null; if (!this.P && world.airfields && world.airfields.length) { yield ['Aerodromos', .9]; g.add(buildExtTerrain(this, world)); const ar = buildAirfieldGroup(this, world); g.add(ar.group); this.airfieldApi = ar.api; ar.api.set(this.tod ? this.tod.win : 0); }
     if (dbgMode === 'parcels') g.add(this.parcelDebug(world));
@@ -374,6 +377,7 @@ export class Viewer {
     this.shoppers = createShoppers(this, w, group); this.commercial = this.P && !this.P.commercial ? null : createCommercialLights(this, w, group, this.P ? this.P.commercial : null); this.blob = this.P && this.P.blob ? createBlobShadows(this, w, group) : null; /* Pulido 33: distrito comercial */
   }
   parcelDebug(w) { const pts = []; for (const b of w.buildings) { const { width: a, depth: d } = b.dimensions, c = Math.cos(b.rotation), s = Math.sin(b.rotation), p = b.position, cn = [[-a / 2, -d / 2], [a / 2, -d / 2], [a / 2, d / 2], [-a / 2, d / 2]].map(([x, z]) => [p.x + x * c + z * s, p.y + .6, p.z - x * s + z * c]); for (let i = 0; i < 4; i++) pts.push(...cn[i], ...cn[(i + 1) % 4]); }
+    for (const p of w.parks || []) { const c = Math.cos(p.rotation), s = Math.sin(p.rotation), cn = [[-p.w / 2, -p.d / 2], [p.w / 2, -p.d / 2], [p.w / 2, p.d / 2], [-p.w / 2, p.d / 2]].map(([x, z]) => [p.x + x * c + z * s, (p.y || 0) + 1.2, p.z - x * s + z * c]); for (let i = 0; i < 4; i++) pts.push(...cn[i], ...cn[(i + 1) % 4]); } /* Pulido 52: contorno de los parques en la depuracion */
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffe14a })); }
   /* indice espacial para colisiones del jugador */
   index(w) { this.grid = new Map(); const K = 40; this.K = K; const afB = []; for (const af of w.airfields || []) { afB.push(...af.buildings); for (const pc of fencePieces(af)) afB.push({ position: { x: pc.x, y: af.level, z: pc.z }, rotation: pc.rot, dimensions: { width: pc.len, height: 2.4, depth: .5 }, tactical: { traversable: false } }); } /* Pulido 50: aerodromos */
@@ -425,6 +429,6 @@ export class Viewer {
     if (this.world) { const sp = this.tod.sp, ln = Math.hypot(sp[0], sp[1], sp[2]) || 1, dx = sp[0] / ln, dy = sp[1] / ln, dz = sp[2] / ln; let rx = dz, rz = -dx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl; const ux = dy * rz * -1 * -1, uy = dz * rx - dx * rz, uz = -dy * rx; const ul = Math.hypot(ux, uy, uz) || 1, tex = 600 / this.sun.shadow.mapSize.x; let tx = this.cam.position.x, tz = this.cam.position.z; const pr = tx * rx + tz * rz, pu = (tx * ux + tz * uz) / ul; const sr = pr - Math.round(pr / tex) * tex, su = pu - Math.round(pu / tex) * tex; tx -= sr * rx + su * ux / ul; tz -= sr * rz + su * uz / ul; const ty = -su * uy / ul; this.sun.target.position.set(tx, ty, tz); this.sun.position.set(tx + sp[0], ty + sp[1], tz + sp[2]); this.updateClouds?.(dt); }
     this.sky.position.copy(this.cam.position); if (this.chunks && (this.lodK = ((this.lodK || 0) + 1) % 10) === 0) for (const c of this.chunks) { const far = Math.hypot(c.x - this.cam.position.x, c.z - this.cam.position.z) > (this.P ? this.P.lodDist : this.quality === 'low' ? 380 : 560); for (const m of c.lod0) m.visible = !far; for (const m of c.lod1) m.visible = far; }
     if (this.nearMeshes && this.lodK === 0) this.updateNearVis();
-    this.flowers?.update(dt);
+    this.flowers?.update(dt); if (this.parkApi && !this.P) this.parkApi.update(now / 1000);
     if (this.useFx && this.composer) this.composer.render(dt); else this.r.render(this.scene, this.cam); }
 }
