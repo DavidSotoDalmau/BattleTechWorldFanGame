@@ -13,7 +13,7 @@ export function computePadAccess(world) {
     let lvl = 0; /* 0: margenes normales; 1: margenes reducidos si el entorno (hangares, calles) cierra el paso */
     const inB = (x, z) => { for (const b of near) { const dx = x - b.position.x, dz = z - b.position.z, R = Math.hypot(b.dimensions.width, b.dimensions.depth) / 2 + 6, M = lvl ? 1.2 : 5; if (dx * dx + dz * dz > R * R) continue; const bc = Math.cos(b.rotation), bs = Math.sin(b.rotation), lx = dx * bc - dz * bs, lz = dx * bs + dz * bc; if (Math.abs(lx) < b.dimensions.width / 2 + M && Math.abs(lz) < b.dimensions.depth / 2 + M) return true; } return false; };
     const zones = world.zones.filter((q) => !(q.hard && Math.hypot(q.x - P.x, q.z - P.z) < 1));
-    const ok = (x, z) => x > -half + 10 && x < half - 10 && z > -half + 10 && z < half - 10 && T.heightAt(x, z) > 1.4 && T.slopeAt(x, z) < (lvl ? .6 : .4) && !inPad(x, z, lvl ? 1 : 4) && !(world.farmland && world.farmland.farms.length && world.farmland.occupied(x, z, lvl ? 3 : 6)) && !inB(x, z) && !zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r * (lvl ? .85 : 1));
+    const ok = (x, z) => x > -half + 10 && x < half - 10 && z > -half + 10 && z < half - 10 && T.heightAt(x, z) > 1.4 && T.slopeAt(x, z) < (lvl ? .6 : .4) && !inPad(x, z, lvl ? 8 : 10) && !(world.farmland && world.farmland.farms.length && world.farmland.occupied(x, z, lvl ? 3 : 6)) && !inB(x, z) && !zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r * (lvl ? .85 : 1));
     const g0 = toW(0, fz), s0 = toW(0, fz + 10), ci = (x) => Math.floor((x + half) / CELL), cx = (i) => -half + (i + .5) * CELL;
     let goal = -1, prev, dist, okc, okAt;
     for (lvl = 0; lvl < 2 && goal < 0; lvl++) {

@@ -55,8 +55,8 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   const coreD = (x, z) => Math.hypot(x - core.x, z - core.z);
   /* anillo obligatorio de hangares y almacenes alrededor del espaciopuerto (antes de las parcelas de calle) */
   for (const L of landmarks) { if (L.archetype !== 'landing_pad' || (farM && farM(L.x, L.z))) continue; let placedN = 0; const want = 8, cand = [];
-    for (let a = 0; a < 36; a++) for (const rr of [185, 205, 225, 245]) cand.push([a * Math.PI / 18 + rng.range(-.06, .06), rr + rng.range(-8, 8), rng.next()]);
-    cand.sort((p, q) => p[2] - q[2]);
+    for (let a = 0; a < 72; a++) for (const rr of [55, 65, 75, 85, 95, 105, 115, 125, 135, 145, 155, 165, 175].map((q) => L.radius + q)) cand.push([a * Math.PI / 36 + rng.range(-.03, .03), rr + rng.range(-8, 8), rng.next()]);
+    cand.sort((p, q) => (p[1] + p[2] * 40) - (q[1] + q[2] * 40)); /* Pulido 53: los mas cercanos al pad primero (con azar); los lejanos solo si el terreno no deja sitio cerca */
     for (const [ang, rr] of cand) { if (placedN >= want) break;
       const fam = placedN % 3 === 2 ? 'warehouse' : (placedN % 2 ? 'hangar' : 'warehouse'), fp = FOOT[fam], w = rng.range(fp[0], fp[1] * .9), d = rng.range(fp[2], fp[3] * .9), cx = L.x + Math.cos(ang) * rr, cz = L.z + Math.sin(ang) * rr, rot = Math.atan2(L.x - cx, L.z - cz), tx = Math.cos(rot), tz = -Math.sin(rot), r = rect(cx, cz, tx, tz, w / 2, d / 2);
       if (Dm.at(cx, cz) < 0 || Dm.districts[Dm.at(cx, cz)].type === 'park') continue; const pts = corners(r);

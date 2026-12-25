@@ -142,7 +142,7 @@ function route(world, af, o) {
   const T = world.terrain, G = world.roads, sdf = G._sdf, f = af._f, CELL = o.cell, hw = o.hw, [sx, sz] = o.start;
   /* caja de busqueda: alrededor de la ciudad cercana, nunca fuera del mundo (ciudad + periferias) */
   const gx = o.pad ? o.pad.position.x : (G.nodes[0] ? sx : sx), gz = o.pad ? o.pad.position.z : sz; const near = G.nodes.filter((n) => Math.hypot(n.x - sx, n.z - sz) < 420); const cxs = o.pad ? [sx, gx] : near.map((n) => n.x).concat([sx]), czs = o.pad ? [sz, gz] : near.map((n) => n.z).concat([sz]);
-  const M = 160, bx0 = Math.min(...cxs) - M, bx1 = Math.max(...cxs) + M, bz0 = Math.min(...czs) - M, bz1 = Math.max(...czs) + M, W = Math.ceil((bx1 - bx0) / CELL), H = Math.ceil((bz1 - bz0) / CELL), N = W * H;
+  const M = o.pad ? 215 : 160, bx0 = Math.min(...cxs) - M, bx1 = Math.max(...cxs) + M, bz0 = Math.min(...czs) - M, bz1 = Math.max(...czs) + M, W = Math.ceil((bx1 - bx0) / CELL), H = Math.ceil((bz1 - bz0) / CELL), N = W * H;
   const cx = (i) => bx0 + (i + .5) * CELL, cz = (j) => bz0 + (j + .5) * CELL, ci = (x) => Math.floor((x - bx0) / CELL), cj = (z) => Math.floor((z - bz0) / CELL);
   const solid = new Uint8Array(N), propB = new Uint8Array(N), padZone = o.pad;
   const markCircle = (arr, x, z, r) => { for (let j = Math.max(0, cj(z - r)); j <= Math.min(H - 1, cj(z + r)); j++) for (let i = Math.max(0, ci(x - r)); i <= Math.min(W - 1, ci(x + r)); i++) { const dx = cx(i) - x, dz = cz(j) - z; if (dx * dx + dz * dz <= r * r) arr[j * W + i] = 1; } };
@@ -167,7 +167,9 @@ function route(world, af, o) {
     const si = clampI(ci(sx), 0, W - 1) + clampI(cj(sz), 0, H - 1) * W, dist = new Float64Array(N).fill(1e18), prev = new Int32Array(N).fill(-1), heap = [[0, si]]; dist[si] = 0;
     const push = (e) => { heap.push(e); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
     const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = i; const a = 2 * i + 1, b = a + 1; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
-    const free = (k, x, z) => !(okT[k * 4 + lvl] || lvlArr[lvl][k]) && !inFence(x, z); let goal = -1;
+    /* Pulido 53: el rectangulo del espaciopuerto (valla + margen) es un obstaculo para la calle de rodaje: solo se entra por el corredor recto de la puerta (+z local) */
+    const padBlk = o.pad ? (() => { const P = o.pad.position, c = Math.cos(o.pad.rotation), s = Math.sin(o.pad.rotation), fw = o.pad.dimensions.width / 2 + 2 + hw + 4, fd = o.pad.dimensions.depth / 2 + 2, fdm = fd + hw + 4; return (x, z) => { const dx = x - P.x, dz = z - P.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (!(Math.abs(lx) < fw && Math.abs(lz) < fdm)) return false; return !(lz >= fd - .5 && Math.abs(lx) <= 9); }; })() : null;
+    const free = (k, x, z) => !(okT[k * 4 + lvl] || lvlArr[lvl][k]) && !inFence(x, z) && !(padBlk && padBlk(x, z)); let goal = -1;
     while (heap.length) { const [dd, u] = pop(); if (dd > dist[u]) continue; const i = u % W, j = (u / W) | 0, x = cx(i), z = cz(j); if (u !== si && o.goal(x, z)) { goal = u; break; }
       for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= H) continue; const v = ni + nj * W, nx = cx(ni), nz = cz(nj);
         const isGoal = o.goal(nx, nz); if (!isGoal && !free(v, nx, nz)) continue; if (isGoal && okT[v * 4 + lvl] === 2) continue;
