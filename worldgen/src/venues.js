@@ -74,7 +74,7 @@ function sat(a, b) { const ax = [[a.tx, a.tz], [-a.tz, a.tx]], bx = [[b.tx, b.tz
   for (const q of ax.concat(bx)) { const ra = a.hw * Math.abs(q[0] * a.tx + q[1] * a.tz) + a.hd * Math.abs(q[0] * -a.tz + q[1] * a.tx), rb = b.hw * Math.abs(q[0] * b.tx + q[1] * b.tz) + b.hd * Math.abs(q[0] * -b.tz + q[1] * b.tx); if (Math.abs(dx * q[0] + dz * q[1]) > ra + rb) return false; } return true; }
 const rectOf = (x, z, rot, w, d, g = 0) => ({ x, z, tx: Math.cos(rot), tz: -Math.sin(rot), hw: w / 2 + g, hd: d / 2 + g });
 
-export function planVenues(world, rng, P = null) {
+export function planVenues(world, rng, P = null, sc = null) { /* Pulido 57: sc = { max, rate } segun el tamano de ciudad */
   const F = world.faction, T = world.terrain, G = world.roads, hT = T.heightAt, mix = FACTION_MIX[F], opt = P || {}, mobile = !!P;
   const sdf = G._sdf || (G._sdf = roadSdf(G, T.size, 1.5)), used = new Set(), venues = [], stats = { unit: 0, corner: 0, stall: 0, byType: {}, furn: 0, people: 0 };
   const dType = (x, z) => { const d = world.districtAt(x, z); return d >= 0 ? world.districts[d].type : null; };
@@ -127,12 +127,12 @@ export function planVenues(world, rng, P = null) {
   const pickType = (kind, dtype) => { const lst = Object.entries(mix).filter(([t]) => VENUE_TYPES[t].kinds.includes(kind) && !(kind === 'unit' && t === 'club' && rng.chance(.75)) && !(dtype !== 'commercial' && (t === 'club' || t === 'cinema') && rng.chance(.7)));
     return rng.weighted(lst.map(([t, w]) => [t, w])); };
   let vid = 0; const nid = () => 'venue_' + String(++vid).padStart(4, '0');
-  const cap = opt.max ?? 1e9;
+  const cap = opt.max ?? (sc && sc.max) ?? 1e9, rate = (sc && sc.rate) || 1;
 
   /* ---- 1) sustitucion de tiendas de hilera ---- */
   for (const b of world.buildings) { if (venues.length >= cap) break; if (b.archetype !== 'shop_row') continue; const pu = UNIT_P[b.district] || 0; if (!pu) continue;
     let nb = 0, prev = ''; for (const side of shopSidesOf(b)) { const L = shopRowLayout(b, side); const th = side * Math.PI / 2;
-      L.shops.forEach((s, idx) => { if (venues.length >= cap || nb >= 2 || !rng.chance(pu)) return; let t = pickType('unit', b.district); if (t === prev) t = pickType('unit', b.district); prev = t;
+      L.shops.forEach((s, idx) => { if (venues.length >= cap || nb >= 2 || !rng.chance(pu * rate)) return; let t = pickType('unit', b.district); if (t === prev) t = pickType('unit', b.district); prev = t;
         const a = b.rotation + th, [ox, oz] = rot2(s.cx, L.d / 2, a), v = { id: nid(), type: t, kind: 'unit', faction: F, building: b.id, slot: { side, idx }, x: b.position.x + ox, y: b.position.y, z: b.position.z + oz, rot: a, w: +s.w.toFixed(2), door: +s.door.toFixed(2), fh: L.fh, hgt: b.dimensions.height, seed: Math.floor(rng.next() * 1e9) };
         (b.venueSlots || (b.venueSlots = {}))[side] = [...(b.venueSlots[side] || []), idx]; nb++; finish(v, venueName(t, F, rng, used)); }); } }
 

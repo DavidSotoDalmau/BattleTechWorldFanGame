@@ -3,7 +3,7 @@
    Se ejecuta despues de distritos, calles y edificios: nada de lo nuevo pisa calzada, edificios existentes, agua ni zonas "duras" (espaciopuerto). */
 import { roadSdf } from './roadSdf.js';
 
-const RES = 12, HALF = 900, N = HALF * 2 / RES;
+const RES = 12;
 export const CROPS = ['wheat', 'corn', 'plowed', 'vineyard', 'rice', 'orchard', 'pasture', 'hay'];
 /* pesos de cultivo por faccion */
 const CROP_W = {
@@ -21,6 +21,7 @@ function sat(a, b) { /* OBB (x,z,tx,tz,hw,hd): tx,tz = eje del ancho */
 const obb = (x, z, rot, hw, hd, g = 0) => ({ x, z, tx: Math.cos(rot), tz: -Math.sin(rot), hw: hw + g, hd: hd + g });
 
 export function generateFarmland(T, F, Dm, graph, mask, zones, buildings, core, rng) {
+  const HALF = T.size / 2, N = Math.ceil(T.size / RES); /* Pulido 57: segun el tamano de la ciudad (900 y 150 con 1800 m) */
   const t0 = performance.now();
   const sdf = graph._sdf || (graph._sdf = roadSdf(graph, T.size, 1.5));
   const fid = F.id, out = { farms: [], fields: [], pens: [], enclosures: [], buildings: [], animals: [], bales: [], tractors: [], troughs: [], trees: [], paths: [], yards: [], stats: {} };
@@ -31,7 +32,7 @@ export function generateFarmland(T, F, Dm, graph, mask, zones, buildings, core, 
   const zs = zones.map((q) => ({ x: q.x, z: q.z, r: q.r + 16 + (q.hard ? 30 : 0) }));
   let okCells = 0;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = -HALF + (i + .5) * RES, z = -HALF + (j + .5) * RES; if (Math.abs(x) > 872 || Math.abs(z) > 872 || bmark[j * N + i]) continue;
+    const x = -HALF + (i + .5) * RES, z = -HALF + (j + .5) * RES; if (Math.abs(x) > HALF - 28 || Math.abs(z) > HALF - 28 || bmark[j * N + i]) continue;
     const d = Dm.at(x, z); if (d >= 0 && Dm.districts[d].type !== 'agricultural') continue;
     const h = T.heightAt(x, z); if (h < 1.8 || T.slopeAt(x, z) > .17) continue;
     if (T.heightAt(x + 10, z) < 1.3 || T.heightAt(x - 10, z) < 1.3 || T.heightAt(x, z + 10) < 1.3 || T.heightAt(x, z - 10) < 1.3) continue;

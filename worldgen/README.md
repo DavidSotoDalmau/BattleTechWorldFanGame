@@ -420,6 +420,62 @@ Con la regla "borde seco y con desnivel ≤ 42 m (cazas) / 36 m (civil) bajo la 
 ### Riesgos / no verificado
 Sin navegador (regla del entorno): nada se ha visto en pantalla; marcas, números, luces, modelos de caza/avión, estilos de terminal y la costura terreno-periferia están verificados solo por geometría/arnés. Posibles retoques visuales: color de la meseta, tamaño de números, cobertizos (usan el arquetipo `hangar`), rodajes de enlace con pendiente alta en Steiner (están dibujados sobre el terreno, no nivelados porque la ciudad no se puede tocar) y que la carretera de acceso se solapa unos metros con la calzada de destino. El rodaje de enlace cruza calles (0-2 cruces) sin señalizar.
 
+## Pulido 57 — tamaño de la ciudad: pequeña, mediana, grande y metrópolis (`src/citySize.js`)
+
+`config.citySize` = `'small'` (900 m) | `'medium'` (1300 m) | `'large'` (1800 m, **por defecto: la ciudad de siempre, bit a bit**) | `'metropolis'` (2400 m). UI: selector `#size` (Pequeña / Mediana / Grande / Metrópolis) junto a facción y semilla en `dev.html`; parámetro `?tam=small|medium|large|metropolis`; `world.citySize`, `world.size` (= `terrain.size`); el HUD muestra `ciudad <tamaño> <m>`. Móvil (`indexphone.html`): `?tam=small|medium|large`; metrópolis en móvil = large (radio de 480 m siempre).
+
+La clave: **solo large y metrópolis tienen palacio principal** (`PALACE_ARCHETYPES` en `citySize.js`); small y medium reciben un hito emblemático MENOR con otro arquetipo.
+
+### Cómo se hizo
+- `WORLD_SIZE` sigue siendo 1800 (valor por defecto de `generateTerrain(seed, F, rng, config, size)`), pero el tamaño es **por mundo** (`terrain.size`). Todo lo que tenía 1800/900/880/860/850/872 fijo lo lee ahora de `T.size`: `terrain.js` (rejilla, lago/canales/costa/cuenco escalados con `kS = (size/2)/900`; relieve `AMP` reducido en ciudades pequeñas para que las pendientes no se disparen), `districts.js`, `landmarks.js`, `roads.js` (coste A*, `classify`, `RMAX`), `props.js`, `farmland.js`, `airfield.js` y `port.js` (`HALF` se fija al entrar en `planAirfields`/`planPort`), `roadMask(graph, size)`, vista aérea del `viewer` (escala con el tamaño). Con 1800 m todas las expresiones valen lo mismo (p. ej. `half - 20 = 880`), así que el hash no cambia.
+- `sizeFaction(F, size)` devuelve la **misma** facción en large; en las demás una copia superficial con otra lista de hitos/identidad (las facciones originales no se mutan). RNG: no se consume ningún flujo antiguo en large; los demás tamaños usan los mismos flujos (determinismo por semilla + tamaño).
+- `generateBuildings(..., sz)`: `hcap` (altura máxima de parcelas de calle), `mallCap` (centros comerciales garantizados; los aleatorios pasan a `shop_row`); la densidad de torres se normaliza con `T.size/2 - 50`. `generateRoads(..., {widthCap})`: ancho máximo de calzada. `planParks`/`planVenues` reciben topes/tasas.
+
+### Contenido por tamaño
+| | small (900 m) | medium (1300 m) | large (1800 m) | metrópolis (2400 m) |
+|---|---|---|---|---|
+| distritos | 10 | 15 | 22 | 38 |
+| palacio principal | no | no | sí | sí |
+| espaciopuerto | 1 círculo grande + 1 pequeño (radio 120, 200×130) | normal (180, 280×180) | normal | normal |
+| aeródromos | no | no (un aeródromo civil pequeño queda para más adelante) | 2 (cazas + civil) | 2 pistas |
+| puerto (si hay mar) | no | sí | sí | sí |
+| parques | ≤ 4 | ≤ 8 | 3–12 | hasta 15 (+25 %) |
+| locales de ocio | ≤ 14 | ≤ 45 | como antes | tasa ×1,25 |
+| centros comerciales | 0 | 1 | 1 por distrito comercial | ≥ 2 |
+| altura máx. parcelas | 30 m | 85 m | sin tope | sin tope |
+| calzada máx. | 13,5 m (2 carriles, sin autopistas) | 20 m (≤ 4 carriles) | como antes | como antes |
+| 2º núcleo cívico (`civic_core2`) | no | no | no | sí |
+
+### Hito emblemático por facción (small / medium; `EMBLEMA_MENOR`)
+| facción | small | medium | metrópolis (además del palacio) |
+|---|---|---|---|
+| Kurita | `shrine_compound` (gran santuario) en el núcleo, templo, torii ×2 | santuario en el núcleo + `jp_castle` en la colina, academia, torii ×4; sin núcleo imperial, sin `jp_palace_compound`, sin avenida imperial | `temple` grande en zona cultural |
+| Steiner | `neoclassical` (ayuntamiento 34×24) + complejo industrial menor | ayuntamiento 44×30 + `mountain_fortress` + industria | `gothic_cathedral` en zona histórica |
+| Davion | `civic_plaza` + `neoclassical` (ayuntamiento) + `mountain_fortress` de 22 m (fortín); sin castillo/explanada ni catedral | plaza + `gothic` 26×40 (iglesia mayor) + ayuntamiento + fortín + academia/universidad | 2ª `gothic_cathedral` en zona cultural |
+| Liao | `ceremonial_square` + `imperial_hall` (sala menor); sin avenida ni palacio | plaza + `imperial_hall` + avenida corta de 22 m con 1 pailou, jardines y cuartel | `imperial_hall` grande en zona cultural |
+| Marik | `civic_plaza` + `domed_hall` (ayuntamiento con cúpula) + monumento | plaza + `domed_hall` + bolsa (`commercial_exchange`) + monumento | `domed_hall` grande en zona cultural |
+En small y medium los edificios de gobierno corrientes tampoco usan `baroque_palace`/`renaissance_palace` (se sustituyen por `neoclassical`/`domed_hall`).
+
+### Medidas (`node scripts/sizeMetrics.mjs [tamaño|all] [facción|all] [semillas]`, semilla 11, máquina con 2 núcleos)
+| tamaño | generación (ms, 5 facciones) | edificios | km de calle | tris escena (aérea / suelo, liao+marik, calidad medium) |
+|---|---|---|---|---|
+| small | 0,3–1,1 s | 170–400 | 9–15 | 1,1–1,4 M / 1,1–1,3 M |
+| medium | 1,4–1,9 s | 270–530 | 25–34 | 2,2–3,2 M / 2,1–2,6 M |
+| large | 2,2–4,9 s | 540–1170 | — | 4,6 M / 3,9–4,1 M |
+| metrópolis (2400) | 4,4–6,5 s (≈ 1,3–2,1 × large) | 1080–2310 | 88–125 | 6,5–8,6 M / 5,8–7,9 M (2600 m medía 10,2 M / 9,3 M: se limitó a 2400) |
+Metrópolis a 2600 m salía a ~2,2 × los triángulos de large (los instanciados de props/árboles no se recortan por chunk) y la carga del visor a ~3 ×; por eso la escala final es 2400 m (área × 1,78).
+
+### Pruebas
+`tests/citySize.test.js` (126 tests: 4 tamaños × 5 facciones × semillas 11 y 12 en large/medium; palacio solo en large/metrópolis, hito menor presente, tamaño correcto, sin NaN, dentro del cuadrado, ≥ 99 % de calles en una componente, edificios fuera de agua/calzada, altura y ancho máximos, sin aeródromos en pueblo/mediana, 2 pistas + ≥ 2 centros comerciales en metrópolis, edificios crecientes, tiempos de generación, determinismo, tráfico 60 s ≥ 25 % en marcha sin solapes, y **large == `desktopHash.json`**) y `tests/citySizeScene.test.js` (el visor carga los 4 tamaños y mide triángulos).
+
+### Riesgos / no verificado
+- Sin revisión visual (sin capturas): costura terreno-borde, vistas aéreas, el hito menor de cada facción (p. ej. `neoclassical`/`domed_hall` como landmark), pad pequeño, relieve atenuado en pueblos.
+- Parques de pueblo/mediana: en Steiner (terreno montañoso) a veces salen 0–2 en vez de 2–4.
+- small liao:11 hereda solapes de coches con aparcados en calles de 12–13 m (`traffic.js`, fuera de alcance; el test lo tolera en small).
+- El reparador de cabos sueltos de `roads.js` puede dejar algún nodo unos metros fuera del cuadrado (ya ocurría; el test admite +60 m). Las chimeneas de Steiner se acotan al cuadrado solo en tamaños ≠ large.
+- Metrópolis en PC: ~7–8 M de triángulos en escena (≈ 1,8 × large) y carga del visor lenta; falta troceado de instanciados por chunk. Aeródromo civil pequeño de la mediana y puerto pesquero de pueblo, no hechos.
+- Fallos previos ajenos (`wg-fix4`): `drive liao:12` (solapes), `roundabout` farolas del anillo, `shops steiner:15`, y `port.test` "la ciudad solo cambia en la huella" (falla igual en main sin estos cambios).
+
 ## Pulido 54 — locales de ocio y restauración (`src/venues.js`, `src/venueGeo.js`, `src/venueMesh.js`)
 Petición: «hemos añadido comercios pero no cafeterías, restaurantes, bares de copas, discotecas, etc».
 - **Planificación pura** (`venues.js`, sin three; RNG propio `S('venues')`, al final de `worldSteps`, tras props/calles/edificios y sin consumir el azar antiguo): `world.venues`, `world.venueStats`, `world.venueSitters`. Tres clases: `unit` (sustituye una tienda de una hilera `shop_row`: `b.venueSlots[lado] = [índices]` y `mallGeo.rowPrims` omite esa tienda; ~15–22 % de las tiendas del distrito comercial, máx. 2 por hilera, nunca en industrial/militar/agrícola), `corner` (edificio propio `archetype:'venue'` en solares libres junto a cruces; comercial 50 %, histórico/cultural/residencial 8–10 % de los solares que caben) y `stall` (kiosco/food truck en plazas o solares pequeños). Los edificios propios se añaden a `world.buildings` con id `building_vNNN` y pasan los mismos filtros que las parcelas (calzada+acera `sdf >= 4,3`, agua, hitos, esplanada, props, otros edificios, mobiliario ya colocado).

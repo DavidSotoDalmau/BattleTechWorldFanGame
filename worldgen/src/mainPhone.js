@@ -113,7 +113,7 @@ export function startPhone() {
       const P = levelProfile(level, S.caps); S.level = level; $('lvl').value = Math.min(MAX_UI_LEVEL, level);
       if (S.viewer) S.viewer.paused = true;
       progress('Generando el mundo…', 0);
-      const world = await generateWorldAsync(seed, faction, { river: $('river').value, profile: P }, (t, f) => progress(t + '…', f * .55), () => tick(0));
+      const world = await generateWorldAsync(seed, faction, { river: $('river').value, profile: P, citySize: param('tam') }, (t, f) => progress(t + '…', f * .55), () => tick(0));
       if (!S.viewer) { progress('Iniciando gráficos…', .56); await tick(30); try { S.viewer = new Viewer(canvas, P); } catch (e) { try { e.message = String(e.message || e) + ' [WebGL: ' + (S.diag || 'sin detalle del sondeo') + '; pantalla ' + innerWidth + 'x' + innerHeight + ' dpr ' + devicePixelRatio + ']'; } catch (_) { /* mensaje de solo lectura */ } throw Object.assign(e, { fatal: true, gfx: true }); } S.viewer.paused = true; wireViewer(S.viewer); }
       const v = S.viewer; v.P = P; v.noDynRes = !$('chkDyn').checked; v.noUint32 = S.caps.uint32 === false;
       await v.loadAsync(world, 'none', (t, f) => progress(t + '…', .6 + f * .4), () => tick(0));

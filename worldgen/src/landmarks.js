@@ -1,9 +1,9 @@
 import { makeCastle } from './castleRing.js';
 /* Colocacion de hitos por facción y nivelacion del terreno bajo ellos. */
 export function placeLandmarks(T, F, Dm, core, rng) {
-  const out = [], zones = [], half = 900, step = 16; let castle = null;
+  const out = [], zones = [], half = T.size / 2, step = 16, kd = Math.min(1, half / 900); let castle = null; /* Pulido 57: half y kd (escala de distancias de busqueda) valen 900 y 1 en la ciudad grande */
   const axis = chooseAxis(T, F, core, rng); /* eje urbano de la facción (hitos 'axis'): lo usan landmarks, calles y post-pase de identidad */
-  const find = (fn, minD = 0, maxD = 700, pred = () => true) => { let best = null, bs = -1e18; for (let z = -half; z <= half; z += step) for (let x = -half; x <= half; x += step) { const d = Math.hypot(x - core.x, z - core.z); if (d < minD || d > maxD) continue;
+  const find = (fn, minD = 0, maxD = 700, pred = () => true) => { let best = null, bs = -1e18; for (let z = -half; z <= half; z += step) for (let x = -half; x <= half; x += step) { const d = Math.hypot(x - core.x, z - core.z); if (d < minD * kd || d > maxD * kd) continue;
       const h = T.heightAt(x, z); if (h < 2 || T.slopeAt(x, z) > .4 || !pred(x, z, h)) continue; if (zones.some((q) => Math.hypot(q.x - x, q.z - z) < (q.hard ? Math.max(q.r + 40, q.r - 5 + curR) : q.r + 40))) continue; const sc = fn(x, z, h, d) + rng.range(0, 1); if (sc > bs) { bs = sc; best = { x, z, h }; } } return best; };
   let curR = 0; /* Pulido 53: radio del hito en curso; la zona dura del pad (rectangulo de 280 x 180) excluye solares cuyo radio llegaria a pisarla */
   /* sitios de los hitos de eje (no usan RNG ni zonas): el espaciopuerto evita su entorno (castillo+explanada, catedral, palacios...) */
@@ -51,7 +51,7 @@ export function chooseAxis(T, F, core, rng) {
   let best = null, bs = -1e18;
   for (let k = 0; k < n; k++) { const a = grid ? k * Math.PI / 2 : k * Math.PI * 2 / n + rng.range(-.08, .08), dx = Math.sin(a), dz = Math.cos(a);
     const ox = grid && Math.abs(dx) < .5 ? Math.round(core.x / U) * U : core.x, oz = grid && Math.abs(dz) < .5 ? Math.round(core.z / U) * U : core.z; let run = 0;
-    for (let t = 0; t <= 560; t += 8) { if (!ok(ox + dx * t, oz + dz * t) || Math.abs(ox + dx * t) > 850 || Math.abs(oz + dz * t) > 850) break; run = t; }
+    for (let t = 0; t <= 560; t += 8) { if (!ok(ox + dx * t, oz + dz * t) || Math.abs(ox + dx * t) > T.size / 2 - 50 || Math.abs(oz + dz * t) > T.size / 2 - 50) break; run = t; }
     const sc = Math.min(run, 520) + rng.range(0, 6) - (grid ? 0 : Math.abs(((a + Math.PI) % (Math.PI / 2)) - Math.PI / 4) * 0); if (sc > bs) { bs = sc; best = { ox, oz, dx, dz, run, ang: a }; } }
   return best;
 }
@@ -74,10 +74,10 @@ function imperialAxis(T, F, core, rng) {
   /* el recinto (r ~ 56 m) tiene que caer sobre una interseccion de rejilla con suelo seco y llano: se prueban las vecinas del nucleo por distancia */
   const cand = []; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const uu = (Math.round(u / U2) + i) * U2, vv = (Math.round(v / U2) + j) * U2, [x, z] = fromL(uu, vv); cand.push({ x, z, d: Math.hypot(x - core.x, z - core.z) }); }
   cand.sort((a, b) => a.d - b.d); let o = cand[0];
-  for (const q of cand) { let good = ok(q.x, q.z) && Math.abs(q.x) < 700 && Math.abs(q.z) < 700; for (let k = 0; k < 16 && good; k++) for (const rr of [28, 56]) if (!ok(q.x + Math.cos(k * .3927) * rr, q.z + Math.sin(k * .3927) * rr) || T.slopeAt(q.x + Math.cos(k * .3927) * rr, q.z + Math.sin(k * .3927) * rr) > .22) good = false; if (good) { o = q; break; } }
+  for (const q of cand) { let good = ok(q.x, q.z) && Math.abs(q.x) < T.size / 2 - 200 && Math.abs(q.z) < T.size / 2 - 200; for (let k = 0; k < 16 && good; k++) for (const rr of [28, 56]) if (!ok(q.x + Math.cos(k * .3927) * rr, q.z + Math.sin(k * .3927) * rr) || T.slopeAt(q.x + Math.cos(k * .3927) * rr, q.z + Math.sin(k * .3927) * rr) > .22) good = false; if (good) { o = q; break; } }
   const ox = o.x, oz = o.z; let best = null, bs = -1e18;
   for (let k = 0; k < 4; k++) { const t = th0 + k * Math.PI / 2, dx = Math.cos(t), dz = Math.sin(t); let run = 0;
-    for (let d = 0; d <= 560; d += 8) { if (!ok(ox + dx * d, oz + dz * d) || Math.abs(ox + dx * d) > 850 || Math.abs(oz + dz * d) > 850) break; run = d; }
+    for (let d = 0; d <= 560; d += 8) { if (!ok(ox + dx * d, oz + dz * d) || Math.abs(ox + dx * d) > T.size / 2 - 50 || Math.abs(oz + dz * d) > T.size / 2 - 50) break; run = d; }
     let climb = 0; for (let d = 40; d <= 260; d += 20) climb = Math.max(climb, Math.abs(T.heightAt(ox + dx * d, oz + dz * d) - T.heightAt(ox, oz)));
     const sc = Math.min(run, 300) - climb * 5 + rng.range(0, 6); if (sc > bs) { bs = sc; best = { ox, oz, dx, dz, run, ang: Math.atan2(dx, dz), th0 }; } } /* la avenida prefiere el sentido con suelo llano y poca subida */
   return best;

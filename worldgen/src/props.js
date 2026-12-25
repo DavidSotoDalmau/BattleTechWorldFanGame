@@ -31,7 +31,7 @@ export function generateProps(T, F, Dm, graph, mask, buildings, zones, rng) {
   for (const D of Dm.districts) { if (D.type !== 'park') continue; const n = Math.min(260, Math.floor(D.area / 160)); let tries = 0, got = 0; while (got < n && tries++ < n * 6) { const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()) * Math.sqrt(D.area / 3.14), x = D.cx + Math.cos(a) * r, z = D.cz + Math.sin(a) * r;
       if (Dm.at(x, z) !== D.id || !okGround(x, z, false)) continue; props.push({ type: 'tree', kind: pk(), x, y: T.heightAt(x, z), z, s: rng.range(.9, 1.5), rot: rng.range(0, 6.28) }); got++; } }
   /* jardines entre edificios (residencial) y cinturon de bosque exterior */
-  for (let i = 0; i < 2600; i++) { const x = rng.range(-880, 880), z = rng.range(-880, 880), d = Dm.at(x, z); const urban = d >= 0;
+  const PH = T.size / 2 - 20; for (let i = 0, NT = Math.round(2600 * (T.size / 1800) ** 2); i < NT; i++) { const x = rng.range(-PH, PH), z = rng.range(-PH, PH), d = Dm.at(x, z); /* Pulido 57: con 1800 m, 2600 intentos en +-880 (lo de siempre) */ const urban = d >= 0;
     if (urban && (Dm.districts[d].type === 'industrial' || Dm.districts[d].type === 'military' || Dm.districts[d].type === 'spaceport' || !rng.chance(dens * .25))) continue; if (!urban && !rng.chance(.55)) continue; if (!okGround(x, z, false)) continue;
     const h = T.heightAt(x, z); props.push({ type: 'tree', kind: !urban && h > 40 && F.id !== 'davion' ? 'conifer' : pk(), x, y: h, z, s: rng.range(.8, 1.7), rot: rng.range(0, 6.28) }); }
   /* semaforos en cruces (sin rng, no altera el resto) */

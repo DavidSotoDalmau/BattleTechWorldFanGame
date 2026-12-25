@@ -3,7 +3,8 @@
    (`airfield`), y solo toca el terreno FUERA del cuadrado de la ciudad (terrain.extend / flattenRect). Sin THREE: modelo puro.
    Sistema local de cada aerodromo: a = a lo largo de la pista (eje t, paralelo al borde del mundo), v = distancia hacia fuera desde el borde (eje n).
    Rumbo (heading) = atan2(dx, dz) como en traffic.js; los numeros de pista usan rumbo de brujula con norte = -z y este = +x. */
-const HALF = 900, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let HALF = 900; /* Pulido 57: se fija al medio lado de la ciudad al entrar en planAirfields */
+const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const AIRFIELD_SPEC = {
@@ -11,7 +12,7 @@ export const AIRFIELD_SPEC = {
   civil: { len: [1000, 1300], width: 45, taxi: 18, vRun: 400, vFence: 205, depth: 550, dev: 36 },
 };
 /* marco local: W(a,v) -> [x,z] */
-export function makeFrame(n, uc) { const t = [-n[1], n[0]]; return { n, t, uc, W: (a, v) => [n[0] * (HALF + v) + t[0] * (uc + a), n[1] * (HALF + v) + t[1] * (uc + a)], head: Math.atan2(t[0], t[1]), rotN: Math.atan2(n[0], n[1]) }; }
+export function makeFrame(n, uc, H0 = HALF) { const t = [-n[1], n[0]]; return { n, t, uc, W: (a, v) => [n[0] * (H0 + v) + t[0] * (uc + a), n[1] * (H0 + v) + t[1] * (uc + a)], head: Math.atan2(t[0], t[1]), rotN: Math.atan2(n[0], n[1]) }; }
 const bearingNum = (dx, dz) => { const b = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360; return String(Math.round(b / 10) || 36).padStart(2, '0'); };
 
 /* evalua un emplazamiento: cota L (media del borde en la puerta), desviacion del borde bajo la huella y fraccion de agua */
@@ -24,6 +25,7 @@ function evalSite(T, n, uc, LF, ag) {
 }
 
 export function planAirfields(world, rng) {
+  HALF = world.terrain.size / 2;
   const T = world.terrain, F = { id: world.faction }, core = world.core, out = [], pad = world.buildings.find((b) => b.archetype === 'landing_pad');
   const R = { lenF: rng.next(), wF: rng.next(), lenC: rng.next(), seedF: rng.next(), seedC: rng.next(), tower: rng.next(), nF: rng.next(), nC: rng.next(), wind: rng.next() }; /* se consumen siempre, exista o no el aerodromo */
   const want = world.config && world.config.airfield; /* false: sin aerodromos (ciudad sola); 'fighter' | 'civil': solo uno */
