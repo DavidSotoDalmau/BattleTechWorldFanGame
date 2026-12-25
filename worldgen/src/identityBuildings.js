@@ -13,16 +13,16 @@ const STYLE_FAM = {
   modern: { historical: [['modern_residential', 3], ['glass_tower', 2], ['fut_apartment', 2]], residential_low: [['modern_residential', 4], ['fut_apartment', 2]], residential_high: [['fut_apartment', 4], ['glass_tower', 3], ['modern_residential', 3]], cultural: [['glass_tower', 2], ['modern_residential', 2]], commercial: [['glass_tower', 5], ['fut_apartment', 2]] },
 };
 const zoneCache = new Map();
-export function marikSubzones(core, n = 8) {
-  const key = core.x + ',' + core.z + ',' + n; let z = zoneCache.get(key); if (z) return z;
+export function marikSubzones(core, n = 8, k = 1) {
+  const key = core.x + ',' + core.z + ',' + n + ',' + k; let z = zoneCache.get(key); if (z) return z;
   z = []; const off = Math.floor(hash(core.x, core.z) * 4);
-  for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + hash(i, core.x) * .6, r = 120 + hash(i + 3, core.z) * 600; z.push({ x: core.x + Math.cos(a) * r, z: core.z + Math.sin(a) * r, style: MARIK_STYLES[(i + off) % 4], id: i }); }
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + hash(i, core.x) * .6, r = (120 + hash(i + 3, core.z) * 600) * k; z.push({ x: core.x + Math.cos(a) * r, z: core.z + Math.sin(a) * r, style: MARIK_STYLES[(i + off) % 4], id: i }); }
   z.push({ x: core.x, z: core.z, style: MARIK_STYLES[off % 4], id: n }); /* el nucleo tambien es una sub-zona */
   if (zoneCache.size > 40) zoneCache.clear(); zoneCache.set(key, z); return z;
 }
 /* estilo en (x,z) y estilo vecino con peso de transicion: a menos de 45 m de la frontera se mezclan ambos */
-export function marikStyleAt(core, x, z) {
-  const Z = marikSubzones(core); let b = null, bd = 1e18, s = null, sd = 1e18;
+export function marikStyleAt(core, x, z, k = 1) {
+  const Z = marikSubzones(core, 8, k); let b = null, bd = 1e18, s = null, sd = 1e18;
   for (const q of Z) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { s = b; sd = bd; bd = d; b = q; } else if (d < sd) { sd = d; s = q; } }
   const gap = (sd - bd) / 2; /* distancia aproximada a la frontera */
   if (s && s.style !== b.style && gap < 45 && hash(Math.floor(x / 14), Math.floor(z / 14)) < .5 - gap / 90) return { style: s.style, mixed: true, zone: s.id };
@@ -44,7 +44,7 @@ export function identityFamilies(F, D, e, x, z, core, Dm) {
   const I = F.identity; if (!I && F.id !== 'liao') return null;
   if (F.id === 'liao' && e && (e.kind === 'avenue' || e.kind === 'axis') && D.type !== 'park') return [['cn_courtyard', 8], ['imperial_hall', 1.2]]; /* cuadras cerradas de patios junto al eje */
   if (F.id === 'steiner' && e && e.kind === 'axis') return [['factory', 5], ['warehouse', 3], ['mech_factory', 1.5], ['corp_complex', 2]];
-  if (F.id === 'marik' && I.subzones && STYLE_FAM.renaissance[D.type]) { const st = marikStyleAt(core, x, z), base = STYLE_FAM[st.style][D.type]; if (D.type === 'commercial') return [...F.families.commercial, ...base.map(([k, v]) => [k, v * 1.2])]; return base; }
+  if (F.id === 'marik' && I.subzones && STYLE_FAM.renaissance[D.type]) { const st = marikStyleAt(core, x, z, I.subzoneK || 1), base = STYLE_FAM[st.style][D.type]; if (D.type === 'commercial') return [...F.families.commercial, ...base.map(([k, v]) => [k, v * 1.2])]; return base; }
   if (F.id === 'kurita' && I.imperial && D.type === 'government') return KURITA_GOV; /* Pulido 46: ministerios con tejado japones, torres y bloques administrativos de huella estrecha */
   if (F.id === 'kurita' && I.megaCity && (D.type === 'commercial' || D.type === 'residential_high' || D.type === 'government')) { const c = kuritaMegaCenter(Dm, core); if (c && Math.hypot(c.x - x, c.z - z) < MEGA_R) return D.type === 'commercial' ? [...MEGA_FAM, ['shopping_mall', 2], ['shop_row', 6]] : MEGA_FAM; }
   return null;
@@ -102,6 +102,7 @@ export function identityPass(ctx) {
     for (const f of fs) { if (stats.smokestacks >= I.smokestacks) break; const c = Math.cos(f.rotation), s = Math.sin(f.rotation), W2 = f.dimensions.width, D2 = f.dimensions.depth;
       for (const [lx, lz] of [[W2 * .3, -D2 / 2 - 6], [-W2 * .3, -D2 / 2 - 6], [W2 / 2 + 6, -D2 * .3], [-W2 / 2 - 6, -D2 * .3]]) { const x = f.position.x + lx * c + lz * s, z = f.position.z - lx * s + lz * c, r = { x, z, tx: 1, tz: 0, hw: 3.6, hd: 3.6 };
         { const dq = Dm.at(x, z); if (dq >= 0 && Dm.districts[dq].type === 'agricultural') continue; } /* Pulido 51: ni una chimenea en el distrito agricola (en el borde industrial/agricola podia caer fuera) */
+        if (T.size !== 1800 && (Math.abs(x) > T.size / 2 - 8 || Math.abs(z) > T.size / 2 - 8)) continue; /* Pulido 57: nada fuera del cuadrado en otros tamanos */
         if (!maskFree(r) || hitAny(r, 1.5)) continue; mkB('smokestack', x, z, 0, 7, 7, 38 + Math.floor(hash(x, z) * 20), 'reinforced', { fields: { landmark: false, frontEdge: null, seed: Math.floor(hash(x, z + 3) * 1e9) } }); stats.smokestacks++; break; } }
     for (const e of graph.edges) { if (e.kind !== 'axis' || e.bridge || e.length < 50 || stats.rails >= 8) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L;
       for (const sd of [1, -1]) { const nx = -uz * sd, nz = ux * sd; for (let t = 14; t < L - 40; t += 22) { const len = 30, mx = A.x + ux * (t + len / 2) + nx * (e.width / 2 + 3.4 + 2.6), mz = A.z + uz * (t + len / 2) + nz * (e.width / 2 + 3.4 + 2.6), rot = Math.atan2(-uz, ux), r = { x: mx, z: mz, tx: Math.cos(rot), tz: -Math.sin(rot), hw: len / 2, hd: 2.7 };

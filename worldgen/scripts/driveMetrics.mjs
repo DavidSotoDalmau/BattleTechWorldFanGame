@@ -1,8 +1,8 @@
 /* Arnes Node: metricas de trafico y lado de conduccion por faccion/semilla. Uso: node scripts/driveMetrics.mjs [segundos] */
 import { generateWorld } from '../src/world.js';
 import { createTraffic } from '../src/traffic.js';
-export function measure(fac, seed, secs = 120) {
-  const w = generateWorld(seed, fac), statics = w.props.filter((p) => p.type === 'car');
+export function measure(fac, seed, secs = 120, cfg = undefined) {
+  const w = generateWorld(seed, fac, cfg), statics = w.props.filter((p) => p.type === 'car');
   const sim = createTraffic({ edges: w.roads.edges, nodes: w.roads.nodes, hT: w.terrain.heightAt, statics, nCars: 180, nPeds: 0, drive: w.drive });
   const m = { fac, seed, drive: w.drive, cars: sim.cars.length, mov: 0, tot: 0, drv: 0, okSide: 0, overlap: 0, jump: 0, parkOv: 0, ringN: 0, ringOk: 0 }; let t = 0; const prev = new Map();
   for (let i = 0; i < secs * 10; i++) { t += .1; sim.stepCars(.1, t);

@@ -28,7 +28,8 @@ function sat(a, b) { // OBB overlap (cx,cz,hw,hd,tx,tz)
   const ax = [[a.tx, a.tz], [-a.tz, a.tx]], bx = [[b.tx, b.tz], [-b.tz, b.tx]], dx = b.x - a.x, dz = b.z - a.z;
   for (const ax2 of ax.concat(bx)) { const ra = a.hw * Math.abs(ax2[0] * a.tx + ax2[1] * a.tz) + a.hd * Math.abs(ax2[0] * -a.tz + ax2[1] * a.tx), rb = b.hw * Math.abs(ax2[0] * b.tx + ax2[1] * b.tz) + b.hd * Math.abs(ax2[0] * -b.tz + ax2[1] * b.tx); if (Math.abs(dx * ax2[0] + dz * ax2[1]) > ra + rb) return false; } return true; }
 
-export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core, rng, seed, mob) {
+/* Pulido 57: `sz` (opcional) = parametros de tamano de ciudad { hcap (altura maxima de torres), mallCap (centros comerciales garantizados) }; sin `sz` es la ciudad de siempre */
+export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core, rng, seed, mob, sz = {}) {
   const farM = mob ? (x, z) => Math.hypot(x - mob.cx, z - mob.cz) > mob.maxD : null; /* solo perfil movil: ignora lo lejano al nucleo */
   const CS = (landmarks.find((l) => l.castle) || {}).castle || null; /* Pulido 45: explanada del castillo (hasta la acera interior de la perimetral) */
   const out = [], hash = new Map(), K = 48, key = (i, j) => i * 7919 + j;
@@ -46,7 +47,7 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   const corners = (r) => { const o = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) o.push([r.x + r.tx * r.hw * a - r.tz * r.hd * b, r.z + r.tz * r.hw * a + r.tx * r.hd * b]); return o; };
   /* hitos primero */
   let id = 0; const bid = () => 'building_' + String(++id).padStart(4, '0');
-  for (const L of landmarks) { if (farM && farM(L.x, L.z)) continue; const w = L.w || L.radius * 1.2, d = L.d || L.radius * 1.0, h = { ...IDENTITY_LANDMARK_H, jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, jp_palace_compound: 14, jp_plaza: 10, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18, landing_pad: 6 }[L.archetype] || 24;
+  for (const L of landmarks) { if (farM && farM(L.x, L.z)) continue; const w = L.w || L.radius * 1.2, d = L.d || L.radius * 1.0; let h = { ...IDENTITY_LANDMARK_H, jp_castle: 42, temple: 16, torii: 12, military_academy: 22, mountain_fortress: 38, government_palace: 34, heavy_industrial_complex: 26, mech_factory: 36, jp_palace_compound: 14, jp_plaza: 10, university: 24, research_center: 18, imperial_palace: 40, cn_admin_mega: 110, garden: 4, military_hq: 26, civic_plaza: 5, renaissance_palace: 30, commercial_exchange: 24, historic_monument: 18, landing_pad: 6 }[L.archetype] || 24; if (L.h) h = L.h;
     const rot = L.rot !== undefined ? L.rot : Math.atan2(core.x - L.x, core.z - L.z); const mat = ([...IDENTITY_STONE, 'jp_castle', 'mountain_fortress', 'government_palace', 'renaissance_palace', 'university', 'historic_monument'].includes(L.archetype)) ? 'stone' : 'reinforced';
     const b = { id: bid(), faction: F.id, district: L.district >= 0 ? Dm.districts[L.district].type : 'government', archetype: L.archetype, landmark: true, key: L.key, position: { x: L.x, y: L.y, z: L.z }, rotation: rot, dimensions: { width: w, height: h, depth: d },
       structure: { material: mat, integrity: w * d * h * .12, maxIntegrity: w * d * h * .12, armor: 150 }, tactical: { blocksLineOfSight: L.archetype !== 'garden' && L.archetype !== 'civic_plaza' && L.archetype !== 'landing_pad' && L.archetype !== 'jp_plaza', coverValue: .9, traversable: L.archetype === 'garden' || L.archetype === 'civic_plaza' || L.archetype === 'landing_pad' || L.archetype === 'jp_plaza' }, destructionState: 'intact', foundation: { level: L.y, depth: 0 } };
@@ -74,9 +75,10 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
   const COM_SB = 1.8; /* retranqueo constante del distrito comercial: los frentes quedan alineados de una parcela a la siguiente */
   /* centro comercial garantizado: cada distrito comercial reserva (antes de las parcelas corrientes) el mejor solar para un shopping_mall,
      probando tamanos decrecientes porque el trazado de calles puede dejar manzanas mas pequenas que el modelo grande */
-  if (F.families.commercial && F.families.commercial.some((q) => q[0] === 'shopping_mall')) {
+  let mallN = 0;
+  if (F.families.commercial && F.families.commercial.some((q) => q[0] === 'shopping_mall') && sz.mallCap !== 0) {
     const fp = COM_FOOT.shopping_mall, mat = FOOT.shopping_mall[6], medges = graph.edges.filter((e) => !e.bridge && e.width >= 9 && e.length > 20).sort((a, b) => (a.id < b.id ? -1 : 1));
-    for (const D of Dm.districts) { if (D.type !== 'commercial' || !D.cells) continue; let done = false;
+    for (const D of Dm.districts) { if (D.type !== 'commercial' || !D.cells) continue; if (sz.mallCap !== undefined && mallN >= sz.mallCap) break; let done = false;
       for (const sc of [1, .9, .8, .7]) { if (done) break; let best = null, bd = 1e18;
         for (const e of medges) { const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
           for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side;
@@ -90,14 +92,14 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
         out.push({ id: bid(), faction: F.id, district: D.type, districtId: D.id, archetype: 'shopping_mall', position: { x: cx, y: level, z: cz }, rotation: Math.atan2(-nx, -nz), dimensions: { width: +w.toFixed(1), height, depth: +d.toFixed(1) },
           structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: true, coverValue: .85, traversable: false },
           destructionState: 'intact', foundation: { level: +level.toFixed(2), depth: +Math.max(0, level - hmin).toFixed(2) }, frontEdge: e.id, seed: Math.floor(rng.next() * 1e9) });
-        put(rect(cx, cz, ux, uz, w / 2, d / 2)); done = true; } } }
+        put(rect(cx, cz, ux, uz, w / 2, d / 2)); done = true; mallN++; } } }
   const edges = graph.edges.filter((e) => !e.bridge && e.kind !== 'access' || e.kind === 'access').slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of edges) { if (e.bridge) continue; if (farM && farM((graph.nodes[e.a].x + graph.nodes[e.b].x) / 2, (graph.nodes[e.a].z + graph.nodes[e.b].z) / 2)) continue; const A = graph.nodes[e.a], B = graph.nodes[e.b], len = e.length, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
     for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side; let t = 3; const rowSb = rng.range(1.5, 3.5);
       while (t < len - 3) { const px = A.x + ux * (t + 6), pz = A.z + uz * (t + 6), dId = Dm.at(px + nx * 14, pz + nz * 14); if (dId < 0) { t += 8; continue; } const D = Dm.districts[dId], isCom = D.type === 'commercial', dense = !!(F.identity && F.identity.imperial) && D.type === 'government'; /* Pulido 46: manzanas de gobierno densas (Kurita) */
         if (D.type === 'park' || D.type === 'agricultural' || (e.width < 6 && D.type !== 'historical' && D.type !== 'cultural')) { t += 8; continue; }
         let placed = false, fam = null, fp = null;
-        for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(identityFamilies(F, D, e, px + nx * 14, pz + nz * 14, core, Dm) || (F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]])); fp = FOOT[fam]; if (!fp) continue;
+        for (let attempt = 0; attempt < 3 && !placed; attempt++) { fam = rng.weighted(identityFamilies(F, D, e, px + nx * 14, pz + nz * 14, core, Dm) || (F.families[D.type].length ? F.families[D.type] : [['warehouse', 1]])); if (fam === 'shopping_mall' && sz.mallCap !== undefined) fam = 'shop_row'; fp = FOOT[fam]; if (!fp) continue; /* Pulido 57: pueblos/medianas sin centros comerciales aleatorios */
         for (let row = 0; row < (isCom ? 1 : 2) && !placed; row++) {
           const cw = isCom ? COM_FOOT[fam] : dense ? GOV_FOOT[fam] : null, w0 = cw ? rng.range(cw[0], cw[1]) : rng.range(fp[0], fp[1]), d0 = cw ? rng.range(cw[2], cw[3]) : rng.range(fp[2], fp[3]), setback = D.type === 'historical' ? 1 : isCom ? COM_SB : dense ? 2 : rowSb; rng.range(0, 1);
           for (const wf of isCom || dense ? [1, .8, .64, .5, .4] : [1]) { /* en el comercial, si no cabe, se prueba una parcela mas estrecha (rellena huecos y esquinas) */
@@ -107,7 +109,8 @@ export function generateBuildings(T, F, Dm, graph, mask, zones, landmarks, core,
           const pts = corners(r); const ok = Dm.at(cx, cz) >= 0 && Dm.districts[Dm.at(cx, cz)].type !== 'park' && Dm.districts[Dm.at(cx, cz)].type !== 'agricultural' && footOk(r);
           if (!ok) continue; const hs = pts.map(([x, z]) => T.heightAt(x, z)), hmax = Math.max(...hs), hmin = Math.min(...hs), mat = fp[6];
           if (hmax - hmin > MAXRANGE[mat] * Math.max(1, w / 18)) continue; if (hit(rect(cx, cz, ux, uz, w / 2, d / 2, isCom ? .05 : dense ? .8 : 1.2))) continue;
-          const dist = coreD(cx, cz), dens = Math.max(.35, 1 - dist / 850), height = Math.round(fp[4] + (fp[5] - fp[4]) * Math.pow(rng.next(), 1.6) * (fam === 'corp_tower' || fam === 'glass_tower' || fam === 'fut_apartment' || fam === 'cn_tower_block' || fam === 'modern_residential' || fam === 'cn_admin_mega' ? dens : 1));
+          let dist = coreD(cx, cz), dens = Math.max(.35, 1 - dist / (T.size / 2 - 50)), height = Math.round(fp[4] + (fp[5] - fp[4]) * Math.pow(rng.next(), 1.6) * (fam === 'corp_tower' || fam === 'glass_tower' || fam === 'fut_apartment' || fam === 'cn_tower_block' || fam === 'modern_residential' || fam === 'cn_admin_mega' ? dens : 1));
+          if (sz.hcap && height > sz.hcap) height = sz.hcap; /* Pulido 57: altura maxima (pueblo/ciudad mediana: sin rascacielos) */
           const level = Math.max(hs.reduce((a, b) => a + b, 0) / hs.length, hmax - .5), [im, ar] = STRUCT[mat], vol = w * d * height;
           const b = { id: bid(), faction: F.id, district: D.type, districtId: D.id, archetype: fam, position: { x: cx, y: level, z: cz }, rotation: Math.atan2(-nx, -nz), dimensions: { width: +w.toFixed(1), height, depth: +d.toFixed(1) },
             structure: { material: mat, integrity: Math.round(vol * im / 1000), maxIntegrity: Math.round(vol * im / 1000), armor: ar }, tactical: { blocksLineOfSight: height > 4, coverValue: mat === 'wood' ? .5 : mat === 'glass' ? .6 : .85, traversable: false },

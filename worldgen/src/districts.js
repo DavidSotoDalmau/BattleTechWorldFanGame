@@ -1,21 +1,21 @@
 import { DISTRICT_TYPES } from './factions.js';
-export const DRES = 8, URBAN_R = 800;
+export const DRES = 8, URBAN_R = 800; /* URBAN_R: ciudad grande (1800 m); otros tamanos: half - 100 (Pulido 57) */
 const buildable = (T, x, z, maxS = .2) => { const h = T.heightAt(x, z); return h > 1.6 && T.slopeAt(x, z) < maxS; };
 
 /* Punto central de la ciudad: el terreno edificable mas cercano al origen */
 export function findCore(T) {
   let best = null, bd = 1e9;
-  for (let r = 0; r < 500; r += 20) for (let a = 0; a < 6.28; a += .3) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!buildable(T, x, z, .1)) continue;
+  for (let r = 0; r < Math.min(500, T.size / 2 - 150); r += 20) for (let a = 0; a < 6.28; a += .3) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!buildable(T, x, z, .1)) continue;
     let ok = true; for (let k = 0; k < 8; k++) { const xx = x + Math.cos(k * .785) * 60, zz = z + Math.sin(k * .785) * 60; if (T.heightAt(xx, zz) < 1.2) ok = false; } if (ok && r < bd) { bd = r; best = { x, z }; } if (best) return best; }
   return { x: 0, z: 0 };
 }
 
-export function generateDistricts(T, F, core, rng) {
-  /* semillas: dispersion de Poisson sencilla */
-  const seeds = [], minD = 150, K = 22;
+export function generateDistricts(T, F, core, rng, opts = {}) {
+  /* semillas: dispersion de Poisson sencilla (Pulido 57: K, minD y radio urbano segun el tamano; con 1800 m son los de siempre) */
+  const hf = T.size / 2, urbanR = hf === 900 ? URBAN_R : hf - 100, seeds = [], minD = opts.minD ?? 150, K = opts.K ?? 22;
   seeds.push({ x: core.x, z: core.z, w: 1.25 });
-  for (let t = 0; t < 4000 && seeds.length < K; t++) { const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()) * URBAN_R, x = core.x + Math.cos(a) * r, z = core.z + Math.sin(a) * r;
-    if (Math.abs(x) > 880 || Math.abs(z) > 880 || T.heightAt(x, z) < 1.2) continue; if (seeds.some((s) => Math.hypot(s.x - x, s.z - z) < minD)) continue; seeds.push({ x, z, w: rng.range(.8, 1.25) }); }
+  for (let t = 0; t < 4000 && seeds.length < K; t++) { const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()) * urbanR, x = core.x + Math.cos(a) * r, z = core.z + Math.sin(a) * r;
+    if (Math.abs(x) > hf - 20 || Math.abs(z) > hf - 20 || T.heightAt(x, z) < 1.2) continue; if (seeds.some((s) => Math.hypot(s.x - x, s.z - z) < minD)) continue; seeds.push({ x, z, w: rng.range(.8, 1.25) }); }
   const sumW = Object.values(F.weights).reduce((a, b) => a + b, 0), quota = {};
   DISTRICT_TYPES.forEach((t) => { quota[t] = Math.max(1, Math.round(seeds.length * F.weights[t] / sumW)); });
   quota.government = Math.min(quota.government, 2); quota.spaceport = 1; quota.military = Math.min(quota.military, 3);
@@ -39,9 +39,9 @@ export function generateDistricts(T, F, core, rng) {
     for (const [maxSl, minH, minD] of [[.12, 1.8, 300], [.2, 1.2, 240]]) { for (const c of pool.filter((c) => c.sl < maxSl && c.mh > minH && c.d > minD && !pick.includes(c)).sort((a, b) => (b.d * .5 - b.sl * 1500) - (a.d * .5 - a.sl * 1500))) if (pick.length < want) pick.push(c); }
     pick.forEach((c) => { c.s.type = 'agricultural'; }); }
   /* raster Voronoi ponderado */
-  const n = Math.ceil(1800 / DRES), grid = new Int16Array(n * n).fill(-1), half = 900;
+  const n = Math.ceil(T.size / DRES), grid = new Int16Array(n * n).fill(-1), half = hf;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = -half + (i + .5) * DRES, z = -half + (j + .5) * DRES;
-    if (Math.hypot(x - core.x, z - core.z) > URBAN_R + 80 || T.heightAt(x, z) < .15) continue; let b = -1, bd = 1e18; for (const s of seeds) { const d = Math.hypot(x - s.x, z - s.z) / s.w; if (d < bd) { bd = d; b = s.id; } } grid[j * n + i] = b; }
+    if (Math.hypot(x - core.x, z - core.z) > urbanR + 80 || T.heightAt(x, z) < .15) continue; let b = -1, bd = 1e18; for (const s of seeds) { const d = Math.hypot(x - s.x, z - s.z) / s.w; if (d < bd) { bd = d; b = s.id; } } grid[j * n + i] = b; }
   const at = (x, z) => { const i = Math.floor((x + half) / DRES), j = Math.floor((z + half) / DRES); if (i < 0 || j < 0 || i >= n || j >= n) return -1; return grid[j * n + i]; };
   const districts = seeds.map((s) => ({ id: s.id, type: s.type, seed: { x: s.x, z: s.z }, weight: s.w, cells: 0, cx: 0, cz: 0, pts: [] }));
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const d = grid[j * n + i]; if (d < 0) continue; const D = districts[d], x = -half + (i + .5) * DRES, z = -half + (j + .5) * DRES; D.cells++; D.cx += x; D.cz += z; if ((i + j) % 3 === 0) D.pts.push([x, z]); }

@@ -401,7 +401,7 @@ export class Viewer {
   setCamera(mode, reset) {
     this.mode = mode; this.orbit.enabled = mode === 'aerial'; if (document.pointerLockElement && mode === 'aerial') document.exitPointerLock();
     const w = this.world; if (!w) return;
-    if (mode === 'aerial') { if (reset) { { const a = this.P ? this.P.aerial : [500, 650, 700]; this.cam.position.set(w.core.x + a[0], a[1], w.core.z + a[2]); } this.orbit.target.set(w.core.x, 20, w.core.z); this.orbit.update(); } }
+    if (mode === 'aerial') { if (reset) { { const a = this.P ? this.P.aerial : [500, 650, 700], kz = this.P ? 1 : w.terrain.size / 1800; /* Pulido 57: la vista aerea escala con el tamano de la ciudad (1 con 1800 m) */ this.cam.position.set(w.core.x + a[0] * kz, a[1] * kz, w.core.z + a[2] * kz); } this.orbit.target.set(w.core.x, 20, w.core.z); this.orbit.update(); } }
     else if (mode === 'walk') { const s = w.spawns.player; this.pos.set(s.x, s.y + 3, s.z); this.vel.set(0, 0, 0); this.yaw = 0; this.pitch = 0; }
     else if (mode === 'fly') { this.pos.set(w.core.x, w.terrain.heightAt(w.core.x, w.core.z) + 60, w.core.z - 200); this.yaw = Math.PI; this.pitch = -.2; }
   }

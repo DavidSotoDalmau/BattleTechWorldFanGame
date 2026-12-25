@@ -17,6 +17,7 @@ import { planAirfields } from './airfield.js';
 import { planVenues } from './venues.js';
 import { planParks } from './parks.js';
 import { planPort } from './port.js';
+import { resolveCitySize, sizeFaction, sizeParams } from './citySize.js';
 export const GENERATOR_VERSION = '0.1.0';
 
 /* Modelo de mundo compartido: terreno, distritos, red viaria, parcelas/edificios, hitos, navegacion, spawns.
@@ -27,18 +28,20 @@ export async function generateWorldAsync(seed = 1, factionId = 'kurita', config 
   const it = worldSteps(seed, factionId, config); let r; while (!(r = it.next()).done) { if (onProgress) onProgress(r.value[0], r.value[1]); await tick(); } return r.value; }
 /* Generador por fases: cada yield es [mensaje, fraccion]. Solo el perfil movil (config.profile.mobile) recorta; sin perfil el resultado es el de siempre. */
 function* worldSteps(seed, factionId, config) {
-  const F = FACTIONS[factionId]; if (!F) throw new Error('Facción desconocida: ' + factionId);
+  const F0 = FACTIONS[factionId]; if (!F0) throw new Error('Facción desconocida: ' + factionId);
   const P = config && config.profile && config.profile.mobile ? config.profile : null;
+  /* Pulido 57: tamano de ciudad (config.citySize; 'large' = la ciudad de siempre y F === F0) */
+  const SZ = resolveCitySize(config && config.citySize, !!P), SP = sizeParams(SZ.id), F = sizeFaction(F0, SZ.id);
   yield ['Generando terreno', .02];
   const S = (n) => stream(seed, factionId + ':' + n + ':' + GENERATOR_VERSION);
-  const terrain = generateTerrain(seed, F, S('terrain'), config);
+  const terrain = generateTerrain(seed, F, S('terrain'), config, SZ.size);
   const core = findCore(terrain);
   yield ['Trazando distritos', .12];
-  const districts = generateDistricts(terrain, F, core, S('districts'));
+  const districts = generateDistricts(terrain, F, core, S('districts'), SP.districts);
   yield ['Colocando hitos', .18];
   const lm = placeLandmarks(terrain, F, districts, core, S('landmarks'));
   yield ['Trazando calles', .24];
-  const { segs, ident } = generateRoads(terrain, F, districts, core, lm.landmarks, lm.zones, S('roads'), lm.axis);
+  const { segs, ident } = generateRoads(terrain, F, districts, core, lm.landmarks, lm.zones, S('roads'), lm.axis, SP.roads);
   yield ['Uniendo cruces y rotondas', .38];
   const g0 = planarize(segs, terrain), castleStats = lm.castle ? applyCastleRing(g0, terrain, lm.castle, lm.zones) : null; /* Pulido 45 */
   const graph = roadGraph(g0, terrain, F, lm.axis);
@@ -48,10 +51,10 @@ function* worldSteps(seed, factionId, config) {
   const rbZones = ident && ident.gate ? [...lm.zones, { x: ident.gate.x, z: ident.gate.z, r: 32 }, ...ident.pailou.map((p) => ({ x: p.x, z: p.z, r: 20 }))] : lm.zones;
   graph.roundabouts = detectRoundabouts(graph, terrain, { at: districts.at, districts: districts.districts }, rbZones, { seed });
   graph.roundabouts.forEach((r) => { graph.nodes[r.node].rb = r; });
-  const mask = roadMask(graph);
+  const mask = roadMask(graph, terrain.size);
   if (ident && ident.gate) { lm.zones.push({ x: ident.gate.x, z: ident.gate.z, r: 32 }); for (const p of ident.pailou) lm.zones.push({ x: p.x, z: p.z, r: 20 }); } /* Pulido 39: reserva de sitio para la puerta y los pailou */
   yield ['Levantando edificios', .46];
-  const buildings = generateBuildings(terrain, F, districts, graph, mask, lm.zones, lm.landmarks, core, S('buildings'), seed, P ? { maxD: P.radius + 40, cx: core.x, cz: core.z } : undefined);
+  const buildings = generateBuildings(terrain, F, districts, graph, mask, lm.zones, lm.landmarks, core, S('buildings'), seed, P ? { maxD: P.radius + 40, cx: core.x, cz: core.z } : undefined, SP.build);
   /* torii kurita sobre vias principales */
   if (factionId === 'kurita') { const r = S('decor'), mains = graph.edges.filter((e) => e.type === 'main' && e.length > 60 && !e.bridge); for (let k = 0; k < ((F.identity && F.identity.torii) || 3) && mains.length; k++) { const e = mains.splice(Math.floor(r.next() * mains.length), 1)[0], A = graph.nodes[e.a], B = graph.nodes[e.b], x = (A.x + B.x) / 2, z = (A.z + B.z) / 2;
       buildings.push({ id: 'building_t' + k, faction: F.id, district: 'infrastructure', archetype: 'torii', landmark: true, position: { x, y: terrain.heightAt(x, z), z }, rotation: Math.atan2(B.x - A.x, B.z - A.z), dimensions: { width: e.width + 8, height: 11, depth: 3 }, structure: { material: 'wood', integrity: 600, maxIntegrity: 600, armor: 40 }, tactical: { blocksLineOfSight: false, coverValue: .1, traversable: true }, destructionState: 'intact', foundation: { level: terrain.heightAt(x, z), depth: 0 } }); } }
@@ -76,20 +79,20 @@ function* worldSteps(seed, factionId, config) {
   graph.edges.filter((e) => e.type === 'main' && e.length > 40 && !e.bridge).forEach((e, i) => { if (i % 3) return; const A = graph.nodes[e.a], B = graph.nodes[e.b]; { const lat = (F.drive === 'left' ? 1 : -1) * Math.min(e.width * .19, 3), vx = (A.x + B.x) / 2 + (B.z - A.z) / e.length * lat, vz = (A.z + B.z) / 2 - (B.x - A.x) / e.length * lat; spawns.vehicles.push({ edge: e.id, x: vx, z: vz, y: terrain.heightAt(vx, vz), heading: Math.atan2(B.x - A.x, B.z - A.z), kind: sp.pick(['car', 'car', 'truck', 'transport']) }); } });
   for (const d of districts.districts.filter((q) => q.type === 'military')) { const n = nodeNear(d.cx, d.cz); spawns.mechs.push({ x: n.x, y: n.y, z: n.z, district: d.id }); }
   for (const d of districts.districts.filter((q) => q.type === 'spaceport')) { const n = nodeNear(d.cx, d.cz); spawns.aircraft.push({ x: n.x, y: n.y + .5, z: n.z, kind: 'vtol' }); }
-  const world = { drive: F.drive || 'right', driveSide: F.drive === 'left' ? -1 : 1, roundabouts: graph.roundabouts, seed, faction: factionId, version: GENERATOR_VERSION, config, terrain, core, districts: districts.districts, districtAt: districts.at, landmarks: lm.landmarks, zones: lm.zones, roads: graph, roadMask: mask, buildings, farmland, props, navigation: { nodes: graph.nodes, edges: graph.edges, mechEdges: graph.edges.filter((e) => e.mechPassable).map((e) => e.id) }, spawns, castle: lm.castle ? { ...lm.castle, stats: castleStats } : null, identity: { axis: lm.axis, ...ident, stats: identityStats } };
+  const world = { citySize: SZ.id, size: terrain.size, drive: F.drive || 'right', driveSide: F.drive === 'left' ? -1 : 1, roundabouts: graph.roundabouts, seed, faction: factionId, version: GENERATOR_VERSION, config, terrain, core, districts: districts.districts, districtAt: districts.at, landmarks: lm.landmarks, zones: lm.zones, roads: graph, roadMask: mask, buildings, farmland, props, navigation: { nodes: graph.nodes, edges: graph.edges, mechEdges: graph.edges.filter((e) => e.mechPassable).map((e) => e.id) }, spawns, castle: lm.castle ? { ...lm.castle, stats: castleStats } : null, identity: { axis: lm.axis, ...ident, stats: identityStats } };
   world.padAccess = computePadAccess(world);
   /* Pulido 55: puerto maritimo si hay mar (config.port=false: ciudad sola; nunca en movil). RNG propio; remodela solo la huella del puerto y su acceso. */
   world.port = null; world.portStats = null;
-  if (!P && terrain.coastX != null && !(config && config.port === false)) { const t0 = Date.now(), pr = planPort(world, S('port')); world.port = pr.port; world.portStats = { ...pr.stats, genMs: Date.now() - t0 }; }
+  if (!P && SP.port && terrain.coastX != null && !(config && config.port === false)) { const t0 = Date.now(), pr = planPort(world, S('port')); world.port = pr.port; world.portStats = { ...pr.stats, genMs: Date.now() - t0 }; }
   /* Pulido 52: parques, plazas y fuentes (RNG propio S('parks'); sustituyen solares; config.parks=false = ciudad de antes). Movil: solo nivel 0 (P.parks), bolsillo y sin props. */
   world.parks = []; world.parkStats = null;
-  if (!(config && config.parks === false) && (!P || P.parks)) { const pk = planParks(world, S('parks'), P ? { max: P.parks.max, radius: P.radius - 40, pocketAll: true, lite: true, tries: 200 } : {}); world.parks = pk.parks; world.parkStats = pk.stats; }
+  if (!(config && config.parks === false) && (!P || P.parks)) { const pk = planParks(world, S('parks'), P ? { max: P.parks.max, radius: P.radius - 40, pocketAll: true, lite: true, tries: 200 } : (SP.parks ? SP.parks(buildings.length) : {})); world.parks = pk.parks; world.parkStats = pk.stats; }
   /* Pulido 50: aerodromos en una periferia fuera del cuadrado de la ciudad; despues de todo lo demas y con su propio RNG (la ciudad no cambia). Nunca en movil. */
   world.airfields = []; world.airfieldStats = null;
-  if (!P && !(config && config.airfield === false)) { const af = planAirfields(world, S('airfield')); world.airfields = af.airfields; world.airfieldStats = af.stats; if (af.spawns.length) world.spawns.runway = af.spawns; }
+  if (!P && SP.airfield && !(config && config.airfield === false)) { const af = planAirfields(world, S('airfield')); world.airfields = af.airfields; world.airfieldStats = af.stats; if (af.spawns.length) world.spawns.runway = af.spawns; }
   /* Pulido 54: locales de ocio y restauracion (RNG propio; config.venues=false = ciudad de antes; en movil solo si el perfil lo pide) */
   world.venues = []; world.venueStats = null; world.venueSitters = [];
-  if (!(config && config.venues === false) && (!P || P.venues)) { const vn = planVenues(world, S('venues'), P ? { ...P.venues, cx: core.x, cz: core.z, maxD: P.radius + 40 } : null); world.venues = vn.venues; world.venueStats = vn.stats; world.venueSitters = vn.sitters; }
+  if (!(config && config.venues === false) && (!P || P.venues)) { const vn = planVenues(world, S('venues'), P ? { ...P.venues, cx: core.x, cz: core.z, maxD: P.radius + 40 } : null, SP.venues); world.venues = vn.venues; world.venueStats = vn.stats; world.venueSitters = vn.sitters; }
   if (P) world.mobile = { radius: P.radius, level: P.level || 0 };
   world.stats = { buildings: buildings.length, roadEdges: graph.edges.length, roadLengthKm: +(graph.edges.reduce((a, e) => a + e.length, 0) / 1000).toFixed(1), districts: districts.districts.length, cars: props.filter((p) => p.type === 'car').length, trees: props.filter((p) => p.type === 'tree').length, lamps: props.filter((p) => p.type === 'lamp').length, farms: farmland.farms.length, fields: farmland.fields.length, river: !!terrain.hasRiver }; if (world.parks.length) world.stats.parks = world.parks.length;
   yield ['Listo', 1];

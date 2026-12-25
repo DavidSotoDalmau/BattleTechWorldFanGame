@@ -8,7 +8,8 @@ import { roadSdf } from './roadSdf.js';
 import { FACTIONS } from './factions.js';
 import { stream } from './rng.js';
 
-const HALF = 900, CELL = 4, SEA = -Math.PI / 2, LAND = Math.PI / 2;
+let HALF = 900; /* Pulido 57: medio lado de la ciudad, fijado al entrar en planPort */
+const CELL = 4, SEA = -Math.PI / 2, LAND = Math.PI / 2;
 export const PORT_STYLE = { marik: 'container', steiner: 'cargo', davion: 'cargo', kurita: 'fishing', liao: 'fishing' };
 export const PORT_SPEC = { level: 3.4, depth: 96, deckT: .9, pierW: 16, boxLen: [6.1, 12.2], boxH: 2.6, boxW: 2.44 };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -29,6 +30,7 @@ export function portPalette(F) {
 
 /* ------------------------------------------------------------------ planificacion */
 export function planPort(world, rng) {
+  HALF = world.terrain.size / 2;
   const T = world.terrain, F = FACTIONS[world.faction], style = PORT_STYLE[world.faction] || 'cargo';
   const R = { F: rng.next(), Lp: rng.next(), Lc: rng.next(), cr: rng.next(), gate: rng.next(), flip: rng.next(), tanks: rng.next(), seed: rng.next(), occ: rng.next(), ord: rng.next() }; /* se consumen siempre */
   if (T.coastX == null) return { port: null, stats: { present: false, reason: 'sin mar' } };
