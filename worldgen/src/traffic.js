@@ -3,6 +3,15 @@
    semaforos, distancia de seguridad, aparcamiento y salida de plazas.
    Peatones: caminan por la acera y cruzan por el paso de cebra solo cuando los coches tienen rojo. */
 
+/* Pulido 58: semaforos por FASES sin conflicto. Cada nudo con semaforo tiene un plan: las ramas se agrupan por geometria (pares casi colineales = misma fase, el resto una fase por rama);
+   cada fase dura verde 8 s + ambar 2 s + despeje (todo rojo) 1,5 s, y las fases se suceden sin solaparse (nunca dos grupos distintos con verde/ambar a la vez).
+   T de 3 ramas: fase A = las dos colineales, fase B = la perpendicular. Cruz: dos fases (N-S, E-O). 5+ ramas sin rotonda: un grupo por par opuesto + una fase por rama suelta. */
+export const SIG = { G: 8, A: 2, R: 1.5, S: 11.5 };
+export const sigOfGroup = (simT, P, grp) => { const C = P.C, l = (((simT + P.off - grp * SIG.S) % C) + C) % C; return l < SIG.G ? { state: 2, redLeft: 0 } : l < SIG.G + SIG.A ? { state: 1, redLeft: 0 } : { state: 0, redLeft: C - l }; };
+/* agrupa ramas por angulo de salida: pares con desviacion de la colinealidad < 30 grados comparten fase */
+export function groupArms(angs) { const m = angs.length, grp = new Array(m).fill(-1), pr = [];
+  for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) { let d = Math.abs(angs[i] - angs[j]) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; const dev = Math.PI - d; if (dev < .52) pr.push([dev, i, j]); }
+  pr.sort((a, b) => a[0] - b[0] || a[1] - b[1]); let k = 0; for (const [, i, j] of pr) if (grp[i] < 0 && grp[j] < 0) { grp[i] = grp[j] = k++; } for (let i = 0; i < m; i++) if (grp[i] < 0) grp[i] = k++; return { grp, k }; }
 export const sigPhase = (simT, n, ax) => { const ph = (simT + n * 3.7 + (ax ? 11 : 0)) % 22; return { state: ph < 9 ? 2 : ph < 11 ? 1 : 0, redLeft: ph >= 11 ? 22 - ph : 0 }; };
 
 const heapPush = (h, k, v) => { h.push([k, v]); let i = h.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
@@ -38,6 +47,16 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
   const laneLat = (e, dir, k = 0) => { const n = G(e).n; if (e.oneway) return n <= 1 ? 0 : (k + .5 - n / 2) * Math.min(3.5, (e.width - 1.2) / n); if (n > 1) return LS * dir * (k + .5) * Math.min(3.2, (e.width / 2 - 1.8) / n); return LS * dir * (e.width >= 9 ? Math.min(e.width * .19, e.width / 2 - 3.4) : e.width * .19); }, parkLat = (e, dir) => LS * dir * (e.width / 2 - 1.05);
   const at = (e, t, lat) => { const g = G(e); return [g.A.x + (g.B.x - g.A.x) * t + g.uz * lat, g.A.z + (g.B.z - g.A.z) * t - g.ux * lat]; };
   const endNode = (e, dir) => (dir > 0 ? e.b : e.a), startNode = (e, dir) => (dir > 0 ? e.a : e.b), legDir = (e, n) => (e.a === n ? 1 : -1);
+  /* ---- Pulido 58: plan de fases por nudo (ver cabecera). Rama = tramo no puente que llega al nudo; controlada = con semaforo dibujado/obedecido (ancho >= 6,5 y largo >= mw + 21,2). */
+  const sigPlan = new Map(); { const armsAt = new Map();
+    for (const e of edges) { if (e.bridge || !okE(e)) continue; for (const n of [e.a, e.b]) if (signalised(n)) (armsAt.get(n) || armsAt.set(n, []).get(n)).push(e); }
+    for (const [n, es] of armsAt) { const arms = es.map((e) => { const g = G(e), out = e.a === n, ux = out ? g.ux : -g.ux, uz = out ? g.uz : -g.uz; return { e, ux, uz, ang: Math.atan2(uz, ux), ctl: e.width >= 6.5 && g.L >= mw[n] + 21.2, grp: -1 }; });
+      let base = arms.filter((a) => a.ctl); if (!base.length) base = arms; const { grp, k } = groupArms(base.map((a) => a.ang)); base.forEach((a, i) => { a.grp = grp[i]; });
+      for (const a of arms) if (a.grp < 0) { let best = -2, bg = 0; for (const b of base) { const d = a.ux * b.ux + a.uz * b.uz; if (d > best) { best = d; bg = b.grp; } } a.grp = bg; } /* rama sin semaforo propio: comparte la fase de la mas parecida (peatones/compradores) */
+      const kk = Math.max(2, k), C = kk * SIG.S; sigPlan.set(n, { k: kk, C, off: (n * 3.7) % C, arms, armOf: new Map(arms.map((a) => [a.e, a])) }); } }
+  const sigAt = (simT, n, e) => { const P = sigPlan.get(n); if (!P) return sigPhase(simT, n, G(e).ax); const a = P.armOf.get(e); return a ? sigOfGroup(simT, P, a.grp) : { state: 2, redLeft: 0 }; };
+  const propArm = new WeakMap(); /* poste (props.signal) -> rama: el poste mira al lado de la rama; rot = atan2(uz*LS, -ux*LS) con u = rumbo del nudo hacia fuera por la rama */
+  const sigProp = (simT, p) => { const P = sigPlan.get(p.n); if (!P) return sigPhase(simT, p.n, p.ax); let a = propArm.get(p); if (!a) { const ux = -LS * Math.cos(p.rot), uz = LS * Math.sin(p.rot); let best = -2; for (const b of P.arms) { const d = b.ux * ux + b.uz * uz; if (d > best) { best = d; a = b; } } propArm.set(p, a); } return sigOfGroup(simT, P, a.grp); };
   /* coches aparcados de decoracion */
   const hash = new Map(), CELL = 6; for (const p of statics) { const k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); (hash.get(k) || hash.set(k, []).get(k)).push(p); }
   const staticNear = (x, z, r) => { const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of hash.get((cx + i) + ',' + (cz + j)) || []) if (Math.hypot(p.x - x, p.z - z) < r) return true; return false; };
@@ -48,20 +67,20 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
 
   /* capa de seguridad geometrica: ningun coche en marcha atraviesa a otro coche (en marcha o aparcado) ni a los coches estaticos de decoracion */
   const cg = new Map(), CG = 6, STOP = 5.2;
-  const gapAhead = (it, sx = 0, sz = 0) => { const dv = it.state === 'drive' || it.state === 'parking', hx = dv ? G(it.e).ux * it.dir : Math.sin(it.hd), hz = dv ? G(it.e).uz * it.dir : Math.cos(it.hd), look = STOP + 3 + it.v * 1.3, rc = Math.ceil(look / CG) + 1, px = it.x + sx, pz = it.z + sz, cx = Math.floor(px / CG), cz = Math.floor(pz / CG); let best = 1e9, bv = 0;
+  const gapAhead = (it, sx = 0, sz = 0, ign = null) => { const dv = it.state === 'drive' || it.state === 'parking', hx = dv ? G(it.e).ux * it.dir : Math.sin(it.hd), hz = dv ? G(it.e).uz * it.dir : Math.cos(it.hd), look = STOP + 3 + it.v * 1.3, rc = Math.ceil(look / CG) + 1, px = it.x + sx, pz = it.z + sz, cx = Math.floor(px / CG), cz = Math.floor(pz / CG); let best = 1e9, bv = 0;
     for (let i = -rc; i <= rc; i++) for (let j = -rc; j <= rc; j++) { const k = (cx + i) + ',' + (cz + j);
-      for (const o of cg.get(k) || []) { if (o === it) continue; const dx = o.x - px, dz = o.z - pz, f = dx * hx + dz * hz; if (f <= .2 || f > look || Math.abs(dx * hz - dz * hx) >= 2.05) continue; if (f < best) { best = f; bv = Math.max(0, o.v * (Math.sin(o.hd) * hx + Math.cos(o.hd) * hz)); } }
+      for (const o of cg.get(k) || []) { if (o === it || (ign && ign(o))) continue; const dx = o.x - px, dz = o.z - pz, f = dx * hx + dz * hz; if (f <= .2 || f > look || Math.abs(dx * hz - dz * hx) >= 2.05) continue; if (f < best) { best = f; bv = Math.max(0, o.v * (Math.sin(o.hd) * hx + Math.cos(o.hd) * hz)); } }
       for (const o of hash.get(k) || []) { const dx = o.x - px, dz = o.z - pz, f = dx * hx + dz * hz; if (f <= .2 || f > look || Math.abs(dx * hz - dz * hx) >= 2.05) continue; if (f < best) { best = f; bv = 0; } } }
     return [best, bv, look]; };
   const nearAny = (it, r) => { const cx = Math.floor(it.x / CG), cz = Math.floor(it.z / CG), rc = Math.ceil(r / CG); for (let i = -rc; i <= rc; i++) for (let j = -rc; j <= rc; j++) { const k = (cx + i) + ',' + (cz + j); for (const o of cg.get(k) || []) if (o !== it && Math.hypot(o.x - it.x, o.z - it.z) < r) return true; for (const o of hash.get(k) || []) if (Math.hypot(o.x - it.x, o.z - it.z) < r) return true; } return false; };
-  const junctionBusy = (n, r, it) => { const N = nodes[n], cx = Math.floor(N.x / CG), cz = Math.floor(N.z / CG), rc = Math.ceil(r / CG); for (let i = -rc; i <= rc; i++) for (let j = -rc; j <= rc; j++) for (const o of cg.get((cx + i) + ',' + (cz + j)) || []) if (o !== it && (o.state === 'turn' || o.v > .5) && Math.hypot(o.x - N.x, o.z - N.z) < r) return true; return false; };
-  const capSpeed = (it, tgt, sx = 0, sz = 0) => { const [g, bv, look] = gapAhead(it, sx, sz); if (g >= look) return tgt; if (g < STOP) return 0; return Math.min(tgt, bv + (g - STOP) * 1.3); };
+
+  const capSpeed = (it, tgt, sx = 0, sz = 0, ign = null) => { const [g, bv, look] = gapAhead(it, sx, sz, ign); if (g >= look) return tgt; if (g < STOP) return 0; return Math.min(tgt, bv + (g - STOP) * 1.3); };
 
   const cum = []; { let a = 0; for (const e of ces) { a += Math.max(0, e.length - 36); cum.push(a); } }
   const pickE = () => { const x = R() * cum[cum.length - 1]; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < x) lo = m + 1; else hi = m; } return ces[lo]; };
-  const bk = new Map(), busy = new Map();
+  const bk = new Map(), resv = new Map(), wset = new Map(); /* resv: nudo -> reservas activas {it, mv}; wset: nudo -> coches esperando para reservar */
   const prog = (o) => (o.dir > 0 ? o.t : 1 - o.t) * o.e.length;
-  const lead = (it, e, dir, from, lim, ln = 0) => { let g = 1e9, lv = 0; const multi = G(e).n > 1; for (const o of bk.get(e) || []) { if (o === it || o.dir !== dir || o.state === 'parked') continue; if (multi && (o.ln || 0) !== ln) continue; const d = prog(o) - from; if (d > .3 && d < g && d < lim) { g = d; lv = o.v; } } return [g, lv]; };
+  const lead = (it, e, dir, from, lim, ln = 0) => { let g = 1e9, lv = 0; const multi = G(e).n > 1; for (const o of bk.get(e) || []) { if (o === it || o.dir !== dir || o.state === 'parked' || (o.state === 'turn' && o.e === e && degC[o.node] >= 3)) continue; /* el que ya esta girando dentro del cruce lo ve la capa geometrica (no es un obstaculo congelado en la linea) */ if (multi && (o.ln || 0) !== ln) continue; const d = prog(o) - from; if (d > .3 && d < g && d < lim) { g = d; lv = o.v; } } return [g, lv]; };
   /* aparcamiento segun perfil: lados permitidos (1 = lado del carril de circulacion segun el sentido de marcha, -1 = el opuesto) */
   const parkSides = (e) => { if (e.bridge || e.width < 9) return []; if (e.parking === undefined) return [1]; if (!e.parking) return []; return e.oneway && e.parkingSides >= 2 ? [1, -1] : [1]; };
   const pickSpot = (e, dir, self) => { const sides = parkSides(e); if (!sides.length) return null; const g = G(e), end = endNode(e, dir); const hi = g.L - (mw[end] / 2 + 16), st0 = startNode(e, dir), lo = rbAt.has(st0) ? Math.max(14, mw[st0] / 2 + 6) : 14; /* tras una rotonda grande no se aparca dentro del anillo ni de su salida (radio hasta ~20 m) */ if (hi < 16 || hi < lo + 2) return null; for (let k = 0; k < 10; k++) { const sp = lo + R() * (hi - lo), side = sides[Math.floor(R() * sides.length)], t = dir > 0 ? sp / g.L : 1 - sp / g.L, [x, z] = at(e, t, parkLat(e, dir * side)); if (staticNear(x, z, 5)) continue; let clash = false; for (const o of bk.get(e) || []) if (o !== self && o.dir === dir && (o.pside || 1) === side && (o.state === 'parked' || o.state === 'parking') && Math.abs(prog(o) - sp) < 7.5) { clash = true; break; } if (!clash) return { s: sp, side }; } return null; };
@@ -109,11 +128,32 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
     bez(pts, Pout, [Pout[0] + Tout[0] * k3, Pout[1] + Tout[1] * k3], [P2[0] - d1[0] * k3, P2[1] - d1[1] * k3], P2, .6);
     const cl = [0]; for (let i = 1; i < pts.length; i++) cl.push(cl[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     return { pts, cl, len: cl[cl.length - 1], r2, D, a0: cl[ia], a1: cl[ib] }; };
+  /* Pulido 58: geometria del giro (Bezier) compartida por la maniobra real y por la zona de conflicto de la reserva */
+  const turnGeom = (P0, g, dir, nx, nln, r) => { const ng = G(nx.e), ngL = ng.L, r2 = Math.min(r, ngL * .4), t2 = nx.dir > 0 ? r2 / ngL : 1 - r2 / ngL, P2 = at(nx.e, t2, laneLat(nx.e, nx.dir, nln)), d0 = [g.ux * dir, g.uz * dir], d1 = [ng.ux * nx.dir, ng.uz * nx.dir], cr = d0[0] * d1[1] - d0[1] * d1[0];
+    let C = [(P0[0] + P2[0]) / 2, (P0[1] + P2[1]) / 2], C2 = null;
+    if (Math.abs(cr) > .05) { const a = ((P2[0] - P0[0]) * d1[1] - (P2[1] - P0[1]) * d1[0]) / cr; if (a > 0 && a < 4 * r) C = [P0[0] + d0[0] * a, P0[1] + d0[1] * a]; else C2 = true; } else if (d0[0] * d1[0] + d0[1] * d1[1] < 0) C2 = true; else C2 = Math.hypot(P2[0] - P0[0], P2[1] - P0[1]) > 3 ? true : null;
+    if (C2) { const k = Math.max(2, .42 * Math.hypot(P2[0] - P0[0], P2[1] - P0[1])); C = [P0[0] + d0[0] * k, P0[1] + d0[1] * k]; C2 = [P2[0] - d1[0] * k, P2[1] - d1[1] * k]; }
+    const tl = C2 ? Math.hypot(C[0] - P0[0], C[1] - P0[1]) + Math.hypot(C2[0] - C[0], C2[1] - C[1]) + Math.hypot(P2[0] - C2[0], P2[1] - C2[1]) : Math.hypot(C[0] - P0[0], C[1] - P0[1]) + Math.hypot(P2[0] - C[0], P2[1] - C[1]), th = Math.acos(Math.max(-1, Math.min(1, d0[0] * d1[0] + d0[1] * d1[1])));
+    return { P0, P2, C, C2, r2, tl, cr, th }; };
+  /* movimiento = (rama de entrada, carril) -> (rama de salida, carril); su zona de conflicto es la polilinea nominal del giro. Dos movimientos conflictan si sus trayectorias pasan a < 2,3 m
+     (cruzan, se funden o van de frente); los de la MISMA rama y carril de entrada (misma fila) nunca conflictan entre si: se separan por distancia de seguimiento. */
+  const mvC = new Map(), cfC = new Map(), segD = (a, b, c, d) => { const ptS = (p, s, t) => { const vx = t[0] - s[0], vz = t[1] - s[1], l2 = vx * vx + vz * vz, u = l2 ? Math.max(0, Math.min(1, ((p[0] - s[0]) * vx + (p[1] - s[1]) * vz) / l2)) : 0; return Math.hypot(p[0] - s[0] - vx * u, p[1] - s[1] - vz * u); };
+    const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); if (o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0) return 0; return Math.min(ptS(a, c, d), ptS(b, c, d), ptS(c, a, b), ptS(d, a, b)); };
+  const moveOf = (e, dir, ln, nx, nln, nw, r) => { const key = e.id + ':' + dir + ':' + ln + '>' + nx.e.id + ':' + nx.dir + ':' + nln; let m = mvC.get(key); if (m) return m; const g = G(e), t0 = dir > 0 ? (g.L - r) / g.L : r / g.L, tg = turnGeom(at(e, t0, laneLat(e, dir, ln)), g, dir, nx, nln, r), poly = [];
+    for (let i = 0; i <= 8; i++) { const u = i / 8, w = 1 - u; if (tg.C2) { const a = w * w * w, b = 3 * w * w * u, c = 3 * w * u * u, d = u * u * u; poly.push([a * tg.P0[0] + b * tg.C[0] + c * tg.C2[0] + d * tg.P2[0], a * tg.P0[1] + b * tg.C[1] + c * tg.C2[1] + d * tg.P2[1]]); } else { const a = w * w, b = 2 * w * u, c = u * u; poly.push([a * tg.P0[0] + b * tg.C[0] + c * tg.P2[0], a * tg.P0[1] + b * tg.C[1] + c * tg.P2[1]]); } }
+    m = { key, inK: e.id + ':' + dir + ':' + ln, outK: nx.e.id + ':' + nx.dir + ':' + nln, poly }; mvC.set(key, m); return m; };
+  const conflict = (a, b) => { if (a.key === b.key || a.inK === b.inK) return false; const k = a.key + '|' + b.key; let v = cfC.get(k); if (v !== undefined) return v; v = false; for (let i = 0; i < 8 && !v; i++) for (let j = 0; j < 8; j++) if (segD(a.poly[i], a.poly[i + 1], b.poly[j], b.poly[j + 1]) < 2.3) { v = true; break; } cfC.set(k, v); cfC.set(b.key + '|' + a.key, v); return v; };
+  /* nudos cuyas cajas de cruce se solapan con la de n (cruces pegados): sus reservas conflictivas (por trayectoria) tambien bloquean */
+  const adjC = new Map(), adjBoxes = (n) => { let a = adjC.get(n); if (a) return a; a = []; const N = nodes[n], rn = (mw[n] || 8) / 2 + 3.5; for (let m = 0; m < nodes.length; m++) { if (m === n || degC[m] < 3 || rbAt.has(m)) continue; const M = nodes[m]; if (Math.abs(M.x - N.x) > 40 || Math.abs(M.z - N.z) > 40) continue; if (Math.hypot(M.x - N.x, M.z - N.z) < rn + (mw[m] || 8) / 2 + 3.5 + 1) a.push(m); } adjC.set(n, a); return a; };
+  const rvAdd = (n, it, mv) => { (resv.get(n) || resv.set(n, []).get(n)).push({ it, mv }); it.res = n; it.mv = mv; it.wNode = null; it.wait = 0; it.wq = 0; };
+  const rvDel = (it) => { if (it.res == null) return; const a = resv.get(it.res); if (a) { const i = a.findIndex((q) => q.it === it); if (i >= 0) a.splice(i, 1); } it.res = null; };
   const lagGap = (tgt, it, gl, lv) => { const safe = 5.5 + it.v * .9; if (gl < 4.2) return 0; if (gl < safe) return Math.min(tgt, lv * (gl - 4.2) / (safe - 4.2)); return tgt; };
   const stepRing = (it, dt) => { const p = it.rp, rb = it.rb, rho = rb.laneRadius; let tgt = Math.min(it.sp, 5);
     const th = rbAng(rb, it); let best = 1e9, bv = 0; for (const o of ringCars) { if (o === it || o.rb !== rb) continue; const d = mod2(LS * (rbAng(rb, o) - th)) * rho; if (d > .3 && d < best && d < 32) { best = d; bv = o.v; } } if (best < 1e8) tgt = lagGap(tgt, it, best, bv);
     const [gl, lv] = lead(it, it.nx.e, it.nx.dir, p.r2 - (p.len - it.ps), 40, it.nln); if (gl < 1e8) tgt = lagGap(tgt, it, gl, lv);
-    tgt = capSpeed(it, tgt); it.v += (tgt - it.v) * Math.min(1, (tgt < it.v ? 8 : 3) * dt); if (it.v < .02) it.v = 0; it.ps += it.v * dt;
+    /* Pulido 58: tras entrar al anillo (tramo circular y de salida) los coches que esperan en la linea de ceda de una rama (fuera del carril del anillo) no son lideres: antes se bloqueaban mutuamente (interbloqueo en la entrada) */
+    const onCirc = it.ps >= p.a0, ign = onCirc ? (o) => o.state === 'drive' && Math.hypot(o.x - rb.x, o.z - rb.z) > rho + 1.8 : null;
+    tgt = capSpeed(it, tgt, 0, 0, ign); it.v += (tgt - it.v) * Math.min(1, (tgt < it.v ? 8 : 3) * dt); if (it.v < .02) it.v = 0; it.ps += it.v * dt;
     if (it.ps >= p.len) { const nx = it.nx, ng = G(nx.e); it.e = nx.e; it.dir = nx.dir; it.t = nx.dir > 0 ? p.r2 / ng.L : 1 - p.r2 / ng.L; it.ln = it.nln; const lat = laneLat(nx.e, nx.dir, it.ln); it.ox = ng.uz * lat; it.oz = -ng.ux * lat; it.route.shift(); it.state = 'drive'; it.res = null; it.wn = null; it.parkS = it.route.length ? null : (it.fin ? it.fin.s : null); if (!it.route.length && it.fin) it.pside = it.fin.side; it.nx = null; it.rp = null; it.rb = null; place(it, dt); return; }
     let i = it.ri || 0; while (i < p.pts.length - 2 && p.cl[i + 1] < it.ps) i++; it.ri = i; const f = Math.max(0, Math.min(1, (it.ps - p.cl[i]) / Math.max(1e-6, p.cl[i + 1] - p.cl[i]))), A = p.pts[i], B = p.pts[i + 1];
     it.x = A[0] + (B[0] - A[0]) * f; it.z = A[1] + (B[1] - A[1]) * f; turnHd(it, Math.atan2(B[0] - A[0], B[1] - A[1]), dt); };
@@ -128,8 +168,8 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
         if (!plan(it, endNode(e, it.dir), e)) { it.until = simT + 15; return; } it.state = 'drive'; it.v = 0; it.parkS = null; return; }
       if (it.state === 'ring') { stepRing(it, dt); return; }
       if (it.state === 'turn') {
-        const [gl, lv] = lead(it, it.nx.e, it.nx.dir, -(1 - it.u) * it.tl - it.r2, 40, it.nln); let tgt = Math.min(it.sp, it.turnV); if (gl < 1e8 && gl < 6) tgt = Math.min(tgt, lv * .7); tgt = capSpeed(it, tgt); it.v += (tgt - it.v) * Math.min(1, (tgt < it.v ? 8 : 3) * dt); if (it.v < .02) it.v = 0; it.u += it.v * dt / it.tl;
-        if (it.u >= 1) { const nx = it.nx, ng = G(nx.e); busy.delete(it.node); it.e = nx.e; it.dir = nx.dir; const sp2 = it.r2; it.t = nx.dir > 0 ? sp2 / ng.L : 1 - sp2 / ng.L; it.ln = it.nln; const lat = laneLat(nx.e, nx.dir, it.ln); it.ox = ng.uz * lat; it.oz = -ng.ux * lat; it.route.shift(); it.state = 'drive'; it.res = null; it.wn = null; it.parkS = it.route.length ? null : (it.fin ? it.fin.s : null); if (!it.route.length && it.fin) it.pside = it.fin.side; it.nx = null; place(it, dt); return; }
+        const [gl, lv] = lead(it, it.nx.e, it.nx.dir, -(1 - it.u) * it.tl - it.r2, 40, it.nln); let tgt = Math.min(it.sp, it.turnV); if (gl < 1e8 && gl < 6) tgt = Math.min(tgt, lv * .7); if (it.mv) for (const q of resv.get(it.node) || []) { const o = q.it; if (o === it || o.state !== 'turn' || !o.mv || o.mv.inK !== it.mv.inK) continue; const d = o.u * o.tl - it.u * it.tl; if (d > .3 && d < 14) tgt = lagGap(tgt, it, d, o.v); } /* misma fila: el de delante dentro del cruce */ tgt = capSpeed(it, tgt); it.v += (tgt - it.v) * Math.min(1, (tgt < it.v ? 8 : 3) * dt); if (it.v < .02) it.v = 0; it.u += it.v * dt / it.tl;
+        if (it.u >= 1) { const nx = it.nx, ng = G(nx.e); rvDel(it); it.e = nx.e; it.dir = nx.dir; const sp2 = it.r2; it.t = nx.dir > 0 ? sp2 / ng.L : 1 - sp2 / ng.L; it.ln = it.nln; const lat = laneLat(nx.e, nx.dir, it.ln); it.ox = ng.uz * lat; it.oz = -ng.ux * lat; it.route.shift(); it.state = 'drive'; it.res = null; it.wn = null; it.parkS = it.route.length ? null : (it.fin ? it.fin.s : null); if (!it.route.length && it.fin) it.pside = it.fin.side; it.nx = null; place(it, dt); return; }
         const u = it.u; let tx, tz; if (it.C2) { const m = 1 - u, a = m * m * m, b = 3 * m * m * u, c = 3 * m * u * u, d = u * u * u; it.x = a * it.P0[0] + b * it.C[0] + c * it.C2[0] + d * it.P2[0]; it.z = a * it.P0[1] + b * it.C[1] + c * it.C2[1] + d * it.P2[1]; tx = 3 * m * m * (it.C[0] - it.P0[0]) + 6 * m * u * (it.C2[0] - it.C[0]) + 3 * u * u * (it.P2[0] - it.C2[0]); tz = 3 * m * m * (it.C[1] - it.P0[1]) + 6 * m * u * (it.C2[1] - it.C[1]) + 3 * u * u * (it.P2[1] - it.C2[1]); }
           else { const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u; it.x = a * it.P0[0] + b * it.C[0] + c * it.P2[0]; it.z = a * it.P0[1] + b * it.C[1] + c * it.P2[1]; tx = 2 * (1 - u) * (it.C[0] - it.P0[0]) + 2 * u * (it.P2[0] - it.C[0]); tz = 2 * (1 - u) * (it.C[1] - it.P0[1]) + 2 * u * (it.P2[1] - it.C[1]); }
         turnHd(it, Math.atan2(tx, tz), dt); return; }
@@ -143,8 +183,9 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
       const s0 = prog(it), dn = L - s0, end = endNode(e, it.dir), nw = mw[end] || e.width, stopAt = nw / 2 + 9.2, nxt = it.route[0] || null; if (nxt) pickNln(it, nxt);
       let tgt = it.sp, [gp, lv] = lead(it, e, it.dir, s0, 60, it.ln);
       if (gp > 40 && nxt && dn < 40) { const [g2, lv2] = lead(it, nxt.e, nxt.dir, -dn, 60, it.nln); if (g2 < 1e8) { gp = g2; lv = lv2; } }
+      if (nxt && dn < 60 && degC[end] >= 3) { const inK = e.id + ':' + it.dir + ':' + it.ln, r0 = nw / 2 + 3.5; for (const q of resv.get(end) || []) { const o = q.it; if (o === it || o.state !== 'turn' || o.mv.inK !== inK) continue; const d = dn - r0 + o.u * o.tl; if (d > .3 && d < gp) { gp = d; lv = o.v; } } } /* el de mi fila que ya esta girando dentro del cruce cuenta como lider */
       if (gp < 1e8) { const safe = 5.5 + it.v * .9; if (gp < 4.2) tgt = 0; else if (gp < safe) tgt = Math.min(tgt, lv * (gp - 4.2) / (safe - 4.2)); }
-      if (it.res === end && it.v < .1 && it.stk > 5 && dn > nw / 2 + 4) { if (busy.get(end) === it) busy.delete(end); it.res = null; }
+      if (it.res === end && it.v < .1 && it.stk > 5 && dn > nw / 2 + 4) rvDel(it);
       if (g.n > 1 && it.state === 'drive') { it.lcCool = (it.lcCool || 0) - dt; /* adelantar: cambio al carril contiguo si esta libre */
         if (it.lcCool <= 0 && gp < 5.5 + it.v * .9 + 4 && lv < it.sp - .8 && dn > 30 && s0 > 10) { const o = it.ln % 2 ? [-1, 1] : [1, -1]; for (const d of o) { const k = it.ln + d; if (k < 0 || k >= g.n) continue; let free = true; for (const q of bk.get(e) || []) if (q !== it && q.dir === it.dir && q.state !== 'parked' && (q.ln || 0) === k) { const dd = prog(q) - s0; if (dd > -12 && dd < 16) { free = false; break; } } if (free) { it.ln = k; it.lcCool = 8; break; } } } }
       let latT = laneLat(e, it.dir, it.ln);
@@ -153,22 +194,32 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
       else if (!nxt) { tgt = capSpeed(it, tgt); /* vagar: elegir siguiente al acercarse */ if (dn < stopAt + 12 && !it.wn) { let o2 = (adj.get(end) || []).filter((o) => o !== e && canGo(o, legDir(o, end))); if (!o2.length && rbAt.has(end) && canGo(e, -it.dir)) o2 = [e]; it.wn = o2.length ? o2[Math.floor(R() * o2.length)] : null; } if (it.wn) it.route = [{ e: it.wn, dir: legDir(it.wn, end) }]; if (!it.route.length) { tgt = Math.min(tgt, Math.sqrt(2 * 3.5 * Math.max(0, dn - 9)) + .2); if (dn < 9.6 && it.v < .5 && !e.bridge && !nearAny(it, 6.5)) { const l1 = laneLat(e, it.dir, it.ln), l2 = laneLat(e, -it.dir, 0); it.state = 'u3'; it.v = 0; it.wn = null; it.u3 = { ph: 0, a: 0, rs: Math.sign((l2 - l1) * it.dir) || 1, hd0: it.hd }; } } }
       if ((nxt || it.route[0]) && !e.bridge && rbAt.has(end)) { /* rotonda: ceder el paso a los del anillo, entrar, rodear y salir */
         const rb = rbAt.get(end), nx = it.route[0], yd = rb.radius + 4.4; tgt = capSpeed(it, tgt); pickNln(it, nx);
-        const clear = ringClear(rb, ringTheta(rb, e, it.dir), it); it.hr = [false, false, !clear, false, false];
+        const r2e = Math.min(rb.radius + 3.5, G(nx.e).L * .8), nlx = G(nx.e).n; let ahd = 0; for (const o of ringCars) if (o.nx && o.nx.e === nx.e && o.nx.dir === nx.dir && o.nln === it.nln) ahd++;
+        /* Pulido 58: no entrar al anillo si la salida esta atascada (la cola del tramo de salida llega al anillo y lo bloquearia entero) */
+        const exitFull = (bk.get(nx.e) || []).some((o) => o.dir === nx.dir && o.state !== 'parked' && (nlx <= 1 || (o.ln || 0) === it.nln) && prog(o) < r2e + 6 * (1 + ahd) && o.v < 2.5);
+        const clear = !exitFull && ringClear(rb, ringTheta(rb, e, it.dir), it); it.hr = [false, false, !clear, false, false];
         tgt = Math.min(tgt, clear ? Math.sqrt(2 * 3 * Math.max(0, dn - yd)) + 3.2 : Math.sqrt(2 * 4 * Math.max(0, dn - yd)));
         if (clear && dn <= yd + .5 && G(nx.e).L > 2.5) { it.rp = makeRingPath(it, rb, e, nx); it.rb = rb; it.ps = 0; it.ri = 0; it.nx = nx; it.node = end; it.state = 'ring'; it.res = null; return; } }
-      else if (nxt || it.route[0]) { tgt = capSpeed(it, tgt); const nx = it.route[0], sig = signalised(end) && !e.bridge && L >= nw + 21.2 && e.width >= 6.5, red = sig && sigPhase(simT, end, g.ax).state < 2;
-        if (degC[end] >= 3) { if (it.res !== end && dn < stopAt + 8) { const blocked = (bk.get(nx.e) || []).some((o) => o.dir === nx.dir && o.state !== 'parked' && (prog(o) < 6 || (prog(o) < 18 && o.v < 1))), taken = busy.get(end) && busy.get(end) !== it; it.wait = (it.v < .3 ? it.wait + dt : 0); const occ = junctionBusy(end, nw / 2 + 3.5, it), ahead = (bk.get(e) || []).some((o) => o !== it && o.dir === it.dir && (o.state === 'drive' || o.state === 'parking') && prog(o) > s0 + .1 && prog(o) - s0 < 40), hold = red || taken || occ || ahead || (blocked && it.wait < 60);
-            it.hr = [red, !!taken, occ, ahead, blocked && it.wait < 25];
-            if (!hold) { busy.set(end, it); it.res = end; it.wait = 0; } else tgt = Math.min(tgt, Math.sqrt(2 * 4 * Math.max(0, dn - (stopAt + .5)))); } }
-        const r = degC[end] >= 3 ? nw / 2 + 3.5 : 4, ngL = G(nx.e).L;
-        if (dn <= r && (pickNln(it, nx), it.res === end || degC[end] < 3) && ngL > 2.5) { const ng = G(nx.e), r2 = Math.min(r, ngL * .4), t2 = nx.dir > 0 ? r2 / ngL : 1 - r2 / ngL, P0 = [it.x, it.z], P2 = at(nx.e, t2, laneLat(nx.e, nx.dir, it.nln)), d0 = [g.ux * it.dir, g.uz * it.dir], d1 = [ng.ux * nx.dir, ng.uz * nx.dir], cr = d0[0] * d1[1] - d0[1] * d1[0]; let C = [(P0[0] + P2[0]) / 2, (P0[1] + P2[1]) / 2], C2 = null; if (Math.abs(cr) > .05) { const a = ((P2[0] - P0[0]) * d1[1] - (P2[1] - P0[1]) * d1[0]) / cr; if (a > 0 && a < 4 * r) C = [P0[0] + d0[0] * a, P0[1] + d0[1] * a]; else C2 = true; } else if (d0[0] * d1[0] + d0[1] * d1[1] < 0) C2 = true; else C2 = Math.hypot(P2[0] - P0[0], P2[1] - P0[1]) > 3 ? true : null;
-          if (C2) { const k = Math.max(2, .42 * Math.hypot(P2[0] - P0[0], P2[1] - P0[1])); C = [P0[0] + d0[0] * k, P0[1] + d0[1] * k]; C2 = [P2[0] - d1[0] * k, P2[1] - d1[1] * k]; }
-          it.state = 'turn'; it.nx = nx; it.P0 = P0; it.P2 = P2; it.C = C; it.C2 = C2; it.r2 = r2; it.node = end; it.u = 0; it.tl = C2 ? Math.hypot(C[0] - P0[0], C[1] - P0[1]) + Math.hypot(C2[0] - C[0], C2[1] - C[1]) + Math.hypot(P2[0] - C2[0], P2[1] - C2[1]) : Math.hypot(C[0] - P0[0], C[1] - P0[1]) + Math.hypot(P2[0] - C[0], P2[1] - C[1]); const th = Math.acos(Math.max(-1, Math.min(1, d0[0] * d1[0] + d0[1] * d1[1]))); it.turnV = Math.abs(cr) < .15 && th < 1 ? 99 : Math.min(4.8, Math.max(1.5, .8 * it.tl / Math.max(.3, th))); return; } }
+      else if (nxt || it.route[0]) { tgt = capSpeed(it, tgt); const nx = it.route[0], sig = signalised(end) && !e.bridge && L >= nw + 21.2 && e.width >= 6.5, r = degC[end] >= 3 ? nw / 2 + 3.5 : 4, ngL = G(nx.e).L;
+        if (degC[end] >= 3) { if (it.res !== end && dn < stopAt + 8) { /* Pulido 58: reserva por MOVIMIENTO; solo bloquean los movimientos que conflictan con su trayectoria */
+            pickNln(it, nx); let red = false; if (sig) { const ph = sigAt(simT, end, e); red = ph.state < 2; if (ph.state === 1 && it.v * it.v / 10 > dn - stopAt - 1.5) red = false; /* ambar: si ya no puede frenar antes de la linea, sigue */ }
+            const mv = moveOf(e, it.dir, it.ln, nx, it.nln, nw, r), r2 = Math.min(r, ngL * .4), nl = G(nx.e).n; it.wait = (it.v < .3 ? it.wait + dt : 0); it.wq = (it.wq || 0) + dt; it.wNode = end; it.wMv = mv; (wset.get(end) || wset.set(end, new Set()).get(end)).add(it);
+            let taken = false, inBox = 0; for (const q of resv.get(end) || []) { if (q.it === it) continue; if (q.mv.outK === mv.outK) inBox++; if (!taken && conflict(mv, q.mv)) taken = true; }
+            /* salida sin hueco: coches parados/lentos en el tramo de salida (o dentro del cruce) hasta donde cabrian los que ya van a entrar + este */
+            const need = r2 + 5.5 * (1 + inBox), blocked = (bk.get(nx.e) || []).some((o) => o.dir === nx.dir && o.state !== 'parked' && (nl <= 1 || (o.ln || 0) === it.nln) && prog(o) < need && (o.v < 2.5 || prog(o) < r2 + 1)) && it.wait < 60;
+            const ahead = (bk.get(e) || []).some((o) => o !== it && o.dir === it.dir && (o.state === 'drive' || o.state === 'parking') && prog(o) > s0 + .1 && prog(o) - s0 < 40 && (g.n <= 1 || (o.ln || 0) === it.ln) && o.res !== end), elig = !red && !blocked && !ahead; it.wElig = elig;
+            let prio = false; const ws = wset.get(end); if (ws) for (const o of ws) { if (o === it) continue; if (o.wNode !== end || o.res === end || o.state !== 'drive') { ws.delete(o); continue; } if (o.wElig && o.wq > it.wq + 1.5 && conflict(mv, o.wMv)) { prio = true; break; } } /* antiguedad: el que lleva mas esperando y puede salir pasa primero */
+            it.hr = [red, taken, prio, ahead, blocked];
+            if (elig && !taken && !prio) rvAdd(end, it, mv); else tgt = Math.min(tgt, Math.sqrt(2 * 4 * Math.max(0, dn - (stopAt + .5)))); } }
+        /* cruces pegados: no empezar a girar si en la caja vecina hay un coche girando cuya trayectoria cruza la mia (el que ya gira nunca espera: sin ciclos; tope 12 s) */
+        if (degC[end] >= 3 && it.res === end && it.mv && dn <= r + 3) { let bl = false; for (const m of adjBoxes(end)) { for (const q of resv.get(m) || []) if (q.it.state === 'turn' && conflict(it.mv, q.mv)) { bl = true; break; } if (bl) break; } if (bl && (it.boxWait = (it.boxWait || 0) + dt) < 12) tgt = Math.min(tgt, Math.sqrt(2 * 4 * Math.max(0, dn - r + .3))); else if (!bl) it.boxWait = 0; }
+        if (dn <= r && (pickNln(it, nx), it.res === end || degC[end] < 3) && ngL > 2.5 && !(it.boxWait > 0 && it.boxWait < 12)) { const tg = turnGeom([it.x, it.z], g, it.dir, nx, it.nln, r);
+          it.state = 'turn'; it.nx = nx; it.P0 = tg.P0; it.P2 = tg.P2; it.C = tg.C; it.C2 = tg.C2; it.r2 = tg.r2; it.node = end; it.u = 0; it.tl = tg.tl; it.turnV = Math.abs(tg.cr) < .15 && tg.th < 1 ? 99 : Math.min(4.8, Math.max(1.5, .8 * it.tl / Math.max(.3, tg.th))); return; } }
       it.v += (tgt - it.v) * Math.min(1, (tgt < it.v ? 6 : 2.5) * dt); if (it.v < .02) it.v = 0; it.t += it.dir * it.v * dt / L; it.t = Math.min(1, Math.max(0, it.t));
       const kk = Math.min(1, 2.2 * dt), tx = g.uz * latT, tz = -g.ux * latT; it.ox += (tx - it.ox) * kk; it.oz += (tz - it.oz) * kk; place(it, dt);
     });
     for (const it of cars) deck(it, dt);
-    for (const it of recycle) { for (const [k, v] of busy) if (v === it) busy.delete(k); const n = spawn(); if (n) { cars.pop(); Object.assign(it, n); it.rp = null; it.rb = null; it.yd = null; it.sy = 0; deck(it); } it.stk = 0; }
+    for (const it of recycle) { rvDel(it); const n = spawn(); if (n) { cars.pop(); Object.assign(it, n); it.wNode = null; it.wq = 0; it.rp = null; it.rb = null; it.yd = null; it.sy = 0; deck(it); } it.stk = 0; }
   };
 
   /* peatones */
@@ -179,11 +230,11 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
     for (const p of peds) { const e = p.e, g = G(e), w = e.width;
       if (p.mode === 'walk') { p.s += p.dir * p.sp * dt; const hi = g.L - zd(e, 1), lo = zd(e, 0);
         if (p.s >= hi || p.s <= lo) { const end = p.s >= hi ? 1 : 0, n = end ? e.b : e.a; p.s = end ? hi : lo; if (signalised(n)) p.mode = 'wait'; else p.dir = -p.dir; } }
-      else if (p.mode === 'wait') { const n = p.dir > 0 ? e.b : e.a, ph = sigPhase(simT, n, g.ax); if (ph.state === 0 && ph.redLeft >= (w + 3) / 1.4 + 2.5) { p.mode = 'cross'; p.cl = 0; } }
+      else if (p.mode === 'wait') { const n = p.dir > 0 ? e.b : e.a, ph = sigAt(simT, n, e); if (ph.state === 0 && ph.redLeft >= (w + 3) / 1.4 + 2.5) { p.mode = 'cross'; p.cl = 0; } }
       else { p.cl += 1.4 * dt / (w + 3); if (p.cl >= 1) { p.mode = 'walk'; p.side = -p.side; p.dir = -p.dir; p.cl = 0; } }
       const lat = p.side * (w / 2 + 1.5) * (p.mode === 'cross' ? 1 - 2 * p.cl : 1);
       p.x = g.A.x + g.ux * p.s + g.uz * lat; p.z = g.A.z + g.uz * p.s - g.ux * lat; const al = Math.abs(lat), k = Math.min(1, Math.max(0, (al - (w / 2 - .2)) / .4)); p.yo = .15 * k;
       p.hd = p.mode === 'cross' ? Math.atan2(-p.side * g.uz, p.side * g.ux) : Math.atan2(g.ux * p.dir, g.uz * p.dir); }
   };
-  return { cars, peds, stepCars, stepPeds, deg, mw, rbAt, drive, laneSign: LS, stats: { carEdges: ces.length, carEdgesAll: ces0.length, bridgeEdges: ces.filter((e) => e.bridge).length } };
+  return { cars, peds, stepCars, stepPeds, deg, mw, rbAt, sig: { plan: sigPlan, at: sigAt, ofProp: sigProp, conflict }, resv, drive, laneSign: LS, stats: { carEdges: ces.length, carEdgesAll: ces0.length, bridgeEdges: ces.filter((e) => e.bridge).length } };
 }
