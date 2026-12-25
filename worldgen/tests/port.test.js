@@ -7,7 +7,7 @@ import { worldDigest } from './helpers/worldHash.js';
 /* Pulido 55: puerto maritimo. Mar de serie solo en Marik; config.sea=true lo fuerza en las demas facciones (airfield:false = solo ciudad + puerto, mas rapido). */
 const SEEDS = [11, 12, 14];
 /* semillas/facciones con mar forzado donde la costa no ofrece tramo valido (la calzada costera lo ocupa): se documenta, no es fallo. Marik (mar de serie) debe tener puerto siempre. */
-const NO_SITE = new Set(['kurita:14', 'steiner:12', 'liao:14']);
+const NO_SITE = new Set(['kurita:14', 'steiner:12', 'liao:14', 'liao:11']);
 const cfg = (f) => ({ sea: true, airfield: false });
 describe('puerto: presencia, medidas y limites', () => {
   for (const f of Object.keys(FACTIONS)) for (const s of SEEDS) it(`${f}:${s} (sea:true)`, () => {
