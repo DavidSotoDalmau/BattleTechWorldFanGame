@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { roadSdf } from './roadSdf.js';
 import { shopfrontPrims } from './mallGeo.js';
 import { FACTIONS } from './factions.js';
+import { SM } from './mat.js';
 
 const COMM = (Dm, x, z) => { const d = Dm.at(x, z); return d >= 0 && Dm.districts[d].type === 'commercial'; };
 export const SPACING = 11;
@@ -46,9 +47,12 @@ const geoOf = (S) => { const g = new THREE.BufferGeometry(); g.setAttribute('pos
 const radial = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [o, a] of stops) gr.addColorStop(o, `rgba(255,255,255,${a})`); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const WARM = '#ffd9a0', BULBS = ['#ffd9a0', '#ff8fb0', '#8fd4ff', '#ffe27a', '#b0ff9a'];
 
-export function createCommercialLights(V, w, group) {
-  const F = FACTIONS[w.faction], hT = w.terrain.heightAt, CH = 150, chunks = new Map(), halos = [], pools = [], U = { glow: { value: 0 }, t: { value: 0 } };
-  const shops = w.buildings.filter((b) => b.archetype === 'shop_row' || b.archetype === 'shopping_mall');
+/* opt = null en escritorio (comportamiento de siempre). En movil nivel 0 (Pulido 48) opt = { maxHalos, maxPools, chunk }: material Lambert, chunks grandes (menos draw calls),
+   y los halos/charcos se recortan de forma determinista (los mas cercanos al nucleo; las bombillas de guirnalda al final). Siguen siendo 1 draw call por tipo, sin luces reales. */
+export function createCommercialLights(V, w, group, opt = null) {
+  const F = FACTIONS[w.faction], hT = w.terrain.heightAt, CH = opt ? opt.chunk : 150, chunks = new Map(), halos = [], pools = [], U = { glow: { value: 0 }, t: { value: 0 } };
+  let shops = w.buildings.filter((b) => b.archetype === 'shop_row' || b.archetype === 'shopping_mall');
+  if (opt && opt.maxShops && shops.length > opt.maxShops) { const c0 = w.core, d2 = (b) => (b.position.x - c0.x) ** 2 + (b.position.z - c0.z) ** 2; shops = shops.map((b, i) => [b, i]).sort((A, B) => d2(A[0]) - d2(B[0]) || A[1] - B[1]).slice(0, opt.maxShops).map((q) => q[0]); } /* movil: solo las tiendas mas cercanas al nucleo */
   const wp = (b, x, z) => { const c = Math.cos(b.rotation), s = Math.sin(b.rotation); return [b.position.x + x * c + z * s, b.position.z - x * s + z * c]; };
   for (const b of shops) { const key = Math.floor(b.position.x / CH) + ',' + Math.floor(b.position.z / CH); let S = chunks.get(key); if (!S) chunks.set(key, S = newSink());
     const out = { glow: [], halo: [], pool: [] }; shopfrontPrims(makeP(S, b.position.x, b.position.y, b.position.z, b.rotation), b, F.palette, out);
@@ -56,7 +60,7 @@ export function createCommercialLights(V, w, group) {
     for (const q of out.pool) { const [x, z] = wp(b, q.x, q.z); pools.push({ x, z, sx: q.r * 1.6, sz: q.r * 1.6, rot: b.rotation, col: q.col, k: q.k }); }
     for (const q of out.halo) { const [x, z] = wp(b, q[0], q[2]); halos.push({ x, y: b.position.y + q[1], z, s: q[3] * 2.2, col: q[4] || WARM, k: .8 }); } }
   /* material emisivo: la emision (rgb*e) crece con la hora; a = fraccion que se mantiene de dia */
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .15, side: THREE.DoubleSide }); mat.customProgramCacheKey = () => 'comshop';
+  const mat = opt ? SM({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .15, side: THREE.DoubleSide }); mat.customProgramCacheKey = () => 'comshop';
   mat.onBeforeCompile = (sh) => { sh.uniforms.uGlow = U.glow; sh.uniforms.uT = U.t;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 emi; attribute float fk; varying vec4 vEmi; varying float vFk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEmi = emi; vFk = fk;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vEmi; varying float vFk; uniform float uGlow, uT;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -64,7 +68,7 @@ export function createCommercialLights(V, w, group) {
         totalEmissiveRadiance += vEmi.rgb * (vEmi.a + (1. - vEmi.a) * uGlow) * f; }`); };
   (V.extraMats || (V.extraMats = [])).push(mat);
   const meshes = []; let tris = 0;
-  for (const S of chunks.values()) { if (!S.pos.length) continue; const m = new THREE.Mesh(geoOf(S), mat); m.castShadow = false; m.receiveShadow = true; group.add(m); meshes.push(m); tris += S.pos.length / 9; }
+  for (const [key, S] of chunks) { if (!S.pos.length) continue; const m = new THREE.Mesh(geoOf(S), mat); m.castShadow = false; m.receiveShadow = true; if (opt) { const [kx, kz] = key.split(',').map(Number); m.userData.c = [(kx + .5) * CH, (kz + .5) * CH]; } group.add(m); meshes.push(m); tris += S.pos.length / 9; }
 
   /* farolas comerciales: halos, charcos grandes y guirnaldas entre farolas enfrentadas */
   const lamps = w.props.filter((p) => p.type === 'lamp'), com = lamps.filter((p) => p.commercial), byPk = new Map(), headKey = new Set(), head = (p) => [p.x + Math.sin(p.rot) * 1.55, p.y + 6.14, p.z + Math.cos(p.rot) * 1.55];
@@ -81,12 +85,15 @@ export function createCommercialLights(V, w, group) {
   if (wire.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(wcol, 3)); garlands = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })); garlands.frustumCulled = false; group.add(garlands); }
   if (pen.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pen, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(pcol, 3)); g.computeVertexNormals(); pennants = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); pennants.frustumCulled = false; group.add(pennants); }
 
+  if (opt) { /* recorte determinista del nivel movil */
+    const c0 = w.core, d2 = (q) => (q.x - c0.x) ** 2 + (q.z - c0.z) ** 2, ord = (a) => a.map((q, i) => [q, i]).sort((A, B) => (A[0].bulb ? 1 : 0) - (B[0].bulb ? 1 : 0) || d2(A[0]) - d2(B[0]) || A[1] - B[1]).map((q) => q[0]);
+    const h2 = ord(halos).slice(0, opt.maxHalos), p2 = ord(pools).slice(0, opt.maxPools); halos.length = 0; halos.push(...h2); pools.length = 0; pools.push(...p2); }
   /* halos: Points con tamano en metros (atenuacion por perspectiva), aditivos */
   const NH = halos.length, hp = new Float32Array(NH * 3), hc = new Float32Array(NH * 3), hs = new Float32Array(NH);
   halos.forEach((h, i) => { hp.set([h.x, h.y, h.z], i * 3); col.set(h.col).multiplyScalar(h.k); hc.set([col.r, col.g, col.b], i * 3); hs[i] = h.s; });
   const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3)); hg.setAttribute('size', new THREE.BufferAttribute(hs, 1));
   const hu = { uScale: { value: 800 }, uK: { value: 0 } }, hm = new THREE.ShaderMaterial({ uniforms: hu, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-    vertexShader: 'attribute float size; attribute vec3 color; varying vec3 vC; varying float vF; uniform float uScale; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.); float z = max(-mv.z, 1.); gl_PointSize = clamp(size * uScale / z, 1., 160.); vF = 1. - smoothstep(180., 420., z); gl_Position = projectionMatrix * mv; }',
+    vertexShader: 'attribute float size; attribute vec3 color; varying vec3 vC; varying float vF; uniform float uScale; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.); float z = max(-mv.z, 1.); gl_PointSize = clamp(size * uScale / z, 1., ' + (opt ? '96.' : '160.') + '); vF = 1. - smoothstep(' + (opt ? '520., 1000.' : '180., 420.') + ', z); gl_Position = projectionMatrix * mv; }',
     fragmentShader: 'varying vec3 vC; varying float vF; uniform float uK; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = pow(max(1. - d, 0.), 2.4); gl_FragColor = vec4(vC * uK, a * vF); }' });
   const halo = new THREE.Points(hg, hm); halo.frustumCulled = false; halo.renderOrder = 7; halo.visible = false; group.add(halo);
   /* charcos de luz sobre la acera y la calzada */
@@ -96,7 +103,7 @@ export function createCommercialLights(V, w, group) {
   pool.count = pools.length; pool.frustumCulled = false; pool.renderOrder = 6; pool.visible = false; group.add(pool);
 
   const st = { mat, meshes, halo, pool, garlands, pennants, headKey, glow: 0, stats: { shops: shops.length, lamps: com.length, halos: NH, pools: pools.length, tris: Math.round(tris), garlands: wire.length / 6 } };
-  st.update = (dt) => { const t = V.tod, g = t ? Math.min(1, Math.max(0, t.win / .55)) : 0; U.t.value = V.simT || 0; if (g !== st.glow) { st.glow = g; U.glow.value = g; hu.uK.value = g * 1.1; pm.opacity = g * .8; halo.visible = pool.visible = g > .02; if (garlands) garlands.material.color.setScalar(1 + g * 2); } if (pennants) pennants.material.color.setScalar(1 - g * .55);
+  st.update = (dt) => { if (opt && opt.near) { const cp = V.cam.position; for (const m of meshes) m.visible = Math.hypot(m.userData.c[0] - cp.x, m.userData.c[1] - cp.z) < opt.near + CH * .7; } /* movil: las fachadas emisivas solo cerca de la camara */ const t = V.tod, g = t ? Math.min(1, Math.max(0, t.win / .55)) : 0; U.t.value = V.simT || 0; if (g !== st.glow) { st.glow = g; U.glow.value = g; hu.uK.value = g * 1.1; pm.opacity = g * .8; halo.visible = pool.visible = g > .02; if (garlands) garlands.material.color.setScalar(1 + g * 2); } if (pennants) pennants.material.color.setScalar(1 - g * .55);
     const sz = V.r.getDrawingBufferSize(V._dbs || (V._dbs = new THREE.Vector2())); hu.uScale.value = sz.y / (2 * Math.tan(V.cam.fov * Math.PI / 360));
     /* refuerza los focos reales de las farolas comerciales (no anade luces nuevas) */
     const L = V.lampNight; if (L && g > .5) for (const sp of L.spots) { if (!(sp.intensity > 0)) continue; const c = headKey.has(Math.round(sp.position.x * 10) + ',' + Math.round(sp.position.z * 10)); sp.intensity = c ? 80 : 55; sp.distance = c ? 34 : 24; if (c) sp.color.setHex(0xffc884); else sp.color.setHex(0xffd7a0); } };

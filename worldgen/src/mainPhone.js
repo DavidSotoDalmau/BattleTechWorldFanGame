@@ -4,7 +4,7 @@
 import { Viewer } from './viewer.js';
 import { generateWorldAsync } from './world.js';
 import { FACTIONS } from './factions.js';
-import { MOBILE_PROFILE, adaptProfile } from './mobileProfile.js';
+import { levelProfile, clampLevel, nextLevel, MAX_UI_LEVEL, LEVELS } from './mobileProfile.js';
 
 const CSS = `
 :root{--bg:#0b0e13;--pn:rgba(10,14,20,.88);--ln:#2a3442;--tx:#dfe6ee;--ac:#e0a33a;--b:56px}
@@ -32,6 +32,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px sy
 #load h1{font-size:22px;margin:0}#load .bar{width:min(80vw,420px);height:14px;border-radius:8px;background:#1a222e;overflow:hidden}#load .bar i{display:block;height:100%;width:0;background:var(--ac)}
 #msg{font-size:16px;min-height:1.4em}
 #err{position:fixed;z-index:40;left:12px;right:12px;bottom:12px;max-height:55dvh;overflow:auto;background:#2a0f12;border:1px solid #a33;border-radius:10px;padding:12px;font:13px ui-monospace,monospace;white-space:pre-wrap;display:none;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+#toast{position:fixed;z-index:35;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(40,28,8,.95);border:1px solid var(--ac);border-radius:10px;padding:10px 14px;font-size:15px;max-width:86vw;text-align:center;display:none;pointer-events:none}
 #err b{font:700 16px system-ui}
 body.rm *{transition:none!important;animation:none!important}
 `;
@@ -66,20 +67,21 @@ export function startPhone() {
  <label>Facción<select id="faction"></select></label>
  <label>Semilla<input id="seed" type="number" inputmode="numeric" value="11"></label>
  <label>Hora<select id="tod">${TODS.map((t) => `<option value="${t}">${TODN[t]}</option>`).join('')}</select></label>
- <label>Calidad<select id="lvl"><option value="0">Normal</option><option value="1">Ligera</option><option value="2">Mínima</option><option value="3">Ultraligera</option></select></label>
+ <label>Nivel<select id="lvl"><option value="0">0 · Alta (por defecto)</option><option value="1">1 · Normal (segura)</option><option value="2">2 · Ligera</option></select></label>
+ <div class="row"><button class="bt" id="lvlGo">Cambiar nivel (recarga)</button></div>
  <label>Río<select id="river"><option value="auto">Auto (semilla)</option><option value="si">Sí</option><option value="no">No</option></select></label>
  <div class="chk"><input type="checkbox" id="chkFps"><span>Mostrar FPS y métricas</span></div>
  <div class="chk"><input type="checkbox" id="chkDyn" checked><span>Resolución dinámica (mantiene 30 fps)</span></div>
  <div class="row"><button class="bt" id="gen">Generar</button><button class="bt" id="rnd">Semilla aleatoria</button><button class="bt" id="close">Cerrar</button></div>
 </div>
 <div id="load"><h1>BattleTech WorldGen</h1><div class="bar"><i id="pb"></i></div><div id="msg">Iniciando…</div></div>
-<div id="err"></div>`;
+<div id="toast"></div><div id="err"></div>`;
   const canvas = $('c'), msg = $('msg'), pb = $('pb'), loadEl = $('load'), errEl = $('err'), hint = $('hint');
   const fs = $('faction'); for (const f of Object.values(FACTIONS)) { const o = d.createElement('option'); o.value = f.id; o.textContent = f.name; fs.appendChild(o); }
   const S = { viewer: null, world: null, level: 0, busy: false, mode: 'aerial', tod: 'sunset', caps: null, run: false };
-  try { const l = sessionStorage.getItem('wgLevel'); if (l != null) S.level = +l | 0; } catch (e) { /* sin almacenamiento */ }
-  if (param('nivel') != null) S.level = Math.max(0, Math.min(3, +param('nivel') | 0));
-  fs.value = FACTIONS[param('faccion')] ? param('faccion') : 'davion'; $('seed').value = +param('semilla', 11) || 11; S.tod = TODS.includes(param('hora')) ? param('hora') : 'sunset'; $('tod').value = S.tod; $('lvl').value = S.level; if (['auto', 'si', 'no'].includes(param('rio'))) $('river').value = param('rio');
+  try { const l = sessionStorage.getItem('wgLevel'); if (l != null) S.level = clampLevel(l); } catch (e) { /* sin almacenamiento */ }
+  if (param('nivel') != null) S.level = clampLevel(param('nivel')); /* por defecto 0 = alto; ?nivel=1 es el perfil seguro de Pulido 47 */
+  fs.value = FACTIONS[param('faccion')] ? param('faccion') : 'davion'; $('seed').value = +param('semilla', 11) || 11; S.tod = TODS.includes(param('hora')) ? param('hora') : 'sunset'; $('tod').value = S.tod; $('lvl').value = Math.min(MAX_UI_LEVEL, S.level); if (['auto', 'si', 'no'].includes(param('rio'))) $('river').value = param('rio');
   if (param('fps') === '1') { $('chkFps').checked = true; $('fps').style.display = 'block'; }
   if (param('camara') && ['aerial', 'walk', 'fly'].includes(param('camara'))) S.mode = param('camara');
 
@@ -87,6 +89,9 @@ export function startPhone() {
   const showErr = (title, e) => { const t = e && (e.stack || e.message || e) || ''; errEl.style.display = 'block'; errEl.innerHTML = '<b></b>\n'; errEl.firstChild.textContent = title; errEl.appendChild(d.createTextNode('\n' + String(t).slice(0, 1500) + '\n' + navigator.userAgent)); };
   addEventListener('error', (e) => showErr('Error de JavaScript', e.error || e.message));
   addEventListener('unhandledrejection', (e) => showErr('Promesa rechazada', e.reason));
+  const toast = (t, ms = 3000) => { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { el.style.display = 'none'; }, ms); };
+  /* cambio de nivel en caliente: recarga conservando los parametros (el antialias y el DPR base se fijan al crear el renderer) */
+  const goLevel = (n) => { try { sessionStorage.setItem('wgLevel', String(n)); } catch (e) { /* */ } const u = new URL(location.href); u.searchParams.set('nivel', String(n)); u.searchParams.set('faccion', fs.value); u.searchParams.set('semilla', String(+$('seed').value || 1)); u.searchParams.set('hora', S.tod); u.searchParams.set('rio', $('river').value); u.searchParams.set('camara', S.mode); if ($('chkFps').checked) u.searchParams.set('fps', '1'); location.href = u.toString(); };
   const progress = (txt, f) => { msg.textContent = txt; pb.style.width = Math.round(Math.max(0, Math.min(1, f)) * 100) + '%'; };
 
   /* ---------- construccion del mundo (por fases, sin bloquear) ---------- */
@@ -95,7 +100,7 @@ export function startPhone() {
     const seed = +$('seed').value || 1, faction = fs.value;
     try {
       S.caps = S.caps || probeCaps(); if (!S.caps.webgl) throw Object.assign(new Error('WebGL no está disponible en este navegador (o está desactivado en los ajustes).'), { fatal: true });
-      const P = adaptProfile(MOBILE_PROFILE, S.caps, level); S.level = level; $('lvl').value = level;
+      const P = levelProfile(level, S.caps); S.level = level; $('lvl').value = Math.min(MAX_UI_LEVEL, level);
       if (S.viewer) S.viewer.paused = true;
       progress('Generando el mundo…', 0);
       const world = await generateWorldAsync(seed, faction, { river: $('river').value, profile: P }, (t, f) => progress(t + '…', f * .55), () => tick(0));
@@ -106,7 +111,7 @@ export function startPhone() {
       v._warm = performance.now() + 4000; v.paused = false; loadEl.style.display = 'none'; S.busy = false; showHint('Toca ⚙ para ajustes · Cámara para cambiar de modo');
     } catch (e) {
       S.busy = false; console.error(e);
-      if (!e.fatal && level < 3) { progress('Falló (' + String(e.message || e).slice(0, 80) + '). Reintentando con menos calidad…', .5); await tick(600); return build(level + 1); }
+      const nl = nextLevel(level); if (!e.fatal && nl != null) { progress('Falló (' + String(e.message || e).slice(0, 80) + '). Reintentando con menos calidad (nivel ' + nl + ')…', .5); await tick(600); return build(nl); } /* 0 -> 1 -> 2 (-> 3 de emergencia) */
       loadEl.style.display = 'none'; showErr(e.gfx ? 'No se pudo iniciar WebGL' : 'No se pudo generar el mundo', e);
     }
   }
@@ -114,10 +119,11 @@ export function startPhone() {
   /* ---------- visor: contexto perdido, visibilidad, fps ---------- */
   function wireViewer(v) {
     window.viewer = v;
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); v.paused = true; progress('Se perdió el contexto gráfico (poca memoria de GPU). Recuperando…', .5); loadEl.style.display = 'flex'; S.lostT = setTimeout(() => { try { sessionStorage.setItem('wgLevel', String(Math.min(3, S.level + 1))); } catch (x) { /* */ } location.reload(); }, 4000); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); v.paused = true; progress('Se perdió el contexto gráfico (poca memoria de GPU). Recuperando…', .5); loadEl.style.display = 'flex'; S.lostT = setTimeout(() => goLevel(nextLevel(S.level) ?? S.level), 4000); });
     canvas.addEventListener('webglcontextrestored', () => { clearTimeout(S.lostT); v.paused = false; loadEl.style.display = 'none'; showHint('Gráficos recuperados'); });
     d.addEventListener('visibilitychange', () => { if (S.viewer && !S.busy) { S.viewer.paused = d.hidden; S.viewer.last = performance.now(); } });
-    setInterval(() => { if ($('fps').style.display === 'none' || !v.world) return; const i = v.r.info; $('fps').textContent = `${(v.fpsMeasured || 0).toFixed(0)} fps · res ${(v.resScale * 100).toFixed(0)}%\n${i.render.calls} calls · ${(i.render.triangles / 1000).toFixed(0)}k tris · nivel ${S.level}`; }, 500);
+    v.onLowFps = (fps) => { const n = nextLevel(S.level, MAX_UI_LEVEL); if (n == null) { toast('Rendimiento bajo incluso en el nivel mínimo'); return; } toast('Rendimiento bajo (' + Math.round(fps) + ' fps): cambiando al nivel ' + n + ' · ' + LEVELS[n].name + '…', 2400); setTimeout(() => goLevel(n), 2000); };
+    setInterval(() => { if ($('fps').style.display === 'none' || !v.world) return; const i = v.r.info; $('fps').textContent = `${(v.fpsMeasured || 0).toFixed(0)} fps · nivel ${S.level} · res ${(v.P.dprMax * v.resScale).toFixed(2)}x (${(v.resScale * 100).toFixed(0)}%)\n${i.render.calls} calls · ${(i.render.triangles / 1000).toFixed(0)}k tris`; }, 500);
   }
 
   /* ---------- camara y botones ---------- */
@@ -136,7 +142,8 @@ export function startPhone() {
   hold('bUp', (b) => { if (S.viewer) S.viewer.keys.Space = b; }); hold('bDn', (b) => { if (S.viewer) S.viewer.keys.ControlLeft = b; });
   $('bRun').onclick = () => { const v = S.viewer; if (!v) return; v.keys.ShiftLeft = !v.keys.ShiftLeft; $('bRun').classList.toggle('on', !!v.keys.ShiftLeft); };
   $('gear').onclick = () => $('panel').classList.toggle('open'); $('close').onclick = () => $('panel').classList.remove('open');
-  $('gen').onclick = () => build(+$('lvl').value | 0); $('rnd').onclick = () => { $('seed').value = Math.floor(Math.random() * 1e6); build(+$('lvl').value | 0); }; /* la semilla del usuario es entrada de UI, no generacion */
+  const lv = () => clampLevel($('lvl').value, MAX_UI_LEVEL); $('lvlGo').onclick = () => goLevel(lv());
+  $('gen').onclick = () => { if (S.viewer && lv() !== S.level) goLevel(lv()); else build(lv()); }; $('rnd').onclick = () => { $('seed').value = Math.floor(Math.random() * 1e6); if (S.viewer && lv() !== S.level) goLevel(lv()); else build(lv()); }; /* la semilla del usuario es entrada de UI, no generacion */
   $('tod').onchange = (e) => { S.tod = e.target.value; S.viewer?.setTod(S.tod); };
   $('chkFps').onchange = (e) => { $('fps').style.display = e.target.checked ? 'block' : 'none'; };
   $('chkDyn').onchange = (e) => { if (S.viewer) { S.viewer.noDynRes = !e.target.checked; if (!e.target.checked) S.viewer.setRes(1); } };

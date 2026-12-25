@@ -311,6 +311,37 @@ Nuevo módulo que genera SOLO la estructura visual de cada puente (`buildBridge(
 - **Medidas** (arnés `scripts/castleMetrics.mjs`, davion, sim 10 min): calles a <140 m del castillo 3,6/3,15/3,0/3,1 km (semillas 11-14) -> 0,77 km (solo perimetral); manzanas 43/36/28/33 -> 1 (la explanada). Componente principal >= 98,9 %, sin cabos nuevos (muertos 28->25, 29->27, 30->30, 25->26 aprox.), coches en marcha 53-60 %, 0 solapes, 0 saltos de rumbo.
 - Test: `tests/castle.test.js`.
 
+## Pulido 48 — calidad móvil alta (nivel 0), luces del distrito comercial y escalado dinámico v2
+
+Tras probar `indexphone.html` en el Redmi 13 ("se mueve perfecto") se sube la calidad ~x2 **sin tocar el perfil seguro**. Todo detrás de `profile.mobile`; escritorio idéntico (`desktopUnchanged`, `viewerMetrics` y el tamaño de `index.html` siguen pasando).
+
+### Niveles (`?nivel=N`, botón "Cambiar nivel (recarga)" en el panel ⚙)
+- **0 · Alta (por defecto, nuevo)**: `MOBILE_HIGH` en `src/mobileProfile.js`.
+- **1 · Normal (segura)**: es **exactamente** el perfil de Pulido 47 (`MOBILE_PROFILE`, sin tocar): mismo mundo, mismos triángulos/draw calls/MB. `tests/fixtures/mobileBaseline.json` (medida antes de empezar) y `tests/mobileLevels.test.js` lo exigen (huella del mundo + métricas de escena). Para volver a lo de antes: `?nivel=1`.
+- **2 · Ligera** (antiguo nivel 2: radio ×0,62) y **3 · Mínima** (solo de emergencia tras fallos; no sale en el selector). Reintentos automáticos tras un fallo: 0 → 1 → 2 → 3. `levelProfile(n, caps)` y `nextLevel()` son las funciones puras.
+
+### Qué sube el nivel 0
+Mundo radio 330 → 480 m (≤700 edificios); terreno a 1/2 de resolución (8 m); **aceras en relieve** (troceadas en bloques de 150 m y dibujadas solo a <230 m de la cámara; lejos vale la acera pintada en el shader); sin bordillos sueltos (la acera ya tiene escalón; 194k triángulos que no compensaban); árboles 260 → 450 (con ~60 % de tarjetas de hoja), farolas 110 → 200 (90 reservadas a las comerciales), aparcados 36 → 70, tráfico 24 → 40, peatones 24 → 45, compradores 28, vallas 200, semáforos 40; 5 modelos de coche; **sombras de contacto** (`src/blobShadow.js`: un solo `InstancedMesh` con textura radial bajo árboles, aparcados y tráfico; 1 draw call, intensidad según la hora; sin shadow map); DPR máximo 1,5 con arranque en 1,25 y mínimo 0,75 (50 %), sin antialias (el DPR 1,25 ya lo suaviza), niebla 160–980 m. Sin granjas, flores ni nubes (no compensan el coste: pendiente).
+
+### Luces del distrito comercial (petición del usuario)
+`createCommercialLights(V, w, group, opt)` se activa ahora también en el nivel 0 (`profile.commercial`); en el nivel 1/2 sigue apagado. Sin luces reales: escaparates, carteles, neones y toldos emisivos (material Lambert con el mismo shader de emisión/parpadeo, solo las 36 tiendas más cercanas al núcleo y solo a <300 m de la cámara, por bloques de 150 m), **halos aditivos** (1 `Points`, ≤400, con atenuación hasta ~1000 m), **charcos de luz** sobre acera/calzada (1 `InstancedMesh`, ≤260), guirnaldas con bombillas y banderines. Los halos y charcos se recortan de forma determinista (más cercanos al núcleo; bombillas al final). `trimProps` reserva 90 farolas comerciales aparte de las 110 normales. Faros/pilotos de los coches ya eran emisivos/sprites en móvil (esferas + haz aditivo).
+
+### Escalado dinámico v2 (`nextResScale2`, `lowFpsTracker`)
+Ventana de ~1 s: baja con <26 fps (−8 %, −15 % si <20), sube con >32 fps (o ~97 % del tope si el tope es <45) en pasos de +5 % con espera de 5 s; si una subida provoca caída en <12 s la espera se duplica (hasta ×8). El nivel 0 no tiene tope de 30 fps (`fpsCap` 60) para poder medir holgura y subir; si va sobrado sube hasta 1,5×. **Si en la resolución mínima sigue <20 fps durante 6 s**, avisa con un toast y recarga con `nivel+1`. `?fps=1` muestra fps, nivel, resolución (×DPR y %), llamadas y triángulos.
+
+### Presupuestos medidos (arnés Node, 5 facciones × semillas 11, 12; aérea / infantería / libre / dentro del distrito comercial)
+| | nivel 1 (antes) | nivel 0 (nuevo) | límite nivel 0 |
+|---|---|---|---|
+| triángulos | 254–361k | 465–642k | ≤700k |
+| draw calls | 42–55 | 44–77 | ≤140 |
+| MB geometría+texturas (incl. WebP) | ~24–31 | ~28–45 | ≤400 |
+| generación en PC (mundo / visor) | 1,7–3,8 s / 0,5–2,2 s | 1,4–2,6 s / 1,0–3,7 s | ≤8 s (≈x4–6 en el teléfono ≤35 s) |
+
+Luces comerciales por facción/semilla (tiendas · farolas · halos · charcos · triángulos de fachadas): davion 11 36·90·400·260·93k, davion 12 36·90·400·260·82k, kurita 11 36·90·400·260·92k, kurita 12 36·90·400·260·96k, marik 11 28·90·400·260·79k, marik 12 33·90·400·260·95k, liao 11 25·84·400·260·65k, liao 12 30·90·400·260·78k, steiner 11 36·77·400·260·98k, steiner 12 21·79·400·260·61k. Coste en draw calls: 1 (halos) + 1 (charcos) + 1 (guirnaldas) + 1 (banderines) + una por bloque de tiendas visible (≤6 típico); en triángulos solo las fachadas (≤~98k y solo cerca de la cámara; lejos 0) + 2 por charco.
+
+### Riesgos / limitaciones
+No se ha probado en el teléfono ni con GPU (sin navegador en el entorno); el techo de 700k triángulos y DPR 1,5 es agresivo para una Mali-G52 MC2: la red de seguridad es el escalado dinámico y la bajada automática de nivel. Si va justo, `?nivel=1` devuelve el perfil anterior y el nivel 0 puede recortarse bajando `dprMax`/`maxTrees`/`radius` en `MOBILE_HIGH`. Granjas, césped/flores cercanos y antialias real quedan para otro pulido.
+
 ## Pulido 47 — versión para teléfono móvil (`indexphone.html`)
 
 Objetivo: que cargue y corra en un Xiaomi Redmi 13 (Helio G91-Ultra, Mali-G52 MC2, Chrome Android) y en iOS Safari de gama media. **El escritorio no cambia**: todo recorte cuelga de `profile.mobile` (por defecto `false`); `index.html` y `dev.html` generan exactamente el mismo mundo, geometría, materiales, sombras, luces y `pixelRatio` que antes (ver "Prueba de que el escritorio no ha cambiado").
@@ -318,7 +349,7 @@ Objetivo: que cargue y corra en un Xiaomi Redmi 13 (Helio G91-Ultra, Mali-G52 MC
 ### Cómo abrirlo
 - **`indexphone.html`** (autocontenido, ~3,1 MB): ábrelo en el móvil (GitHub Pages: `.../worldgen/indexphone.html`). `npm run build` genera ahora los dos: `index.html` (desde `dev.html`) e `indexphone.html` (desde `phone.html`, config `vite.phone.config.js`, salida intermedia `dist-phone/`).
 - **`index.html?movil=1`** arranca el mismo modo teléfono sin cambiar de archivo; `?movil=0` lo desactiva. En `index.html` el perfil móvil **nunca** se activa por heurística: en pantallas táctiles estrechas solo aparece un aviso opcional "¿Abrir la versión móvil?" con enlace a `?movil=1`.
-- Parámetros (en `indexphone.html` o `index.html?movil=1&...`): `faccion=davion|kurita|marik|liao|steiner`, `semilla=N`, `hora=morning|noon|sunset|night`, `nivel=0..3` (0 normal, 3 ultraligero), `rio=auto|si|no`, `camara=aerial|walk|fly`, `fps=1` (contador pequeño de fps/llamadas/triángulos).
+- Parámetros (en `indexphone.html` o `index.html?movil=1&...`): `faccion=davion|kurita|marik|liao|steiner`, `semilla=N`, `hora=morning|noon|sunset|night`, `nivel=0..3` (desde Pulido 48: 0 alta, 1 normal/segura = Pulido 47, 2 ligera, 3 mínima), `rio=auto|si|no`, `camara=aerial|walk|fly`, `fps=1` (contador pequeño de fps/llamadas/triángulos).
 
 ### Qué se recorta en móvil (`src/mobileProfile.js`, `MOBILE_PROFILE`)
 - **Mundo**: se genera solo el entorno del núcleo urbano (radio 330 m, ≤330 edificios), sin zona agrícola; el resto del mapa es terreno con niebla. La semilla sigue dando la misma ciudad base, pero el recorte hace que no sea idéntica a la de escritorio.

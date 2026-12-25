@@ -13,6 +13,19 @@ export const MOBILE_PROFILE = Object.freeze({
   kindMap: { wood: 'plain', metal: 'plain', floor: 'plain', plank: 'plain' },
   budget: { tris: 500000, draws: 100, geoMB: 60, texMB: 40 },
 });
+/* Nivel 0 = "alto movil" (Pulido 48): ~x2 de presupuesto sobre el nivel 1 (que es MOBILE_PROFILE, congelado y bit a bit el de antes).
+   Todo lo nuevo cuelga de banderas que MOBILE_PROFILE no tiene (undefined = apagado): terrainCrop, sidewalks, curbs, blob, commercial, antialias, resStart... */
+export const MOBILE_HIGH = Object.freeze({
+  ...MOBILE_PROFILE, name: 'movil-alto', tier: 0,
+  radius: 480, maxBuildings: 700,
+  maxCars: 40, maxPeds: 45, maxShoppers: 28, carModels: 5,
+  maxTrees: 450, maxLamps: 200, maxCommLamps: 90, maxParked: 70, maxFences: 200, maxSignals: 40, maxGarages: 30,
+  dprMax: 1.5, resMin: .5, resStart: .84, fpsCap: 60, antialias: false,
+  terrainStride: 2, sidewalks: true, sideChunk: 150, sideDist: 230, curbs: false, blob: true, leafK: .6,
+  chunk: 300, lodDist: 140, fogNear: 160, fogFar: 980, aerial: [330, 420, 470],
+  commercial: Object.freeze({ maxHalos: 400, maxPools: 260, chunk: 150, maxShops: 36, near: 300 }),
+  budget: Object.freeze({ tris: 700000, draws: 140, geoMB: 160, texMB: 40, totalMB: 400 }),
+});
 export const DESKTOP_PROFILE = Object.freeze({ mobile: false, name: 'escritorio' });
 
 /* Deteccion pura. env = { search, userAgent, maxTouchPoints, width, height, coarse, file }.
@@ -41,6 +54,36 @@ export function adaptProfile(base = MOBILE_PROFILE, caps = {}, level = 0) {
   p.level = level | 0; return p;
 }
 
+/* Niveles de calidad movil (Pulido 48): 0 = alto (nuevo, por defecto), 1 = seguro (el perfil de Pulido 47, SIN cambios), 2 = ligero, 3 = emergencia (solo tras fallos).
+   El nivel 1 es exactamente adaptProfile(MOBILE_PROFILE, caps, 0): mismo mundo, mismas metricas que antes. */
+export const LEVELS = Object.freeze([{ id: 0, name: 'Alta', base: 'high', k: 0 }, { id: 1, name: 'Normal (segura)', base: 'safe', k: 0 }, { id: 2, name: 'Ligera', base: 'safe', k: 2 }, { id: 3, name: 'Mínima', base: 'safe', k: 3 }]);
+export const MAX_UI_LEVEL = 2;
+export function clampLevel(l, max = 3) { l = Number.isFinite(+l) ? Math.floor(+l) : 0; return Math.max(0, Math.min(max, l)); }
+export function levelProfile(level = 0, caps = {}) {
+  const n = clampLevel(level), L = LEVELS[n], p = adaptProfile(L.base === 'high' ? MOBILE_HIGH : MOBILE_PROFILE, caps, L.k);
+  p.level = n; p.levelName = L.name; return p;
+}
+/* Nivel siguiente tras un fallo o un rendimiento pobre sostenido (null si ya es el mas bajo permitido) */
+export function nextLevel(level, max = 3) { const n = clampLevel(level, max); return n >= max ? null : n + 1; }
+
+/* Escalado dinamico v2 (Pulido 48): ventana de ~1 s; baja si fps<26 y sube si fps>32 (o ~97 % del tope si el tope es <45) con histeresis:
+   tras una subida que provoca caida el tiempo de espera se duplica (hasta x8). Devuelve { scale, holdUntil, backoff, lastUp }.
+   state.low6: segundos consecutivos <20 fps estando ya en la resolucion minima (lo lleva lowFpsTracker). */
+export function resThresholds(cap = 30) { return { lo: 26, hi: cap >= 45 ? 32 : cap * .97 }; }
+export function nextResScale2(state = {}, fps, now, opt = {}) {
+  const lo0 = opt.min ?? .55, hi0 = opt.max ?? 1, th = resThresholds(opt.cap || 30); let { scale = hi0, holdUntil = 0, backoff = 1, lastUp = -1e9 } = state;
+  if (fps < th.lo && scale > lo0 + 1e-6) { const step = fps < 20 ? .15 : .08; if (now - lastUp < 12000) backoff = Math.min(8, backoff * 2); scale = Math.max(lo0, +(scale - step).toFixed(3)); holdUntil = now + 6000 * backoff; }
+  else if (fps > th.hi && scale < hi0 - 1e-6 && now >= holdUntil) { scale = Math.min(hi0, +(scale + .05).toFixed(3)); holdUntil = now + 5000; lastUp = now; }
+  else if (fps >= th.lo && now - lastUp > 60000 && backoff > 1) backoff = 1;
+  return { scale, holdUntil, backoff, lastUp };
+}
+/* Seguimiento de fps bajos sostenidos: cuenta ventanas de ~1 s con fps<20 en la resolucion minima; a los 6 s pide bajar de nivel. */
+export function lowFpsTracker(state = {}, fps, scale, min, now, opt = {}) {
+  let { secs = 0 } = state; const need = opt.secs ?? 6, bad = opt.bad ?? 20;
+  if (fps < bad && scale <= min + 1e-6) secs++; else secs = 0;
+  return { secs, drop: secs >= need };
+}
+
 /* Escalado dinamico de resolucion (objetivo 30 fps): fps medido en la ultima ventana de ~1 s; devuelve { scale, holdUntil }.
    Baja un 10 % si va por debajo de ~92 % del tope; prueba subir un 5 % cada 8 s sin caidas recientes. */
 export function nextResScale(state, fps, now, opt = {}) {
@@ -59,8 +102,8 @@ export function worldBudget(world, P = MOBILE_PROFILE) {
 }
 /* recorte determinista de props: los mas cercanos al nucleo, por tipo */
 export function trimProps(props, c, P) {
-  const caps = { tree: P.maxTrees, lamp: P.maxLamps, car: P.maxParked, fence: P.maxFences, signal: P.maxSignals, garage: P.maxGarages }, R2 = (P.radius + 30) ** 2, by = {};
-  props.forEach((p, i) => { const d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d > R2) return; (by[p.type] || (by[p.type] = [])).push([d, i]); });
+  const cl = P.maxCommLamps | 0, caps = { tree: P.maxTrees, lamp: cl ? P.maxLamps - cl : P.maxLamps, lampC: cl, car: P.maxParked, fence: P.maxFences, signal: P.maxSignals, garage: P.maxGarages }, R2 = (P.radius + 30) ** 2, by = {};
+  props.forEach((p, i) => { const d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2; if (d > R2) return; const t = cl && p.type === 'lamp' && p.commercial ? 'lampC' : p.type; (by[t] || (by[t] = [])).push([d, i]); }); /* nivel 0: las farolas comerciales tienen cupo propio */
   const keep = new Set(); for (const [t, l] of Object.entries(by)) { l.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const n = caps[t] ?? l.length; for (const [, i] of l.slice(0, n)) keep.add(i); }
   return props.filter((_, i) => keep.has(i));
 }
