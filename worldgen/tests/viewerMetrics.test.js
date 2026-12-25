@@ -25,7 +25,7 @@ export function measureDesktop(seed, faction, quality = 'medium', cfg = {}) {
   v.setCamera('walk', true); v.step(0); applyChunkLod(v); out.walk = sceneStats(v);
   return out;
 }
-const CASES = [['kurita', 11], ['davion', 12]];
+const CASES = [['kurita', 11], ['davion', 12], ['liao', 11]]; /* Pulido 56: Liao incluye el palacio imperial */
 describe('escritorio: triangulos, draw calls y ajustes de render sin cambios', () => {
   const base = existsSync(new URL('./fixtures/desktopScene.json', import.meta.url)) ? JSON.parse(readFileSync(new URL('./fixtures/desktopScene.json', import.meta.url), 'utf8')) : null;
   for (const [f, s] of CASES) it(`${f}:${s}`, () => {

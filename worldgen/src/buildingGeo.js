@@ -5,6 +5,7 @@ import { stream } from './rng.js';
 import { buildMall, buildShopRow } from './mallGeo.js';
 import { shopSidesOf } from './frontSides.js';
 import * as AG from './antiguosGeo.js';
+import { buildPalace } from './palaceCompound.js';
 import { identityBuild, IDENTITY_ARCHETYPES, IDENTITY_NODOOR } from './identityGeo.js';
 
 const col = new THREE.Color();
@@ -21,7 +22,7 @@ function splitFace(g, f) { const out = { rest: new THREE.BufferGeometry(), face:
     out.face.setAttribute(k, new THREE.BufferAttribute(face, it)); out.rest.setAttribute(k, new THREE.BufferAttribute(rest, it)); } return out; }
 export function mk(P) {
   let cnt = 0; const hs = (n) => { let h = Math.imul((P.seed || 1) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(n + 1, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; }, offs = () => { const n = cnt++; return [Math.floor(hs(n * 2) * 8) / 8, Math.floor(hs(n * 2 + 1) * 8) / 8]; }; const parts = [], rot = (g, ry) => { if (ry) g.rotateY(ry); return g; };
-  const finish = (g, color, kind) => { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); paint(g, color); parts.push({ geo: g, kind, l1: !!api.l1 }); };
+  const finish = (g, color, kind) => { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); paint(g, color); parts.push({ geo: g, kind, l1: !!api.l1, ...(api.noL1 ? { noL1: true } : {}) }); };
   const api = {
     parts,
     box(x, y, z, w, h, d, color, kind = 'win', ry = 0) { const g = new THREE.BoxGeometry(w, h, d); kind === 'plank' ? uvPlank(g) : uvWall(g, offs()); g.translate(0, h / 2, 0); rot(g, ry); g.translate(x, y, z);
@@ -38,6 +39,7 @@ export function mk(P) {
     cyl(x, y, z, r, h, color, kind = 'plain', seg = 10, r2 = r) { const g = new THREE.CylinderGeometry(r2, r, h, seg, 1); g.translate(0, h / 2, 0); g.translate(x, y, z); finish(g, color, kind); },
     dome(x, y, z, r, color) { const g = new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); g.translate(x, y, z); finish(g, color, 'roof'); },
     cone(x, y, z, r, h, color, seg = 6) { const g = new THREE.ConeGeometry(r, h, seg); g.translate(0, h / 2, 0); g.translate(x, y, z); finish(g, color, 'roof'); },
+    raw(g, kind = 'roof') { if (!g.attributes.normal) g.computeVertexNormals(); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); parts.push({ geo: g, kind, l1: !!api.l1, ...(api.noL1 ? { noL1: true } : {}) }); }, /* Pulido 56: geometria propia (tejados con aleros curvos) con color por vertice */
     arch(x, y, z, w, h, d, color) { const g = new THREE.CylinderGeometry(1, 1, d, 14, 1, false, -Math.PI / 2, Math.PI); g.rotateX(-Math.PI / 2); g.scale(w / 2, h, 1); g.translate(x, y, z); finish(g, color, 'roof'); },
   };
   return api;
@@ -236,7 +238,7 @@ export function buildParts(b, pal, F) {
     case 'jp_castle': { const s = Math.min(w, d); A.box(0, 0, 0, w * .95, 3, d * .95, '#8a877f', 'plain'); A.cyl(0, 0, 0, 1, 1, '#777', 'plain', 3); A.box(0, 3, 0, s * .6, 5, s * .6, '#d9d3c4', 'win'); A.hip(0, 8, 0, s * .8, 3.4, s * .8, '#1c1c22'); A.box(0, 11, 0, s * .44, 5, s * .44, '#e0dacb', 'win'); A.hip(0, 16, 0, s * .62, 3, s * .62, '#1c1c22'); A.box(0, 19, 0, s * .28, 4.5, s * .28, '#e0dacb', 'win'); A.hip(0, 23.5, 0, s * .44, 3.2, s * .44, '#1c1c22'); A.cone(0, 26.4, 0, 1.3, 4, '#c9a64a', 6);
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { A.box(sx * w * .42, 0, sz * d * .42, 6, 6, 6, '#d9d3c4', 'plain'); A.hip(sx * w * .42, 6, sz * d * .42, 8, 3, 8, '#1c1c22'); } AG.castleDetail(A, w, d, s); break; }
     case 'mountain_fortress': { for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { A.cyl(sx * w * .42, 0, sz * d * .42, 5, h, '#7d7a73', 'plain', 12); A.cone(sx * w * .42, h, sz * d * .42, 5.8, 9, '#3b4047', 12); } A.box(0, 0, -d * .42, w * .84, h * .7, 3, '#6f6c66', 'plain'); A.box(0, 0, d * .42, w * .84, h * .7, 3, '#6f6c66', 'plain'); A.box(-w * .42, 0, 0, 3, h * .7, d * .84, '#6f6c66', 'plain'); A.box(w * .42, 0, 0, 3, h * .7, d * .84, '#6f6c66', 'plain'); A.box(0, 0, 0, w * .4, h * 1.1, d * .4, '#8a877f', 'win'); A.gable(0, h * 1.1, 0, w * .44, 10, d * .44, '#3b4047'); break; }
-    case 'imperial_palace': { A.box(0, 0, 0, w, 2, d, '#c9c2b0', 'plain'); A.box(0, 2, 0, w * .7, h * .4, d * .6, '#7a2d24', 'plain'); A.hip(0, 2 + h * .4, 0, w * .85, h * .3, d * .75, '#2f6b52'); A.box(0, 2 + h * .65, 0, w * .4, h * .25, d * .3, '#7a2d24', 'plain'); A.hip(0, 2 + h * .9, 0, w * .55, h * .22, d * .45, '#c9a64a'); for (const s of [-1, 1]) { A.box(s * w * .38, 2, d * .1, w * .18, h * .3, d * .3, '#7a2d24', 'plain'); A.hip(s * w * .38, 2 + h * .3, d * .1, w * .26, h * .2, d * .4, '#2f6b52'); }
+    case 'imperial_palace': { if (b.landmark && d >= 100) { buildPalace(A, b, { lite: !!b.lite }); break; } A.box(0, 0, 0, w, 2, d, '#c9c2b0', 'plain'); A.box(0, 2, 0, w * .7, h * .4, d * .6, '#7a2d24', 'plain'); A.hip(0, 2 + h * .4, 0, w * .85, h * .3, d * .75, '#2f6b52'); A.box(0, 2 + h * .65, 0, w * .4, h * .25, d * .3, '#7a2d24', 'plain'); A.hip(0, 2 + h * .9, 0, w * .55, h * .22, d * .45, '#c9a64a'); for (const s of [-1, 1]) { A.box(s * w * .38, 2, d * .1, w * .18, h * .3, d * .3, '#7a2d24', 'plain'); A.hip(s * w * .38, 2 + h * .3, d * .1, w * .26, h * .2, d * .4, '#2f6b52'); }
       AG.hallDetail(A, { w, h, d, kind: 'imperial_palace', ph: 2, eaveY: 2 + h * .4, yTop: 2 + h * 1.12, stairX: w * .27, big: true }, r2); break; }
     case 'garden': { const W = '#2f7f98', ST = '#9c978a', G = '#4d7a45';
       A.box(0, 0, 0, w, .18, d, G, 'plain'); A.box(0, .18, 0, w * .96, .04, d * .96, '#5b8a4e', 'floor');

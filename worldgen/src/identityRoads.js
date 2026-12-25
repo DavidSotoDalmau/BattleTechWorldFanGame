@@ -18,7 +18,7 @@ function runs(fn, s0, s1, step, ok, minLen = 40) {
 export function identityRoads(ctx) {
   const { F, core, addPoly, classify, axis, landmarks = [] } = ctx, I = F.identity || {}, ok = (x, z) => classify(x, z)[1] < 2, info = { axis, avenue: null, imperial: null, pailou: [], gate: null, rings: [] };
   if (I.avenue && axis) { /* Liao */
-    const A = I.avenue, { ox, oz, dx, dz } = axis, end = Math.min(axis.run - 16, 480), P = (t) => [ox + dx * t, oz + dz * t];
+    const A0 = I.avenue, pal = landmarks.find((l) => l.archetype === 'imperial_palace'), sh = pal && pal.along ? pal.along : 0, A = { ...A0, from: A0.from + sh, cross: A0.cross + sh, pailou: A0.pailou.map((t) => t + sh) }, { ox, oz, dx, dz } = axis, end = Math.min(axis.run - 16, 480), P = (t) => [ox + dx * t, oz + dz * t]; /* Pulido 56: el palacio puede deslizarse sobre el eje; la avenida lo sigue */
     for (const run of runs(P, A.from, end, 8, ok, 60)) { const a = run[0], b = run[run.length - 1]; addPoly([a, b], 'main', A.width, 'avenue'); info.avenue = info.avenue ? { ...info.avenue, x1: b[0], z1: b[1] } : { x0: a[0], z0: a[1], x1: b[0], z1: b[1], width: A.width }; }
     const gateAlong = end; info.gate = { x: ox + dx * (gateAlong + 8), z: oz + dz * (gateAlong + 8), along: gateAlong + 8 };
     info.pailou = A.pailou.filter((t) => t < end - 30).map((t) => ({ x: ox + dx * t, z: oz + dz * t, along: t }));

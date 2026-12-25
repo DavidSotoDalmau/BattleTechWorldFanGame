@@ -108,5 +108,60 @@
     "ShaderMaterial": 1
    }
   }
+ },
+ "liao:11": {
+  "settings": {
+   "pixelRatio": 2,
+   "shadowsEnabled": true,
+   "sunCast": true,
+   "shadowMap": [
+    2048,
+    2048
+   ],
+   "lights": 2,
+   "antialias": true,
+   "fogFar": 2600,
+   "quality": "medium",
+   "clouds": true,
+   "matTypes": {
+    "plank": "MeshStandardMaterial",
+    "floor": "MeshStandardMaterial",
+    "wood": "MeshStandardMaterial",
+    "metal": "MeshStandardMaterial",
+    "win": "MeshStandardMaterial",
+    "plain": "MeshStandardMaterial",
+    "glass": "MeshStandardMaterial",
+    "roof": "MeshStandardMaterial",
+    "foliage": "MeshStandardMaterial"
+   }
+  },
+  "aerial": {
+   "draws": 404,
+   "tris": 4514755,
+   "shadowDraws": 182,
+   "shadowTris": 2214190,
+   "geoMB": 193.7,
+   "texMB": 27.3,
+   "byMat": {
+    "MeshBasicMaterial": 7,
+    "MeshStandardMaterial": 395,
+    "MeshLambertMaterial": 1,
+    "ShaderMaterial": 1
+   }
+  },
+  "walk": {
+   "draws": 226,
+   "tris": 4125422,
+   "shadowDraws": 288,
+   "shadowTris": 2812398,
+   "geoMB": 268.9,
+   "texMB": 27.3,
+   "byMat": {
+    "MeshBasicMaterial": 7,
+    "MeshStandardMaterial": 217,
+    "MeshLambertMaterial": 1,
+    "ShaderMaterial": 1
+   }
+  }
  }
 }

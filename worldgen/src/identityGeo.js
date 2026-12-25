@@ -11,7 +11,7 @@ export const IDENTITY_FOOT = {
 export const IDENTITY_LANDMARK_H = { norman_castle: 34, gothic_cathedral: 36, shrine_compound: 12, baroque_palace: 28, parliament_hall: 30, ceremonial_square: 3, pailou: 14, city_gate: 22, jp_palace_compound: 14, jp_plaza: 10 };
 export const IDENTITY_STONE = ['norman_castle', 'gothic_cathedral', 'baroque_palace', 'parliament_hall', 'city_gate', 'jp_palace_compound', 'jp_plaza'];
 /* arquetipos de infraestructura/hito sin puerta de calle, sin camino de losas ni puerta de garaje */
-export const IDENTITY_NODOOR = ['norman_castle', 'gothic_cathedral', 'shrine_compound', 'parliament_hall', 'ceremonial_square', 'pailou', 'city_gate', 'terrace_wall', 'smokestack', 'rail_siding', 'jp_palace_compound', 'jp_plaza'];
+export const IDENTITY_NODOOR = ['norman_castle', 'gothic_cathedral', 'shrine_compound', 'parliament_hall', 'ceremonial_square', 'pailou', 'city_gate', 'terrace_wall', 'smokestack', 'rail_siding', 'jp_palace_compound', 'jp_plaza', 'imperial_palace'];
 export const IDENTITY_ARCHETYPES = ['norman_castle', 'gothic_cathedral', 'tudor_house', 'shrine_compound', 'baroque_palace', 'baroque_block', 'corp_complex', 'parliament_hall', 'terrace_house', 'pailou', 'city_gate', 'ceremonial_square', 'terrace_wall', 'smokestack', 'rail_siding', 'jp_ministry', 'jp_palace_compound', 'jp_plaza'];
 
 const ST = '#9b968a', STL = '#b9b4a6', STD = '#77736a', SL = '#3f464c', DK = '#17181b';

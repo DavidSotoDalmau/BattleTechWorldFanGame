@@ -88,14 +88,14 @@ export const FACTIONS = {
     palette: { wall: ['#7a2d24', '#3b2a22', '#cfc6a8', '#57655c'], roof: ['#2f6b52', '#c9a64a', '#23402f'], accent: '#c9a64a', banner: ['#2f9a6b', '#d9b24a'] },
     landmarks: [
       { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 130, flatten: 1 },
-      { id: 'imperial_palace', archetype: 'imperial_palace', site: 'axis', along: 0, radius: 52, flatten: 1, facing: 'axis' }, /* Pulido 39: eje ceremonial */
-      { id: 'ceremonial_square', archetype: 'ceremonial_square', site: 'axis', along: 62, radius: 44, w: 64, d: 60, flatten: 1, facing: 'axis' },
-      { id: 'admin_west', archetype: 'cn_admin_mega', site: 'axis', along: 64, across: -60, radius: 36, flatten: 1, facing: 'axisline' },
-      { id: 'admin_east', archetype: 'cn_admin_mega', site: 'axis', along: 64, across: 60, radius: 36, flatten: 1, facing: 'axisline' },
+      { id: 'imperial_palace', archetype: 'imperial_palace', site: 'axis', along: 0, radius: 100, w: 120, d: 144, rectSite: true, slide: true, flatten: 1, solid: true, facing: 'axis' }, /* Pulido 39: eje ceremonial; Pulido 56: complejo palacial de 120x144 m (palaceCompound.js) */
+      { id: 'ceremonial_square', archetype: 'ceremonial_square', site: 'axis', relTo: 'imperial_palace', along: 108, radius: 44, w: 64, d: 60, flatten: 1, facing: 'axis' },
+      { id: 'admin_west', archetype: 'cn_admin_mega', site: 'axis', relTo: 'imperial_palace', along: 116, across: -62, radius: 36, flatten: 1, facing: 'axisline' },
+      { id: 'admin_east', archetype: 'cn_admin_mega', site: 'axis', relTo: 'imperial_palace', along: 116, across: 62, radius: 36, flatten: 1, facing: 'axisline' },
       { id: 'gardens', archetype: 'garden', site: 'park', radius: 40, flatten: 1 },
       { id: 'hq', archetype: 'military_hq', site: 'military_edge', radius: 40, flatten: 1 },
     ],
-    identity: { avenue: { width: 28, from: 96, pailou: [170, 285], cross: 130 } },
+    identity: { avenue: { width: 28, from: 142, pailou: [214, 329], cross: 176 } },
     vegetation: { kind: 'willow', density: .5, mix: [['willow', .45], ['broadleaf', .4], ['cypress', .15]] }, banners: 'jade-gold',
   },
   marik: {

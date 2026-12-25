@@ -6,9 +6,10 @@ import path from 'node:path';
 import { FACTIONS } from '../src/factions.js';
 import { FOOT } from '../src/buildings.js';
 
-export const ANTIGUOS = ['jp_house', 'pagoda', 'cn_pagoda', 'temple', 'imperial_hall', 'jp_castle', 'imperial_palace', 'torii', 'cn_courtyard', 'cn_gate'];
+/* Pulido 56: `imperial_palace` sale del inventario: ahora es el complejo palacial de palaceCompound.js (ver tests/palace.test.js) */
+export const ANTIGUOS = ['jp_house', 'pagoda', 'cn_pagoda', 'temple', 'imperial_hall', 'jp_castle', 'torii', 'cn_courtyard', 'cn_gate'];
 /* huellas de los hitos (buildings.js: w = radio*1.2, d = radio, h segun tabla) */
-const LM = { jp_castle: [[40.8, 34, 42]], temple: [[36, 30, 16]], torii: [[7.2, 6, 12]], imperial_palace: [[62.4, 52, 40]] };
+const LM = { jp_castle: [[40.8, 34, 42]], temple: [[36, 30, 16]], torii: [[7.2, 6, 12]] };
 export function sizesOf(arc) {
   const f = FOOT[arc], out = [];
   if (f) for (const k of [0, .5, 1]) out.push([f[0] + (f[1] - f[0]) * k, f[2] + (f[3] - f[2]) * k, f[4] + (f[5] - f[4]) * k]);

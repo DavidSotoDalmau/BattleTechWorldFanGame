@@ -14,7 +14,7 @@ const TOL_XZ = .08, TOL_Y = .2, CAP = 1.4;
 const R = Object.fromEntries(ANTIGUOS.map((a) => [a, measure(geo, a, 8)]));
 
 describe('arquetipos tradicionales: inventario', () => {
-  it('los 10 arquetipos generan geometria', () => { for (const a of ANTIGUOS) { expect(sizesOf(a).length).toBeGreaterThan(0); expect(R[a].tmax).toBeGreaterThan(0); } });
+  it('los 9 arquetipos tradicionales generan geometria', () => { for (const a of ANTIGUOS) { expect(sizesOf(a).length).toBeGreaterThan(0); expect(R[a].tmax).toBeGreaterThan(0); } });
 });
 for (const a of ANTIGUOS) describe(`antiguo ${a}`, () => {
   const b = BASE[a], m = R[a];

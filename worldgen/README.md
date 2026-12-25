@@ -419,3 +419,44 @@ Con la regla "borde seco y con desnivel ≤ 42 m (cazas) / 36 m (civil) bajo la 
 
 ### Riesgos / no verificado
 Sin navegador (regla del entorno): nada se ha visto en pantalla; marcas, números, luces, modelos de caza/avión, estilos de terminal y la costura terreno-periferia están verificados solo por geometría/arnés. Posibles retoques visuales: color de la meseta, tamaño de números, cobertizos (usan el arquetipo `hangar`), rodajes de enlace con pendiente alta en Steiner (están dibujados sobre el terreno, no nivelados porque la ciudad no se puede tocar) y que la carretera de acceso se solapa unos metros con la calzada de destino. El rodaje de enlace cruza calles (0-2 cruces) sin señalizar.
+
+## Pulido 56 — palacio imperial de Liao: complejo palacial emblema (`src/palaceGeo.js`, `src/palaceCompound.js`, `src/palaceLights.js`)
+
+**Petición**: la captura mostraba el hito `imperial_palace` como una sala roja plana con tres puertas negras lisas y dos tejados (≈ 600 triángulos, 12 piezas). Siendo el edificio emblema de la Confederación Capelense debía ser un complejo palacial a escala (Ciudad Prohibida como referencia cultural, versión original), al menos al nivel del núcleo imperial de Kurita.
+
+### Antes / después
+| | Pulido 39 (antes) | Pulido 56 (después) |
+|---|---|---|
+| Huella del hito | radio 52, 62 × 52 m, bloque macizo | radio 100, **120 × 144 m**, `solid` (calzada recortada), muros con vanos |
+| Piezas / triángulos (PC) | ~25 / ~480 (+ puerta genérica) | **3 274 piezas / 45 948 tris** (6 466 puerta del Mediodía, 9 770 Gran Sala, 6 290 terraza…) |
+| Gran Sala | 1 caja + 2 `hip` | **67 × 36,4 m de tejado (columnata 61 × 30,4 m), 34,5 m de altura total**, 11 vanos, 5 puertas de celosía dorada, ventanas de celosía (`win`, se encienden de noche), arquitrabe pintado, ménsulas (dougong) bajo los dos aleros, cubierta de doble alero con esquinas levantadas, cumbrera con chiwen y figurillas |
+| Móvil | igual | versión `lite` de 8 196 tris (**17,8 % del PC**) |
+
+### Composición (coordenadas locales, +z = puerta del Mediodía hacia la plaza/avenida; secciones en `palaceCompound.js`)
+- **Muro perimetral rojo** (zócalo de mármol, friso verde-azulado, tejadillo amarillo vidriado con remates dorados) con 4 **torres de esquina** (jiaolou de triple alero), puerta trasera y **2 puertas laterales** (x = ±38) con vano, dintel y pabellón.
+- **Puerta del Mediodía**: plataforma de 35 m con **3 vanos abiertos** (6,0 + 2 × 4,4 m, pilares y dintel), pabellón de doble alero de 9 vanos, balaustrada, torres «que» sobre el muro, **leones de piedra** y **columnas huabiao** ante la puerta, banderas jade-oro.
+- **Canal de las Aguas Doradas** (arco de 12 tramos con bordes de mármol) y **cinco puentes** de mármol (el central de 7,6 m) con rampas, pilares y balaustrada con remates.
+- **Puerta de la Armonía Suprema** (7 vanos, doble alero, leones de bronce, escalinatas con rampa), **patio de losas** en cuadrícula con camino de mármol, **incensarios, tortugas y grullas de bronce**, farolillos y banderas.
+- **Galerías laterales** (tejado jade), **torres del tambor y de la campana**, **terraza de mármol de TRES niveles** (80 × 49, 75 × 43, 70 × 36 m; 2,2 m cada una; balaustradas con cabezas de dragón; escalinatas laterales + **rampa central con relieve de dragón y nubes**; escalera trasera) y la **Gran Sala** encima.
+- **Salón secundario** (Armonía Preservada) con plataforma, **3 palacios traseros** (el central amarillo, los laterales jade) y **dos jardines imperiales** laterales con estanques, rocas, pabellón de jade y cipreses/pinos/ciruelos.
+- Materiales sin texturas nuevas: los tejados llevan **color por vértice** (hileras y columnas de tejas con ±4 % de brillo, alero más claro) bajo la textura de tejas `roof_tiles_14` ya triplanar del material `roof`; paneles rojos con trazos dorados con cajas `plain`; mármol `#e9e6dc`; ventanas de celosía = `kind 'win'`. Paleta: bermellón `#b3262c`, amarillo imperial `#e6b422`, jade `#2f8f6b`, oro `#d8b24a`.
+- Instanciado: el generador funde las piezas por chunk y material (1 draw call por tipo), de modo que las ménsulas, columnas, balaustres y leones repetidos **no añaden draw calls**; no hay `InstancedMesh` de geometría de edificio (la tubería de chunks no lo admite), solo los farolillos nocturnos lo son.
+
+### Integración
+- **Emplazamiento** (`landmarks.js`, solo el palacio: `rectSite` + `slide`): comprueba 8 puntos de la huella rectangular (no un círculo), puede deslizarse hasta ±100 m a lo largo del eje y, si hay agua, admite hasta 2 puntos mojados (el terreno se nivela). La plaza ceremonial y los dos `cn_admin_mega` van `relTo: 'imperial_palace'` (along 108/116) y la avenida (`identityRoads.js`) arranca a `from 142 + along del palacio`: **eje intacto**: avenida de 28 m → plaza → puerta del Mediodía. Sin acceso lateral desde el centro (`roads.js`) y zona `solid` (calzada recortada a r = 102).
+- **Sin puerta genérica** (`IDENTITY_NODOOR`): el recinto es transitable por sus vanos. `viewer.index` usa `palaceColliders` (muros, pilares, terraza, salas, torres) en lugar de un bloque macizo; hay una prueba de que se cruza por la puerta del Mediodía, los vanos laterales y el patio.
+- **Noche**: `palaceLights.js` (43 farolillos rojos emisivos `InstancedMesh` + halos aditivos `Points`, ligados a `tod.win`; las posiciones salen de la misma geometría) y ventanas de celosía encendidas. Sin luces reales.
+- **LOD1**: `mk` gana `A.raw` (geometría con color por vértice) y `A.noL1`; `viewer.js` excluye del LOD1 las piezas `noL1` (ménsulas, balaustres, columnas, losas finas) y mantiene la regla de hitos (> 5,5 m): LOD1 = 404 piezas / 7 060 tris (15 %) conservando muro, torres, terraza, salones y todos los tejados (prueba en `tests/palace.test.js`).
+- **Móvil** (`world.js` marca `b.lite`): 456 piezas / 8 196 tris (muro, torres delanteras, puerta del Mediodía, Gran Sala con columnata frontal, terraza, plaza y puerta de la Armonía; sin ménsulas, balaustres, jardines, galerías ni farolillos). Nivel 1: la línea base de `liao:11` cambia legítimamente (el palacio es otro y la zona libre mayor): tris de paseo 302 317 → 362 304, dentro de 500 k; el resto de casos idénticos. Regenerado con `WRITE_BASELINE=1 npx vitest run tests/mobileLevels.test.js -t liao:11`.
+
+### Medidas (`node scripts/palaceMetrics.mjs`, `--world 11,12,…`)
+- Gran Sala: 61 × 30,4 m de columnata, 67 × 36,4 m con aleros, 34,5 m; es la pieza más alta (el resto del recinto ≤ 31 m, la puerta del Mediodía). A 400 m subtiende 4,9° en vertical y 9,6° en horizontal, con tejado amarillo sobre fondo urbano; **no destaca por altura frente a los `cn_admin_mega` (110 m)** que flanquean la plaza (decisión de Pulido 39 que no se toca).
+- Emplazamiento sin solapes (edificios a < 6 m del muro, calles sobre el muro, agua) y avenida conectada por el eje en **23 semillas Liao** (11, 12, 14, 15–34). Generación de Liao (semillas 11, 12, 14, 21, 22): 49,5 s → 41,5 s en total (la zona libre mayor reduce edificios; ≤ +10 % cumplido). Geometría: 0,9 s por construcción en PC, 0,13 s en móvil.
+- Resto de facciones **idénticas** (`desktopHash.json` solo cambia en `liao:*`; `desktopScene.json` gana `liao:11`).
+- Tests: `tests/palace.test.js` (geometría, LOD1, lite, colisiones, luces, 4 semillas Liao), `tests/palaceViewer.test.js` (visor PC y móvil). `imperial_palace` sale de `scripts/antiguosStats.mjs` (el arquetipo antiguo de 52 m se conserva por compatibilidad).
+
+### No verificado visualmente
+Nada se ha visto en pantalla (regla del entorno): proporciones de tejados curvos (`cv`, `lift` de `hipRoof`), color de las tejas, legibilidad de las celosías, relieve de la rampa, costura del suelo del recinto con el terreno nivelado y halos nocturnos están validados solo por geometría. Riesgos: el palacio sobrepasa el objetivo de ~45 k triángulos por poco (45,9 k), la calzada de 24 m de las avenidas contiguas queda a ~8 m de las torres de esquina y en las semillas con río el recinto lo sepulta (terreno nivelado bajo la huella, 1 de 23).
+
+### Otros edificios emblema con el mismo problema (sin tocar)
+Triángulos actuales (tamaño típico): `baroque_palace` (Steiner) 1 212; `parliament_hall` (Marik) 1 798; `renaissance_palace` (Marik) 680; `norman_castle` (Davion) 2 364; `gothic_cathedral` (Davion) 2 096; `jp_palace_compound` (Kurita, 4 559 tris, ya recinto); `shrine_compound` 2 327. Los de peor relación detalle/importancia son el palacio renacentista y el barroco (cajas y cúpulas sin fachada articulada) y el parlamento de Marik.
