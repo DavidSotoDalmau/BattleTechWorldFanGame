@@ -14,6 +14,7 @@ import { applyCastleRing } from './castleRing.js';
 import { identityPass, identityProps } from './identityBuildings.js';
 import { trimProps } from './mobileProfile.js';
 import { planAirfields } from './airfield.js';
+import { planPort } from './port.js';
 export const GENERATOR_VERSION = '0.1.0';
 
 /* Modelo de mundo compartido: terreno, distritos, red viaria, parcelas/edificios, hitos, navegacion, spawns.
@@ -72,6 +73,9 @@ function* worldSteps(seed, factionId, config) {
   for (const d of districts.districts.filter((q) => q.type === 'spaceport')) { const n = nodeNear(d.cx, d.cz); spawns.aircraft.push({ x: n.x, y: n.y + .5, z: n.z, kind: 'vtol' }); }
   const world = { drive: F.drive || 'right', driveSide: F.drive === 'left' ? -1 : 1, roundabouts: graph.roundabouts, seed, faction: factionId, version: GENERATOR_VERSION, config, terrain, core, districts: districts.districts, districtAt: districts.at, landmarks: lm.landmarks, zones: lm.zones, roads: graph, roadMask: mask, buildings, farmland, props, navigation: { nodes: graph.nodes, edges: graph.edges, mechEdges: graph.edges.filter((e) => e.mechPassable).map((e) => e.id) }, spawns, castle: lm.castle ? { ...lm.castle, stats: castleStats } : null, identity: { axis: lm.axis, ...ident, stats: identityStats } };
   world.padAccess = computePadAccess(world);
+  /* Pulido 55: puerto maritimo si hay mar (config.port=false: ciudad sola; nunca en movil). RNG propio; remodela solo la huella del puerto y su acceso. */
+  world.port = null; world.portStats = null;
+  if (!P && terrain.coastX != null && !(config && config.port === false)) { const t0 = Date.now(), pr = planPort(world, S('port')); world.port = pr.port; world.portStats = { ...pr.stats, genMs: Date.now() - t0 }; }
   /* Pulido 50: aerodromos en una periferia fuera del cuadrado de la ciudad; despues de todo lo demas y con su propio RNG (la ciudad no cambia). Nunca en movil. */
   world.airfields = []; world.airfieldStats = null;
   if (!P && !(config && config.airfield === false)) { const af = planAirfields(world, S('airfield')); world.airfields = af.airfields; world.airfieldStats = af.stats; if (af.spawns.length) world.spawns.runway = af.spawns; }

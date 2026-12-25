@@ -12,7 +12,9 @@ export function generateTerrain(seed, faction, rng, config = {}) {
   const riverX = (z) => rx0 + 150 * Math.sin(z / 300 + phase) + 60 * N2.noise(z / 160, 3.1) ;
   if (hasRiver) for (let z = -half; z <= half; z += 30) river.push([riverX(z), z]);
   const riverW = 26, lake = P.lake ? { x: rng.range(220, 360) * (rng.chance(.5) ? 1 : -1), z: rng.range(-300, 300), r: 130 } : null;
-  const coastX = P.sea ? -half * .62 + 80 * N2.noise(0, 5) : -1e9;
+  /* Pulido 55: config.sea = true | false | 'auto' (por defecto: el de la faccion). Permite probar el puerto en todas las facciones; 'auto' no cambia nada. */
+  const seaOn = config.sea === true ? true : config.sea === false ? false : !!P.sea;
+  const coastX = seaOn ? -half * .62 + 80 * N2.noise(0, 5) : -1e9;
   const canals = P.canals ? [-360, -120, 130, 380].map((k) => k + rng.range(-12, 12)) : [];
   /* Pulido 50: altura base como funcion pura de (seed, x, z): la misma que rellena la rejilla de la ciudad y la que usa la periferia (aeropuertos) */
   const baseH = (x, z) => {
@@ -25,7 +27,7 @@ export function generateTerrain(seed, faction, rng, config = {}) {
     h += 3;
     if (hasRiver) { const dr = Math.abs(x - riverX(z)); h = lerp(h, 2.6, sm(150, riverW + 8, dr)); h = lerp(h, -3.2, sm(riverW + 8, riverW - 6, dr)); }
     if (lake) { const dl = Math.hypot(x - lake.x, z - lake.z); h = lerp(h, 2.4, sm(lake.r + 90, lake.r + 8, dl)); h = lerp(h, -3, sm(lake.r + 8, lake.r - 8, dl)); }
-    if (P.sea) h = lerp(h, -8, sm(coastX + 70, coastX - 30, x)) ;
+    if (seaOn) h = lerp(h, -8, sm(coastX + 70, coastX - 30, x)) ;
     for (const c of canals) { const dc = Math.abs(x - c); if (Math.abs(z) < 520) { h = lerp(h, 1.8, sm(26, 7, dc)); h = lerp(h, -2.5, sm(6, 4, dc)); } }
     return h;
   };
@@ -54,6 +56,22 @@ export function generateTerrain(seed, faction, rng, config = {}) {
   /* nivela una banda rectangular (centro, eje unitario (ux,uz), semilongitud hl, semianchura hw) a `level` con transicion suave `blend`; solo toca las periferias */
   const flattenRect = (cx, cz, ux, uz, hl, hw, level, blend) => { for (const e of exts) { const rx = Math.max(e.x0, cx - hl - hw - blend), rX = Math.min(e.x1, cx + hl + hw + blend), rz = Math.max(e.z0, cz - hl - hw - blend), rZ = Math.min(e.z1, cz + hl + hw + blend); if (rX < rx || rZ < rz) continue;
       for (let j = Math.max(0, Math.floor((rz - e.z0) / CELL)); j <= Math.min(e.h - 1, Math.ceil((rZ - e.z0) / CELL)); j++) for (let i = Math.max(0, Math.floor((rx - e.x0) / CELL)); i <= Math.min(e.w - 1, Math.ceil((rX - e.x0) / CELL)); i++) { const x = e.x0 + i * CELL, z = e.z0 + j * CELL, a = (x - cx) * ux + (z - cz) * uz, b = -(x - cx) * uz + (z - cz) * ux, d = Math.hypot(Math.max(0, Math.abs(a) - hl), Math.max(0, Math.abs(b) - hw)); if (d >= blend) continue; const o = j * e.w + i; e.H[o] = lerp(e.H[o], level, 1 - sm(0, blend, d)); } } };
+  /* Pulido 55 · remodelado de la rejilla de la CIUDAD para el puerto (solo lo llama port.js, despues de calles/edificios; sin remodelar no cambia nada).
+     snapshot/restore permiten probar un emplazamiento y deshacerlo; heightFrom(arr,x,z) = heightAt sobre una copia. */
+  const snapshot = () => H.slice(), restore = (s) => { H.set(s); };
+  const heightFrom = (A, x, z) => { let [fx, fz] = idx(x, z); fx = Math.max(0, Math.min(n - 1.001, fx)); fz = Math.max(0, Math.min(n - 1.001, fz)); const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * n + i; return (A[o] * (1 - u) + A[o + 1] * u) * (1 - v) + (A[o + n] * (1 - u) + A[o + n + 1] * u) * v; };
+  /* plataforma rectangular (ejes del mundo) a cota `level`; fuera del rectangulo el terreno que queda por encima se recorta con talud k (m de altura por m) = "daylight" de desmonte; el que queda por debajo no se rellena. Devuelve {x0,x1,z0,z1} afectado. */
+  const gradePlatform = (x0, x1, z0, z1, level, k = .5, reach = 90) => { const i0 = Math.max(0, Math.floor((x0 - reach + half) / CELL)), i1 = Math.min(n - 1, Math.ceil((x1 + reach + half) / CELL)), j0 = Math.max(0, Math.floor((z0 - reach + half) / CELL)), j1 = Math.min(n - 1, Math.ceil((z1 + reach + half) / CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = -half + i * CELL, z = -half + j * CELL, o = j * n + i, d = Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, z0 - z, z - z1)); if (d === 0) H[o] = level; else if (H[o] > level) H[o] = Math.min(H[o], level + k * d); }
+    return { x0: -half + i0 * CELL, x1: -half + i1 * CELL, z0: -half + j0 * CELL, z1: -half + j1 * CELL }; };
+  /* corredor (carretera en desmonte/terraplen): pts [[x,z]] densos (<= ~3 m) con cotas ys; dentro de hw cota exacta; fuera, talud k hacia el terreno natural en ambos sentidos. */
+  /* re-nivela solo las celdas dentro del rectangulo (tras el corredor, que puede rozar el patio) */
+  const levelRect = (x0, x1, z0, z1, level) => { const i0 = Math.max(0, Math.floor((x0 + half) / CELL)), i1 = Math.min(n - 1, Math.ceil((x1 + half) / CELL)), j0 = Math.max(0, Math.floor((z0 + half) / CELL)), j1 = Math.min(n - 1, Math.ceil((z1 + half) / CELL)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = -half + i * CELL, z = -half + j * CELL; if (x >= x0 && x <= x1 && z >= z0 && z <= z1) H[j * n + i] = level; } };
+  const gradeCorridor = (pts, ys, hw, k = .5, margin = 70) => { const R2 = (hw + margin) * (hw + margin), bd = new Float64Array(n * n).fill(1e9), by = new Float64Array(n * n), touched = []; let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;
+    for (let s = 0; s < pts.length; s++) { const [px, pz] = pts[s], y = ys[s]; const i0 = Math.max(0, Math.floor((px - hw - margin + half) / CELL)), i1 = Math.min(n - 1, Math.ceil((px + hw + margin + half) / CELL)), j0 = Math.max(0, Math.floor((pz - hw - margin + half) / CELL)), j1 = Math.min(n - 1, Math.ceil((pz + hw + margin + half) / CELL));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = -half + i * CELL, z = -half + j * CELL, d2 = (x - px) * (x - px) + (z - pz) * (z - pz); if (d2 > R2) continue; const o = j * n + i; if (d2 < bd[o] * bd[o]) { const d = Math.sqrt(d2); if (bd[o] === 1e9) touched.push(o); bd[o] = d; by[o] = y; } } }
+    for (const o of touched) { const d = bd[o], y = by[o], h0 = H[o]; let h = h0; if (d <= hw) h = y; else if (h0 > y) h = Math.min(h0, y + k * (d - hw)); else if (h0 < y) h = Math.max(h0, y - k * (d - hw)); if (h !== h0) { H[o] = h; const i = o % n, j = (o / n) | 0, x = -half + i * CELL, z = -half + j * CELL; bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); } }
+    return { x0: bx0, x1: bx1, z0: bz0, z1: bz1 }; };
   const inWorld = (x, z) => (x >= -half && x <= half && z >= -half && z <= half) || exts.some((e) => x >= e.x0 && x <= e.x1 && z >= e.z0 && z <= e.z1);
-  return { size: S, cell: CELL, exts, extend, flattenRect, inWorld, baseHeight: baseH, n, heights: H, heightAt, slopeAt, typeAt, isWater, flatten, river, hasRiver, riverWidth: riverW, lake, canals, coastX: P.sea ? coastX : null, waterLevel: 0 };
+  return { size: S, cell: CELL, exts, extend, flattenRect, inWorld, baseHeight: baseH, n, heights: H, heightAt, slopeAt, typeAt, isWater, flatten, river, hasRiver, riverWidth: riverW, lake, canals, coastX: seaOn ? coastX : null, waterLevel: 0, snapshot, restore, heightFrom, gradePlatform, gradeCorridor, levelRect };
 }
