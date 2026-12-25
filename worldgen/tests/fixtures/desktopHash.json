@@ -10,8 +10,8 @@
   "pad": "229efef38215",
   "lm": "3ef72ec5f822",
   "t0": "369e2a726da0",
-  "t1": "b78948756b10",
-  "all": "ade39a6b1344dc9b"
+  "t1": "17d8c9bd7195",
+  "all": "9122eea809ba2514"
  },
  "kurita:12": {
   "stats": "09da5d4eb448",
@@ -24,8 +24,8 @@
   "pad": "fc08f49e9c4a",
   "lm": "086ba5645c06",
   "t0": "ec7816883a1d",
-  "t1": "c1f9b9b32b1d",
-  "all": "33ce10999cdc8e7d"
+  "t1": "b1edd917107a",
+  "all": "1485841b6d484315"
  },
  "kurita:14": {
   "stats": "1d8a091b5956",
@@ -38,8 +38,8 @@
   "pad": "0b236d4bc7ed",
   "lm": "49801915b11d",
   "t0": "5ba6f0705566",
-  "t1": "d986b6d7fda1",
-  "all": "578e80bcdd1efb8f"
+  "t1": "290e56a655d0",
+  "all": "af17d25606ec307e"
  },
  "steiner:11": {
   "stats": "d7479782c9e0",
@@ -52,8 +52,8 @@
   "pad": "e85050128698",
   "lm": "687a290d735a",
   "t0": "6d555f68dba4",
-  "t1": "c8bc74ca3bbf",
-  "all": "e5e52f8b86313008"
+  "t1": "8b205a57d5df",
+  "all": "2421c3415cc3bc79"
  },
  "steiner:12": {
   "stats": "8e5cd29690c3",
@@ -65,9 +65,9 @@
   "spawns": "67f0512c6e82",
   "pad": "c10005152a23",
   "lm": "544874e6914b",
-  "t0": "a8df4d0964d6",
-  "t1": "a5051a0e10f7",
-  "all": "0a76c5fd3f7cd3a2"
+  "t0": "bac8940db686",
+  "t1": "d8afd40c8fce",
+  "all": "f7a2025463c5608e"
  },
  "steiner:14": {
   "stats": "cb5a4a348f47",
@@ -80,8 +80,8 @@
   "pad": "ce596cc6403a",
   "lm": "12483379fe78",
   "t0": "e46c76c00ca3",
-  "t1": "17aec7babe06",
-  "all": "118e73da8660bb49"
+  "t1": "c5a409f2aed8",
+  "all": "5f0bda30ee410a66"
  },
  "davion:11": {
   "stats": "db2667719811",
@@ -93,9 +93,9 @@
   "spawns": "a98fea0cb753",
   "pad": "c979ec5eaacc",
   "lm": "eafefd67c003",
-  "t0": "b5c362785905",
-  "t1": "a289b2bd1d7d",
-  "all": "cc4e2a3d748ca186"
+  "t0": "0a8e1abed42f",
+  "t1": "d9bf97e1dbfa",
+  "all": "ae3a934331253672"
  },
  "davion:12": {
   "stats": "e11e657ef4e6",
@@ -108,8 +108,8 @@
   "pad": "c2c9d8f35a73",
   "lm": "9f8727768768",
   "t0": "aa2a6c6ba6cb",
-  "t1": "8f73fc082859",
-  "all": "49ff6560e778a557"
+  "t1": "8686b86da2d7",
+  "all": "012bdcbfd207ee8b"
  },
  "davion:14": {
   "stats": "a439ae61483b",
@@ -121,9 +121,9 @@
   "spawns": "8f5afba88897",
   "pad": "eec934d8f306",
   "lm": "b089e58a9d2e",
-  "t0": "6eee2b696d6d",
-  "t1": "179ec92b984b",
-  "all": "6cecca5ecb310083"
+  "t0": "d96c5b742e92",
+  "t1": "0b6f28fb98f8",
+  "all": "fd6a654cb9fd3255"
  },
  "liao:11": {
   "stats": "3995dd18d771",
@@ -136,8 +136,8 @@
   "pad": "9b27eaa5409d",
   "lm": "6fb883c120d7",
   "t0": "31fea4dd4b74",
-  "t1": "da7deedb33ee",
-  "all": "f8d48acb6369dd8b"
+  "t1": "da6d6716d272",
+  "all": "4c8a6c1d4fe5c826"
  },
  "liao:12": {
   "stats": "136162ce4eee",
@@ -150,8 +150,8 @@
   "pad": "1730301f8923",
   "lm": "6e664d1fd145",
   "t0": "f45d4215cf89",
-  "t1": "d03c305d5ea7",
-  "all": "af1c44293aa1cef4"
+  "t1": "6205c24b5a0b",
+  "all": "25677c03cdc804fd"
  },
  "liao:14": {
   "stats": "2c576e8495ce",
@@ -164,8 +164,8 @@
   "pad": "dbb2a1cf6297",
   "lm": "b616850c090e",
   "t0": "ce25d7d69749",
-  "t1": "165cc2d436a0",
-  "all": "d73c3458b9826646"
+  "t1": "582d9ae8107f",
+  "all": "2d1fdb8a20351e4a"
  },
  "marik:11": {
   "stats": "ba1d2265103f",
@@ -178,8 +178,8 @@
   "pad": "bfb333ae673f",
   "lm": "78b53aa5e4df",
   "t0": "c1e3920d7a04",
-  "t1": "39ecc241f321",
-  "all": "35496b470263ba28"
+  "t1": "72926cdff435",
+  "all": "409a8260b297f88c"
  },
  "marik:12": {
   "stats": "4f88b30e5636",
@@ -192,8 +192,8 @@
   "pad": "495a0c7c7510",
   "lm": "65b870fa2856",
   "t0": "df873c45b01e",
-  "t1": "0f0f795e1acf",
-  "all": "b892370a4a625382"
+  "t1": "e3d6e6bdd0ff",
+  "all": "48e16eab26e9ccce"
  },
  "marik:14": {
   "stats": "54a4d96c77f6",
@@ -205,8 +205,8 @@
   "spawns": "5d0454dbd9c3",
   "pad": "6526189ee07e",
   "lm": "ef2351b7ad17",
-  "t0": "674a59bd4055",
-  "t1": "c54bdedda7d7",
-  "all": "0a553571f2308348"
+  "t0": "f467ff70d87f",
+  "t1": "5634de4ecec2",
+  "all": "fc27eeb6a23187f0"
  }
 }

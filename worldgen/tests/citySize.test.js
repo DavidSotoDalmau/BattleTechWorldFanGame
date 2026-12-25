@@ -79,7 +79,7 @@ describe('determinismo por semilla y tamano', () => {
 describe('trafico por tamano (60 s)', () => {
   for (const z of ['small', 'medium', 'metropolis']) for (const f of FACS) it(`${z}:${f}`, () => {
     const m = measure(f, 11, 60, { citySize: z }); expect(m.movPct).toBeGreaterThanOrEqual(25); expect(m.jump).toBe(0);
-    if (z === 'small') expect(m.overlap + m.parkOv).toBeLessThanOrEqual(40); else { expect(m.overlap).toBe(0); expect(m.parkOv).toBe(0); } /* small liao:11 hereda el solape con aparcados de calles de 12-13 m (trafico.js, fuera de alcance) */
+    expect(m.overlap).toBe(0); expect(m.parkOv).toBe(0); /* Pulido 61: sin solapes en ningun tamano */
     if (m.drv > 200) expect(m.okSide / m.drv).toBeGreaterThanOrEqual(.95);
   }, 240000);
 });

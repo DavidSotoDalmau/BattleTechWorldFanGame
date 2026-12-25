@@ -94,6 +94,8 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
       cars.push(it); (bk.get(e) || bk.set(e, []).get(e)).push(it);
       if (R() < .5) { const ps = pickSpot(e, dir, it); if (ps != null) { const t2 = dir > 0 ? ps.s / g.L : 1 - ps.s / g.L, pl = parkLat(e, dir * ps.side); it.t = t2; it.state = 'parked'; it.until = R() * 40; it.pside = ps.side; it.ox = g.uz * pl; it.oz = -g.ux * pl; it.parkS = ps.s; } }
       if (it.state === 'drive') { plan(it, endNode(e, dir), e); const lt = laneLat(e, dir, it.ln); it.ox = g.uz * lt; it.oz = -g.ux * lt; it.v = it.sp; }
+      /* Pulido 61: no nacer encima de un coche de otra calle (calles que se cruzan o corren muy juntas) */
+      { const gi = G(it.e), px = gi.A.x + (gi.B.x - gi.A.x) * it.t + it.ox, pz = gi.A.z + (gi.B.z - gi.A.z) * it.t + it.oz; if (cars.some((o) => { if (o === it) return false; const go = G(o.e); return Math.hypot(go.A.x + (go.B.x - go.A.x) * o.t + (o.ox || 0) - px, go.A.z + (go.B.z - go.A.z) * o.t + (o.oz || 0) - pz) < 4.5; })) { cars.pop(); const bl = bk.get(e); if (bl) bl.pop(); continue; } }
       return it; } return null; };
   nCars = Math.min(nCars, Math.round(ces.reduce((a, e) => a + e.length, 0) / 85)); /* densidad maxima: ~1 coche cada 85 m de calle */
   for (let i = 0, f = 0; i < nCars && f < 60; i++) if (!spawn()) { f++; }
@@ -148,6 +150,29 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
   const rvAdd = (n, it, mv) => { (resv.get(n) || resv.set(n, []).get(n)).push({ it, mv }); it.res = n; it.mv = mv; it.wNode = null; it.wait = 0; it.wq = 0; };
   const rvDel = (it) => { if (it.res == null) return; const a = resv.get(it.res); if (a) { const i = a.findIndex((q) => q.it === it); if (i >= 0) a.splice(i, 1); } it.res = null; };
   const lagGap = (tgt, it, gl, lv) => { const safe = 5.5 + it.v * .9; if (gl < 4.2) return 0; if (gl < safe) return Math.min(tgt, lv * (gl - 4.2) / (safe - 4.2)); return tgt; };
+  /* Pulido 61: distancia de la linea de ceda de una rama de rotonda. Con ramas muy cercanas en angulo (p. ej. 24-40 grados) y calzadas anchas, los carriles de entrada de una y de salida de la vecina se solapan junto al anillo y el coche que espera en la linea quedaba a ~2 m del que acaba de salir. Se retrasa la linea lo justo para que haya >= 4,6 m de separacion con todos los carriles de salida (desde su punto de salida hacia fuera) y con la cola de las demas ramas. */
+  const ydC = new Map(), ptAtDist = (e2, dir2, d, k) => { const g2 = G(e2), t = dir2 > 0 ? d / g2.L : 1 - d / g2.L; return at(e2, t, laneLat(e2, dir2, k)); };
+  const yieldDist = (e, dir, end, rb) => { const key = e.id + ':' + dir; let y = ydC.get(key); if (y !== undefined) return y; const y0 = rb.radius + 4.4, gE = G(e), dirIn = dir, sepMin = 4.6, maxY = Math.min(y0 + 16, gE.L * .6); y = y0;
+    const arms = (adj.get(end) || []).filter((o) => o !== e && okE(o) && !o.bridge && G(o).L > 8);
+    for (; y < maxY; y += 1) { let ok = true;
+      for (let ke = 0; ke < gE.n && ok; ke++) { const P = ptAtDist(e, dirIn, gE.L - y, ke, 'in'); /* dir>0: distancia al nudo final = L - prog */
+        for (const o of arms) { const go = G(o), dOut = legDir(o, end), r2o = Math.min(rb.radius + 3.5, go.L * .8);
+          for (let kx = 0; kx < (canGo(o, dOut) ? go.n : 0) && ok; kx++) { for (let u = r2o; u <= r2o + 30 && u < go.L; u += 3) { const Q = ptAtDist(o, dOut, u, kx, 'out'); if (Math.hypot(P[0] - Q[0], P[1] - Q[1]) < sepMin) { ok = false; break; } } }
+          if (!ok) break;
+          if (canGo(o, -legDir(o, end))) { /* cola de entrada de la otra rama a su distancia base */ const dIn = -legDir(o, end); for (let ko = 0; ko < go.n && ok; ko++) { const Q = ptAtDist(o, dIn, go.L - y0, ko, 'in'); if (Math.hypot(P[0] - Q[0], P[1] - Q[1]) < sepMin) ok = false; } } } }
+      if (ok) break; }
+    ydC.set(key, y); return y; };
+  /* Pulido 61: igual que yieldDist para nudos normales (T/Y/cruces): en ramas con angulo muy agudo (p. ej. 17 grados) los carriles de entrada de dos ramas, o el de entrada y el de salida de la vecina, se solapan a la distancia habitual de la linea de parada (nw/2 + 9,2); se retrasa la linea hasta >= 4 m de separacion (tope +14 m y 45 % del tramo). Solo cambia donde antes habia solape. */
+  const sdC = new Map();
+  const stopDist = (e, dir, end, nw) => { const key = e.id + ':' + dir; let y = sdC.get(key); if (y !== undefined) return y; const y0 = nw / 2 + 9.2, gE = G(e), sepMin = 4, maxY = Math.max(y0, Math.min(y0 + 14, gE.L * .45)); y = y0;
+    const arms = (adj.get(end) || []).filter((o) => o !== e && okE(o) && !o.bridge && G(o).L > 8);
+    if (arms.length) for (; y < maxY; y += 1) { let ok = true;
+      for (let ke = 0; ke < gE.n && ok; ke++) { const P = ptAtDist(e, dir, gE.L - y, ke);
+        for (const o of arms) { const go = G(o), dOut = legDir(o, end), dIn = -dOut, r2o = nw / 2 + 3.5, yo = (mw[end] || 8) / 2 + 9.2;
+          if (canGo(o, dOut)) for (let kx = 0; kx < go.n && ok; kx++) for (let u = r2o; u <= r2o + 30 && u < go.L; u += 3) { const Q = ptAtDist(o, dOut, u, kx); if (Math.hypot(P[0] - Q[0], P[1] - Q[1]) < sepMin) { ok = false; break; } }
+          if (ok && canGo(o, dIn) && go.L > yo) for (let ko = 0; ko < go.n && ok; ko++) { const Q = ptAtDist(o, dIn, go.L - yo, ko); if (Math.hypot(P[0] - Q[0], P[1] - Q[1]) < sepMin) ok = false; } } }
+      if (ok) break; }
+    sdC.set(key, y); return y; };
   const stepRing = (it, dt) => { const p = it.rp, rb = it.rb, rho = rb.laneRadius; let tgt = Math.min(it.sp, 5);
     const th = rbAng(rb, it); let best = 1e9, bv = 0; for (const o of ringCars) { if (o === it || o.rb !== rb) continue; const d = mod2(LS * (rbAng(rb, o) - th)) * rho; if (d > .3 && d < best && d < 32) { best = d; bv = o.v; } } if (best < 1e8) tgt = lagGap(tgt, it, best, bv);
     const [gl, lv] = lead(it, it.nx.e, it.nx.dir, p.r2 - (p.len - it.ps), 40, it.nln); if (gl < 1e8) tgt = lagGap(tgt, it, gl, lv);
@@ -174,26 +199,29 @@ export function createTraffic({ edges, nodes, hT, statics = [], nCars = 180, nPe
           else { const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u; it.x = a * it.P0[0] + b * it.C[0] + c * it.P2[0]; it.z = a * it.P0[1] + b * it.C[1] + c * it.P2[1]; tx = 2 * (1 - u) * (it.C[0] - it.P0[0]) + 2 * u * (it.P2[0] - it.C[0]); tz = 2 * (1 - u) * (it.C[1] - it.P0[1]) + 2 * u * (it.P2[1] - it.C[1]); }
         turnHd(it, Math.atan2(tx, tz), dt); return; }
       if (it.state === 'u3') {
+        /* Pulido 61: el giro en U se detiene (hasta 8 s) si un coche ajeno queda a < 3,3 m de su morro o de su centro */
+        if ((it.u3.hold || 0) < 8 && nearAny(it, 3.3)) { it.u3.hold = (it.u3.hold || 0) + dt; it.v = 0; return; }
         const q = it.u3, Lw = 2.6, kk = Math.tan(.55) / Lw, ph = q.ph, vs = ph === 1 ? -2.2 : 2.2, da = Math.abs(vs) * kk * dt, lim = [Math.PI / 2, Math.PI * 140 / 180, Math.PI][ph];
         it.v = Math.abs(vs); q.a = Math.min(lim, q.a + da); it.hd = q.hd0 + q.rs * q.a; const dd = vs * dt * (da > 0 ? 1 : 0) * (Math.abs(vs) * dt > 0 ? 1 : 1);
         it.x += Math.sin(it.hd) * dd; it.z += Math.cos(it.hd) * dd;
         if (q.a >= lim) { if (ph < 2) q.ph++; else { const g2 = G(e), t2 = Math.min(1, Math.max(0, ((it.x - g2.A.x) * g2.ux + (it.z - g2.A.z) * g2.uz) / g2.L)); it.dir = -it.dir; it.ln = 0; it.t = t2; it.ox = it.x - (g2.A.x + (g2.B.x - g2.A.x) * t2); it.oz = it.z - (g2.A.z + (g2.B.z - g2.A.z) * t2); it.state = 'drive'; it.u3 = null; it.v = 1.5; place(it, dt); } }
         return; }
       /* drive / parking */
-      const s0 = prog(it), dn = L - s0, end = endNode(e, it.dir), nw = mw[end] || e.width, stopAt = nw / 2 + 9.2, nxt = it.route[0] || null; if (nxt) pickNln(it, nxt);
+      const s0 = prog(it), dn = L - s0, end = endNode(e, it.dir), nw = mw[end] || e.width, stopAt = degC[end] >= 3 ? stopDist(e, it.dir, end, nw) : nw / 2 + 9.2, nxt = it.route[0] || null; if (nxt) pickNln(it, nxt);
       let tgt = it.sp, [gp, lv] = lead(it, e, it.dir, s0, 60, it.ln);
       if (gp > 40 && nxt && dn < 40) { const [g2, lv2] = lead(it, nxt.e, nxt.dir, -dn, 60, it.nln); if (g2 < 1e8) { gp = g2; lv = lv2; } }
       if (nxt && dn < 60 && degC[end] >= 3) { const inK = e.id + ':' + it.dir + ':' + it.ln, r0 = nw / 2 + 3.5; for (const q of resv.get(end) || []) { const o = q.it; if (o === it || o.state !== 'turn' || o.mv.inK !== inK) continue; const d = dn - r0 + o.u * o.tl; if (d > .3 && d < gp) { gp = d; lv = o.v; } } } /* el de mi fila que ya esta girando dentro del cruce cuenta como lider */
       if (gp < 1e8) { const safe = 5.5 + it.v * .9; if (gp < 4.2) tgt = 0; else if (gp < safe) tgt = Math.min(tgt, lv * (gp - 4.2) / (safe - 4.2)); }
       if (it.res === end && it.v < .1 && it.stk > 5 && dn > nw / 2 + 4) rvDel(it);
       if (g.n > 1 && it.state === 'drive') { it.lcCool = (it.lcCool || 0) - dt; /* adelantar: cambio al carril contiguo si esta libre */
-        if (it.lcCool <= 0 && gp < 5.5 + it.v * .9 + 4 && lv < it.sp - .8 && dn > 30 && s0 > 10) { const o = it.ln % 2 ? [-1, 1] : [1, -1]; for (const d of o) { const k = it.ln + d; if (k < 0 || k >= g.n) continue; let free = true; for (const q of bk.get(e) || []) if (q !== it && q.dir === it.dir && q.state !== 'parked' && (q.ln || 0) === k) { const dd = prog(q) - s0; if (dd > -12 && dd < 16) { free = false; break; } } if (free) { it.ln = k; it.lcCool = 8; break; } } } }
+        if (it.lcCool <= 0 && gp < 5.5 + it.v * .9 + 4 && lv < it.sp - .8 && dn > 30 && s0 > 10) { const o = it.ln % 2 ? [-1, 1] : [1, -1]; for (const d of o) { const k = it.ln + d; if (k < 0 || k >= g.n) continue; let free = true; for (const q of bk.get(e) || []) if (q !== it && q.dir === it.dir && q.state !== 'parked' && (q.ln || 0) === k) { const dd = prog(q) - s0; if (dd > -12 && dd < 16) { free = false; break; } } if (free) for (const q of cars) if ((q.state === 'turn' || q.state === 'ring') && q.nx && q.nx.e === e && q.nx.dir === it.dir && (q.nln || 0) === k) { free = false; break; } /* Pulido 61: los que aun giran hacia esta calle (siguen en el tramo de entrada) ocupan su carril de salida */
+          if (free) { it.ln = k; it.lcCool = 8; break; } } } }
       let latT = laneLat(e, it.dir, it.ln);
       if (!nxt && it.parkS != null && it.parkS - s0 < 30) { const pl = parkLat(e, it.dir * it.pside), [g1, bv1] = gapAhead(it, g.uz * pl - it.ox, -g.ux * pl - it.oz); if (g1 < 12 && bv1 < .3 && g1 < it.parkS - s0 + 2) { plan(it, end, e); it.state = 'drive'; } }
       if (!nxt && it.parkS != null) { const ds = it.parkS - s0; if (ds < 30) latT = parkLat(e, it.dir * it.pside); if (ds < 40) tgt = Math.min(tgt, Math.sqrt(2 * 2.8 * Math.max(0, ds)) + .15); if (ds <= .5 && it.v < .8) { it.state = 'parked'; it.until = simT + 25 + R() * 50; it.v = 0; it.ox = G(e).uz * parkLat(e, it.dir * it.pside); it.oz = -G(e).ux * parkLat(e, it.dir * it.pside); it.t = it.dir > 0 ? it.parkS / L : 1 - it.parkS / L; place(it, dt); return; } it.state = ds < 30 ? 'parking' : 'drive'; if (ds < 30) { const pl = parkLat(e, it.dir * it.pside); tgt = capSpeed(it, tgt, g.uz * pl - it.ox, -g.ux * pl - it.oz); } else tgt = capSpeed(it, tgt); }
       else if (!nxt) { tgt = capSpeed(it, tgt); /* vagar: elegir siguiente al acercarse */ if (dn < stopAt + 12 && !it.wn) { let o2 = (adj.get(end) || []).filter((o) => o !== e && canGo(o, legDir(o, end))); if (!o2.length && rbAt.has(end) && canGo(e, -it.dir)) o2 = [e]; it.wn = o2.length ? o2[Math.floor(R() * o2.length)] : null; } if (it.wn) it.route = [{ e: it.wn, dir: legDir(it.wn, end) }]; if (!it.route.length) { tgt = Math.min(tgt, Math.sqrt(2 * 3.5 * Math.max(0, dn - 9)) + .2); if (dn < 9.6 && it.v < .5 && !e.bridge && !nearAny(it, 6.5)) { const l1 = laneLat(e, it.dir, it.ln), l2 = laneLat(e, -it.dir, 0); it.state = 'u3'; it.v = 0; it.wn = null; it.u3 = { ph: 0, a: 0, rs: Math.sign((l2 - l1) * it.dir) || 1, hd0: it.hd }; } } }
       if ((nxt || it.route[0]) && !e.bridge && rbAt.has(end)) { /* rotonda: ceder el paso a los del anillo, entrar, rodear y salir */
-        const rb = rbAt.get(end), nx = it.route[0], yd = rb.radius + 4.4; tgt = capSpeed(it, tgt); pickNln(it, nx);
+        const rb = rbAt.get(end), nx = it.route[0], yd = yieldDist(e, it.dir, end, rb); tgt = capSpeed(it, tgt); pickNln(it, nx);
         const r2e = Math.min(rb.radius + 3.5, G(nx.e).L * .8), nlx = G(nx.e).n; let ahd = 0; for (const o of ringCars) if (o.nx && o.nx.e === nx.e && o.nx.dir === nx.dir && o.nln === it.nln) ahd++;
         /* Pulido 58: no entrar al anillo si la salida esta atascada (la cola del tramo de salida llega al anillo y lo bloquearia entero) */
         const exitFull = (bk.get(nx.e) || []).some((o) => o.dir === nx.dir && o.state !== 'parked' && (nlx <= 1 || (o.ln || 0) === it.nln) && prog(o) < r2e + 6 * (1 + ahd) && o.v < 2.5);
