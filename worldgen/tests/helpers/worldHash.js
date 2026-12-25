@@ -11,7 +11,7 @@ export function worldDigest(w) {
   parts.edges = w.roads.edges.map((e) => [e.id, e.a, e.b, r(e.width), e.type, r(e.length), e.lanes, e.oneway, e.parking ? 1 : 0, e.bridge ? 1 : 0]);
   parts.props = w.props.map((p) => [p.type, p.kind || '', r(p.x), r(p.z), r(p.rot ?? 0, 3), r(p.s ?? 0, 2), r(p.len ?? 0)]);
   parts.farm = [w.farmland.farms.length, w.farmland.fields.length, (w.farmland.buildings || []).length, w.farmland.farms.map((f) => [r(f.x ?? 0), r(f.z ?? 0)])];
-  parts.spawns = w.spawns;
+  { const { runway, ...sp } = w.spawns; parts.spawns = sp; } /* Pulido 50: spawns.runway es una entidad nueva (aerodromos); el resto de spawns debe ser identico */
   parts.pad = (w.padAccess || []).map((a) => a.pts.map((p) => [r(p[0]), r(p[1])]));
   parts.lm = w.landmarks.map((l) => [l.key, r(l.x), r(l.z)]);
   /* trafico: misma configuracion que viewer.js (180 coches, 260 peatones) */

@@ -18,8 +18,8 @@ const { sceneStats, applyChunkLod, renderSettings } = await import('./helpers/sc
 const { fakeCanvas } = await import('./helpers/fakeEnv.js');
 
 /* Escritorio: dev.html usa calidad 'medium' (selector por defecto) y atardecer. */
-export function measureDesktop(seed, faction, quality = 'medium') {
-  const w = generateWorld(seed, faction), v = new Viewer(fakeCanvas()); v.load(w, 'none'); v.setTod('sunset'); v.setQuality(quality);
+export function measureDesktop(seed, faction, quality = 'medium', cfg = {}) {
+  const w = generateWorld(seed, faction, cfg), v = new Viewer(fakeCanvas()); v.load(w, 'none'); v.setTod('sunset'); v.setQuality(quality);
   const out = { settings: renderSettings(v) };
   v.setCamera('aerial', true); v.cam.position.set(w.core.x + 500, 650, w.core.z + 700); v.cam.lookAt(w.core.x, 20, w.core.z); applyChunkLod(v); out.aerial = sceneStats(v);
   v.setCamera('walk', true); v.step(0); applyChunkLod(v); out.walk = sceneStats(v);
@@ -29,7 +29,7 @@ const CASES = [['kurita', 11], ['davion', 12]];
 describe('escritorio: triangulos, draw calls y ajustes de render sin cambios', () => {
   const base = existsSync(new URL('./fixtures/desktopScene.json', import.meta.url)) ? JSON.parse(readFileSync(new URL('./fixtures/desktopScene.json', import.meta.url), 'utf8')) : null;
   for (const [f, s] of CASES) it(`${f}:${s}`, () => {
-    const cur = measureDesktop(s, f);
+    const cur = measureDesktop(s, f, 'medium', { airfield: false }); /* Pulido 50: ciudad SIN aerodromo = linea base de siempre (las piezas del aerodromo se miden en airfieldScene.test.js) */
     if (process.env.WRITE_BASELINE) { const fp = new URL('./fixtures/desktopScene.json', import.meta.url), all = existsSync(fp) ? JSON.parse(readFileSync(fp, 'utf8')) : {}; all[f + ':' + s] = cur; writeFileSync(new URL('./fixtures/desktopScene.json', import.meta.url), JSON.stringify(all, null, 1) + '\n'); return; }
     expect(base, 'falta tests/fixtures/desktopScene.json').toBeTruthy(); expect(cur).toEqual(base[f + ':' + s]);
   }, 120000);

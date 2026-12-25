@@ -39,8 +39,10 @@
 - Espaciopuerto (`landing_pad`): radio 130, valla con puerta y garita, zona dura sin carreteras, cerca de hangares/almacenes, calzada de acceso.
 - Calles: fuera del casco antiguo en cuadrícula con diagonales; mallas de ejes ceremoniales por facción.
 
+- Aerodromos (Pulido 50): la ciudad (cuadrado 1800 m) NO se toca; los aerodromos viven en **periferias** (`terrain.exts`, parches pegados al borde, terreno = `baseHeight(seed,x,z)` fundido a una meseta, `terrain.inWorld`) generadas al final de `worldSteps` con RNG propio `S('airfield')` y nunca en móvil. `world.airfields`, `spawns.runway`, `config.airfield=false` = ciudad sola. `worldDigest` ignora `spawns.runway`; `viewerMetrics.test.js` mide la ciudad con `{airfield:false}` (línea base intacta) y `airfieldScene.test.js` mide las piezas nuevas. No alteres `heightAt` dentro de la ciudad ni consumas RNG antiguo.
+
 ## Pendiente
-- Aeropuerto/pistas de aterrizaje funcionales (cazas, VTOL) con ampliación del mapa si hace falta (en curso).
+- Aerodromos (Pulido 50, hecho en `wg-aeropuerto`): falta revisión visual (marcas, números, luces, terminales por facción, costura terreno-periferia) y fusionar a main (regenerar `index.html`/`indexphone.html`). Siguiente: pilotar cazas/VTOL sobre `world.airfields` (`onRunway`, `spawns.runway`, `viewer.toRunway`).
 - Planeta completo con generación al acercarse (la ciudad se incrusta en el terreno global, no al revés): prototipo del planeta primero.
 - Revisión visual de rotondas multicarril, puentes, núcleo Kurita, avenida Liao, tiendas, edificios antiguos, luces comerciales móvil.
 - Tráfico: atascos en cruces (liao 12), peatones no cruzan calles anchas, 79 solapes de aparcados davion 15.
