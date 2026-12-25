@@ -10,8 +10,8 @@
   "pad": "229efef38215",
   "lm": "3ef72ec5f822",
   "t0": "369e2a726da0",
-  "t1": "939ace3b1891",
-  "all": "aa3464e3efb9a975"
+  "t1": "b78948756b10",
+  "all": "ade39a6b1344dc9b"
  },
  "kurita:12": {
   "stats": "09da5d4eb448",
@@ -24,8 +24,8 @@
   "pad": "fc08f49e9c4a",
   "lm": "086ba5645c06",
   "t0": "ec7816883a1d",
-  "t1": "45b81b92a959",
-  "all": "5b3433cf2262f654"
+  "t1": "c1f9b9b32b1d",
+  "all": "33ce10999cdc8e7d"
  },
  "kurita:14": {
   "stats": "1d8a091b5956",
@@ -38,8 +38,8 @@
   "pad": "0b236d4bc7ed",
   "lm": "49801915b11d",
   "t0": "5ba6f0705566",
-  "t1": "ee2c506ef4e4",
-  "all": "0cde25e1bd2e3a0b"
+  "t1": "d986b6d7fda1",
+  "all": "578e80bcdd1efb8f"
  },
  "steiner:11": {
   "stats": "d7479782c9e0",
@@ -52,8 +52,8 @@
   "pad": "e85050128698",
   "lm": "687a290d735a",
   "t0": "6d555f68dba4",
-  "t1": "b2c141b05cb9",
-  "all": "f8922715bc1fcee9"
+  "t1": "c8bc74ca3bbf",
+  "all": "e5e52f8b86313008"
  },
  "steiner:12": {
   "stats": "8e5cd29690c3",
@@ -66,8 +66,8 @@
   "pad": "c10005152a23",
   "lm": "544874e6914b",
   "t0": "a8df4d0964d6",
-  "t1": "6c65667beaf1",
-  "all": "60ebd98369cd9d46"
+  "t1": "a5051a0e10f7",
+  "all": "0a76c5fd3f7cd3a2"
  },
  "steiner:14": {
   "stats": "cb5a4a348f47",
@@ -80,8 +80,8 @@
   "pad": "ce596cc6403a",
   "lm": "12483379fe78",
   "t0": "e46c76c00ca3",
-  "t1": "8e0e7e838b8d",
-  "all": "c59ce7d1263615c6"
+  "t1": "17aec7babe06",
+  "all": "118e73da8660bb49"
  },
  "davion:11": {
   "stats": "db2667719811",
@@ -94,8 +94,8 @@
   "pad": "c979ec5eaacc",
   "lm": "eafefd67c003",
   "t0": "b5c362785905",
-  "t1": "3292e4e63854",
-  "all": "06bed3218525a56d"
+  "t1": "a289b2bd1d7d",
+  "all": "cc4e2a3d748ca186"
  },
  "davion:12": {
   "stats": "e11e657ef4e6",
@@ -108,8 +108,8 @@
   "pad": "c2c9d8f35a73",
   "lm": "9f8727768768",
   "t0": "aa2a6c6ba6cb",
-  "t1": "614c0419fb72",
-  "all": "fd9df6f5ccfa194b"
+  "t1": "8f73fc082859",
+  "all": "49ff6560e778a557"
  },
  "davion:14": {
   "stats": "a439ae61483b",
@@ -122,8 +122,8 @@
   "pad": "eec934d8f306",
   "lm": "b089e58a9d2e",
   "t0": "6eee2b696d6d",
-  "t1": "d18823a445e8",
-  "all": "5e32dd29acb21506"
+  "t1": "179ec92b984b",
+  "all": "6cecca5ecb310083"
  },
  "liao:11": {
   "stats": "3995dd18d771",
@@ -136,8 +136,8 @@
   "pad": "9b27eaa5409d",
   "lm": "6fb883c120d7",
   "t0": "31fea4dd4b74",
-  "t1": "b568ed562a04",
-  "all": "9a35375668f6226c"
+  "t1": "da7deedb33ee",
+  "all": "f8d48acb6369dd8b"
  },
  "liao:12": {
   "stats": "136162ce4eee",
@@ -150,8 +150,8 @@
   "pad": "1730301f8923",
   "lm": "6e664d1fd145",
   "t0": "f45d4215cf89",
-  "t1": "fcabd4bebdca",
-  "all": "37341c913dcee693"
+  "t1": "d03c305d5ea7",
+  "all": "af1c44293aa1cef4"
  },
  "liao:14": {
   "stats": "2c576e8495ce",
@@ -164,8 +164,8 @@
   "pad": "dbb2a1cf6297",
   "lm": "b616850c090e",
   "t0": "ce25d7d69749",
-  "t1": "352f4cea76d6",
-  "all": "87a3e86178cee7ba"
+  "t1": "165cc2d436a0",
+  "all": "d73c3458b9826646"
  },
  "marik:11": {
   "stats": "ba1d2265103f",
@@ -178,8 +178,8 @@
   "pad": "bfb333ae673f",
   "lm": "78b53aa5e4df",
   "t0": "c1e3920d7a04",
-  "t1": "20092b01568a",
-  "all": "f46415586fc5ff86"
+  "t1": "39ecc241f321",
+  "all": "35496b470263ba28"
  },
  "marik:12": {
   "stats": "4f88b30e5636",
@@ -192,8 +192,8 @@
   "pad": "495a0c7c7510",
   "lm": "65b870fa2856",
   "t0": "df873c45b01e",
-  "t1": "b0dca0d10c4f",
-  "all": "ced8dff03df88a8a"
+  "t1": "0f0f795e1acf",
+  "all": "b892370a4a625382"
  },
  "marik:14": {
   "stats": "54a4d96c77f6",
@@ -206,7 +206,7 @@
   "pad": "6526189ee07e",
   "lm": "ef2351b7ad17",
   "t0": "674a59bd4055",
-  "t1": "5066d1582d64",
-  "all": "2727b0e81d914c4d"
+  "t1": "c54bdedda7d7",
+  "all": "0a553571f2308348"
  }
 }
