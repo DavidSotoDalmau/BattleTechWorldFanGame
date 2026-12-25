@@ -1,0 +1,47 @@
+{
+ "marik:11": {
+  "stats": "af98c296f49a",
+  "buildings": "3284d8deeff4",
+  "nodes": "73bcde776147",
+  "edges": "94abb9804146",
+  "props": "ac2b93f53460",
+  "farm": "850a5d041098",
+  "spawns": "42a4a518702d",
+  "port": "66772021c58c",
+  "pad": "6bea8f4e0498",
+  "lm": "78b53aa5e4df",
+  "t0": "0e2c9a8eaeeb",
+  "t1": "65779106125c",
+  "all": "0521d1eda6d2909d"
+ },
+ "marik:12": {
+  "stats": "9b6db3e50c89",
+  "buildings": "7dfeab2de4b7",
+  "nodes": "a0110719a97c",
+  "edges": "35c470549c26",
+  "props": "b0feca462ba4",
+  "farm": "9acb5190d5cb",
+  "spawns": "0c24937f3b79",
+  "port": "1ea101d71221",
+  "pad": "d511d4fdcbd4",
+  "lm": "65b870fa2856",
+  "t0": "2ce05c3b98dd",
+  "t1": "ce270ec598d5",
+  "all": "76b73d72eeaf75e6"
+ },
+ "marik:14": {
+  "stats": "47620c9f66bd",
+  "buildings": "8b6ae0f1bc26",
+  "nodes": "523bc88c1457",
+  "edges": "18ae29cf8de1",
+  "props": "7cde5ca5f4d7",
+  "farm": "4ba66defb0ec",
+  "spawns": "aedf6df9d600",
+  "port": "ae51eca0449c",
+  "pad": "0b44986bede2",
+  "lm": "ef2351b7ad17",
+  "t0": "049b07a29892",
+  "t1": "14b5fc05fb8a",
+  "all": "0c1ea4746cff467a"
+ }
+}

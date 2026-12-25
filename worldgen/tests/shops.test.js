@@ -40,7 +40,7 @@ for (const f of Object.keys(FACTIONS)) for (const s of [11, 12]) describe(`tiend
     const w = world(f, s), bs = w.buildings.filter((b) => !b.landmark && b.archetype !== 'torii'), sdf = w.roads._sdf, all = w.buildings.filter((b) => b.archetype !== 'torii'), R = all.map((b) => rectOf(b, -.05));
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { if (Math.hypot(all[i].position.x - all[j].position.x, all[i].position.z - all[j].position.z) > 160) continue; expect(sat(R[i], R[j]), all[i].id + ' x ' + all[j].id).toBe(false); }
     for (const b of bs) { const { width: ww, depth: dd } = b.dimensions; for (let x = -ww / 2; x <= ww / 2 + .01; x += Math.max(1.5, ww / Math.ceil(ww / 3))) for (let z = -dd / 2; z <= dd / 2 + .01; z += Math.max(1.5, dd / Math.ceil(dd / 3))) { const [X, Z] = wp(b, x, z);
-      expect(sdf.at(X, Z), b.id + " calzada").toBeGreaterThan(.2); const di = w.districtAt(X, Z); if (di >= 0) expect(w.districts[di].type, b.id + ' agricola').not.toBe('agricultural'); for (const q of w.zones) expect(Math.hypot(q.x - X, q.z - Z), b.id + ' zona').toBeGreaterThanOrEqual(q.r); } }
+      expect(sdf.at(X, Z), b.id + " calzada").toBeGreaterThan(.2); const di = w.districtAt(X, Z); if (di >= 0) expect(w.districts[di].type, b.id + ' agricola').not.toBe('agricultural'); for (const q of w.zones) if (!q.port) expect(Math.hypot(q.x - X, q.z - Z), b.id + ' zona').toBeGreaterThanOrEqual(q.r); } }
     for (const b of w.farmland.farms.length ? bs : []) expect(w.farmland.occupied(b.position.x, b.position.z, 0), b.id + ' granja').toBe(false);
   }, 300000);
 });

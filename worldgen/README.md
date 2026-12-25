@@ -530,3 +530,30 @@ Nada se ha visto en pantalla (regla del entorno): proporciones de tejados curvos
 
 ### Otros edificios emblema con el mismo problema (sin tocar)
 Triángulos actuales (tamaño típico): `baroque_palace` (Steiner) 1 212; `parliament_hall` (Marik) 1 798; `renaissance_palace` (Marik) 680; `norman_castle` (Davion) 2 364; `gothic_cathedral` (Davion) 2 096; `jp_palace_compound` (Kurita, 4 559 tris, ya recinto); `shrine_compound` 2 327. Los de peor relación detalle/importancia son el palacio renacentista y el barroco (cajas y cúpulas sin fachada articulada) y el parlamento de Marik.
+## Pulido 55 — puerto maritimo funcional donde hay mar (`src/port.js`, `src/portGeo.js`)
+Peticion: "si hay mar que haya puerto" (ciudades costeras, p. ej. Liga de Mundos Libres, semilla 14).
+
+### Que se construye (solo escritorio; modelo en `port.js`, malla en `portGeo.js`)
+- Sitio: tramo de costa de 248-376 m de frente, el mejor por puntuacion (edificios/props a retirar, volumen de desmonte, cercania al distrito industrial, relleno al mar). Evita carreteras, hitos, espaciopuerto, aerodromos, agricola y agua interior. Mar de serie solo en Marik; `config.sea=true|false|'auto'` lo fuerza (las otras facciones lo usan en las pruebas).
+- Terreno: plataforma a 3,4 m con talud de desmonte (k=2) contra el acantilado y relleno opcional al mar (E = 0/28/56/84 m, primero lo menos posible); calzada de acceso por Dijkstra (rasante <= ~12 %) con banco en desmonte/terraplen (`terrain.gradePlatform/gradeCorridor/levelRect/snapshot/restore`). La puerta esta en un extremo lateral del patio.
+- Muelle de cajon + 1-2 espigones (pilotes, defensas de neumatico, norays), 1-3 grues portico (animadas) y grua movil, pilas de contenedores instanciadas (1-4 alturas, paletas por faccion), almacenes (arquetipos de la ciudad), silos, tanques con cubeto, torre de control, capitania, aduana, garita, via de tren con vagones, camiones, valla con puerta, farolas (props `lamp` con `port:true`), faro con haz giratorio de noche, balizas roja/verde, boyas, rompeolas curvo y dique.
+- Barcos (4-9 por puerto + 1-3 en bahia + marina), 9 modelos <= 800 tris: portacontenedores, carguero, petrolero, remolcador, pesquero, junco, sampan, velero, lancha. Estilo por faccion: Marik contenedores; Steiner/Davion carguero clasico; Kurita/Liao juncos, sampanes y pesqueros. Cabeceo solo en PC.
+- Los edificios del puerto entran en `world.buildings` con `port:true` (misma tuberia de LOD/ventanas/luces); `world.zones` recibe zonas `port:true` (sin flores).
+
+### Decisiones
+- RNG propio `S('port')`, consumido al inicio; `planPort` corre al final de `worldSteps` (tras `padAccess`, antes de los aerodromos). `config.port=false` reproduce la ciudad antigua exacta (probado con `desktopHash.json` en Marik); mundos sin mar no llaman a `planPort`.
+- Movil: **sin puerto** (`!P`). El radio movil es 480 m y la costa esta a ~560 m del nucleo: no se veria. Nivel 1 intacto; `mobileBaseline.json` no cambia.
+- Uso de terreno: `planPort` retira edificios/props afectados (se cuentan en `world.portStats.culled`) y re-nivela solo la huella + acceso.
+- `desktopHash.json` y `desktopScene.json` NO se regeneran; el Marik con puerto tiene su propia huella `tests/fixtures/portHash.json` (generada con `WRITE_BASELINE=1` tras comprobar que las diferencias se limitan al puerto: 0 celdas de terreno fuera de la zona, 0 edificios movidos, props retirados solo en la huella).
+- `worldDigest` incluye `parts.port` solo si existe el puerto.
+
+### Medidas (`node scripts/portMetrics.mjs all`, 5 facciones x semillas 11/12/14 con `sea:true`)
+- Puerto presente en 12/15 (los 3 sin tramo valido: kurita 14, steiner 12, liao 14, por la calzada costera; **Marik 11/12/14 siempre lo tiene**). Estilos: Marik container, Steiner/Davion cargo, Kurita/Liao fishing.
+- En los 12: 0 solapes con edificios y calzadas, 0 objetos en el agua, 0 solapes propios, 0 contenedores sobre estructuras, 0 NaN, patio plano (desv. 0), acceso conectado a la red (pendiente media 0,095-0,12, maxima <= 0,20).
+- Cuentas tipicas: 1-2 espigones, 1-3 grandes grúas, 4-9 barcos, 160-300 contenedores, 1-5 edificios.
+- Escena (`tests/portScene.test.js`): el puerto anade ~28-31k tris (~0,5-0,6 % de la ciudad; presupuesto <= 12 %) y ~+60 draw calls (en `viewerMetrics` los desktopScene de kurita/davion con `{airfield:false}` no cambian).
+- Tiempo: `world.portStats.genMs` mide `planPort` aislado: ~1,1-1,7 s en Marik (del orden de +12-15 % de la generacion de la ciudad, en maquina cargada y con mucho ruido). **No se cumple el +8 %** del objetivo; optimizado ya (mascara de edificios en el Dijkstra, `gradeCorridor` con arrays tipados, saltar candidatos vecinos de un fallo). Pendiente: cachear la evaluacion de candidatos.
+- Pruebas: `tests/port.test.js` (matriz, determinismo, `port:false`/`sea:false`, la ciudad solo cambia en la huella), `tests/portScene.test.js`, `tests/desktopUnchanged.test.js` (Marik con y sin puerto). `tests/shops.test.js` ignora las zonas `port:true`.
+
+### Riesgos / no verificado
+Sin navegador (regla del entorno): no se ha visto en pantalla la orientacion de barcos y grúas, el rompeolas, el faro y su haz, las luces nocturnas, el aspecto del desmonte (taludes de hasta ~70 m de cambio en acantilado) ni los muros laterales del muelle. Una vez fusionado hay que regenerar `index.html`/`indexphone.html` (`npm run build`) y actualizar el artefacto desde la nube.
