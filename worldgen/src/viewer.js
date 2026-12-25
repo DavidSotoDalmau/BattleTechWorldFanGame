@@ -21,6 +21,7 @@ import { buildFarmland } from './farmlandMesh.js';
 import { buildAirfieldGroup, buildExtTerrain } from './airfieldGeo.js';
 import { fencePieces } from './airfield.js';
 import { buildParksGroup } from './parkGeo.js';
+import { makeParkMaterials } from './parkMats.js';
 import { palaceColliders } from './palaceCompound.js';
 import { buildPalaceLights } from './palaceLights.js';
 import { buildPortGroup } from './portGeo.js';
@@ -164,7 +165,7 @@ export class Viewer {
     g.add(this.bridgeMesh(world, F)); yield ['Construyendo edificios', .45]; this.buildingMeshes(world, F, g); yield ['Árboles, coches y farolas', .75]; this.propMeshes(world, F, g); g.add(this.pathMesh(world)); this.farm = this.P ? null : buildFarmland(this, world, g);
     if (!this.P && !/[?&]flores=0/.test(location.search)) { this.flowers = new FlowerLayer(this, world); g.add(this.flowers.group); }
     /* Pulido 52: parques, plazas y fuentes (world.parks; vacio con config.parks=false o en movil nivel 1+) */
-    if (world.parks && world.parks.length) { const pk = buildParksGroup(this, world); g.add(pk.group); this.parkApi = pk; }
+    if (world.parks && world.parks.length) { const pk = buildParksGroup(this, world, makeParkMaterials); g.add(pk.group); this.parkApi = pk; }
     /* Pulido 50: periferia y aerodromos (solo escritorio; world.airfields vacio en movil) */
     this.airfieldApi = null; if (!this.P && world.airfields && world.airfields.length) { yield ['Aerodromos', .9]; g.add(buildExtTerrain(this, world)); const ar = buildAirfieldGroup(this, world); g.add(ar.group); this.airfieldApi = ar.api; ar.api.set(this.tod ? this.tod.win : 0); }
     this.palaceApi = null; { const pl = this.P ? null : buildPalaceLights(this, world); if (pl) { g.add(pl.group); this.palaceApi = pl.api; pl.api.set(this.tod ? this.tod.win : 0); } } /* Pulido 56: farolillos del palacio de Liao */

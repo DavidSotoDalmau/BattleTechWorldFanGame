@@ -90,12 +90,12 @@ const tfOf = (b) => { const c = Math.cos(b.rotation), s = Math.sin(b.rotation); 
 
 /* parterre rectangular/eliptico con tres alturas, manchas de color por ruido */
 function fillBed(pl, rng, N, tf, base, o) {
-  const { cx, cz, hw, hd, y, th, vo = [0, 1, 2, 3], k = 0, step = .4, shape = 'rect', excl = () => false, edge = .55, hAt = null } = o, nzf = (x, z, f, off) => clamp(N.noise(x * f + off, z * f - off * .7) * .5 + .5, 0, 1);
+  const { cx, cz, hw, hd, y, th, vo = [0, 1, 2, 3], k = 0, step = .4, shape = 'rect', excl = () => false, edge = .55, hAt = null, dens = 1 } = o, nzf = (x, z, f, off) => clamp(N.noise(x * f + off, z * f - off * .7) * .5 + .5, 0, 1);
   for (let gx = -hw; gx <= hw; gx += step) for (let gz = -hd; gz <= hd; gz += step) {
     const lx = gx + rng.range(-.18, .18), lz = gz + rng.range(-.18, .18), rho = shape === 'rect' ? Math.max(Math.abs(lx) / hw, Math.abs(lz) / hd) : Math.hypot(lx / hw, lz / hd); if (rho >= 1) continue;
     const X = cx + lx, Z = cz + lz; if (excl(X, Z)) continue; const [wx, wz] = tf(X, Z);
     const tt = clamp(.5 * nzf(wx, wz, .4, k) + .5 * (1 - rho) + (rng.next() - .5) * .08, 0, 1), sp = tt < .36 ? th.low : tt < .64 ? th.mid : th.tall, P = PLANT[sp];
-    if (rng.next() > Math.min(1, (step / P.sp) ** 2) * sstep(1, edge, rho)) continue;
+    if (rng.next() > Math.min(1, (step / (P.sp / dens)) ** 2) * sstep(1, edge, rho)) continue;
     const n = nzf(wx, wz, .5, k * 3.1 + SPECIES.indexOf(sp) * 9), tq = clamp((n - .3) / .4, 0, 1); let v = tq < .5 ? vo[0] : tq < .8 ? vo[1] : tq < .95 ? vo[2] : vo[3]; if (rng.next() < .04) v = Math.floor(rng.next() * 4);
     pl.add(sp, wx, hAt ? hAt(wx, wz) + y : base + y, wz, v, rng.range(P.s[0], P.s[1]) * (1 - .15 * rho));
   }
@@ -104,7 +104,9 @@ function fillBed(pl, rng, N, tf, base, o) {
 /* Pulido 52: parterres y matas de los parques (world.parks); RNG propio y despues de todo lo anterior */
 function planParkBeds(p, world, pl, rng, N) {
   const T = world.terrain, tf = (lx, lz) => [p.x + lx * Math.cos(p.rotation) + lz * Math.sin(p.rotation), p.z - lx * Math.sin(p.rotation) + lz * Math.cos(p.rotation)], hAt = (x, z) => T.heightAt(x, z), L = p.layout, mini = p.kind === 'pocket';
-  for (const b of L.beds) fillBed(pl, rng, N, tf, 0, { cx: b.cx, cz: b.cz, hw: b.hw, hd: b.hd, y: b.y || .2, th: b.th, vo: shuf(rng), k: b.k || 0, step: mini ? .5 : .42, shape: b.shape === 'ell' ? 'ell' : 'rect', edge: .7, hAt });
+  /* Pulido 60: macizos mas densos (paso .3/.34 m = ~11/8 matas por m2, 4-11 tallos cada una) con helechos de relleno entre las flores; en jardineras elevadas las flores arrancan sobre la tierra */
+  for (const b of L.beds) { const by = b.y > .4 ? b.y + .04 : b.y || .2, o = { cx: b.cx, cz: b.cz, hw: b.hw, hd: b.hd, y: by, th: b.th, vo: shuf(rng), k: b.k || 0, step: mini ? .34 : .3, dens: 1.7, shape: b.shape === 'ell' ? 'ell' : 'rect', edge: .7, hAt }; fillBed(pl, rng, N, tf, 0, o);
+    const nf = Math.round(b.hw * b.hd * (b.shape === 'ell' ? .785 : 1) * 4 * .45); for (let i = 0; i < nf; i++) { const lx = b.cx + rng.range(-1, 1) * b.hw * .92, lz = b.cz + rng.range(-1, 1) * b.hd * .92; if (b.shape === 'ell' && ((lx - b.cx) / b.hw) ** 2 + ((lz - b.cz) / b.hd) ** 2 > .85) continue; const [wx, wz] = tf(lx, lz); pl.add('fern', wx, hAt(wx, wz) + by - .02, wz, 0, rng.range(.55, .85)); } }
   for (const q of L.plants || []) for (let i = 0; i < q.n; i++) { const a = rng.range(0, TAU), r = Math.sqrt(rng.next()) * q.r, [wx, wz] = tf(q.cx + Math.cos(a) * r, q.cz + Math.sin(a) * r); pl.add(q.sp, wx, hAt(wx, wz), wz, q.sp === 'moss' ? rng.int(0, 3) : 0, rng.range(.85, 1.3)); }
 }
 

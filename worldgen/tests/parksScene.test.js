@@ -30,3 +30,20 @@ describe('parques en la escena de escritorio', () => {
     const pc = pieces(v); expect(w.parks.length).toBeGreaterThan(0); expect(pc.bad).toBe(0); expect(pc.meshes).toBeLessThanOrEqual(5); expect(pc.tris).toBeLessThanOrEqual(w.parks.length * 860);
   }, 180000);
 });
+
+/* Pulido 60: texturas y materiales realistas en escritorio */
+describe('parques realistas (Pulido 60)', () => {
+  const STYLE_NEEDS = { barrio: ['lawn'], plaza_fuente: ['stone'], parterre: ['lawn', 'hedge'], zen: ['gravel'], chino: ['lawn', 'water'], estanque: ['lawn', 'water'], soportales: ['stone'], arboreto: ['lawn'], deportivo: ['paved'] };
+  it('todos los cubos de escritorio con textura tienen mapa y normal; sin cubo desconocido', () => {
+    const w = generateWorld(12, 'liao', { airfield: false }), v = new Viewer(fakeCanvas()); v.load(w, 'none'); const { mats, textured } = v.parkApi.api;
+    for (const k of ['lawn', 'fringe', 'ground', 'path', 'paved', 'gravel', 'stone', 'rock', 'brick', 'roof', 'wood', 'hedge', 'foliage']) { expect(textured, k).toContain(k); expect(mats[k].map, k).toBeTruthy(); expect(mats[k].normalMap, k).toBeTruthy(); }
+    expect(mats.water.normalMap).toBeTruthy(); expect(mats.fringe.transparent).toBe(true);
+    const names = new Set(); v.worldGroup.traverse((o) => { if (o.name && o.name.startsWith('park:')) { names.add(o.name.split(':')[2]); expect(o.material.map || o.material.metalness !== undefined, o.name).toBeTruthy(); } });
+    for (const n of names) expect(mats[n], n).toBeTruthy();
+  }, 180000);
+  it('presupuesto por parque: triangulos y llamadas de dibujo', () => {
+    for (const [f, s] of [['davion', 11], ['kurita', 12], ['liao', 14]]) { const w = generateWorld(s, f, { airfield: false }), v = new Viewer(fakeCanvas()); v.load(w, 'none');
+      for (const p of v.parkApi.api.parks) { expect(p.tris, `${f} ${p.id} ${p.style}`).toBeLessThan(p.kind === 'pocket' ? 2000 : p.kind === 'neigh' ? 4000 : 7500); expect(p.draws, `${f} ${p.id}`).toBeLessThanOrEqual(15); }
+      const pc = pieces(v); expect(pc.tris / 5.3e6, 'parques <= +6 % de la escena').toBeLessThan(.06); void STYLE_NEEDS; }
+  }, 240000);
+});
