@@ -18,6 +18,7 @@ import { planVenues } from './venues.js';
 import { planParks } from './parks.js';
 import { planPort } from './port.js';
 import { resolveCitySize, sizeFaction, sizeParams } from './citySize.js';
+const LITE_ARCH = ['imperial_palace', 'imperial_hall', 'temple', 'cn_gate', 'jp_castle', 'pagoda', 'cn_pagoda', 'jp_house', 'neoclassical', 'palace', 'university', 'renaissance_palace', 'domed_hall', 'government_palace', 'commercial_exchange']; /* arquetipos con version `lite` (<= 30 % de triangulos) en el perfil movil */
 export const GENERATOR_VERSION = '0.1.0';
 
 /* Modelo de mundo compartido: terreno, distritos, red viaria, parcelas/edificios, hitos, navegacion, spawns.
@@ -61,7 +62,7 @@ function* worldSteps(seed, factionId, config) {
   /* Pulido 39: elementos emblematicos de identidad (pailou, puerta, soportales, muros de contencion, chimeneas...) */
   yield ['Detalles de identidad', .72];
   const identityStats = identityPass({ T: terrain, F, Dm: districts, graph, mask, buildings, core, ident, landmarks: lm.landmarks, zones: lm.zones });
-  if (P) for (const b of buildings) if (b.archetype === 'imperial_palace') b.lite = true; /* Pulido 56: palacio imperial reducido en movil */
+  if (P) for (const b of buildings) if (LITE_ARCH.includes(b.archetype)) b.lite = true; /* Pulido 56/59: palacio, sala imperial, templo... en version `lite` en movil */
   /* zona agricola (despues de calles y edificios); la vegetacion generica no invade campos ni patios */
   yield ['Zona agrícola y vegetación', .78];
   const farmland = P ? emptyFarmland() : generateFarmland(terrain, F, districts, graph, mask, lm.zones, buildings, core, S('farmland'));

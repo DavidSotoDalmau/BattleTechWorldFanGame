@@ -11,6 +11,9 @@ const BASE = {
   imperial_palace: [452, 476, 500, 1.091, 1.1, 1.17], torii: [1156, 1156, 1156, 2.22, .983, .98], cn_courtyard: [1696, 2208, 2448, 1.021, 1.119, 1.067], cn_gate: [996, 1140, 1284, .875, .375, 1.08],
 };
 const TOL_XZ = .08, TOL_Y = .2, CAP = 1.4;
+/* Pulido 59: estos cuatro se rehicieron por completo (hallGeo/templeGeo/culturalGeo): su presupuesto de triangulos (2000-6500) lo comprueba tests/halls.test.js */
+const CAPS = { jp_house: 1.6 }; /* Pulido 59: alero curvo (hipRoof) en la casa: +10 % sobre Pulido 38 */
+const REBUILT = ['imperial_hall', 'temple', 'jp_castle', 'cn_gate'];
 const R = Object.fromEntries(ANTIGUOS.map((a) => [a, measure(geo, a, 8)]));
 
 describe('arquetipos tradicionales: inventario', () => {
@@ -20,7 +23,8 @@ for (const a of ANTIGUOS) describe(`antiguo ${a}`, () => {
   const b = BASE[a], m = R[a];
   it('geometria valida (sin NaN)', () => { expect(m.nan).toBe(false); });
   it('triangulos dentro del presupuesto (<= +40 %) y con mas detalle que antes', () => {
-    expect(m.tavg).toBeLessThanOrEqual(b[1] * CAP); expect(m.tmax).toBeLessThanOrEqual(b[2] * CAP); expect(m.tmin).toBeLessThanOrEqual(b[0] * CAP); expect(m.tavg).toBeGreaterThan(b[1] * 1.1);
+    if (REBUILT.includes(a)) { expect(m.tavg).toBeGreaterThan(b[1] * 1.5); expect(m.tmax).toBeLessThanOrEqual(8200); return; }
+    const cap = CAPS[a] || CAP; expect(m.tavg).toBeLessThanOrEqual(b[1] * cap); expect(m.tmax).toBeLessThanOrEqual(b[2] * cap); expect(m.tmin).toBeLessThanOrEqual(b[0] * cap); expect(m.tavg).toBeGreaterThan(b[1] * 1.1);
   });
   it('mantiene la huella: caja dentro de la envolvente anterior + tolerancia', () => {
     /* envolvente = la mayor entre la huella declarada (1,0) y la que ya ocupaba el arquetipo */

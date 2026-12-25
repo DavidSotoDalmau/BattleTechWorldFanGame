@@ -9,7 +9,7 @@
    "tris": 4244091,
    "shadowDraws": 106,
    "shadowTris": 2645784,
-   "geoMB": 232.3,
+   "geoMB": 235.7,
    "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 7,
@@ -28,8 +28,8 @@
    "draws": 129,
    "tris": 3640261,
    "shadowDraws": 143,
-   "shadowTris": 2160883,
-   "geoMB": 176.2,
+   "shadowTris": 2163756,
+   "geoMB": 178.9,
    "texMB": 31.8,
    "byMat": {
     "MeshBasicMaterial": 7,
