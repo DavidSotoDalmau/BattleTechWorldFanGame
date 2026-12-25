@@ -39,7 +39,7 @@ describe('determinismo y compatibilidad', () => {
   it('mismo resultado dos veces', () => { const a = generateWorld(14, 'steiner', { airfield: false }), b = generateWorld(14, 'steiner', { airfield: false }); expect(JSON.stringify(a.venues)).toBe(JSON.stringify(b.venues)); expect(JSON.stringify(a.venueSitters)).toBe(JSON.stringify(b.venueSitters)); }, 120000);
   const base = JSON.parse(readFileSync(new URL('./fixtures/noVenuesHash.json', import.meta.url), 'utf8'));
   for (const [f, s] of [['kurita', 11], ['davion', 12]]) it(`config.venues=false reproduce la ciudad de antes (${f}:${s}) y con locales solo cambian stats/buildings`, () => {
-    const off = generateWorld(s, f, { venues: false }), on = generateWorld(s, f), d0 = worldDigest(off), d1 = worldDigest(on);
+    const off = generateWorld(s, f, { venues: false, parks: false }), on = generateWorld(s, f, { parks: false }), d0 = worldDigest(off), d1 = worldDigest(on);
     expect(d0).toEqual(base[f + ':' + s]); expect(off.venues).toEqual([]);
     for (const k of Object.keys(d0)) if (!['stats', 'buildings', 'all'].includes(k)) expect(d1[k], k).toBe(d0[k]);
     const orig = on.buildings.filter((b) => b.archetype !== 'venue'); expect(orig.map((b) => b.id)).toEqual(off.buildings.map((b) => b.id));

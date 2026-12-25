@@ -6,6 +6,7 @@
    Cada local lleva su marco local (origen en el centro de la fachada, x a lo largo del muro, +z hacia la calle), mobiliario de terraza en
    coordenadas de mundo ya filtrado contra calzada, edificios, props, cruces y pasos de peatones, rotulos con nombre inventado, clientes y cola.
    `config.venues=false` no llama a este modulo: la ciudad es exactamente la de antes. */
+import { parkObb } from './parks.js';
 import { roadSdf } from './roadSdf.js';
 import { shopSidesOf } from './frontSides.js';
 import { shopRowLayout } from './mallGeo.js';
@@ -89,6 +90,7 @@ export function planVenues(world, rng, P = null) {
   const BK = 48, bgrid = new Map(), put = (r) => { for (let i = Math.floor((r.x - 60) / BK); i <= Math.floor((r.x + 60) / BK); i++) for (let j = Math.floor((r.z - 60) / BK); j <= Math.floor((r.z + 60) / BK); j++) { const k = i + ',' + j; (bgrid.get(k) || bgrid.set(k, []).get(k)).push(r); } };
   const bhit = (r, skip) => { for (let i = Math.floor((r.x - 60) / BK); i <= Math.floor((r.x + 60) / BK); i++) for (let j = Math.floor((r.z - 60) / BK); j <= Math.floor((r.z + 60) / BK); j++) for (const q of bgrid.get(i + ',' + j) || []) if (q.id !== skip && sat(r, q)) return true; return false; };
   for (const b of world.buildings) { const r = rectOf(b.position.x, b.position.z, b.rotation, b.dimensions.width, b.dimensions.depth); r.id = b.id; put(r); }
+  for (const p of world.parks || []) { const r = parkObb(p, 1.5); r.id = p.id; put(r); } /* Pulido 52+54: los parques son solares ocupados */
   const pointInB = (x, z, m) => { const l = bgrid.get(Math.floor(x / BK) + ',' + Math.floor(z / BK)); if (l) for (const q of l) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx * q.tx + dz * q.tz) < q.hw + m && Math.abs(-dx * q.tz + dz * q.tx) < q.hd + m) return true; } return false; };
   const CS = world.castle, zones = world.zones || [];
   const freeSpot = (x, z) => hT(x, z) > 1.3 && sdf.at(x, z) >= 1.7 && !(CS && inEsplanade(CS, x, z, -1)) && !zones.some((q) => q.hard && Math.hypot(q.x - x, q.z - z) < q.r + 2);
