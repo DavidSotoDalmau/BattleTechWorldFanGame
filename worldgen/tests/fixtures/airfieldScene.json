@@ -1,19 +1,19 @@
 {
  "kurita:11": {
   "pieces": {
-   "tris": 255694,
+   "tris": 255946,
    "meshes": 29
   },
   "runwayView": {
-   "draws": 88,
-   "tris": 4108932,
-   "shadowDraws": 93,
-   "shadowTris": 2513720,
-   "geoMB": 229.8,
-   "texMB": 26.6,
+   "draws": 97,
+   "tris": 4243939,
+   "shadowDraws": 106,
+   "shadowTris": 2645632,
+   "geoMB": 232.3,
+   "texMB": 35,
    "byMat": {
-    "MeshBasicMaterial": 6,
-    "MeshStandardMaterial": 80,
+    "MeshBasicMaterial": 7,
+    "MeshStandardMaterial": 88,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
@@ -21,19 +21,19 @@
  },
  "davion:12": {
   "pieces": {
-   "tris": 257502,
+   "tris": 257508,
    "meshes": 28
   },
   "runwayView": {
-   "draws": 126,
-   "tris": 3426120,
-   "shadowDraws": 128,
-   "shadowTris": 1946216,
-   "geoMB": 164.3,
-   "texMB": 26.9,
+   "draws": 129,
+   "tris": 3638641,
+   "shadowDraws": 143,
+   "shadowTris": 2159263,
+   "geoMB": 176.2,
+   "texMB": 31.8,
    "byMat": {
-    "MeshBasicMaterial": 6,
-    "MeshStandardMaterial": 118,
+    "MeshBasicMaterial": 7,
+    "MeshStandardMaterial": 120,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
