@@ -58,6 +58,7 @@ describe('escalado dinamico v2 (ventana ~1 s, 26/32 fps, histeresis) y bajada au
 describe('nivel 1 (seguro) identico al perfil de Pulido 47', () => {
   for (const [f, s] of ALL) it(`${f}:${s}: huella del mundo y metricas de escena iguales a la linea base`, async () => {
     const P = levelProfile(1, {}), m = await measureMobile(s, f, P, { digest: true }), b = base.cases[f + ':' + s];
+    if (process.env.WRITE_BASELINE) { /* regenerar tras un cambio legitimo y revisado (p.ej. Pulido 49: LOD1 de hitos) */ for (const k of ['aerial', 'walk', 'fly']) for (const q of ['tris', 'draws', 'geoMB', 'texMB']) b[k][q] = m[k][q]; b.digest = m.digest; b.budget = m.budget.got; (await import('node:fs')).writeFileSync(new URL('./fixtures/mobileBaseline.json', import.meta.url), JSON.stringify(base, null, 1) + '\n'); }
     expect(m.digest).toEqual(b.digest); expect(m.budget.got).toEqual(b.budget);
     for (const k of ['aerial', 'walk', 'fly']) { expect(m[k].tris, k).toBe(b[k].tris); expect(m[k].draws, k).toBe(b[k].draws); expect(m[k].geoMB, k).toBe(b[k].geoMB); expect(m[k].texMB, k).toBe(b[k].texMB); }
     expect(m.commercial).toBe(null); expect(m.blob).toBe(0); expect(m.settings).toMatchObject({ pixelRatio: 1, shadowsEnabled: false, antialias: false, lights: 2 }); }, 240000);
