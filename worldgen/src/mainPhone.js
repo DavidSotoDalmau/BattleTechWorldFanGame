@@ -43,10 +43,20 @@ const TODS = ['morning', 'noon', 'sunset', 'night'], TODN = { morning: 'Mañana'
 
 /* Capacidades del GPU antes de crear el renderer real */
 export function probeCaps() {
-  try { const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'); if (!gl) return { webgl: false };
-    const caps = { webgl: true, webgl2: typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext, maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE), maxVertexUniforms: gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) * 4 };
-    caps.uint32 = caps.webgl2 || !!gl.getExtension('OES_element_index_uint'); gl.getExtension('WEBGL_lose_context')?.loseContext(); return caps;
-  } catch (e) { return { webgl: false, error: String(e) }; }
+  /* Sondeo de WebGL robusto: prueba varios atributos/contextos y recoge el motivo del fallo (webglcontextcreationerror). */
+  const why = [];
+  const tries = [['webgl2', {}], ['webgl', {}], ['webgl', { failIfMajorPerformanceCaveat: false, powerPreference: 'default', antialias: false }], ['experimental-webgl', {}]];
+  for (const [kind, attrs] of tries) {
+    try {
+      const c = document.createElement('canvas'); c.addEventListener('webglcontextcreationerror', (e) => why.push(kind + ': ' + (e.statusMessage || 'sin mensaje')));
+      const gl = c.getContext(kind, attrs); if (!gl) { why.push(kind + ': null'); continue; }
+      const caps = { webgl: true, webgl2: typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext, maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE), maxVertexUniforms: gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) * 4 };
+      caps.uint32 = caps.webgl2 || !!gl.getExtension('OES_element_index_uint');
+      try { const dbg = gl.getExtension('WEBGL_debug_renderer_info'); caps.gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : String(gl.getParameter(gl.RENDERER)); } catch (e) { /* sin info de GPU */ }
+      gl.getExtension('WEBGL_lose_context')?.loseContext(); return caps;
+    } catch (e) { why.push(kind + ': ' + String(e)); }
+  }
+  return { webgl: false, why: why.join(' | ') };
 }
 
 export function startPhone() {
@@ -99,12 +109,12 @@ export function startPhone() {
     if (S.busy) return; S.busy = true; loadEl.style.display = 'flex'; errEl.style.display = 'none'; $('panel').classList.remove('open');
     const seed = +$('seed').value || 1, faction = fs.value;
     try {
-      S.caps = S.caps || probeCaps(); if (!S.caps.webgl) throw Object.assign(new Error('WebGL no está disponible en este navegador (o está desactivado en los ajustes).'), { fatal: true });
+      S.caps = S.caps || probeCaps(); if (!S.caps.webgl) { /* el sondeo falla pero el renderer real aún puede crearse: se sigue con límites conservadores y, si también falla, el error incluye el motivo */ S.diag = S.caps.why || ''; S.caps = { webgl: true, webgl2: false, maxTextureSize: 4096, maxVertexUniforms: 1024, uint32: false, probeFailed: true }; }
       const P = levelProfile(level, S.caps); S.level = level; $('lvl').value = Math.min(MAX_UI_LEVEL, level);
       if (S.viewer) S.viewer.paused = true;
       progress('Generando el mundo…', 0);
       const world = await generateWorldAsync(seed, faction, { river: $('river').value, profile: P }, (t, f) => progress(t + '…', f * .55), () => tick(0));
-      if (!S.viewer) { progress('Iniciando gráficos…', .56); await tick(30); try { S.viewer = new Viewer(canvas, P); } catch (e) { throw Object.assign(e, { fatal: true, gfx: true }); } S.viewer.paused = true; wireViewer(S.viewer); }
+      if (!S.viewer) { progress('Iniciando gráficos…', .56); await tick(30); try { S.viewer = new Viewer(canvas, P); } catch (e) { try { e.message = String(e.message || e) + ' [WebGL: ' + (S.diag || 'sin detalle del sondeo') + '; pantalla ' + innerWidth + 'x' + innerHeight + ' dpr ' + devicePixelRatio + ']'; } catch (_) { /* mensaje de solo lectura */ } throw Object.assign(e, { fatal: true, gfx: true }); } S.viewer.paused = true; wireViewer(S.viewer); }
       const v = S.viewer; v.P = P; v.noDynRes = !$('chkDyn').checked; v.noUint32 = S.caps.uint32 === false;
       await v.loadAsync(world, 'none', (t, f) => progress(t + '…', .6 + f * .4), () => tick(0));
       S.world = world; window.world = world; window.viewer = v; v.setTod(S.tod); v.setQuality('low'); setMode(S.mode, true);
