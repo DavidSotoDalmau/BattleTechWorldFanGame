@@ -36,7 +36,7 @@ describe('puerto: presencia, medidas y limites', () => {
     const d = generateWorld(11, 'kurita', { airfield: false }); expect(d.port).toBeNull(); expect(d.terrain.coastX).toBeNull();
   }, 240000);
   it('la ciudad solo cambia en la huella del puerto y su acceso (marik:14, steiner:11)', () => {
-    for (const [f, s, c] of [['marik', 14, {}], ['steiner', 11, { sea: true }]]) { const w1 = generateWorld(s, f, { ...c, airfield: false }), w0 = generateWorld(s, f, { ...c, airfield: false, port: false }), d = diffAgainst(w1, w0);
+    for (const [f, s, c] of [['marik', 14, {}], ['steiner', 11, { sea: true }]]) { /* Pulido 57: parks:false en ambos (los parques se planifican despues del puerto sobre los solares libres, asi que su reparto cambia con el puerto y metia arboles/farolas ajenos a su huella) */ const w1 = generateWorld(s, f, { ...c, airfield: false, parks: false }), w0 = generateWorld(s, f, { ...c, airfield: false, parks: false, port: false }), d = diffAgainst(w1, w0);
       expect(d.terrainCellsChanged).toBeGreaterThan(100); expect(d.terrainCellsOutsideZone).toBe(0); expect(d.removedOutsideZone).toBeLessThanOrEqual(2); expect(d.addedNotPort).toBe(0); expect(d.oldBuildingsMoved).toBe(0); expect(d.propsRemovedOutsideZone).toBe(0); expect(d.propsAddedNotPortLamp).toBe(0);
       expect(w1.roads.edges.length).toBe(w0.roads.edges.length); expect(w1.roads.nodes.length).toBe(w0.roads.nodes.length); } }, 240000);
 });

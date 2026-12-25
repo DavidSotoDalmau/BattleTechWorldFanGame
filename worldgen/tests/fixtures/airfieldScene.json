@@ -6,9 +6,9 @@
   },
   "runwayView": {
    "draws": 97,
-   "tris": 4243939,
+   "tris": 4244091,
    "shadowDraws": 106,
-   "shadowTris": 2645632,
+   "shadowTris": 2645784,
    "geoMB": 232.3,
    "texMB": 35,
    "byMat": {
@@ -26,9 +26,9 @@
   },
   "runwayView": {
    "draws": 129,
-   "tris": 3638641,
+   "tris": 3640261,
    "shadowDraws": 143,
-   "shadowTris": 2159263,
+   "shadowTris": 2160883,
    "geoMB": 176.2,
    "texMB": 31.8,
    "byMat": {

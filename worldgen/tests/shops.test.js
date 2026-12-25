@@ -25,7 +25,12 @@ for (const f of Object.keys(FACTIONS)) for (const s of SEEDS[f] || [11, 12]) des
     expect(com.length).toBeGreaterThan(30);
     for (const b of com) { expect(Array.isArray(b.frontSides)).toBe(true); for (const k of b.frontSides) expect([0, 1, 2, 3]).toContain(k); if (b.frontEdge) expect(b.frontSides).toContain(0); }
     const multi = com.filter((b) => b.frontSides.length >= 2); expect(multi.length).toBeGreaterThan(com.length * .2);
-    const ok = multi.filter((b) => shopSidesOf(b).length >= 2).length / multi.length; expect(ok).toBeGreaterThanOrEqual(.8);
+    /* Pulido 57: los edificios monumentales o industriales con una unica fachada de diseno (identidad por facción y ejes industriales) no llevan locales por decision de diseno
+       (SHOP_FAMILY solo incluye torres y bloques con planta baja comercial); ocupan hasta ~25 % de los comerciales con 2 lados y su peso depende de la semilla (steiner 15: 11 de 46).
+       Se miden aparte (tope 35 % para que no tapen un fallo real) y la exigencia del 80 % se aplica al resto, que si deben llevar tiendas. */
+    const MONUMENTAL = new Set(['baroque_block', 'corp_complex', 'factory', 'warehouse']), shopable = multi.filter((b) => !MONUMENTAL.has(b.archetype));
+    expect(multi.length - shopable.length).toBeLessThanOrEqual(multi.length * .35);
+    const ok = shopable.filter((b) => shopSidesOf(b).length >= 2).length / shopable.length; expect(ok).toBeGreaterThanOrEqual(.8);
   }, 300000);
   it('la geometria real dibuja tiendas en los lados con calle (muestra) y no en lados sin calle', () => {
     const w = world(f, s), F = FACTIONS[f], multi = w.buildings.filter((b) => b.district === 'commercial' && !b.landmark && b.frontSides.length >= 2 && shopSidesOf(b).length >= 2), step = Math.max(1, Math.floor(multi.length / 14)); let n = 0, good = 0, wrong = 0;

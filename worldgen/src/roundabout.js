@@ -182,7 +182,8 @@ export function roundaboutLamps(world) {
           const l = { type: 'lamp', x, y: T.heightAt(x, z) + .15, z, rot: Math.atan2(-Math.cos(a), -Math.sin(a)), banner: false, rb: r.node }; mine.push(l); out.push(l); done = true; break; }
         if (done && f === .5) break; } }
     /* respaldo: si las bocas anchas se funden y casi no queda acera en el anillo, farolas en la acera de cada rama junto a la entrada */
-    for (const ar of r.arms) { if (mine.length >= 4) break; for (const sg of [1, -1]) { if (mine.length >= 4) break; const o = [Math.cos(ar.ang), Math.sin(ar.ang)], tn = [-o[1], o[0]], s0 = r.radius + 7, l = sg * (ar.hw + .9), x = r.x + o[0] * s0 + tn[0] * l, z = r.z + o[1] * s0 + tn[1] * l;
+    /* Pulido 57: con 5+ ramas anchas (hw 7-11 m) sobre un anillo pequeno las bocas se funden y no queda acera cerca: se prueban varias distancias a lo largo de cada rama (hasta radio+24 m) */
+    for (const ds of [7, 11, 15, 20, 24]) for (const ar of r.arms) { const cap = ds === 7 ? 4 : 3; /* solo la pasada original llega a 4; las lejanas solo rellenan hasta el minimo de 3 (no cambian los anillos que ya los tenian) */ if (mine.length >= cap) break; for (const sg of [1, -1]) { if (mine.length >= cap) break; const o = [Math.cos(ar.ang), Math.sin(ar.ang)], tn = [-o[1], o[0]], s0 = r.radius + ds, l = sg * (ar.hw + .9), x = r.x + o[0] * s0 + tn[0] * l, z = r.z + o[1] * s0 + tn[1] * l;
         if (sdf) { const sd = sdf.at(x, z); if (!(sd > .5 && sd < 2.6)) continue; } if (T.heightAt(x, z) < 1.4 || mine.some((q) => Math.hypot(q.x - x, q.z - z) < 7)) continue;
         const l2 = { type: 'lamp', x, y: T.heightAt(x, z) + .15, z, rot: Math.atan2(-tn[0] * sg, -tn[1] * sg), banner: false, rb: r.node }; mine.push(l2); out.push(l2); } } }
   return out;
