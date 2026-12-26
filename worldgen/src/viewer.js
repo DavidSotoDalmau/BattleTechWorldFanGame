@@ -220,8 +220,10 @@ export class Viewer {
   waterMesh(w) {
     const SZ = w.terrain.size, mkOld = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), new SM({ color: '#2d5f7a', roughness: .06, metalness: .25, transparent: true, opacity: .86 })); m.rotation.x = -Math.PI / 2; m.position.y = -.05; return m; };
     if (this.P) return mkOld();
-    const N = 384, DMAX = 8, data = new Uint8Array(N * N * 4), T = w.terrain;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) / N * SZ - SZ / 2, z = (j + .5) / N * SZ - SZ / 2, d = Math.max(0, Math.min(DMAX, -.05 - T.heightAt(x, z))), k = (j * N + i) * 4; data[k] = Math.round(d / DMAX * 255); data[k + 3] = 255; }
+    const N = 384, DMAX = 8, data = new Uint8Array(N * N * 4), T = w.terrain, RV = T.river || [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) / N * SZ - SZ / 2, z = (j + .5) / N * SZ - SZ / 2, d = Math.max(0, Math.min(DMAX, -.05 - T.heightAt(x, z))), k = (j * N + i) * 4; data[k] = Math.round(d / DMAX * 255);
+      let fx = 0, fz = 0, mk = 0; if (T.hasRiver && d > 0 && RV.length > 2) { const q = Math.max(1, Math.min(RV.length - 2, Math.round((z + SZ / 2) / 30))), a = RV[q - 1], b = RV[q + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, dr = Math.abs(x - RV[q][0]); fx = dx / l; fz = dz / l; mk = Math.max(0, Math.min(1, (T.riverWidth + 22 - dr) / 14)); } /* corriente: hacia +z siguiendo la tangente del cauce */
+      data[k + 1] = Math.round((fx * .5 + .5) * 255); data[k + 2] = Math.round((fz * .5 + .5) * 255); data[k + 3] = Math.round(mk * 255); }
     const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
     const U = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tDepth: { value: tex }, size: { value: SZ }, dmax: { value: DMAX }, time: { value: 0 }, sunDir: { value: new THREE.Vector3(.3, 1, .3).normalize() }, sunCol: { value: new THREE.Color('#fff6e6') }, skyTop: { value: new THREE.Color('#3f7fd0') }, skyHor: { value: new THREE.Color('#9ec3e0') }, shallow: { value: new THREE.Color('#3fa7a0') }, deep: { value: new THREE.Color('#0d3552') }, amb: { value: 1 } }]);
     const mat = new THREE.ShaderMaterial({ uniforms: U, fog: true, transparent: true, depthWrite: false,
@@ -235,17 +237,21 @@ export class Viewer {
         for (int i = 0; i < 5; i++) { vec2 d = normalize(W[i].xy); float k = W[i].z, ph = dot(d, p) * k + t * W[i].w, a = .045 / (.6 + k); g += d * k * a * cos(ph); } return g; }
       void main(){
         vec2 uv = vW.xz / size + .5; if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) discard;
-        float depth = texture2D(tDepth, uv).r * dmax; if (depth < .02) discard;
+        vec4 tx = texture2D(tDepth, uv); float depth = tx.r * dmax; if (depth < .02) discard;
+        float mask = tx.a; vec2 F = (tx.gb * 2. - 1.) * mask * 1.7; /* corriente (m/s) solo en el rio */
+        float ph0 = fract(time * .22), ph1 = fract(time * .22 + .5), w0 = 1. - abs(2. * ph0 - 1.), w1 = 1. - abs(2. * ph1 - 1.);
+        vec2 P0 = vW.xz - F * ph0 * 4.5, P1 = vW.xz - F * ph1 * 4.5, Fd = normalize(F + vec2(1e-4)), Fp = vec2(-Fd.y, Fd.x);
         float dist = length(cameraPosition - vW), fade = 1. / (1. + dist / 140.);
-        vec2 g = waves(vW.xz, time) * fade + (vec2(vn(vW.xz * 1.7 + time * .3), vn(vW.xz * 1.7 - time * .25 + 9.)) - .5) * .06 * fade;
+        vec2 g = (waves(P0, time) * w0 + waves(P1, time) * w1) * fade * (1. + .7 * mask) + (vec2(vn(P0 * 1.7 + time * .3), vn(P0 * 1.7 - time * .25 + 9.)) - .5) * .06 * fade * w0 + (vec2(vn(P1 * 1.7 + time * .3), vn(P1 * 1.7 - time * .25 + 9.)) - .5) * .06 * fade * w1;
+        float streak = 0.; if (mask > .01) { vec2 A = vec2(dot(P0, Fd) * .35, dot(P0, Fp) * 2.4), B = vec2(dot(P1, Fd) * .35, dot(P1, Fp) * 2.4); streak = (vn(A * 1.) * w0 + vn(B * 1.) * w1) * mask * fade * 1.4 + (vn(A * 2.7) * w0 + vn(B * 2.7) * w1) * mask * fade * .6; }
         vec3 n = normalize(vec3(-g.x * 1.6, 1., -g.y * 1.6)), V = normalize(cameraPosition - vW), R = reflect(-V, n);
         float fr = .03 + .97 * pow(1. - max(dot(n, vec3(0., 1., 0.) * .0 + V), 0.), 5.); fr = clamp(fr * .9 + .05, 0., 1.);
         vec3 sky = mix(skyHor, skyTop, pow(clamp(R.y, 0., 1.), .6)) * amb;
         float dk = 1. - exp(-depth * .5); vec3 body = mix(shallow, deep, dk) * mix(.55, 1., amb);
         body *= .85 + .3 * vn(vW.xz * .09 + time * .02); /* turbidez suave */
-        vec3 col = mix(body, sky, fr);
+        vec3 col = mix(body, sky, fr); col *= 1. + (streak - .55) * .45; /* estrias de corriente */
         float sp = pow(max(dot(R, normalize(sunDir)), 0.), 900.) * 3.2 + pow(max(dot(R, normalize(sunDir)), 0.), 60.) * .12; col += sunCol * sp * amb;
-        float shore = 1. - smoothstep(.0, .7, depth), nz = vn(vW.xz * 2.3 + vec2(time * .12, -time * .09)) * .6 + vn(vW.xz * 6. - time * .15) * .4;
+        float shore = 1. - smoothstep(.0, .7, depth), nz = (vn(P0 * 2.3 + vec2(time * .12, -time * .09)) * .6 + vn(P0 * 6. - time * .15) * .4) * w0 + (vn(P1 * 2.3 + vec2(time * .12, -time * .09)) * .6 + vn(P1 * 6. - time * .15) * .4) * w1;
         float band = smoothstep(.3, .75, nz + shore * .75 + .08 * sin(time * 1.3 + nz * 6.)) * shore; col = mix(col, vec3(.93, .96, .97) * mix(.5, 1., amb), clamp(band * .85, 0., .9));
         float a = mix(.5, .97, 1. - exp(-depth * 1.6)) * smoothstep(.02, .25, depth); a = max(a, band * .9 * smoothstep(.02, .15, depth));
         gl_FragColor = vec4(col, a);
