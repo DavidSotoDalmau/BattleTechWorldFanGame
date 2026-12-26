@@ -45,7 +45,7 @@ describe('interiores: malla, presupuesto y dispose', () => {
       const p = planInterior(W(7, fac), b); if (!p.enterable) continue; const k = Math.min(1, p.nFloors - 1), ss = [];
       for (const kk of new Set([0, k, Math.min(p.nFloors - 1, k + 1)])) ss.push(buildStorey(p, kk, mats));
       const tris = ss.reduce((a, s) => a + s.tris, 0), draws = ss.reduce((a, s) => a + s.draws, 0); rows.push([b.archetype, tris, draws]);
-      expect(tris, b.archetype).toBeLessThan(150000); expect(draws, b.archetype).toBeLessThanOrEqual(40);
+      expect(tris, b.archetype).toBeLessThan(250000); expect(draws, b.archetype).toBeLessThanOrEqual(40);
       let freed = 0; for (const s of ss) for (const m of s.group.children) { const d = m.geometry.dispose.bind(m.geometry); m.geometry.dispose = () => { freed++; d(); }; } const total = ss.reduce((a, s) => a + s.group.children.length, 0); ss.forEach((s) => s.dispose()); expect(freed).toBe(total);
     }
     expect(rows.length).toBeGreaterThan(30);

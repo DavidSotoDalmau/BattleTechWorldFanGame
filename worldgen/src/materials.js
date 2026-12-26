@@ -54,15 +54,19 @@ export function procTex(kind) {
 /* Detalle triplanar en espacio mundo con texturas reales (albedo normalizado + rugosidad, normal GL).
    o: { a:id, b:id (caras empinadas o, con selB, zonas claras del vertex color), scaleA, scaleB, str, nk (fuerza normal), streak, fade, wet, selB } */
 let UID = 0;
+/* Pulido 65: en la ciudad incrustada en el planeta el modelo lleva la traslacion relativa a la camara (origen flotante), asi que la
+   posicion de mundo cambia cada fotograma y las texturas triplanares 'nadaban'. uWPInv (inversa de la matriz del grupo; identidad en el
+   visor de ciudades) devuelve coordenadas estables de la ciudad. */
+export const WP_INV = { value: new THREE.Matrix4() };
 export function addDetail(mat, o) {
   const macro = procTex('plaster');
   const u = { dA: { value: realTex(o.a, 'd') }, nA: { value: realTex(o.a, 'n') }, dB: { value: realTex(o.b || o.a, 'd') }, nB: { value: realTex(o.b || o.a, 'n') }, dM: { value: macro }, sA: { value: o.scaleA || .4 }, sB: { value: o.scaleB || .3 }, str: { value: o.str ?? .9 }, nk: { value: o.nk ?? 1 }, streak: { value: o.streak ?? 0 }, fadeD: { value: o.fade ?? 260 }, wet: o.wet || { value: 0 }, neon: o.neon || { value: 0 } };
   if (o.road) Object.assign(u, { rmask: { value: o.road.tex }, rmSize: { value: o.road.size }, rmHalf: { value: o.road.half }, dR: { value: realTex('asphalt_02', 'd') }, nR: { value: realTex('asphalt_02', 'n') }, dS: { value: realTex('concrete_pavement', 'd') }, nS: { value: realTex('concrete_pavement', 'n') }, sR: { value: .22 }, sS: { value: .3 } });
   mat.userData.detail = u;
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+    Object.assign(sh.uniforms, u); sh.uniforms.uWPInv = WP_INV;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;uniform mat4 uWPInv;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(uWPInv*modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(uWPInv)*mat3(modelMatrix)*objectNormal);');
     const defs = (o.road ? '#define ROADS\n' : '') + (o.topDark ? '#define TOPDARK\n' : '') + (o.b ? '#define DETAIL_B\n' : '') + (o.selB ? '#define SEL_B\n' : '');
     sh.fragmentShader = defs + sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWP;varying vec3 vWN;uniform sampler2D dA,nA,dB,nB,dM;uniform float sA,sB,str,nk,streak,fadeD,wet,neon;

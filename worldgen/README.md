@@ -819,3 +819,10 @@ Cada edificio de la ciudad (ciudad, granjas, aerodromos, puerto) tiene un interi
 - **E** entra/usa (motor de interiores de Pulido 64; `CityEmbed.routeInterior` cuelga el grupo `interior` del grupo de la ciudad para que se dibuje en la escena del planeta) y **F** sale del edificio. Dentro se apaga el sol del planeta.
 - Correcciones visuales: el suelo cuadrado de la ciudad se trama (`alphaHash`) en los últimos ~160 m (`fadeTerrainEdges`), las estrellas ya usan prueba de profundidad y la ciudad incrustada no proyecta sombras sobre el planeta (a sol bajo daba manchas largas). Interiores: yaw inicial corregido (miraba a la puerta) y suelo +4 cm sobre el terreno.
 - Sin revisar en pantalla: tirones al cargar la ciudad, colisión de la nave con el jugador, ocupantes del exterior con el sol del planeta.
+
+## Pulido 66 — realismo de interiores y suelo del planeta
+
+- `addDetail` (`src/materials.js`) usaba la posición de mundo como coordenada triplanar; en el planeta la matriz del grupo va relativa a la cámara y la textura "nadaba" al caminar. Ahora `WP_INV` (identidad en el visor de ciudades, inversa de la matriz de la ciudad en el planeta) se aplica en el shader. La ciudad de siempre no cambia.
+- Interiores (`src/interior/mesh.js`): suelos procedurales por tipo (madera, baldosa con junta, moqueta, losas, tatami), yeso en paredes/techos, moldura de techo, rodapié más alto, lámpara redonda, jambas sin z-fighting, escaleras con huella de madera, contrahuella y barandillas inclinadas con balaustres, mobiliario blando redondeado (`pillow`) y personas articuladas (cabeza con pelo y ojos, cuello, torso, brazos y piernas de 2 segmentos, manos, zapatos; poses caminar/sentado/trabajo/rezo/dormir).
+- Presupuesto de triángulos de interiores subido a 250 000 (`tests/interior.test.js`).
+- Pendiente: más formas de mobiliario (cocina, baño), techos inclinados, ocupantes con A*.

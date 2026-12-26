@@ -5,6 +5,7 @@
    Carga a < 3 km, descarga a > 6 km (histeresis) salvo que el aterrizaje la fije. Pueblos y aldeas: campo marcado (disco plano + anillo). */
 import * as THREE from 'three';
 import { Viewer } from '../viewer.js';
+import { WP_INV } from '../materials.js';
 import { generateWorldAsync } from '../world.js';
 import { cityEmbedFrame, cityRefHeight, makeCityHook, makeDiscHook, padTarget, villagePadSite, roadEnds, embeds, LOAD_DIST, DROP_DIST, RING } from './landing.js';
 import { ROAD_KINDS } from './roads.js';
@@ -109,7 +110,7 @@ export class CityEmbed {
     pv.roadsR && pv.roadsR.setHook(null); pv.trees && pv.trees.setHook(null); if (pv.settleV) pv.settleV.hideId = -1;
   }
   release() {
-    this.token++; const t = this.target; this.deactivate();
+    this.token++; WP_INV.value.identity(); const t = this.target; this.deactivate();
     if (t) { this.root.remove(t.group); t.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     if (this.host) { const h = this.host; try { h.flowers && h.flowers.dispose(); } catch (e) { /* ya liberado */ } for (const m of [...Object.values(h.mats || {}), ...(h.extraMats || [])]) m && m.dispose && m.dispose(); h.scene.environment && h.scene.environment.dispose && h.scene.environment.dispose(); this.host = null; }
     this.target = null; this.world = null; this.city = null; this.state = 'idle'; this.pinned = false; this.it = null; this.visible = false; this.broken = false;
@@ -126,7 +127,7 @@ export class CityEmbed {
     if (this.state !== 'ready') return;
     const t = this.target, f = t.frame, d = Math.hypot(cam.x - f.origin[0], cam.y - f.origin[1], cam.z - f.origin[2]); this.dist = d; this.visible = d < DROP_DIST * 1.3; t.group.visible = this.visible; if (!this.visible) return;
     if (t.kind === 'city' && (this._nc = (this._nc || 0) + 1) % 45 === 0) this.noCast(t.group);
-    const m = this._m; m.makeBasis(this._v.set(...f.ex), new V3(...f.up), new V3(...f.ez)); m.setPosition(f.origin[0] - f.up[0] * f.hRef - cam.x, f.origin[1] - f.up[1] * f.hRef - cam.y, f.origin[2] - f.up[2] * f.hRef - cam.z); t.group.matrix.copy(m); t.group.matrixWorldNeedsUpdate = true;
+    const m = this._m; m.makeBasis(this._v.set(...f.ex), new V3(...f.up), new V3(...f.ez)); m.setPosition(f.origin[0] - f.up[0] * f.hRef - cam.x, f.origin[1] - f.up[1] * f.hRef - cam.y, f.origin[2] - f.up[2] * f.hRef - cam.z); t.group.matrix.copy(m); WP_INV.value.copy(m).invert(); t.group.matrixWorldNeedsUpdate = true;
     if (t.kind === 'city' && !this.broken) { try { this.hostFrame(dt, cam, night, sunElev); } catch (e) { this.broken = true; console.error('ciudad incrustada: error en la animacion (se desactiva)', e); } }
   }
   /* equivalente de Viewer.frame() para el modo incrustado: simulacion y luces de la ciudad con la camara en coordenadas locales de la ciudad */
