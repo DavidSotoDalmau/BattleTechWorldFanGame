@@ -148,7 +148,7 @@ export class InteriorController {
   }
   liftTo(c, to) {
     const f2 = this.plan.floor(to), l2 = f2.interact.filter((i) => i.kind === 'lift').sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0]; if (!l2) { this.hud.msg('El ascensor no llega a esa planta.'); return; }
-    const yaw = l2.item ? l2.item.yaw : 0, x = l2.x + Math.sin(yaw) * 1.1, z = l2.z + Math.cos(yaw) * 1.1; this.walker.place(x, z, f2.y); this.curK = to; this.ensure(to); this.hud.msg('Planta ' + to);
+    const yaw = l2.item ? l2.item.yaw : 0, x = l2.x + Math.sin(yaw) * 1.5, z = l2.z + Math.cos(yaw) * 1.5; this.walker.place(x, z, f2.y); this.curK = to; this.ensure(to); this.hud.msg('Planta ' + to);
   }
   rebuildFloor(k) { const s = this.storeys.get(k); if (!s) return; this.group.remove(s.group); s.dispose(); this.storeys.delete(k); this.ensure(k); }
   /* para pruebas y arneses: recorrido de costes */

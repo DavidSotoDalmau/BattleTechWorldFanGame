@@ -59,7 +59,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 float fbm2(vec2 p){return vn(p)*.5+vn(p*2.03)*.25+vn(p*4.1)*.125+vn(p*8.3)*.0625;}
 float interiorDetail(out float rough){
   rough=1.; float up=vON.y, g=1.;
-  if(up>.8 && vKind>.5){ vec2 q=vOP.xz;
+  if(up>.8 && vKind>.5 && vKind<5.5){ vec2 q=vOP.xz;
     if(vKind<1.5){ float pw=.15; float row=floor(q.y/pw); float L=1.5+h21(vec2(row,7.))*1.3; float off=h21(vec2(row,3.))*L; float seg=floor((q.x+off)/L); float id=h21(vec2(row,seg));
       float fy=fract(q.y/pw), fx=fract((q.x+off)/L); float seam=smoothstep(0.,.06,fy)*smoothstep(0.,.06,1.-fy)*smoothstep(0.,.012,fx)*smoothstep(0.,.012,1.-fx);
       float grain=fbm2(vec2((q.x+off)*3.,q.y*46.+id*19.)); g=(.8+.26*id)*(.82+.3*grain)*mix(.5,1.,seam); rough=.42+.25*grain; }
@@ -68,6 +68,8 @@ float interiorDetail(out float rough){
     else if(vKind<3.5){ g=.88+.16*vn(q*85.)+.1*fbm2(q*2.3); rough=1.; }
     else if(vKind<4.5){ float s=.9; vec2 c=q/s, f=fract(c), id=floor(c); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); g=mix(.55,1.,smoothstep(0.,.018,e))*(.86+.2*h21(id))*(.8+.35*fbm2(q*3.)); rough=.7; }
     else { vec2 c=vec2(q.x/1.8,q.y/.9); vec2 f=fract(c), id=floor(c); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); g=mix(.55,1.,smoothstep(0.,.03,e))*(.94+.07*sin(q.x*140.+id.y*3.))*(.94+.06*h21(id)); rough=1.; } }
+  else if(vKind>5.5 && abs(up)<.5){ vec2 q=vec2(vOP.x+vOP.z,vOP.y); vec2 c=vec2(q.x/.30,q.y/.20), f=fract(c), id=floor(c); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); float gr=smoothstep(.0,.022,e); float sh=smoothstep(.0,.2,min(f.x,f.y))*.06;
+    g=mix(.62,1.,gr)*(.95+.07*h21(id))+sh*gr; rough=mix(.9,.14,gr); }
   else { vec2 q=abs(up)>.8 ? vOP.xz : vec2(vOP.x+vOP.z,vOP.y); g=.95+.1*fbm2(q*4.)+.03*(h21(floor(q*260.))-.5); rough=.95; }
   return g; }
 `;
@@ -76,7 +78,7 @@ function detailShader(m) {
     sh.vertexShader = 'attribute float aKind; varying vec3 vOP; varying vec3 vON; varying float vKind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal; vKind = aKind;');
     sh.fragmentShader = DETAIL_GLSL + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat kRough; diffuseColor.rgb *= interiorDetail(kRough);').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * kRough, .08, 1.);');
   };
-  m.customProgramCacheKey = () => 'interior-detail-1';
+  m.customProgramCacheKey = () => 'interior-detail-2';
 }
 export function makeMaterials(opt = {}) {
   const S = opt.mobile ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial, extra = opt.mobile ? {} : { roughness: .85 };
@@ -121,6 +123,12 @@ export function buildStorey(plan, k, mats, opt = {}) {
     seg(a, w.a1, y0, y0 + fh);
     /* moldura de techo */ if (!lite) { const cc = rgbRole('trim', 1.05); for (const sgn of [-1, 1]) skp(P, w, w.a0, w.a1, sgn, h, y0 + fh - .13, y0 + fh, .05, cc); for (const sgn of [-1, 1]) skp(P, w, w.a0, w.a1, sgn, h, y0 + fh - .17, y0 + fh - .13, .025, cc); }
     /* rodapié */ { const tc = rgbRole('trim', .9); for (const sgn of [-1, 1]) { let b0 = w.a0; for (const o of ops.filter((q) => q.type !== 'window')) { sk(P, w, b0, o.a0, sgn, h, y0, tc); if (!lite) skp(P, w, b0, o.a0, sgn, h, y0 + .1, y0 + .125, .032, tc); b0 = o.a1; } sk(P, w, b0, w.a1, sgn, h, y0, tc); if (!lite) skp(P, w, b0, w.a1, sgn, h, y0 + .1, y0 + .125, .032, tc); } }
+    /* Pulido 66: cocinas y banos con paredes de azulejo (bano casi hasta el techo, cocina hasta el frente de encimera) */
+    if (!lite) { P.end(); const TILEC = { bath: ['#cfe4e8', '#dfe9e4', '#e8dcc8'], wc: ['#cfe4e8', '#dfe9e4'], kitchen: ['#eae6da', '#d9e6ea'], kitchen_big: ['#eae6da', '#d9e6ea'] }, hOf = { bath: 2.1, wc: 1.5, kitchen: 1.4, kitchen_big: 1.4 };
+      const roomAt = (a, sgn) => { const px = w.ax === 'x' ? w.c + sgn * (h + .3) : a, pz = w.ax === 'x' ? a : w.c + sgn * (h + .3); return f.rooms.find((q) => q.rect && px > q.rect.x0 && px < q.rect.x1 && pz > q.rect.z0 && pz < q.rect.z1); };
+      const spans = []; let b1 = w.a0; for (const o of ops) { if (o.a0 > b1) spans.push([b1, o.a0, 99]); if (o.type === 'window' && o.y0 > .3) spans.push([o.a0, o.a1, o.y0]); b1 = Math.max(b1, o.a1); } if (w.a1 > b1) spans.push([b1, w.a1, 99]);
+      for (const sgn of [-1, 1]) for (const [s0, s1, lim] of spans) { const rm = roomAt((s0 + s1) / 2, sgn); if (!rm || !TILEC[rm.kind]) continue; const th = Math.min(hOf[rm.kind], fh - .4, lim), cols = TILEC[rm.kind], col = hex(cols[hashStr(rm.id + plan.id) % cols.length], 1); if (th < .3) continue;
+        P.kind = 6; P.begin(rm.id); const t = .014, base = y0 + .1; if (w.ax === 'x') P.box(sgn > 0 ? w.c + h : w.c - h - t, base, s0, sgn > 0 ? w.c + h + t : w.c - h, y0 + th, s1, col); else P.box(s0, base, sgn > 0 ? w.c + h : w.c - h - t, s1, y0 + th, sgn > 0 ? w.c + h + t : w.c - h, col); P.end(); P.kind = 0; } P.begin(r ? r.id : null); }
     P.end();
     /* marcos de ventana y puertas */
     if (!lite) for (const o of ops) { P.begin(r ? r.id : null); const tc = rgbRole('trim'); if (o.type === 'window') { const mid = (o.a0 + o.a1) / 2, ym = y0 + (o.y0 + o.y1) / 2, ww = o.a1 - o.a0;

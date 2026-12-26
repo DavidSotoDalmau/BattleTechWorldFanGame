@@ -830,3 +830,7 @@ Cada edificio de la ciudad (ciudad, granjas, aerodromos, puerto) tiene un interi
 ### Pulido 66 (cont.)
 - Interior: al entrar en un edificio se recorta su huella exterior (`viewer.setCut(b)`, descarte por shader en los materiales de edificio) para que suelos, aleros y techos exteriores no atraviesen las salas.
 - Hastiales: `gable()` ya no pone tejas en los triangulos verticales; son fachada lisa (`wall`). Las lineas base `desktopScene`/`mobileBaseline` cambian +-4..8 tris.
+
+### Pulido 66 (ascensores y azulejos)
+- Ascensor (`catalog.js lift`, `furniture.js`): cabina empotrada de suelo a techo (2,2 x 0,56 x 2,9 m, solida) con puertas, indicador y boton, pegada a la pared libre mas larga del vestibulo/pasillo (sin tapar ventanas ni puertas); solo en edificios de >= 4 plantas y no en pagodas, castillos, templos, palacios ni casas. Colocacion determinista por geometria de planta.
+- Cocinas y banos: paredes de azulejo (`mesh.js`, kind 6 del shader; bano hasta 2,1 m, cocina 1,4 m, WC 1,5 m), respetando puertas y ventanas.

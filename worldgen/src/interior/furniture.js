@@ -102,9 +102,9 @@ export const RULES = {
 RULES.fill = []; RULES.stair = [];
 
 /* ====================================================================== colocador por estancia */
+const NOLIFT = /pagoda|castle|temple|cathedral|gothic|shrine|fortress|palace|church|mosque|keep|hall|house|chalet|cabin|farm|barn/i;
 export function furnishRoom(plan, f, room, rng, ctx) {
   let rules = RULES[room.kind]; const style = plan.style, out = [];
-  if (plan.nFloors >= 6 && f.hub && f.hub.id === room.id && room.kind !== 'stair') rules = [['lift', 1, 'wall'], ...(rules || [])];
   const t = WALL_INT / 2 + .02, inner = { x0: room.rect.x0 + t, z0: room.rect.z0 + t, x1: room.rect.x1 - t, z1: room.rect.z1 - t };
   /* grosor distinto en muros exteriores */
   if (Math.abs(room.rect.x0 + plan.fx) < EPS) inner.x0 = room.rect.x0 + WALL_EXT / 2 + .02; if (Math.abs(room.rect.x1 - plan.fx) < EPS) inner.x1 = room.rect.x1 - WALL_EXT / 2 - .02;
@@ -165,6 +165,14 @@ export function furnishRoom(plan, f, room, rng, ctx) {
   const lightsFor = () => { if (isOpenSky(room.kind)) return; const sp = room.kind === 'corridor' || room.kind === 'hall' ? 4.2 : f.fh > 5 ? 7 : 4.2, nx = Math.max(1, Math.round(W / sp)), nz = Math.max(1, Math.round(D / sp)); let n = 0;
     for (let i = 0; i < nx && n < 40; i++) for (let j = 0; j < nz && n < 40; j++) { f.lights.push({ room: room.id, x: inner.x0 + W * (i + .5) / nx, z: inner.z0 + D * (j + .5) / nz, y: f.y + Math.min(f.fh, 12) - .12, k: room.kind, big: f.fh > 5 }); n++; } };
   const isOpenSky = (k) => k === 'patio';
+  /* Pulido 66: ascensor = cabina empotrada de suelo a techo, pegada a la pared mas larga del vestibulo, en el mismo sitio en cada planta (geometria determinista) */
+  const isHub = f.hub && f.hub.id === room.id, liftRoom = isHub || (f._hubDone && !f._lift && ['lobby', 'corridor', 'hall', 'landing', 'foyer'].includes(room.kind));
+  if (plan.nFloors >= 4 && liftRoom && room.kind !== 'stair' && !f._lift && !NOLIFT.test((plan.b && plan.b.archetype) || plan.archetype || '')) {
+    const o = CAT.lift(style), ss = sidesOf().map((q) => [q, wallLen(q)]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); let done = false;
+    for (const [s] of ss) { if (done) break; const [lo, hi] = alongRange(s, o); if (hi < lo) continue;
+      for (const fr of [.5, .22, .78, .36, .64, .1, .9, .05, .95, .3, .7, .43, .57, .15, .85]) { const a = lo + (hi - lo) * fr, [x, z] = wallPos(s, o, a), yaw = yawIn(s), [w, d] = rotDims(o, yaw), box = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 };
+        if (!inside(box) || hit(box, .35) || winBlock(box, o.h)) continue; add('lift', x, z, yaw, { side: s }); done = true; f._lift = true; break; } } }
+  if (isHub) f._hubDone = true;
   if (!rules && !['fill', 'stair'].includes(room.kind)) { lightsFor(); f.furniture.push(...out); return; }
   let base = null, baseTable = null;
   for (const [type, cnt, mode, op = {}] of rules || []) {
