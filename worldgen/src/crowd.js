@@ -37,7 +37,7 @@ const inject = (sh, u) => { Object.assign(sh.uniforms, u);
     .replace('#include <begin_vertex>', 'int nf = int(uD.z); float fp = fract(aPh) * uD.z; int f0 = int(floor(fp)) % nf, f1 = (f0 + 1) % nf; vec3 transformed = mix(vatAt(f0, gl_VertexID), vatAt(f1, gl_VertexID), fract(fp)); transformed.y -= uD.w;'); };
 
 export async function buildCrowd(V, items, group, assets, faction, opts = {}) {
-  const wts = (CROWD_WEIGHTS[faction] || CROWD_WEIGHTS.marik).filter(([n]) => Object.keys(assets).some((k) => k.endsWith('/' + n + '.glb')));
+  const wts = (opts.only ? [[opts.only, 1]] : (CROWD_WEIGHTS[faction] || CROWD_WEIGHTS.marik)).filter(([n]) => Object.keys(assets).some((k) => k.endsWith('/' + n + '.glb')));
   if (!wts.length || !items.length) return null;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), baked = {};
   for (const [n] of wts) { const k = Object.keys(assets).find((q) => q.endsWith('/' + n + '.glb')); try { if (opts.alive && !opts.alive()) return null; await new Promise((r) => setTimeout(r, 0)); const b = bakeVAT(await parse(loader, decode(assets[k]))); if (b) baked[n] = b; } catch (e) { console.warn('crowd', n, e); } }
@@ -55,6 +55,6 @@ export async function buildCrowd(V, items, group, assets, faction, opts = {}) {
   const phase = new Map(); items.forEach((it, i) => phase.set(it, hash(i + 31)));
   return { ims, items, update(dt) { for (const it of items) { const m = ims[it.gm]; if (!m) continue; const moving = it.mode !== 'wait', sp = moving ? (it.sp || 1.3) : 0, b = baked[it.gm];
         let ph = phase.get(it) + dt * sp / (WALK_CYCLE_M); ph -= Math.floor(ph); phase.set(it, ph); m.ph.array[it.gs] = moving ? ph : 0;
-        q.setFromAxisAngle(up, it.hd + yawOff); const k = m.sc * it.gsc; tmp.compose(p3.set(it.x, hT(it.x, it.z) + it.yo, it.z), q, s.set(k, k, k)); m.im.setMatrixAt(it.gs, tmp); }
+        q.setFromAxisAngle(up, it.hd + yawOff); const k = m.sc * it.gsc; tmp.compose(p3.set(it.x, hT(it.x, it.z) + it.yo + (it.dy || 0), it.z), q, s.set(k, k, k)); m.im.setMatrixAt(it.gs, tmp); }
       for (const n in ims) { ims[n].im.instanceMatrix.needsUpdate = true; ims[n].ph.needsUpdate = true; } } };
 }

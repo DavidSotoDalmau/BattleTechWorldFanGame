@@ -2,6 +2,7 @@
 //   dist/dev.html        -> index.html        (escritorio)
 //   dist-phone/phone.html -> indexphone.html  (perfil movil)
 //   dist-planet/planet.html -> indexplanet.html (planeta, Pulido 62)
+//   dist-play/play.html -> indexplay.html (trozo jugable, Pulido 73)
 import { readFileSync, writeFileSync } from 'node:fs';
 export function bundle(dir, entry, out) {
   const d = new URL('../' + dir + '/', import.meta.url);
@@ -16,3 +17,4 @@ export function bundle(dir, entry, out) {
 bundle('dist', 'dev.html', 'index.html');
 bundle('dist-phone', 'phone.html', 'indexphone.html');
 bundle('dist-planet', 'planet.html', 'indexplanet.html');
+bundle('dist-play', 'play.html', 'indexplay.html');
