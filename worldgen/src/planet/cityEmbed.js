@@ -8,6 +8,22 @@ import { Viewer } from '../viewer.js';
 import { generateWorldAsync } from '../world.js';
 import { cityEmbedFrame, cityRefHeight, makeCityHook, makeDiscHook, padTarget, villagePadSite, roadEnds, embeds, LOAD_DIST, DROP_DIST, RING } from './landing.js';
 import { ROAD_KINDS } from './roads.js';
+/* Fundido de bordes del terreno de la ciudad (suelo cuadrado): tramado (alphaHash) sobre los ultimos `fade` m para que el planeta asome
+   sin costura recta. Encadena el onBeforeCompile del material (addDetail) sin tocar el visor de ciudades. */
+function fadeTerrainEdges(group, half, fade) {
+  group.traverse((o) => {
+    const m = o.isMesh && o.material && !Array.isArray(o.material) ? o.material : null; if (!m || !m.vertexColors || !m.userData || !m.userData.detail || m.userData.edgeFade) return;
+    m.userData.edgeFade = true; const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+    m.alphaHash = true;
+    m.onBeforeCompile = (sh, r) => {
+      prev && prev(sh, r); sh.uniforms.uEdgeHalf = { value: half }; sh.uniforms.uEdgeFade = { value: fade };
+      sh.vertexShader = 'varying vec2 vEdgeXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdgeXZ = position.xz;');
+      sh.fragmentShader = 'varying vec2 vEdgeXZ; uniform float uEdgeHalf; uniform float uEdgeFade;\n' + sh.fragmentShader.replace('#include <alphahash_fragment>', 'diffuseColor.a *= smoothstep(0.0, 1.0, clamp((uEdgeHalf - max(abs(vEdgeXZ.x), abs(vEdgeXZ.y))) / uEdgeFade, 0.0, 1.0));\n#include <alphahash_fragment>');
+    };
+    m.customProgramCacheKey = () => prevKey + 'edgefade'; m.needsUpdate = true;
+  });
+}
+
 
 const V3 = THREE.Vector3;
 export const embedConfig = (size) => ({ citySize: size, airfield: false, sea: false });
@@ -46,9 +62,11 @@ export class CityEmbed {
     const pv = this.pv, host = this.host, world = this.world, city = this.city, T = world.terrain;
     const frame = cityEmbedFrame(pv.model, city); frame.hRef = cityRefHeight(T); const hook = makeCityHook(frame, T), pad = padTarget(world, 1);
     this.target = { kind: 'city', city, frame, hook, world, pad, group: host.worldGroup };
-    this.root.add(host.worldGroup); host.worldGroup.matrixAutoUpdate = false; host.scene.environment && this.applyEnv(); this.connectors(frame, world, T);
+    this.root.add(host.worldGroup); host.worldGroup.matrixAutoUpdate = false; fadeTerrainEdges(host.worldGroup, T.size / 2, Math.min(160, T.size * .12)); this.noCast(host.worldGroup); host.scene.environment && this.applyEnv(); this.connectors(frame, world, T);
     this.activate(hook, frame); this.stats.buildMs = performance.now() - this.buildT0; this.state = 'ready'; this.progress = ['Listo', 1]; if (pv.r.toneMappingExposure !== this._exposure) pv.r.toneMappingExposure = this._exposure;
   }
+  /* la ciudad no proyecta sombras sobre el planeta (a sol bajo daban manchas oscuras de cientos de metros) */
+  noCast(g) { g.traverse((o) => { if (o.castShadow) o.castShadow = false; }); }
   /* cintas de union: carretera del planeta (extremo en el borde) -> nodo mas cercano de la red viaria de la ciudad */
   connectors(frame, world, T) {
     const pv = this.pv, ends = roadEnds(pv.model, frame), nodes = world.roads.nodes.filter((n) => !n.rb); if (!ends.length || !nodes.length) { this.stats.links = 0; return; }
@@ -101,6 +119,7 @@ export class CityEmbed {
     if (this.state === 'ready' && !this.pinned) { if (this.distTo(cam, this.city) > DROP_DIST) { this.release(); return; } }
     if (this.state !== 'ready') return;
     const t = this.target, f = t.frame, d = Math.hypot(cam.x - f.origin[0], cam.y - f.origin[1], cam.z - f.origin[2]); this.dist = d; this.visible = d < DROP_DIST * 1.3; t.group.visible = this.visible; if (!this.visible) return;
+    if (t.kind === 'city' && (this._nc = (this._nc || 0) + 1) % 45 === 0) this.noCast(t.group);
     const m = this._m; m.makeBasis(this._v.set(...f.ex), new V3(...f.up), new V3(...f.ez)); m.setPosition(f.origin[0] - f.up[0] * f.hRef - cam.x, f.origin[1] - f.up[1] * f.hRef - cam.y, f.origin[2] - f.up[2] * f.hRef - cam.z); t.group.matrix.copy(m); t.group.matrixWorldNeedsUpdate = true;
     if (t.kind === 'city' && !this.broken) { try { this.hostFrame(dt, cam, night, sunElev); } catch (e) { this.broken = true; console.error('ciudad incrustada: error en la animacion (se desactiva)', e); } }
   }
