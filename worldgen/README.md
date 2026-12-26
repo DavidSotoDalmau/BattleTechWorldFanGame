@@ -836,7 +836,7 @@ Cada edificio de la ciudad (ciudad, granjas, aerodromos, puerto) tiene un interi
 - Cocinas y banos: paredes de azulejo (`mesh.js`, kind 6 del shader; bano hasta 2,1 m, cocina 1,4 m, WC 1,5 m), respetando puertas y ventanas.
 
 ## Pulido 67 — realismo de ciudad (solo PC)
-- `src/facadeDetail.js`: detalle a escala humana por edificio (RNG `stream(seed,'facade')`): aires acondicionados con rejilla y tuberia, balcones con barandilla y macetas, canalones, contadores y tuberia de gas, casetas/depositos/climatizadores en azoteas. ~400 tris por edificio, solo en PC (`!this.P`), fuera de LOD1. Familias: apartamentos, casas historicas, tiendas e industria.
+- `src/facadeDetail.js`: detalle a escala humana por edificio (RNG `stream(seed,'facade')`): aires acondicionados bajo el alfeizar y balcones colocados sobre la rejilla real de ventanas (uvWall: max(2,round(L/4)) columnas, max(2,round(H/3.6)) filas; ventana en 20-79 % x 25-83 % de la celda), con barandilla y macetas, canalones, contadores y tuberia de gas, casetas/depositos/climatizadores en azoteas. ~400 tris por edificio, solo en PC (`!this.P`), fuera de LOD1. Familias: apartamentos, casas historicas, tiendas e industria.
 - `viewer.contactShadows(w)`: anillo degradado oscuro al pie de cada edificio (1 malla, ~16 tris por edificio, sigue el terreno).
 - `materials.js addDetail`: manchas de suciedad de gran escala, grano fino y rugosidad variable en paredes (bloque `!MOB.on`, el movil no cambia).
 - Lineas base `desktopScene.json` regeneradas (+0,3 % tris, +1 draw).

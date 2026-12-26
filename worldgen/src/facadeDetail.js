@@ -4,52 +4,56 @@
 import { mk } from './buildingGeo.js';
 import { stream } from './rng.js';
 
-const GABLED = new Set(['euro_historic', 'georgian_house', 'med_house', 'renaissance', 'arcade_row', 'alpine_chalet']);
-const FLAT = new Set(['jp_apartment', 'euro_block', 'med_block', 'modern_residential', 'cn_tower_block', 'fut_apartment', 'baroque_block', 'shop_row', 'commercial_exchange', 'venue']);
+const GABLED = new Set(['euro_historic', 'georgian_house', 'med_house', 'renaissance', 'alpine_chalet']);
+const FLAT = new Set(['jp_apartment', 'euro_block', 'med_block', 'modern_residential', 'cn_tower_block', 'fut_apartment']);
 const INDUSTRIAL = new Set(['factory', 'warehouse', 'heavy_industrial_complex', 'port_crane_shed', 'mech_factory']);
-const BALCONY = new Set(['jp_apartment', 'euro_block', 'med_block', 'modern_residential', 'baroque_block', 'cn_tower_block', 'euro_historic', 'renaissance', 'georgian_house']);
+const BALCONY = new Set(['jp_apartment', 'euro_block', 'med_block', 'modern_residential', 'euro_historic', 'renaissance', 'georgian_house']);
 export const FACADE_ARCHETYPES = new Set([...GABLED, ...FLAT, ...INDUSTRIAL]);
 
 const FACE = [{ th: 0, n: [0, 1] }, { th: Math.PI, n: [0, -1] }, { th: Math.PI / 2, n: [1, 0] }, { th: -Math.PI / 2, n: [-1, 0] }];
 
+/* Rejilla de ventanas REAL: uvWall pone max(2, round(L/4)) ventanas por cara y max(2, round(H/3.6)) filas; la textura
+   (winTex) coloca la ventana en x .20..79 % y y 25..83 % de cada celda (desde abajo). Todo se coloca sobre esa rejilla. */
+const WIN = { x0: 26 / 128, x1: 102 / 128, y0: .25, y1: .83 };
 export function facadeParts(b) {
   const { width: w, height: h, depth: d } = b.dimensions, arc = b.archetype; if (h < 5 || w < 6 || d < 6) return [];
   const r = stream(b.seed || 1, 'facade'), A = mk({ seed: (b.seed || 1) ^ 0x51ed }), gabled = GABLED.has(arc), ind = INDUSTRIAL.has(arc);
-  const hb = gabled ? h * .72 : h, minRow = gabled ? 1 : 2, fh = ind ? 6 : 3.3, tall = h > 45;
-  /* punto sobre una fachada: u metros a lo largo, `out` metros hacia fuera */
+  const hb = gabled ? h * .72 : h, tall = h > 45, nRows = Math.max(2, Math.round(hb / 3.6)), ch = hb / nRows, minRow = gabled ? 1 : 2;
   const pt = (face, u, out) => { const F = FACE[face], half = face < 2 ? d / 2 : w / 2, t = [Math.cos(F.th), -Math.sin(F.th)]; return [t[0] * u + F.n[0] * (half + out), t[1] * u + F.n[1] * (half + out), F.th]; };
   const len = (face) => (face < 2 ? w : d);
-  const used = new Set();
-  const slot = (face, col, row) => { const k = face + ':' + col + ':' + row; if (used.has(k)) return false; used.add(k); return true; };
-  /* --- aires acondicionados (residencial y comercial) --- */
+  const nCols = (face) => Math.max(2, Math.round(len(face) / 4));
+  const cx = (face, i) => { const L = len(face), c = L / nCols(face); return -L / 2 + (i + .5) * c; };
+  const used = new Set(); const take = (face, i, j) => { const k = face + ':' + i + ':' + j; if (used.has(k)) return false; used.add(k); return true; };
   if (!ind && !tall) {
-    const nAC = Math.min(14, Math.max(1, Math.round((w + d) * hb / 150)));
-    for (let i = 0; i < nAC; i++) { const face = r.int(0, 3), L = len(face), cols = Math.max(1, Math.floor((L - 2) / 4)), col = r.int(0, cols - 1), rows = Math.floor((hb - 3.4) / fh); if (rows < minRow) break; const row = r.int(minRow, Math.max(minRow, rows)), u = -L / 2 + 1.2 + col * 4 + (L - 2.4 - (cols - 1) * 4) / 2 + r.pick([-1.35, 1.35]);
-      if (!slot(face, col, row) || Math.abs(u) > L / 2 - .5) continue; const y = row * fh + .35, [x, z, th] = pt(face, u, .21);
-      A.box(x, y, z, .78, .52, .42, r.pick(['#d9dcd8', '#cfd2d0', '#e2e2dc']), 'plain', th); const [gx, gz] = pt(face, u, .43); A.box(gx, y + .06, gz, .5, .4, .02, '#26292d', 'plain', th);
-      /* tuberia de refrigerante hacia abajo */ const [px, pz] = pt(face, u + .32, .05); A.cyl(px, Math.max(.4, y - 1.2), pz, .018, 1.2, '#c9c9c4', 'plain', 5); }
-  }
-  /* --- balcones --- */
-  if (BALCONY.has(arc) && !tall) {
-    const nB = Math.min(10, Math.max(0, Math.round(w * hb / 110)));
-    for (let i = 0; i < nB; i++) { const face = r.chance(.8) ? 0 : r.int(0, 3), L = len(face), cols = Math.max(1, Math.floor((L - 2) / 4)), col = r.int(0, cols - 1), rows = Math.floor((hb - 3.4) / fh); if (rows < minRow) break; const row = r.int(minRow, Math.max(minRow, rows)), u = -L / 2 + 1 + col * 4 + (L - 2 - (cols - 1) * 4) / 2;
-      if (!slot(face, col, row) || !slot(face, col, row + 100)) continue; const y = row * fh - .02, [x, z, th] = pt(face, u, .55), c = r.pick(['#9d9a92', '#8e8b84', '#a8a39a']);
-      A.box(x, y, z, 2.5, .14, 1.1, c, 'plain', th); const rc = r.pick(['#2e3338', '#3a3d41', '#4a3a2e']);
-      const [fx, fz] = pt(face, u, 1.07); A.box(fx, y + 1.1, fz, 2.5, .05, .06, rc, 'plain', th); A.box(fx, y + .2, fz, 2.5, .04, .03, rc, 'plain', th); for (const s of [-1.23, 1.23]) { const [sx, sz] = pt(face, u + s, .55); A.box(sx, y + 1.1, sz, .06, .05, 1.0, rc, 'plain', th); A.box(sx, y + .14, sz, .04, 1.0, .04, rc, 'plain', th); A.box(sx, y + .2, sz, .03, .04, 1.0, rc, 'plain', th); }
-      for (let k = 0; k < 9; k++) { const [bx, bz] = pt(face, u - 1.2 + k * .3, 1.07); A.box(bx, y + .14, bz, .025, 1.0, .025, rc, 'plain', th); }
-      if (r.chance(.5)) { const [px, pz] = pt(face, u + r.pick([-.7, .7]), .6); A.cyl(px, y + .14, pz, .22, .3, '#6a4b3a', 'plain', 8); A.cyl(px, y + .44, pz, .2, .38, r.pick(['#4f7a3d', '#5d8744', '#3f6b36']), 'plain', 7, .09); } }
+    /* --- balcones: una puerta-ventana por celda, la losa a nivel del suelo de la fila y la barandilla delante --- */
+    if (BALCONY.has(arc)) {
+      const per = Math.max(0, Math.round(w * hb / 100));
+      for (let n = 0; n < per; n++) { const face = r.chance(.8) ? 0 : r.int(0, 3), i = r.int(0, nCols(face) - 1), j = r.int(minRow, nRows - 1); if (j < minRow || !take(face, i, j)) continue;
+        const L = len(face), cw = L / nCols(face), bw = Math.min(cw - .5, 2.6), u = cx(face, i), y = j * ch + .02, rc = r.pick(['#2e3338', '#3a3d41', '#4a3a2e']), cc = r.pick(['#9d9a92', '#8e8b84', '#a8a39a']);
+        const [x, z, th] = pt(face, u, .5); A.box(x, y, z, bw, .13, 1.0, cc, 'plain', th);
+        const [fx, fz] = pt(face, u, .97); A.box(fx, y + 1.0, fz, bw, .05, .05, rc, 'plain', th); A.box(fx, y + .16, fz, bw, .035, .03, rc, 'plain', th);
+        for (const s of [-1, 1]) { const [sx, sz] = pt(face, u + s * (bw / 2 - .02), .5); A.box(sx, y + 1.0, sz, .05, .05, 1.0, rc, 'plain', th); A.box(sx, y + .13, sz, .03, .87, .03, rc, 'plain', th); }
+        const nb = Math.max(4, Math.round(bw / .12)); for (let k = 0; k <= nb; k++) { const [bx, bz] = pt(face, u - bw / 2 + .02 + (bw - .04) * k / nb, .97); A.box(bx, y + .13, bz, .022, .87, .022, rc, 'plain', th); }
+        if (r.chance(.5)) { const [px, pz] = pt(face, u + r.pick([-.6, .6]), .55); A.cyl(px, y + .13, pz, .2, .28, '#6a4b3a', 'plain', 8); A.cyl(px, y + .41, pz, .19, .34, r.pick(['#4f7a3d', '#5d8744', '#3f6b36']), 'plain', 7, .08); } }
+    }
+    /* --- aires acondicionados: bajo el alfeizar de una ventana, centrados en su ancho, con soporte y tuberia --- */
+    const nAC = Math.min(12, Math.max(1, Math.round((w + d) * hb / 120)));
+    for (let n = 0; n < nAC; n++) { const face = r.int(0, 3), i = r.int(0, nCols(face) - 1), j = r.int(minRow, nRows - 1); if (j < minRow || used.has(face + ':' + i + ':' + j) || !take(face, i, j)) continue;
+      const u = cx(face, i) + r.pick([-.55, .55]), sill = j * ch + WIN.y0 * ch, y = sill - .62; if (y < j * ch + .05) continue;
+      const [x, z, th] = pt(face, u, .24); A.box(x, y, z, .8, .5, .42, r.pick(['#d9dcd8', '#cfd2d0', '#e2e2dc']), 'plain', th);
+      const [gx, gz] = pt(face, u, .46); A.box(gx, y + .05, gz, .52, .4, .02, '#26292d', 'plain', th);
+      for (const s of [-.3, .3]) { const [bx, bz] = pt(face, u + s, .12); A.box(bx, y - .06, bz, .05, .06, .24, '#4a4d52', 'plain', th); }
+      const [px, pz] = pt(face, u + .35, .04); A.cyl(px, y - .9, pz, .017, .9, '#c9c9c4', 'plain', 5); }
   }
   /* --- canalones en las esquinas --- */
-  if (!tall && !ind) for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { if (!r.chance(.38)) continue; A.cyl(sx * (w / 2 + .07), 0, sz * (d / 2 - .5), .055, hb - .3, '#3b3f44', 'plain', 6); A.box(sx * (w / 2 + .07), 0, sz * (d / 2 - .5), .14, .22, .14, '#2b2e32', 'plain'); }
-  /* --- tuberias de gas y cajas de contadores en planta baja --- */
-  if (!ind) { const face = r.chance(.7) ? 0 : 1, L = len(face), u0 = (r.next() - .5) * (L - 4), [x, z, th] = pt(face, u0, .08);
-    A.box(x, .7, z, .5, .6, .16, '#5a5f63', 'plain', th); const [x2, z2, th2] = pt(face, u0 + 1.4, .08); A.box(x2, .5, z2, .35, .5, .14, '#4a4e52', 'plain', th2);
-    if (r.chance(.5)) { const [gx, gz] = pt(face, u0 + .9, .06); A.cyl(gx, .2, gz, .03, 2.6, '#c3a02e', 'plain', 5); } }
-  /* --- azotea: casetas, climatizacion y deposito --- */
-  if (!tall && !gabled) { const n = ind ? r.int(2, 5) : r.int(1, 4), iw = w / 2 - 1.6, id = d / 2 - 1.6; if (iw > 1 && id > 1) for (let i = 0; i < n; i++) { const x = (r.next() * 2 - 1) * iw, z = (r.next() * 2 - 1) * id, k = r.int(0, 3);
-    if (k === 0) A.box(x, hb, z, r.range ? r.range(1.2, 2.2) : 1.6, 1.1, 1.2, '#a9aaa6', 'plain', r.pick([0, Math.PI / 2]));
+  if (!tall && !ind) for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { if (!r.chance(.4)) continue; A.cyl(sx * (w / 2 + .07), 0, sz * (d / 2 + .07), .055, hb - .3, '#3b3f44', 'plain', 6); A.box(sx * (w / 2 + .07), 0, sz * (d / 2 + .07), .15, .22, .15, '#2b2e32', 'plain'); }
+  /* --- contadores y tuberia de gas en las caras laterales o traseras, entre ventanas de planta baja (casas) --- */
+  if (gabled) { const face = r.pick([1, 2, 3]), L = len(face), nc = nCols(face), k = r.int(1, nc - 1), u = -L / 2 + k * (L / nc);
+    const [x, z, th] = pt(face, u - .35, .08); A.box(x, .55, z, .5, .6, .16, '#5a5f63', 'plain', th); const [gx, gz] = pt(face, u + .25, .05); A.cyl(gx, 0, gz, .03, Math.min(hb - .5, 3.2), '#c3a02e', 'plain', 5); }
+  /* --- azotea industrial: casetas, depositos y chimeneas --- */
+  if (ind) { const n = r.int(2, 5), iw = w / 2 - 1.6, id = d / 2 - 1.6; if (iw > 1 && id > 1) for (let i = 0; i < n; i++) { const x = (r.next() * 2 - 1) * iw, z = (r.next() * 2 - 1) * id, k = r.int(0, 2);
+    if (k === 0) A.box(x, hb, z, r.range(1.4, 2.4), 1.1, 1.3, '#a9aaa6', 'plain', r.pick([0, Math.PI / 2]));
     else if (k === 1) { A.cyl(x, hb, z, .9, 1.6, '#8a8e91', 'plain', 10); A.cyl(x, hb + 1.6, z, .92, .08, '#5b5f62', 'plain', 10); }
-    else if (k === 2) { A.box(x, hb, z, 2, .8, 1, '#c8cac6', 'plain'); A.box(x - .4, hb + .8, z, .7, .06, .7, '#222527', 'plain'); A.box(x + .4, hb + .8, z, .7, .06, .7, '#222527', 'plain'); }
-    else { A.cyl(x, hb, z, .45, ind ? 4.5 : 2.6, '#6c6f72', 'plain', 8); A.cyl(x, hb + (ind ? 4.5 : 2.6), z, .6, .15, '#4a4d50', 'plain', 8); } } }
+    else { A.cyl(x, hb, z, .45, 4.5, '#6c6f72', 'plain', 8); A.cyl(x, hb + 4.5, z, .6, .15, '#4a4d50', 'plain', 8); } } }
   return A.parts;
 }
