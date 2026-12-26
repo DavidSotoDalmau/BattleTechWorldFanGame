@@ -39,12 +39,16 @@ const modelsTag=()=>{const js=models();if(!js)return '';
   const h2=path.join(path.dirname(outPath),'models-set2.js'),js4=modelsSet(1);fs.writeFileSync(h2,js4);console.log('OK',h2,(js4.length/1024).toFixed(0)+' KB');
   const h3=path.join(path.dirname(outPath),'models-set3.js'),js5=modelsSet(2);fs.writeFileSync(h3,js5);console.log('OK',h3,(js5.length/1024).toFixed(0)+' KB');
   return '<script src="models-light.js"></script>\n<script src="models-npc.js"></script>\n<script src="models-npc2.js"></script>\n<script src="models-bld.js"></script>\n<script src="models-bld2.js"></script>\n<script src="models-set.js"></script>\n<script src="models-set2.js"></script>\n<script src="models-set3.js"></script>\n';};
+/* ciudad de BattleTech WorldGen (Pulido 74): worldgen/indexcity.html (npm run build en worldgen/) se incrusta como cadena BT_CITY_HTML y se abre en un iframe.
+   Por defecto va en un fichero aparte (city-embed.js, como los modelos); con --embed, dentro del HTML. Sin ese fichero el juego usa solo su ciudad clásica. */
+const cityTag=()=>{const f=path.join(__dirname,'..','worldgen','indexcity.html');if(!fs.existsSync(f))return '';const js='const BT_CITY_HTML='+JSON.stringify(fs.readFileSync(f,'utf8')).replace(/<\/(script)/gi,'<\\/$1')+';';
+  if(EMBED)return '<script>\n'+js+'\n</script>\n';const g=path.join(path.dirname(outPath),'city-embed.js');fs.writeFileSync(g,js);console.log('OK',g,(js.length/1024).toFixed(0)+' KB');return '<script src="city-embed.js"></script>\n';};
 const html=rd('index.template.html')
   .replace('{{CSS}}',()=>rd('css/main.css')+rd('css/cockpit.css'))
   .replace('{{I18N}}',()=>jsonTag('i18n','data/i18n.json'))
   .replace('{{SYSDATA}}',()=>jsonTag('sysdata','data/sysdata.json'))
   .replace('{{THREE}}',()=>rd('vendor/three.min.js'))
-  .replace('{{MODELS}}',()=>modelsTag())
+  .replace('{{MODELS}}',()=>modelsTag()+cityTag())
   .replace('{{JS_CORE}}',()=>join(man.core))
   .replace('{{JS_UI}}',()=>join(man.ui));
 const out=outPath;

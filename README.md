@@ -373,3 +373,7 @@ Fase 6: ataque a las piernas y enjambre de infantería/Battle Armor.
 
 ## Reglas oficiales: resumen del pase (Fases 0-7)
 Base: BattleTech Compendium (+ Total Warfare para equipo posterior). Hecho: modelo de datos con tecnología IS/Clan, ~45 armas nuevas y artillería, tabla de clúster completa, construcción con ranuras (XL, endo-acero, ferro), CASE, electrónica (TC, Artemis IV, Narc, AMS, ECM, C3, TAG, sonda Beagle), fuego indirecto y artillería, niebla de guerra y unidades ocultas, MASC, TSM, hacha, disparos apuntados, cobertura parcial y ataques de infantería a las piernas/enjambre. Estado y pendientes: `docs/GAP-REGLAS.md`.
+
+## Ciudad realista de WorldGen (novedad)
+Si junto a `index.html` está `city-embed.js` (se genera con `node tools/build.js` cuando existe `worldgen/indexcity.html`), **Salir a la ciudad** abre la ciudad 3D de BattleTech WorldGen dentro de un iframe: lugares de interés, hitos, trabajos locales (📄) y encargos de habilidad (❗, con su 🎯) se colocan en edificios reales; con **E** entras al edificio (interior caminable) y el evento se dispara dentro. El reloj, las tiradas y las escenas son las de siempre. Sin WebGL, en móvil o con el botón «Ciudad clásica» se usa la ciudad hexagonal. Detalles: `worldgen/README.md` (Pulido 74).
+
