@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#02040a;color:#dfe6ee;font:13px system
  <div id="stats"></div>
 </div>
 <div id="hud"></div><div id="lmsg"></div><div id="lload"><span id="lloadt">Cargando ciudad…</span><i><u id="lloadb"></u></i></div>
-<div id="lbtn"><button id="bman" title="M">Manual</button><button id="bcam" title="C">Cámara</button><button id="btake">Despegar</button><button id="bexp">Explorar a pie/vuelo</button><a id="bcity" target="_blank" rel="noopener">Entrar en el visor de ciudades ↗</a><button id="bcancel">Cancelar</button></div>
+<div id="walkhud" style="display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#000a;color:#fff;font:13px system-ui;padding:8px 14px;border-radius:8px;z-index:30;text-align:center;pointer-events:none;white-space:pre-line"></div><div id="lbtn"><button id="bman" title="M">Manual</button><button id="bcam" title="C">Cámara</button><button id="btake">Despegar</button><button id="bwalk">A pie por la ciudad</button><button id="bexp">Explorar en vuelo</button><a id="bcity" target="_blank" rel="noopener">Entrar en el visor de ciudades ↗</a><button id="bcancel">Cancelar</button></div>
 <div id="dbg"></div><div id="sel"></div><div id="gen">Generando planeta…</div>
-<div id="hint">Órbita: arrastrar girar · rueda zoom · F vuelo. «Aterrizar en» o el panel de cada asentamiento inician el descenso (C cámara, M manual, H estabilización). Vuelo: clic captura ratón, WASD, Espacio/Ctrl subir/bajar, Shift rápido, rueda velocidad, F órbita</div>
+<div id="hint">Órbita: arrastrar girar · rueda zoom · F vuelo. «Aterrizar en» o el panel de cada asentamiento inician el descenso (C cámara, M manual, H estabilización). Vuelo: G baja a pie sobre una ciudad cargada · clic captura ratón, WASD, Espacio/Ctrl subir/bajar, Shift rápido, rueda velocidad, F órbita</div>
 <script type="module" src="/src/mainPlanet.js"></script></body></html>

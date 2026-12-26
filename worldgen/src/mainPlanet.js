@@ -40,9 +40,10 @@ $('landto').onchange = (e) => { const id = e.target.value; if (id !== '' && mode
 addEventListener('resize', () => { v.size(innerWidth, innerHeight); });
 /* ---- HUD de aterrizaje (Pulido 63) ---- */
 $('bman').onclick = () => v.landing && v.landing.onKey('KeyM'); $('bcam').onclick = () => v.landing && v.landing.onKey('KeyC'); $('bcancel').onclick = () => { if (v.landing) { v.landing.abort(); $('cam').value = 'orbit'; } };
-$('btake').onclick = () => { const L = v.landing; if (!L) return; if (L.state === 'duro') L.retry(); else L.takeoff(); }; $('bexp').onclick = () => { if (v.landing) { v.landing.explore(); $('cam').value = 'fly'; } };
+$('btake').onclick = () => { const L = v.landing; if (!L) return; if (L.state === 'duro') L.retry(); else L.takeoff(); }; $('bwalk').onclick = () => { if (v.landing) { v.landing.explore(); if (v.startWalk()) $('cam').value = 'fly'; } }; $('bexp').onclick = () => { if (v.landing) { v.landing.explore(); $('cam').value = 'fly'; } };
 const fmt = (x, n = 0) => (x == null || !Number.isFinite(x) ? '-' : x.toFixed(n));
 function hudTick() {
+  { const wh = $('walkhud'), w = v.mode === 'walk', ic = w && v.embed && v.embed.host && v.embed.host.interior && v.embed.host.interior.active; wh.style.display = w ? 'block' : 'none'; $('hint').style.display = w ? 'none' : ''; if (w) wh.textContent = (ic ? 'Dentro del edificio · ' : 'A pie · ') + 'WASD mover · ratón (clic) mirar · Shift correr · Espacio saltar · E entrar/usar · F salir del edificio' + (ic ? '' : ' · T volver al vuelo'); }
   const L = v.landing, h = L && L.active ? L.hud : null, hud = $('hud'), lm = $('lmsg'), lb = $('lbtn'), ll = $('lload');
   if (!h || h.state === 'idle') { hud.style.display = lm.style.display = lb.style.display = ll.style.display = 'none'; return; }
   const dn = h.state === 'aterrizado' || h.state === 'duro', loading = h.state === 'preparando';
@@ -50,7 +51,7 @@ function hudTick() {
   hud.style.display = 'block'; const vvw = h.vv < -3 && h.alt != null && h.alt < 60 ? ' class="warn"' : '';
   hud.innerHTML = `<b>${h.city ? h.city.name : ''}</b>  ${h.phase}  [${h.mode === 'manual' ? 'MANUAL' : 'AUTO'}]  cám ${h.cam}\nAltitud   ${fmt(h.alt)} m\nV. vert.  <span${vvw}>${fmt(h.vv, 1)} m/s</span>   (máx. aterrizaje 3)\nVelocidad ${fmt(h.speed)} m/s\nCombust.  ${fmt(h.fuel)} %\nDist. pad ${fmt(h.dist)} m (anillo 55)\nTren      ${h.gear}${h.state === 'manual' ? '\nEstabiliz. ' + (h.assist ? 'sí' : 'no') : ''}\n${h.duration && h.state === 'descenso' ? 'Descenso  ' + fmt(h.t) + ' / ' + fmt(h.duration) + ' s' : ''}`;
   lm.style.display = h.msg ? 'block' : 'none'; lm.textContent = h.msg || '';
-  lb.style.display = 'flex'; $('btake').style.display = dn || h.state === 'manual' ? '' : 'none'; $('btake').textContent = h.state === 'duro' || h.state === 'manual' ? 'Reintentar' : 'Despegar'; $('bexp').style.display = dn ? '' : 'none'; $('bman').style.display = h.state === 'descenso' || h.state === 'manual' ? '' : 'none'; $('bman').style.opacity = h.manualOk ? 1 : .5;
+  lb.style.display = 'flex'; $('btake').style.display = dn || h.state === 'manual' ? '' : 'none'; $('btake').textContent = h.state === 'duro' || h.state === 'manual' ? 'Reintentar' : 'Despegar'; $('bexp').style.display = dn ? '' : 'none'; $('bwalk').style.display = dn && v.canWalk() ? '' : 'none'; $('bman').style.display = h.state === 'descenso' || h.state === 'manual' ? '' : 'none'; $('bman').style.opacity = h.manualOk ? 1 : .5;
   const a = $('bcity'); a.style.display = dn && L.city ? '' : 'none'; if (dn && L.city) { const s = model && model.settle.list.find((q) => q.id === L.city.id); if (s) a.href = cityUrl(s); }
 }
 setInterval(hudTick, 100);
@@ -65,7 +66,7 @@ function select(s) {
 }
 const RANGE = [6e5, 1.4e5, 4.5e4, 1.3e4];
 function updateLabels() {
-  const L = $('labels'); if (!model || !$('lbl').checked) { L.style.display = 'none'; return; } L.style.display = 'block'; const R = model.P.R, cp = v.pos, scr = { x: 0, y: 0, d: 0 }; let shown = 0; const cand = [];
+  const L = $('labels'); if (!model || !$('lbl').checked || v.mode === 'walk') { L.style.display = 'none'; return; } L.style.display = 'block'; const R = model.P.R, cp = v.pos, scr = { x: 0, y: 0, d: 0 }; let shown = 0; const cand = [];
   for (const s of model.settle.list) { const p = { x: s.dir[0] * (R + s.hc), y: s.dir[1] * (R + s.hc), z: s.dir[2] * (R + s.hc) }, d = Math.hypot(p.x - cp.x, p.y - cp.y, p.z - cp.z); if (d > RANGE[s.cat] * (s.size === 'metropolis' ? 1.4 : 1)) continue; const o = v.screenOf(p, scr); if (o) cand.push({ s, x: o.x, y: o.y - 8, d }); }
   cand.sort((a, b) => a.d - b.d); const keep = new Set();
   for (const c of cand.slice(0, 70)) { let el = labels.get(c.s.id); if (!el) { el = document.createElement('div'); el.className = 'lb c' + c.s.cat; el.innerHTML = `<i></i>${c.s.name}<small>${CATS[c.s.cat].label}</small>`; el.onclick = () => select(c.s); L.appendChild(el); labels.set(c.s.id, el); } el.style.display = 'block'; el.style.left = c.x.toFixed(0) + 'px'; el.style.top = c.y.toFixed(0) + 'px'; el.style.fontSize = (c.s.cat <= 1 ? 13 : 11) + 'px'; el.querySelector('small').style.display = c.d < 3e4 || c.s.cat === 0 ? 'inline' : 'none'; keep.add(c.s.id); shown++; }

@@ -812,3 +812,10 @@ Cada edificio de la ciudad (ciudad, granjas, aerodromos, puerto) tiene un interi
 - Ocupantes sin A*: van a puntos libres de su estancia, se apartan del jugador a < 1,3 m; solo 6 partes instanciadas y pocas poses (de pie, sentado, trabajando, durmiendo, rezando, andando). El `shop_row` con local de ocio (`venue`) no refleja el local del exterior.
 - Ventanas: solo texto al mirarlas (sin persianas); inventario minimo (llaves, comida, documentos); sin guardado entre visitas (los cajones se rehacen al regenerar).
 - Se descargan interiores al salir; la cache conserva solo el plano, no el estado de puertas/cajones.
+
+## Pulido 65 — integración planeta → nave → ciudad a pie → interiores
+
+- Tras aterrizar, el botón **«A pie por la ciudad»** (o la tecla **G** en vuelo a < 900 m sobre una ciudad cargada) pasa a `pv.mode='walk'`: se reutiliza el `step()` del visor de ciudades incrustado (`embed.host`) en coordenadas locales de la ciudad (colisiones con edificios, saltos, correr) y la cámara del planeta se coloca con el marco `ex/up/ez` de la huella (`PlanetViewer.startWalk/stepWalk/stopWalk`). **T** vuelve al vuelo.
+- **E** entra/usa (motor de interiores de Pulido 64; `CityEmbed.routeInterior` cuelga el grupo `interior` del grupo de la ciudad para que se dibuje en la escena del planeta) y **F** sale del edificio. Dentro se apaga el sol del planeta.
+- Correcciones visuales: el suelo cuadrado de la ciudad se trama (`alphaHash`) en los últimos ~160 m (`fadeTerrainEdges`), las estrellas ya usan prueba de profundidad y la ciudad incrustada no proyecta sombras sobre el planeta (a sol bajo daba manchas largas). Interiores: yaw inicial corregido (miraba a la puerta) y suelo +4 cm sobre el terreno.
+- Sin revisar en pantalla: tirones al cargar la ciudad, colisión de la nave con el jugador, ocupantes del exterior con el sol del planeta.

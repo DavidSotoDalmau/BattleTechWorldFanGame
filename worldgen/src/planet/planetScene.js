@@ -96,6 +96,7 @@ export class PlanetViewer {
   stepCamera(dt) {
     const R = this.R, k = this.keys;
     if (this.mode === 'landing') { this.landing.stepCamera(dt); return; }
+    if (this.mode === 'walk') { this.stepWalk(dt); return; }
     if (this.mode === 'orbit') { const p = this.orbitPos(this.pos); const g = this.groundAt(p.clone().normalize()); this.dist = Math.max(this.dist, R + g + 250); this.orbitPos(this.pos); this.alt = this.dist - R - g; this.ground = g;
       const fx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), fy = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), sp = dt * Math.min(2, Math.max(.05, (this.dist - R) / R)) * .6; this.lon += fx * sp; this.lat = Math.max(-1.45, Math.min(1.45, this.lat + fy * sp)); this.cam.position.set(0, 0, 0);
       const up = new V3(0, 1, 0), m = new THREE.Matrix4().lookAt(new V3(0, 0, 0), this.pos.clone().negate().normalize(), up); this.cam.quaternion.setFromRotationMatrix(m); return; }
@@ -108,15 +109,34 @@ export class PlanetViewer {
     this.fwd.addScaledVector(up2, -this.fwd.dot(up2)); if (this.fwd.lengthSq() < 1e-10) this.fwd.set(1, 0, 0).addScaledVector(up2, -up2.x); this.fwd.normalize(); this.alt = pos.length() - R - g2; this.ground = g2;
     const l2 = this.fwd.clone().multiplyScalar(Math.cos(this.pitch)).addScaledVector(up2, Math.sin(this.pitch)), r2 = new V3().crossVectors(this.fwd, up2).normalize(), cu = new V3().crossVectors(r2, l2).normalize(); const m = new THREE.Matrix4().makeBasis(r2, cu, l2.clone().negate()); this.cam.quaternion.setFromRotationMatrix(m); this.cam.position.set(0, 0, 0);
   }
-  look(dx, dy) { if (this.mode === 'fly') { const up = this.pos.clone().normalize(); this.fwd.applyAxisAngle(up, -dx * .0022); this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch - dy * .0022)); } else { this.lon -= dx * .004 * Math.min(1.5, (this.dist - this.R) / this.R + .05); this.lat = Math.max(-1.45, Math.min(1.45, this.lat + dy * .004 * Math.min(1.5, (this.dist - this.R) / this.R + .05))); } }
+  look(dx, dy) { if (this.mode === 'walk') { const h = this.embed && this.embed.host; if (h) { h.yaw -= dx * .0022; h.pitch = Math.max(-1.5, Math.min(1.5, h.pitch - dy * .0022)); } } else if (this.mode === 'fly') { const up = this.pos.clone().normalize(); this.fwd.applyAxisAngle(up, -dx * .0022); this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch - dy * .0022)); } else { this.lon -= dx * .004 * Math.min(1.5, (this.dist - this.R) / this.R + .05); this.lat = Math.max(-1.45, Math.min(1.45, this.lat + dy * .004 * Math.min(1.5, (this.dist - this.R) / this.R + .05))); } }
   wheel(dy) { if (this.mode === 'orbit') { const alt = this.dist - this.R; this.dist = this.R + alt * Math.exp(dy * .0015); this.dist = Math.min(this.dist, this.R * 12); } else this.speedK = Math.max(.05, Math.min(20, this.speedK * Math.exp(-dy * .001))); }
   bind() {
     const cv = this.canvas; let drag = false;
-    addEventListener('keydown', (e) => { if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; this.keys[e.code] = true; if (this.landing && this.landing.onKey(e.code)) return; if (e.code === 'KeyF') this.camMode(this.mode === 'orbit' ? 'fly' : 'orbit'); }); addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    addEventListener('keydown', (e) => { if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; this.keys[e.code] = true; if (this.mode === 'walk') { if (e.code === 'KeyT' && !(this.embed.host && this.embed.host.interior && this.embed.host.interior.active)) this.stopWalk(); return; } if (e.code === 'KeyG' && this.mode === 'fly' && this.alt < 900) { this.startWalk(); return; } if (this.landing && this.landing.onKey(e.code)) return; if (e.code === 'KeyF') this.camMode(this.mode === 'orbit' ? 'fly' : 'orbit'); }); addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     cv.addEventListener('mousedown', (e) => { drag = true; this.dragMoved = 0; }); addEventListener('mouseup', () => { drag = false; });
     addEventListener('mousemove', (e) => { if (document.pointerLockElement === cv) this.look(e.movementX, e.movementY); else if (drag) { this.dragMoved += Math.abs(e.movementX) + Math.abs(e.movementY); this.look(e.movementX, e.movementY); } });
-    cv.addEventListener('click', () => { if (this.mode === 'fly' && !this.dragMoved) cv.requestPointerLock && cv.requestPointerLock(); }); cv.addEventListener('wheel', (e) => { e.preventDefault(); this.wheel(e.deltaY); }, { passive: false });
+    cv.addEventListener('click', () => { if ((this.mode === 'fly' || this.mode === 'walk') && !this.dragMoved) cv.requestPointerLock && cv.requestPointerLock(); }); cv.addEventListener('wheel', (e) => { e.preventDefault(); this.wheel(e.deltaY); }, { passive: false });
     addEventListener('resize', () => this.size(innerWidth, innerHeight));
+  }
+
+  /* ---------- a pie por la ciudad incrustada (Pulido 65) ---------- */
+  canWalk() { const e = this.embed; return !!(e && e.state === 'ready' && e.target && e.target.kind === 'city' && e.host && e.host.world); }
+  startWalk() {
+    if (!this.canWalk()) return false; const e = this.embed, f = e.target.frame, h = e.host, T = h.world.terrain, p = this.pos;
+    const v3 = (a) => new V3(a[0], a[1], a[2]), ex = v3(f.ex), up = v3(f.up), ez = v3(f.ez), rel = p.clone().sub(v3(f.origin));
+    let lx = rel.dot(ex), lz = rel.dot(ez); const lim = T.size / 2 - 20; lx = Math.max(-lim, Math.min(lim, lx)); lz = Math.max(-lim, Math.min(lim, lz));
+    const fw = this.fwd; h.yaw = Math.atan2(-fw.dot(ex), -fw.dot(ez)); h.pitch = 0; h.pos.set(lx, T.heightAt(lx, lz) + 1.8, lz); h.vel.set(0, 0, 0); h.onGround = false; h.mode = 'walk'; h.keys = this.keys;
+    e.pinned = true; this.mode = 'walk'; this.speedK = 1; document.exitPointerLock && document.exitPointerLock(); return true;
+  }
+  stopWalk() { const e = this.embed; if (this.mode !== 'walk') return; if (e) e.pinned = false; this.mode = 'fly'; this.pitch = -.2; if (e && e.host) e.host.mode = 'aerial'; }
+  stepWalk(dt) {
+    const e = this.embed, h = e && e.host, t = e && e.target; if (!h || !t || t.kind !== 'city') { this.stopWalk(); return; }
+    const f = t.frame, ex = new V3(...f.ex), up = new V3(...f.up), ez = new V3(...f.ez); h.keys = this.keys; h.step(dt); if (h.interior && h.interior.update) h.interior.update(dt);
+    this.pos.set(f.origin[0], f.origin[1], f.origin[2]).addScaledVector(ex, h.pos.x).addScaledVector(up, h.pos.y - f.hRef).addScaledVector(ez, h.pos.z);
+    const qb = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex, up, ez)), ql = new THREE.Quaternion().setFromEuler(new THREE.Euler(h.pitch, h.yaw, 0, 'YXZ'));
+    this.cam.quaternion.copy(qb).multiply(ql); this.cam.position.set(0, 0, 0); this.fwd.set(-Math.sin(h.yaw), 0, -Math.cos(h.yaw)); this.fwd.set(0, 0, 0).addScaledVector(ex, -Math.sin(h.yaw)).addScaledVector(ez, -Math.cos(h.yaw)); this.pitch = h.pitch;
+    const g = this.groundAt(this.pos.clone().normalize()); this.alt = Math.max(1, this.pos.length() - this.R - g); this.ground = g;
   }
 
   /* ---------- hora y cielo ---------- */
@@ -132,6 +152,7 @@ export class PlanetViewer {
     const bg = zen.clone().lerp(new THREE.Color(0x000000), space); this.scene.background.copy(bg); this.scene.fog.color.copy(hor).lerp(bg, space);
     const fog = 2.4e-5 * Math.exp(-alt / (H * .9)) * (this.q === QUALITY.bajo ? 1.4 : 1); this.scene.fog.density = fog * (1 - space); shared.uSky.value.copy(hor).lerp(zen, .4); shared.uSun.value.copy(this.sunDir);
     this.sunL.position.copy(this.sunDir).multiplyScalar(2000); this.sunL.target.position.set(0, 0, 0); this.sunL.color.setRGB(1, .96 - dusk * .22, .88 - dusk * .45); this.sunL.intensity = 3.2 * Math.max(0, Math.min(1, (this.sunDir.dot(up) + .05) * 6 + (space > .5 ? 1 : 0))) ;
+    if (this.mode === 'walk' && this.embed && this.embed.host && this.embed.host.interior && this.embed.host.interior.active) this.sunL.intensity = 0; /* interior: sin sol a traves de los muros */
     this.hemi.intensity = .06 + .5 * day * (1 - space * .6); this.hemi.color.copy(zen).lerp(new THREE.Color(0xffffff), .35); this.hemi.groundColor.setRGB(.28 * (.3 + day), .24 * (.3 + day), .2 * (.3 + day));
     this.stars.material.opacity = Math.max(0, Math.min(1, space + (1 - day) * (1 - space))); this.stars.visible = this.stars.material.opacity > .02;
     if (this.atmo) this.atmo.material.uniforms.uAlt.value = THREE.MathUtils.smoothstep(alt, H * .3, H * 1.5);

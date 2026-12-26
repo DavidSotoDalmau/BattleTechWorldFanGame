@@ -62,8 +62,14 @@ export class CityEmbed {
     const pv = this.pv, host = this.host, world = this.world, city = this.city, T = world.terrain;
     const frame = cityEmbedFrame(pv.model, city); frame.hRef = cityRefHeight(T); const hook = makeCityHook(frame, T), pad = padTarget(world, 1);
     this.target = { kind: 'city', city, frame, hook, world, pad, group: host.worldGroup };
-    this.root.add(host.worldGroup); host.worldGroup.matrixAutoUpdate = false; fadeTerrainEdges(host.worldGroup, T.size / 2, Math.min(160, T.size * .12)); this.noCast(host.worldGroup); host.scene.environment && this.applyEnv(); this.connectors(frame, world, T);
+    this.root.add(host.worldGroup); host.worldGroup.matrixAutoUpdate = false; this.routeInterior(host); fadeTerrainEdges(host.worldGroup, T.size / 2, Math.min(160, T.size * .12)); this.noCast(host.worldGroup); host.scene.environment && this.applyEnv(); this.connectors(frame, world, T);
     this.activate(hook, frame); this.stats.buildMs = performance.now() - this.buildT0; this.state = 'ready'; this.progress = ['Listo', 1]; if (pv.r.toneMappingExposure !== this._exposure) pv.r.toneMappingExposure = this._exposure;
+  }
+  /* el interior (Pulido 64) cuelga de host.scene: lo llevamos al grupo de la ciudad para que se dibuje en la escena del planeta */
+  routeInterior(host) {
+    const sc = host.scene, add = sc.add.bind(sc), rem = sc.remove.bind(sc), self = this;
+    sc.add = function (...o) { for (const x of o) { if (x && x.name === 'interior' && self.target) self.target.group.add(x); else add(x); } return sc; };
+    sc.remove = function (...o) { for (const x of o) { if (x && x.parent && x.parent !== sc) x.parent.remove(x); else rem(x); } return sc; };
   }
   /* la ciudad no proyecta sombras sobre el planeta (a sol bajo daban manchas oscuras de cientos de metros) */
   noCast(g) { g.traverse((o) => { if (o.castShadow) o.castShadow = false; }); }
