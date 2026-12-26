@@ -90,11 +90,43 @@ export function buildParts(b, pal, F) {
     for (const s of sides) { const L = s % 2 ? d : w, dep = s % 2 ? w : d, zf = dep / 2, p0 = A.parts.length, arcadeSide = arcadeFam && s === 0, gap = (dr0.side || 0) === s ? dw0 / 2 + (big ? 2.2 : 1.6) : 0;
       const segs = gap ? [[-L / 2 + .5, -gap], [gap, L / 2 - .5]] : [[-L / 2 + .5, L / 2 - .5]], cL = ck[(s + 3) % 4] !== undefined, cR = ck[s] !== undefined; let last = -1; endK[s] = {};
       A.box(0, 0, zf + .04, L * 1.004, gh + .1, .14, '#3a3d43', 'plain'); /* zocalo oscuro continuo */
+      /* Pulido 68: escaparate con profundidad: cristal adelantado, montantes y travesano, fondo, suelo y baldas con producto segun el tipo de tienda */
+      const display = (S, cx, gw, dx, dwd, rightDoor, z0) => {
+        const rd = stream(b.seed || 1, 'display:' + s + ':' + Math.round(cx * 10)), p0 = A.parts.length;
+        A.box(cx, .55, z0 + .07, gw - .4, gh - 2.0, .05, '#4a6b7d', 'glass'); /* escaparate plano (movil) */
+        A.box(cx, .1, z0 + .08, gw - .2, .45, .1, mixHex(S.sign, '#222', .5), 'plain'); /* zocalo (movil) */
+        for (let i = p0; i < A.parts.length; i++) A.parts[i].mob = true; const p1 = A.parts.length;
+        displayPC(S, cx, gw, dx, dwd, rightDoor, z0, rd); for (let i = p1; i < A.parts.length; i++) A.parts[i].pc = true; };
+      const displayPC = (S, cx, gw, dx, dwd, rightDoor, z0, r) => {
+        const dl = cx + dx - (dwd + .2) / 2, dr = cx + dx + (dwd + .2) / 2, wa = rightDoor ? cx - gw / 2 + .1 : dr + .1, wb = rightDoor ? dl - .1 : cx + gw / 2 - .1, ww = wb - wa, wx = (wa + wb) / 2; if (ww < 1.1) { A.box(cx, .55, z0 + .07, gw - .4, gh - 2.0, .05, '#4a6b7d', 'glass'); return; }
+        const gz = z0 + .46, top = gh - 1.3, hgt = top - .55, M = S.motif, wood = '#7a5a3a', back = M === 'cross' ? '#e9efe9' : M === 'cup' || M === 'bread' ? '#d8c3a0' : M === 'cloth' ? '#d9d4ce' : M === 'phone' ? '#cfd6dc' : M === 'flower' ? '#cfe0cf' : '#e4dccb';
+        A.box(wx, .1, z0 + .21, ww, .45, .5, mixHex(S.sign, '#222', .5), 'plain'); /* peana */
+        A.box(wx, .55, z0 + .075, ww, hgt, .03, mixHex(back, '#5a5148', .3), 'plain'); /* fondo */
+        A.box(wx, .55, z0 + .22, ww, .05, .34, wood, 'wood'); /* suelo del expositor */
+        A.box(wx, top - .04, z0 + .27, ww, .08, .44, '#f5efe0', 'plain'); /* falso techo con luz */
+        for (const sd of [-1, 1]) A.box(wx + sd * (ww / 2 - .02), .55, z0 + .27, .04, hgt, .44, '#3b3e44', 'plain'); /* laterales */
+        A.box(wx, .55, gz, ww, hgt, .03, '#a9c9d8', 'pane'); /* cristal transparente */
+        const nm = ww > 3.2 ? 3 : ww > 1.8 ? 2 : 1; for (let q = 0; q <= nm; q++) A.box(wa + ww * q / nm, .1, gz + .015, .075, top - .1, .075, frame, 'metal'); /* montantes */
+        A.box(wx, 2.35, gz + .015, ww, .06, .07, frame, 'metal'); A.box(wx, .52, gz + .015, ww, .08, .08, frame, 'metal'); /* travesano y base */
+        const items = (y, n, c0, f) => { for (let q = 0; q < n; q++) { const x = wa + .3 + (ww - .6) * (q + .5) / n; f(x, y, q, c0[q % c0.length]); } };
+        for (const sy of [1.2, 1.85]) A.box(wx, sy, z0 + .24, ww - .12, .04, .3, wood, 'wood'); /* baldas */
+        const n1 = Math.max(2, Math.floor(ww / .45)), z1 = z0 + .27;
+        if (M === 'fruit') { items(.6, n1, ['#d9322b', '#f08a1c', '#7bbf2e', '#f2d21f'], (x, y, q, c) => { A.box(x, y, z1, .36, .22, .3, '#8a5a34', 'wood'); A.disc(x, y + .26, z1, .15, .2, c, 7); }); items(1.24, n1, ['#7bbf2e', '#d9322b'], (x, y, q, c) => A.disc(x, y + .1, z1, .1, .2, c, 6)); items(1.89, n1, ['#f2d21f', '#f08a1c'], (x, y, q, c) => A.disc(x, y + .1, z1, .1, .2, c, 6)); }
+        else if (M === 'cloth') { for (let q = 0; q < Math.max(1, Math.floor(ww / 1.1)); q++) { const x = wa + .55 + q * ((ww - 1.1) / Math.max(1, Math.floor(ww / 1.1) - 1 || 1)), c = r.pick(['#8e1f6b', '#2c3e6b', '#e8b10f', '#f2f2f2', '#2f7d32']); A.cyl(x, .6, z1, .05, 1.0, '#2a2a2a', 'plain', 5); A.box(x, 1.05, z1, .38, .6, .16, c, 'plain'); A.box(x, 1.62, z1, .1, .2, .1, '#d9b79a', 'plain'); A.cyl(x, .6, z1, .2, .03, '#2a2a2a', 'plain', 8); } items(1.89, n1, ['#f2f2f2', '#e8b10f', '#2fa3c9', '#e85d8a'], (x, y, q, c) => A.box(x, y + .12, z1, .3, .24, .22, c, 'plain')); }
+        else if (M === 'phone') { items(1.24, n1, ['#7ad0ff', '#ffffff', '#ffd25a'], (x, y, q, c) => { A.box(x, y + .1, z1, .07, .17, .1, '#0c0d10', 'plain', 0); A.box(x, y + .11, z1 + .055, .06, .15, .01, c, 'plain'); }); items(1.89, n1, ['#e8f0fa'], (x, y, q, c) => A.box(x, y + .12, z1, .2, .24, .12, c, 'plain')); items(.6, Math.max(2, n1 - 1), ['#1b5fb4', '#dfe8f2'], (x, y, q, c) => A.box(x, y, z1, .3, .5, .24, c, 'plain')); }
+        else if (M === 'cross') { for (const [sy, cc] of [[1.24, ['#f4f4f0', '#0e8a55', '#9cc9e6']], [1.89, ['#0e8a55', '#f4f4f0', '#e8c9a0']]]) items(sy, n1, cc, (x, y, q, c) => A.box(x, y + .13, z1, .16, .26 - (q % 3) * .04, .12, c, 'plain')); A.box(wx, .8, z1, ww * .5, .5, .26, '#f4f4f0', 'plain'); A.box(wx, 1.08, z1 + .135, .4, .1, .01, '#0e8a55', 'plain'); A.box(wx, 1.08, z1 + .135, .1, .4, .01, '#0e8a55', 'plain'); }
+        else if (M === 'cup') { A.box(wx, .6, z1, ww * .6, .5, .3, '#efe3c8', 'plain'); items(1.24, n1, ['#f1e6cf', '#a3261f', '#efe3c8'], (x, y, q, c) => A.cyl(x, y, z1, .06, .1, c, 'plain', 8, .08)); items(1.89, n1, ['#3a2616', '#efe3c8'], (x, y, q, c) => A.cyl(x, y, z1, .07, .2, c, 'plain', 8)); A.cyl(wx, 1.15, z1, .17, .03, '#f1e6cf', 'plain', 12); A.cyl(wx, .8, z1, .03, .35, '#f1e6cf', 'plain', 6); A.cyl(wx, 1.2, z1, .14, .1, '#d6a0a0', 'plain', 10); }
+        else if (M === 'bread') { items(1.24, n1, ['#d9a04e', '#e8c07a', '#b87b34'], (x, y, q, c) => A.cyl(x, y + .06, z1, .12, .14, c, 'plain', 8, .1)); items(1.89, n1, ['#b87b34', '#d9a04e'], (x, y, q, c) => A.box(x, y + .08, z1, .26, .14, .12, c, 'plain')); A.box(wx, .75, z1, ww * .6, .4, .3, '#6a4a2a', 'wood'); items(.98, Math.max(2, n1 - 1), ['#e8c07a', '#d9a04e'], (x, y, q, c) => A.cyl(x, y + .06, z1, .13, .12, c, 'plain', 8, .1)); }
+        else if (M === 'flower') { items(.6, n1, ['#ffd23a', '#ff8fb3', '#ffffff', '#c58aff'], (x, y, q, c) => { A.cyl(x, y - .05, z1, .12, .25, '#6a4b3a', 'plain', 7); A.disc(x, y + .3, z1 + .02, .18, .1, c, 7); A.box(x, y + .05, z1, .03, .35, .03, '#2f7a2f', 'plain'); }); items(1.24, n1, ['#ff8fb3', '#ffd23a', '#c58aff'], (x, y, q, c) => { A.cyl(x, y, z1, .07, .18, '#7a8a96', 'plain', 6); A.disc(x, y + .28, z1, .12, .08, c, 6); }); }
+        else { items(1.24, n1, ['#c23b2e', '#e8b010', '#2e7ac2', '#3d9a4a'], (x, y, q, c) => A.box(x, y + .13, z1, .12, .26 - (q % 2) * .06, .2, c, 'plain')); items(1.89, n1, ['#e8e8e0', '#2e7ac2', '#c23b2e'], (x, y, q, c) => A.box(x, y + .12, z1, .22, .22, .18, c, 'plain')); items(.6, Math.max(2, n1 - 1), ['#8a5a34', '#4a6b7d'], (x, y, q, c) => A.box(x, y, z1, .34, .3, .26, c, 'plain')); }
+      };
       const lite = s !== 0, shop = (k, cx, sw) => { /* lados secundarios: version ligera (toldo de 2 tiras, sin expositores) para contener los triangulos */ const S = SHOPS[k], z0 = zf + .12, gw = sw - .5, rightDoor = r.chance(.5), dwd = Math.min(1.5, gw * .3), dx = (rightDoor ? 1 : -1) * (gw / 2 - dwd / 2 - .05);
         A.box(cx, .1, z0, gw, gh - 1.25, .12, frame, 'plain'); /* marco */
-        A.box(cx, .55, z0 + .07, gw - .4, gh - 2.0, .05, '#4a6b7d', 'glass'); /* escaparate */
-        A.box(cx, .1, z0 + .08, gw - .2, .45, .1, mixHex(S.sign, '#222', .5), 'plain'); /* zocalo del escaparate */
+        if (lite || gw < 3.4) { A.box(cx, .55, z0 + .07, gw - .4, gh - 2.0, .05, '#4a6b7d', 'glass'); /* escaparate */
+          A.box(cx, .1, z0 + .08, gw - .2, .45, .1, mixHex(S.sign, '#222', .5), 'plain'); /* zocalo del escaparate */ }
+        else display(S, cx, gw, dx, dwd, rightDoor, z0);
         A.box(cx + dx, .1, z0 + .1, dwd + .2, gh - 1.25, .08, ALU, 'metal'); A.box(cx + dx, .2, z0 + .15, dwd, gh - 1.75, .05, '#34526a', 'glass'); A.box(cx + dx + (rightDoor ? -dwd * .38 : dwd * .38), 1.0, z0 + .2, .05, .7, .05, '#d8dce0', 'metal');
+        if (!lite && gw >= 3.4 && stream(b.seed || 1, 'blade' + s + Math.round(cx * 10)).chance(.6)) { const bx = rightDoor ? cx + gw / 2 - .05 : cx - gw / 2 + .05; const q0 = A.parts.length; A.box(bx, gh - 1.85, z0 + .3, .05, .06, .6, '#2b2e33', 'metal'); A.box(bx, gh - 2.55, z0 + .62, .07, .55, .5, S.sign, 'plain'); A.box(bx, gh - 2.15, z0 + .62, .09, .1, .3, '#f1f1e6', 'plain'); for (let i = q0; i < A.parts.length; i++) A.parts[i].pc = true; } /* rotulo en bandera */
         /* cartel */ const sy = gh - 1.05, sz = z0 + .22; A.box(cx, sy, z0 + .05, sw - .25, .95, .3, S.sign, 'plain'); const fz = z0 + .22;
         const M = S.motif, cy = sy + .48, lx = cx - (sw - .8) / 2;
         if (M === 'fruit') { ['#d9322b', '#f08a1c', '#f2d21f', '#7bbf2e'].forEach((c, j) => A.disc(lx + .45 + j * .8, cy, fz, .33, .05, c, 12)); A.box(cx + sw * .12, sy + .3, fz, sw * .3, .22, .04, '#f1f1e6', 'plain'); }

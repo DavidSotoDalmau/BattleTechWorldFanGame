@@ -22,33 +22,34 @@
     "plain": "MeshStandardMaterial",
     "glass": "MeshStandardMaterial",
     "roof": "MeshStandardMaterial",
+    "pane": "MeshStandardMaterial",
     "foliage": "MeshStandardMaterial"
    }
   },
   "aerial": {
-   "draws": 414,
-   "tris": 5382681,
+   "draws": 415,
+   "tris": 5387497,
    "shadowDraws": 124,
-   "shadowTris": 2807971,
-   "geoMB": 249.8,
+   "shadowTris": 2812703,
+   "geoMB": 250.4,
    "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 404,
+    "MeshStandardMaterial": 405,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
   },
   "walk": {
-   "draws": 201,
-   "tris": 4694690,
+   "draws": 208,
+   "tris": 4811086,
    "shadowDraws": 223,
-   "shadowTris": 3341125,
-   "geoMB": 318.3,
+   "shadowTris": 3546393,
+   "geoMB": 346.9,
    "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 191,
+    "MeshStandardMaterial": 198,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
@@ -77,33 +78,34 @@
     "plain": "MeshStandardMaterial",
     "glass": "MeshStandardMaterial",
     "roof": "MeshStandardMaterial",
+    "pane": "MeshStandardMaterial",
     "foliage": "MeshStandardMaterial"
    }
   },
   "aerial": {
-   "draws": 378,
-   "tris": 4269945,
+   "draws": 380,
+   "tris": 4278933,
    "shadowDraws": 155,
-   "shadowTris": 2215802,
-   "geoMB": 180,
+   "shadowTris": 2224658,
+   "geoMB": 181.3,
    "texMB": 31.8,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 368,
+    "MeshStandardMaterial": 370,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
   },
   "walk": {
-   "draws": 167,
-   "tris": 3881832,
+   "draws": 171,
+   "tris": 3920220,
    "shadowDraws": 272,
-   "shadowTris": 2644911,
-   "geoMB": 233.9,
+   "shadowTris": 2708619,
+   "geoMB": 242.8,
    "texMB": 31.8,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 157,
+    "MeshStandardMaterial": 161,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
@@ -132,33 +134,34 @@
     "plain": "MeshStandardMaterial",
     "glass": "MeshStandardMaterial",
     "roof": "MeshStandardMaterial",
+    "pane": "MeshStandardMaterial",
     "foliage": "MeshStandardMaterial"
    }
   },
   "aerial": {
-   "draws": 419,
-   "tris": 4624671,
-   "shadowDraws": 171,
-   "shadowTris": 2326691,
-   "geoMB": 209.6,
+   "draws": 423,
+   "tris": 4698563,
+   "shadowDraws": 172,
+   "shadowTris": 2430947,
+   "geoMB": 224.1,
    "texMB": 33.3,
    "byMat": {
     "MeshBasicMaterial": 9,
-    "MeshStandardMaterial": 408,
+    "MeshStandardMaterial": 412,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }
   },
   "walk": {
-   "draws": 229,
-   "tris": 4190403,
+   "draws": 235,
+   "tris": 4241339,
    "shadowDraws": 275,
-   "shadowTris": 2901892,
-   "geoMB": 278.6,
+   "shadowTris": 2999996,
+   "geoMB": 292.2,
    "texMB": 33.3,
    "byMat": {
     "MeshBasicMaterial": 9,
-    "MeshStandardMaterial": 218,
+    "MeshStandardMaterial": 224,
     "MeshLambertMaterial": 1,
     "ShaderMaterial": 1
    }

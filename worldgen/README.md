@@ -841,3 +841,6 @@ Cada edificio de la ciudad (ciudad, granjas, aerodromos, puerto) tiene un interi
 - `materials.js addDetail`: manchas de suciedad de gran escala, grano fino y rugosidad variable en paredes (bloque `!MOB.on`, el movil no cambia).
 - Lineas base `desktopScene.json` regeneradas (+0,3 % tris, +1 draw).
 - Pendiente: cableado aereo entre postes, desgaste de bordes, suciedad al pie con altura relativa, mas variedad de puertas/escaparates, normal maps propios.
+
+## Pulido 68 — escaparates (solo PC)
+- `buildingGeo.js` (`display`/`displayPC`): escaparate con profundidad: cristal transparente adelantado (nuevo tipo `pane`, material transparente en `viewer.js`), montantes y travesano, peana, fondo, suelo y laterales del expositor, falso techo y dos baldas con producto segun el tipo de tienda (fruta, ropa con maniquies, telefonia, farmacia, cafeteria, panaderia, flores, general) y rotulo en bandera. Las piezas de PC llevan `pc:true` y las del escaparate plano antiguo `mob:true`; el visor descarta las que no tocan, de modo que el movil sigue identico (`mobileLevels` pasa). RNG propio (`stream(seed,'display:...')`) para no alterar la secuencia de la geometria.
