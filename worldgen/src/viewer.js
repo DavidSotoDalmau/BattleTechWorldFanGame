@@ -32,6 +32,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { SSAOPass } from 'three/examples/jsm/postprocessing/SSAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { makeGradePass, tuneGrade } from './gradePass.js';
 
 const TOD = {
   morning: { ex: .92, zen: '#5d8fc4', sky: '#9ec3e0', fog: '#b9cfe0', sun: '#ffe2b8', si: 2.2, sp: [-300, 220, 200], hemi: .9, win: 0 },
@@ -139,9 +140,9 @@ export class Viewer {
     const rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.r, rt); this.composer.setPixelRatio(this.r.getPixelRatio()); this.passRender = new RenderPass(this.scene, this.cam); this.composer.addPass(this.passRender);
     this.passSsao = new SSAOPass(this.scene, this.cam, sz.x, sz.y); this.passSsao.kernelRadius = 6; this.passSsao.minDistance = .004; this.passSsao.maxDistance = .08; this.composer.addPass(this.passSsao);
-    this.passBloom = new UnrealBloomPass(sz, .3, .35, 1.4); this.composer.addPass(this.passBloom); this.composer.addPass(new OutputPass());
+    this.passBloom = new UnrealBloomPass(sz, .3, .35, 1.4); this.composer.addPass(this.passBloom); this.composer.addPass(new OutputPass()); this.passGrade = makeGradePass(); this.composer.addPass(this.passGrade);
   }
-  applyFx() { if (this.P) { this.useFx = false; return; } const q = this.quality; this.useFx = q !== 'low'; if (!this.useFx) return; this.initFx(); this.passSsao.enabled = q === 'high'; this.passBloom.enabled = true; this.passBloom.strength = this.tod && this.tod.win > .3 ? .32 : .15; }
+  applyFx() { if (this.P) { this.useFx = false; return; } const q = this.quality; this.useFx = q !== 'low'; if (!this.useFx) return; this.initFx(); this.passSsao.enabled = q !== 'low'; this.passSsao.kernelRadius = q === 'high' ? 6 : 5; if (this.passGrade) tuneGrade(this.passGrade, this.todKey); this.passBloom.enabled = true; this.passBloom.strength = this.tod && this.tod.win > .3 ? .32 : .15; }
   resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.composer?.setSize(w, h); }
   initClouds() { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'), im = g.createImageData(256, 256); let sd = 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const G = 16, gr = []; for (let i = 0; i <= G * G; i++) gr.push(R());
       const vn = (x, y, f) => { const X = x * f, Y = y * f, xi = Math.floor(X), yi = Math.floor(Y), tx = X - xi, ty = Y - yi, h = (a, b) => gr[((a % f + f) % f) + ((b % f + f) % f) * G], sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty); return (h(xi, yi) * (1 - sx) + h(xi + 1, yi) * sx) * (1 - sy) + (h(xi, yi + 1) * (1 - sx) + h(xi + 1, yi + 1) * sx) * sy; };
@@ -214,7 +215,11 @@ export class Viewer {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
     const tm = addDetail(new SM({ vertexColors: true, roughness: 1 }), { a: 'grass_path_2', b: 'rock_boulder_cracked', scaleA: .22, scaleB: .12, str: .9, nk: 1, fade: 380, wet: this.wet, road: (() => { const S = this.sdf = w.roads._sdf || roadSdf(w.roads, w.terrain.size, 1.5), d = new Uint8Array(S.n * S.n); for (let i = 0; i < d.length; i++) d[i] = Math.round((Math.max(-S.clampD, Math.min(S.clampD, S.data[i])) + S.clampD) / (2 * S.clampD) * 255); const t = new THREE.DataTexture(d, S.n, S.n, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return { tex: t, size: S.n * S.res, half: S.half, off: S.res * .5 }; })() }); (this.extraMats || (this.extraMats = [])).push(tm); const m = new THREE.Mesh(g, tm); m.receiveShadow = true; return m;
   }
-  waterMesh(w) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w.terrain.size, w.terrain.size), new SM({ color: '#2d5f7a', roughness: .06, metalness: .25, transparent: true, opacity: .86 })); m.rotation.x = -Math.PI / 2; m.position.y = -.05; return m; }
+  waterNormals() { /* Pulido 70: normal map procedural de oleaje (suma de ondas, teselable) */
+    if (this._wn) return this._wn; const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N), W = [[3, 1, .9, 0], [5, 2, .6, 1.3], [8, 5, .35, 2.1], [13, 7, .22, .7], [2, 6, .5, 3.9]], hf = (x, y) => { let h = 0; for (const [kx, ky, a, ph] of W) h += a * Math.sin(2 * Math.PI * (kx * x + ky * y) / N + ph) * Math.cos(2 * Math.PI * (ky * x - kx * y) / N * .5 + ph); return h; };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = hf(x + 1, y) - hf(x - 1, y), dy = hf(x, y + 1) - hf(x, y - 1), nx = -dx * 5, ny = -dy * 5, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4; im.data[i] = (nx / l * .5 + .5) * 255; im.data[i + 1] = (ny / l * .5 + .5) * 255; im.data[i + 2] = (1 / l * .5 + .5) * 255; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANI(8); return (this._wn = t); }
+  waterMesh(w) { const nm = this.P ? null : this.waterNormals(); if (nm) nm.repeat.set(w.terrain.size / 36, w.terrain.size / 36); this.waterNM = nm; const m = new THREE.Mesh(new THREE.PlaneGeometry(w.terrain.size, w.terrain.size), new SM(nm ? { color: '#2a6580', roughness: .05, metalness: .3, transparent: true, opacity: .88, normalMap: nm, normalScale: new THREE.Vector2(.55, .55), envMapIntensity: 1.4 } : { color: '#2d5f7a', roughness: .06, metalness: .25, transparent: true, opacity: .86 })); m.rotation.x = -Math.PI / 2; m.position.y = -.05; return m; }
   roadMesh(w) {
     const T = w.terrain, nodes = w.roads.nodes, pos = [], col = [], idx = [], cc = new THREE.Color(), COL = { main: '#4a4d54', residential: '#585a5f', pedestrian: '#9a9488', industrial: '#505358', military: '#464a47', bridge: '#62656c' };
     const add = (A, B, wid, color, dy) => { const L = Math.hypot(B.x - A.x, B.z - A.z), steps = Math.max(1, Math.ceil(L / 8)), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz * wid / 2, nz = ux * wid / 2; cc.set(color);
@@ -302,7 +307,7 @@ export class Viewer {
     const trunk = (h, r0, r1, c) => { const g = new THREE.CylinderGeometry(r1, r0, h, 6).toNonIndexed(); g.translate(0, h / 2, 0); const col = new Float32Array(g.attributes.position.count * 3), cc = new THREE.Color(c); for (let k = 0; k < col.length; k += 3) { col[k] = cc.r; col[k + 1] = cc.g; col[k + 2] = cc.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
     const cone = (y, r, h, c0, c1) => { const g = new THREE.ConeGeometry(r, h, 9, 1, true).toNonIndexed(), p = g.attributes.position, col = new Float32Array(p.count * 3), A = new THREE.Color(c0), B = new THREE.Color(c1), t = new THREE.Color(); for (let k = 0; k < p.count; k++) { const f = p.getY(k) / h + .5, a = Math.atan2(p.getZ(k), p.getX(k)); const n = 1 + (rnd(Math.round(a * 4) + y * 3) - .5) * .25; p.setXYZ(k, p.getX(k) * n, p.getY(k) - (1 - f) * .25, p.getZ(k) * n); t.copy(A).lerp(B, f); col[k * 3] = t.r * (.5 + .5 * f); col[k * 3 + 1] = t.g * (.5 + .5 * f); col[k * 3 + 2] = t.b * (.5 + .5 * f); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.translate(0, y + h / 2, 0); g.computeVertexNormals(); return g; };
     const leafTex = (pal, shape) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 150; i++) { const x = R() * 256, y = R() * 256, r = shape === 'petal' ? 6 + R() * 9 : 5 + R() * 8; g.fillStyle = pal[Math.floor(R() * pal.length)]; g.save(); g.translate(x, y); g.rotate(R() * 6.28); g.beginPath(); if (shape === 'petal') g.ellipse(0, 0, r, r * .75, 0, 0, 6.28); else g.ellipse(0, 0, r * 1.5, r * .6, 0, 0, 6.28); g.fill(); g.restore(); }
+      for (let i = 0; i < (this.P ? 150 : 190); i++) { const x = R() * 256, y = R() * 256, r = shape === 'petal' ? 6 + R() * 9 : 5 + R() * 8; g.fillStyle = pal[Math.floor(R() * pal.length)]; g.save(); g.translate(x, y); g.rotate(R() * 6.28); g.beginPath(); if (shape === 'petal') g.ellipse(0, 0, r, r * .75, 0, 0, 6.28); else g.ellipse(0, 0, r * 1.5, r * .6, 0, 0, 6.28); g.fill(); if (shape !== 'petal' && !this.P) { g.lineWidth = .7; g.strokeStyle = 'rgba(0,0,0,.28)'; g.stroke(); g.strokeStyle = 'rgba(255,255,225,.38)'; g.beginPath(); g.moveTo(-r * 1.4, 0); g.lineTo(r * 1.4, 0); g.stroke(); } g.restore(); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANI(4); return t; };
     const LK = this.P && this.P.leafK || 1, cards = (list, n0, size, seed, c0, c1, stretch = 1) => { const n = LK === 1 ? n0 : Math.max(6, Math.round(n0 * LK)), geos = [], A = new THREE.Color(c0), B = new THREE.Color(c1), t = new THREE.Color();
       for (const [cx, cy, cz, R] of list) for (let i = 0; i < n; i++) { const r1 = rnd(seed + i * 3.1 + cx), r2 = rnd(seed + i * 5.7 + cy), r3 = rnd(seed + i * 7.3 + cz), th = r1 * 6.283, ph = Math.acos(2 * r2 - 1), rr = R * (.35 + .65 * Math.cbrt(r3)), x = cx + rr * Math.sin(ph) * Math.cos(th), y = cy + rr * Math.cos(ph) * .8, z = cz + rr * Math.sin(ph) * Math.sin(th);
@@ -313,7 +318,24 @@ export class Viewer {
       broadleaf: { tex: ['leaf', LEAF], g: () => cards([[0, 4.4, 0, 2.3], [1.5, 3.9, .6, 1.7], [-1.4, 4.1, -.7, 1.7], [.2, 5.6, .3, 1.5]], 26, 1.6, 5, '#5f9a3c', '#c8e69a') },
       maple: { tex: ['leaf', MAPL], g: () => cards([[0, 4.2, 0, 2.2], [1.4, 3.7, .5, 1.6], [-1.3, 3.9, -.6, 1.6]], 26, 1.5, 9, '#b8501f', '#ffd08a') },
       willow: { tex: ['leaf', WILL], g: () => cards([[0, 4.3, 0, 2.5], [0, 2.8, 0, 3]], 30, 1.1, 13, '#7aa04a', '#d6ecaa', 2.6) },
+      palm: { map: () => frondTex(), tex: [null, null], g: () => palmFronds(7.2, .9, 13, 3.6, 31) },
       cypress: { tex: ['leaf', ['#2c5a39', '#3b6b45', '#244a31']], g: () => cards([[0, 2.1, 0, 1.05], [0, 3.5, 0, 1.0], [0, 4.9, 0, .9], [0, 6.2, 0, .7], [0, 7.3, 0, .45]], 16, 1.2, 17, '#3a7046', '#7aaa7e', 1.6) } };
+    /* Pulido 70: palmera. Tronco curvo con anillos de cicatrices y frondas plumosas arqueadas (tarjetas con alfa, nervio central y foliolos). */
+    const frondTex = () => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d'); g.clearRect(0, 0, 128, 256); g.lineCap = 'round';
+      g.strokeStyle = '#d9e8b0'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(64, 256); g.lineTo(64, 4); g.stroke();
+      for (let y = 250; y > 6; y -= 5.2) { const t = 1 - y / 256, len = 62 * Math.sin(Math.PI * Math.min(1, .12 + t * .9)) ** .7 + 3, dy = 16 + 10 * (1 - t); for (const sd of [-1, 1]) { g.strokeStyle = (Math.round(y) % 2 ? '#cfe3a4' : '#ffffff'); g.lineWidth = 2.1 * (1 - t * .5) + .6; g.beginPath(); g.moveTo(64, y); g.quadraticCurveTo(64 + sd * len * .55, y - dy * .25, 64 + sd * len, y - dy); g.stroke(); } }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANI(4); return t; };
+    const palmTrunk = (h, r0, r1, lean) => { const NS = 12, NR = 8, pos = [], col = [], idx = [], A = new THREE.Color('#8a7556'), B = new THREE.Color('#5a4a38');
+      for (let i = 0; i <= NS; i++) { const t = i / NS, cx = lean * t * t * h * .16, r = r0 + (r1 - r0) * t + (i === 0 ? .08 : 0), ring = (i % 2 ? A : B).clone().lerp(new THREE.Color('#3d3226'), t * .25); for (let j = 0; j <= NR; j++) { const a = j / NR * Math.PI * 2; pos.push(cx + Math.cos(a) * r, t * h, Math.sin(a) * r); col.push(ring.r, ring.g, ring.b); } }
+      for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) { const a = i * (NR + 1) + j, b = a + NR + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng; };
+    const palmFronds = (h, lean, n, L, seed) => { const geos = [], top = lean * h * .16, SEG = 8; for (let f = 0; f < n; f++) { const a = f / n * Math.PI * 2 + rnd(seed + f) * .5, ca = Math.cos(a), sa = Math.sin(a), pitch = .55 + rnd(seed + f * 2.3) * .5, len = L * (.8 + rnd(seed + f * 4.1) * .4), wd = 1.15 + rnd(seed + f * 5.9) * .35, droop = 1.1 + rnd(seed + f * 7.7) * .5;
+        const pos = [], uv = [], col = [], idx = [], c0 = new THREE.Color('#3f6b2a'), c1 = new THREE.Color('#7fae47'), tmpC = new THREE.Color();
+        for (let j = 0; j <= SEG; j++) { const s = j / SEG, ox = ca * s * len * .88, oz = sa * s * len * .88, oy = len * (Math.sin(pitch) * s - droop * s * s * .55), w = wd * (.35 + .65 * Math.sin(Math.PI * Math.min(1, .1 + s * .9))) * .5; tmpC.copy(c0).lerp(c1, s * .8 + rnd(seed + f) * .15);
+          for (const sd of [-1, 1]) { pos.push(top + ox - sa * sd * w, h + oy + w * .25, oz + ca * sd * w); uv.push(sd < 0 ? 0 : 1, s); col.push(tmpC.r, tmpC.g, tmpC.b); } }
+        for (let j = 0; j < SEG; j++) { const a0 = j * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); const ng = g.toNonIndexed(); ng.computeVertexNormals(); geos.push(ng); }
+      return geos; };
     const brn = (ax, az, len, r, y0, c = '#3a2a22') => { const g = new THREE.CylinderGeometry(r * .55, r, len, 5).toNonIndexed(); g.translate(0, len / 2, 0); g.rotateX(az); g.rotateZ(ax); g.translate(0, y0, 0); const col = new Float32Array(g.attributes.position.count * 3), cc2 = new THREE.Color(c); for (let k = 0; k < col.length; k += 3) { col[k] = cc2.r; col[k + 1] = cc2.g; col[k + 2] = cc2.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
     const KINDS = {
       conifer: () => [trunk(1.8, .3, .2, '#4a3426'), cone(1.2, 1.7, 3, '#17391f', '#27522f'), cone(2.8, 1.4, 2.8, '#17391f', '#2a5833'), cone(4.4, 1.05, 2.6, '#1a4024', '#2d5e37'), cone(5.9, .7, 2.4, '#1a4024', '#306440')],
@@ -323,15 +345,16 @@ export class Viewer {
       maple: () => [trunk(2.9, .3, .18, '#4a3326'), brn(.7, 0, 1.8, .12, 2.6, '#4a3326'), brn(-.8, .3, 1.8, .12, 2.5, '#4a3326')],
       willow: () => [trunk(3.2, .32, .2, '#4a3a28'), brn(.8, 0, 2, .13, 2.8, '#4a3a28')],
       cypress: () => [trunk(1.2, .2, .15, '#4a3426')],
+      palm: () => [palmTrunk(7.2, .3, .17, .9)],
     };
-    const by = {}; for (const p of w.props) if (p.type === 'tree') (by[p.kind] || (by[p.kind] = [])).push(p);
+    const by = {}, PALMF = !this.P && (w.faction === 'marik' || w.faction === 'davion') ? (w.faction === 'marik' ? .3 : .12) : 0; for (const p of w.props) if (p.type === 'tree') { const kk = PALMF && p.kind === 'broadleaf' && rnd(p.x * 3.17 + p.z * 1.91) < PALMF ? 'palm' : p.kind; (by[kk] || (by[kk] = [])).push(p); } /* Pulido 70: palmeras (solo visual) */
     const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), pos = new THREE.Vector3(), cc = new THREE.Color();
     this.mats.foliage = this.mats.foliage || new SM({ vertexColors: true, roughness: .92, side: THREE.DoubleSide }); (this.extraMats || (this.extraMats = [])).push(this.mats.foliage);
     this.leafMats = this.leafMats || {};
     const addIM = (geo, mat, list, shadow, jit) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((p, i) => { q.setFromAxisAngle(up, p.rot); const s = p.s * (p.kind === 'cypress' ? .9 : 1); sc.set(s * (.9 + (i % 5) * .05), s * (.92 + (i % 7) * .035), s * (.9 + (i % 3) * .06)); tmp.compose(pos.set(p.x, p.y - .1, p.z), q, sc); im.setMatrixAt(i, tmp); cc.setHSL(0, 0, .85 + (i * 37 % 23) / 23 * (jit || .25)); im.setColorAt(i, cc); }); im.castShadow = shadow; im.frustumCulled = false; group.add(im); return im; };
     for (const [k, list] of Object.entries(by)) { let r = KINDS[k](); const solid = Array.isArray(r) ? r : r.solid, petals = Array.isArray(r) ? null : r.petals;
       addIM(mergeGeometries(solid.map((g) => (g.index ? g.toNonIndexed() : g)), false), this.mats.foliage, list, this.quality !== 'low');
-      const cd = CARDS[k]; if (cd) { const key = k; if (!this.leafMats[key]) { this.leafMats[key] = new SM({ vertexColors: true, map: leafTex(cd.tex[1], cd.tex[0]), alphaTest: .5, side: THREE.DoubleSide, roughness: .85 }); this.extraMats.push(this.leafMats[key]); }
+      const cd = CARDS[k]; if (cd) { const key = k; if (!this.leafMats[key]) { this.leafMats[key] = new SM({ vertexColors: true, map: cd.map ? cd.map() : leafTex(cd.tex[1], cd.tex[0]), alphaTest: .5, side: THREE.DoubleSide, roughness: .85 }); this.extraMats.push(this.leafMats[key]); }
         addIM(mergeGeometries(cd.g(), false), this.leafMats[key], list, this.quality !== 'low', .3); if (petals) addIM(mergeGeometries(petals, false), this.leafMats[key], list, false, .2); } }
     /* coches aparcados */
     let matCar; const PALC = CAR_PALETTE, CG = [];
@@ -434,6 +457,7 @@ export class Viewer {
     else if (mode === 'fly') { this.pos.set(w.core.x, w.terrain.heightAt(w.core.x, w.core.z) + 60, w.core.z - 200); this.yaw = Math.PI; this.pitch = -.2; }
   }
   step(dt) {
+    if (this.waterNM) { this.waterNM.offset.x += dt * .004; this.waterNM.offset.y += dt * .0025; }
     if (this.interior && this.interior.active) { this.interior.step(dt); return; }
     if (this.mode === 'aerial') { this.orbit.update(); return; }
     const k = this.keys, f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) + (this.analog ? this.analog.f : 0), s = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + (this.analog ? this.analog.s : 0), sprint = k.ShiftLeft || k.ShiftRight;
@@ -471,5 +495,5 @@ export class Viewer {
     this.sky.position.copy(this.cam.position); if (this.chunks && (this.lodK = ((this.lodK || 0) + 1) % 10) === 0) for (const c of this.chunks) { const far = Math.hypot(c.x - this.cam.position.x, c.z - this.cam.position.z) > (this.P ? this.P.lodDist : this.quality === 'low' ? 380 : 560); for (const m of c.lod0) m.visible = !far; for (const m of c.lod1) m.visible = far; }
     if (this.nearMeshes && this.lodK === 0) this.updateNearVis();
     this.flowers?.update(dt); if (this.parkApi && !this.P) this.parkApi.update(now / 1000);
-    if (this.useFx && this.composer) this.composer.render(dt); else this.r.render(this.scene, this.cam); }
+    if (this.useFx && this.composer) { if (this.passGrade) this.passGrade.uniforms.t.value = (performance.now() % 1e4) * .001; this.composer.render(dt); } else this.r.render(this.scene, this.cam); }
 }
