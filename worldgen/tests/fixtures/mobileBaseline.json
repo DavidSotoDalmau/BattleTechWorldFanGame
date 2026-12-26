@@ -138,7 +138,7 @@
    },
    "aerial": {
     "draws": 45,
-    "tris": 407175,
+    "tris": 407179,
     "shadowDraws": 18,
     "shadowTris": 208804,
     "geoMB": 18.8,
@@ -151,7 +151,7 @@
    },
    "walk": {
     "draws": 39,
-    "tris": 399609,
+    "tris": 399617,
     "shadowDraws": 18,
     "shadowTris": 208804,
     "geoMB": 18.1,
@@ -164,7 +164,7 @@
    },
    "fly": {
     "draws": 45,
-    "tris": 402581,
+    "tris": 402583,
     "shadowDraws": 18,
     "shadowTris": 208804,
     "geoMB": 18.1,
@@ -499,7 +499,7 @@
    },
    "fly": {
     "draws": 45,
-    "tris": 372919,
+    "tris": 372925,
     "shadowDraws": 19,
     "shadowTris": 192435,
     "geoMB": 18.3,

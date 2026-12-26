@@ -123,6 +123,13 @@ export class Viewer {
     if (!this.P) addDetail(M.floor, { a: 'concrete_pavement', scaleA: .35, str: .8, nk: 1, fade: 220 });
     addDetail(M.roof, { a: 'roof_tiles_14', scaleA: .3, str: .5, nk: .5, fade: 200 });
     addDetail(M.glass, { a: 'concrete_wall_008', topDark: true, scaleA: .5, str: .2, nk: 0, streak: .5, fade: 200 });
+    /* Pulido 66: al estar dentro de un edificio se recorta su huella exterior (suelos, aleros, techos) para que no atraviesen las salas */
+    this.cutA = { value: new THREE.Vector4(0, 0, 0, 0) }; this.cutB = { value: new THREE.Vector4(1, 0, 0, 0) };
+    for (const k of new Set(['win', 'glass', 'plain', 'roof', 'wood', 'metal', 'floor', 'plank'].map((q) => M[q]))) { const prevC = k.onBeforeCompile; k.onBeforeCompile = (sh, rr) => { prevC.call(k, sh, rr); sh.uniforms.uCutA = this.cutA; sh.uniforms.uCutB = this.cutB;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCutP = transformed;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutP; uniform vec4 uCutA, uCutB;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uCutB.w > .5 && vCutP.y > uCutB.z) { vec2 d = vCutP.xz - uCutA.xy; vec2 l = vec2(d.x * uCutB.x - d.y * uCutB.y, d.x * uCutB.y + d.y * uCutB.x); float m = vCutP.y > uCutB.z + 2.4 ? 3.2 : .45; if (abs(l.x) < uCutA.z + m && abs(l.y) < uCutA.w + m) discard; }'); };
+      k.customProgramCacheKey = ((o) => () => (o ? o.call(k) : '') + 'cut')(k.customProgramCacheKey); k.needsUpdate = true; }
+    this.setCut = (b) => { if (!b) { this.cutB.value.w = 0; return; } this.cutA.value.set(b.position.x, b.position.z, b.dimensions.width / 2, b.dimensions.depth / 2); this.cutB.value.set(Math.cos(b.rotation), Math.sin(b.rotation), b.position.y - .5, 1); };
     this.winPatch(M.win); this.winPatch(M.glass);
     M.glass.envMapIntensity = 1.6; M.glass.needsUpdate = M.win.needsUpdate = M.plain.needsUpdate = M.roof.needsUpdate = true;
   }

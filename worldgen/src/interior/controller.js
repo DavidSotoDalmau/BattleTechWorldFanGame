@@ -61,7 +61,7 @@ export class InteriorController {
   setup(b, plan, opt = {}) {
     const v = this.v; this.b = b; this.plan = plan; this.active = true; this.mats = this.mats || makeMaterials({ mobile: this.mobile });
     this.exitPos = { x: v.pos.x, y: v.pos.y, z: v.pos.z, yaw: v.yaw, pitch: v.pitch }; this.saved = { sun: v.sun.intensity, sunCast: v.sun.castShadow, hemi: v.hemi.intensity, mode: v.mode, sunVis: v.sun.visible };
-    this.group = new THREE.Group(); this.group.name = 'interior'; this.group.position.set(b.position.x, b.position.y, b.position.z); this.group.rotation.y = b.rotation; v.scene.add(this.group);
+    this.group = new THREE.Group(); this.group.name = 'interior'; this.group.position.set(b.position.x, b.position.y, b.position.z); this.group.rotation.y = b.rotation; v.scene.add(this.group); v.setCut?.(b);
     this.doors = new DoorSet(plan, this.mats, plan.style); this.occ = new OccSim(plan, plan.seed || 1); this.occMesh = new OccMesh(this.mobile ? 20 : 48); this.group.add(this.occMesh.group); this.occ.setHour(HOURS[v.todKey] ?? 12);
     for (let i = 0; i < MAX_LIGHTS; i++) { const l = new THREE.PointLight(0xffe2b0, 0, 11, 1.6); l.position.set(0, -50, 0); this.group.add(l); this.lights.push(l); }
     this.walker = new Walker(plan); const m = plan.main, x = m.x - m.nx * 1.0, z = m.z - m.nz * 1.0; this.walker.place(x, z, 0); this.curK = 0; this.ensure(0);
@@ -95,7 +95,7 @@ export class InteriorController {
   teardown() {
     if (!this.active) return; const v = this.v;
     for (const s of this.storeys.values()) s.dispose(); this.storeys.clear(); this.doors?.dispose(); this.occMesh?.dispose(); for (const l of this.lights) l.dispose?.(); this.lights = []; if (this.group) { v.scene.remove(this.group); this.group = null; }
-    if (this.saved) { v.sun.visible = this.saved.sunVis; v.sun.castShadow = this.saved.sunCast; v.hemi.intensity = this.saved.hemi; v.setTod?.(v.todKey); } this.saved = null; this.active = false; this.plan = null; this.b = null; this.doors = null; this.occ = null; this.occMesh = null; this.walker = null;
+    if (this.saved) { v.setCut?.(null); v.sun.visible = this.saved.sunVis; v.sun.castShadow = this.saved.sunCast; v.hemi.intensity = this.saved.hemi; v.setTod?.(v.todKey); } this.saved = null; this.active = false; this.plan = null; this.b = null; this.doors = null; this.occ = null; this.occMesh = null; this.walker = null;
     this.hud.prompt(''); this.hud.show(false); this.nearest = null; this.scan = 0;
   }
   dispose() { this.teardown(); if (typeof removeEventListener !== 'undefined') removeEventListener('keydown', this._onKey); this.mats && Object.values(this.mats).forEach((m) => m.dispose()); this.mats = null; this.hud.dispose(); }

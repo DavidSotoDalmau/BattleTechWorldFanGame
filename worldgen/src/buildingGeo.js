@@ -39,9 +39,11 @@ export function mk(P) {
     disc(x, y, z, r, t, color, seg = 12, kind = 'plain') { const g = new THREE.CylinderGeometry(r, r, t, seg, 1); g.rotateX(Math.PI / 2); g.translate(x, y, z); finish(g, color, kind); },
     pyramid(x, y, z, w, h, d, color, ry = 0) { const g = new THREE.ConeGeometry(.7071, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w, h, d); g.translate(0, h / 2, 0); rot(g, ry); g.translate(x, y, z); finish(g, color, 'roof'); },
     hip(x, y, z, w, h, d, color, ry = 0) { const g = new THREE.CylinderGeometry(.35, .7071, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w, h, d); g.translate(0, h / 2, 0); rot(g, ry); g.translate(x, y, z); finish(g, color, 'roof'); },
-    gable(x, y, z, w, h, d, color, ry = 0) { /* prisma triangular con cumbrera a lo largo de x */
+    gable(x, y, z, w, h, d, color, ry = 0, wall = null) { /* prisma triangular con cumbrera a lo largo de x */
       const hw = w / 2, hd = d / 2, v = [[-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd], [-hw, h, 0], [hw, h, 0]], t = [[0, 2, 3], [0, 1, 2], [0, 3, 4], [3, 5, 4], [3, 2, 5], [1, 5, 2], [0, 5, 1], [0, 4, 5]];
-      const pos = []; for (const f of t) for (const i of f) pos.push(...v[i]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); rot(g, ry); g.translate(x, y, z); finish(g, color, 'roof'); },
+      /* Pulido 66: las aguas llevan tejas; los hastiales (triangulos verticales) son fachada lisa, no tejado */
+      const mk = (faces) => { const pos = []; for (const f of faces) for (const i of f) pos.push(...v[i]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); rot(g, ry); g.translate(x, y, z); return g; };
+      finish(mk(t.filter((f, i) => i !== 2 && i !== 5)), color, 'roof'); finish(mk([t[2], t[5]]), wall || color, 'plain'); },
     cyl(x, y, z, r, h, color, kind = 'plain', seg = 10, r2 = r) { const g = new THREE.CylinderGeometry(r2, r, h, seg, 1); g.translate(0, h / 2, 0); g.translate(x, y, z); finish(g, color, kind); },
     dome(x, y, z, r, color) { const g = new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); g.translate(x, y, z); finish(g, color, 'roof'); },
     flat(x, y, z, w, d, color, ry = 0) { const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); rot(g, ry); g.translate(x, y, z); finish(g, color, 'floor'); }, /* decal plano (2 triangulos): marcas pintadas */
@@ -139,7 +141,7 @@ export function buildParts(b, pal, F) {
       A.box(0, y + bh + rh * .98, 0, ww * (b.lite ? .56 : .36), .3, dd * (b.lite ? .56 : .36), gold, 'plain'); AG.pagodaTier(A, { cn, ww, dd, bh, rh, y, tip: roofC, curved: !b.lite }); lastT = { ww, dd, bh, rh }; y += u; }
     A.l1 = true; A.cyl(0, y, 0, 1, .4, '#6b6a66', 'plain', 10); for (let j = 0; j < 4; j++) A.cyl(0, y + .4 + j * .55, 0, .85 - j * .13, .42, gold, 'plain', 10); A.cone(0, y + 2.7, 0, .3, tf * .55, gold, 6); A.l1 = false; AG.pagodaTop(A, { y, ...lastT }); };
   let JP = null;
-  const gabled = (wallC, k = .45) => { A.box(0, 0, 0, w, h * .72, d, wallC, 'win'); A.gable(0, h * .72, 0, w * 1.06, h * k, d * 1.1, R()); };
+  const gabled = (wallC, k = .45) => { A.box(0, 0, 0, w, h * .72, d, wallC, 'win'); A.gable(0, h * .72, 0, w * 1.06, h * k, d * 1.1, R(), 0, wallC); };
   switch (arc) {
     case 'norman_castle': case 'gothic_cathedral': case 'tudor_house': case 'shrine_compound': case 'baroque_palace': case 'baroque_block': case 'corp_complex': case 'parliament_hall': case 'terrace_house': case 'pailou': case 'city_gate': case 'ceremonial_square': case 'terrace_wall': case 'smokestack': case 'rail_siding': case 'jp_ministry': case 'jp_palace_compound': case 'jp_plaza': identityBuild(arc, A, b, pal, r); break; /* Pulido 39: identityGeo.js */
     case 'jp_house': { const rc = R(); JP = AG.jpPlan(r2, w, d, h, rc); A.box(0, 0, 0, w * .82, h * .55, d * .82, JP.wall, 'plain'); if (b.lite) A.hip(0, h * .55, 0, w * 1.15, h * .45, d * 1.15, JP.roof); else hipRoof(A, 0, h * .55, 0, w * 1.15, d * 1.15, h * .45, { col: JP.roof, col2: JP.thatch ? '#5a4a2a' : '#26222c', top: [w * .5, d * .5], cell: Math.max(w, d) * 1.15 / 2, nv: 2, lift: .35, cv: JP.thatch ? 1.05 : 1.25, ridge: false, figs: 0, tips: false }); /* Pulido 59: alero curvo */

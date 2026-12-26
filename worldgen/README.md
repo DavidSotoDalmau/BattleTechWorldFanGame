@@ -826,3 +826,7 @@ Cada edificio de la ciudad (ciudad, granjas, aerodromos, puerto) tiene un interi
 - Interiores (`src/interior/mesh.js`): suelos procedurales por tipo (madera, baldosa con junta, moqueta, losas, tatami), yeso en paredes/techos, moldura de techo, rodapié más alto, lámpara redonda, jambas sin z-fighting, escaleras con huella de madera, contrahuella y barandillas inclinadas con balaustres, mobiliario blando redondeado (`pillow`) y personas articuladas (cabeza con pelo y ojos, cuello, torso, brazos y piernas de 2 segmentos, manos, zapatos; poses caminar/sentado/trabajo/rezo/dormir).
 - Presupuesto de triángulos de interiores subido a 250 000 (`tests/interior.test.js`).
 - Pendiente: más formas de mobiliario (cocina, baño), techos inclinados, ocupantes con A*.
+
+### Pulido 66 (cont.)
+- Interior: al entrar en un edificio se recorta su huella exterior (`viewer.setCut(b)`, descarte por shader en los materiales de edificio) para que suelos, aleros y techos exteriores no atraviesen las salas.
+- Hastiales: `gable()` ya no pone tejas en los triangulos verticales; son fachada lisa (`wall`). Las lineas base `desktopScene`/`mobileBaseline` cambian +-4..8 tris.

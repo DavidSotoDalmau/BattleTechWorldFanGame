@@ -41,7 +41,7 @@
   },
   "walk": {
    "draws": 200,
-   "tris": 4578622,
+   "tris": 4578626,
    "shadowDraws": 223,
    "shadowTris": 3191057,
    "geoMB": 296.9,
@@ -82,7 +82,7 @@
   },
   "aerial": {
    "draws": 377,
-   "tris": 4257281,
+   "tris": 4257277,
    "shadowDraws": 155,
    "shadowTris": 2207918,
    "geoMB": 178.6,
@@ -137,7 +137,7 @@
   },
   "aerial": {
    "draws": 418,
-   "tris": 4614195,
+   "tris": 4614191,
    "shadowDraws": 171,
    "shadowTris": 2318063,
    "geoMB": 208,
