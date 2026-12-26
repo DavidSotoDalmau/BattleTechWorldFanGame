@@ -63,3 +63,22 @@ export function vtolStep(s, inp, dt, ground, collide = null, P = VTOL) {
   const sp = Math.hypot(s.vx, s.vz), fwdv = s.vx * fx + s.vz * fz; const tp = Math.max(-.12, Math.min(.3, fwdv / P.vfBoost * .5)); s.pitch += (tp - s.pitch) * Math.min(1, 4 * dt); s.roll += ((-(inp.yaw || 0) * .3 * Math.min(1, sp / 12 + .25)) - s.roll) * Math.min(1, 3 * dt);
   s.fan += ((Math.min(1, Math.max(0, fwdv) / P.vf)) - s.fan) * Math.min(1, 2.2 * dt); s.speed = sp; return { hit };
 }
+
+/* BattleMech (Pulido 73). s = {x,y,z,hd (patas),torso (rumbo absoluto del torso),v,vy,fuel,phase,onGround}.
+   inp = {f (W/S), turn (A=+1/D=-1), jet, run, aim (rumbo absoluto al que apunta el torso)}; las patas se alinean con el torso al avanzar (asistencia) */
+export const MECH = { walk: 13, run: 20, back: 6, accel: 11, turn: .85, assist: 1.3, torsoRate: 2.6, torsoMax: 1.9, r: 4.4, g: 20, jet: 34, fuelMax: 100, burn: 38, regen: 14, stride: 9 };
+const wrapA = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+export function mechStep(s, inp, dt, ground, collide = null, P = MECH) {
+  const f = inp.f || 0; let turn = (inp.turn || 0) * P.turn;
+  if (f !== 0 && !inp.turn) { const d = wrapA(s.torso - s.hd); turn += Math.max(-P.assist, Math.min(P.assist, d * 2)) * (f > 0 ? 1 : 0); }
+  s.hd += turn * dt * (1 / (1 + Math.abs(s.v) / 30));
+  const tgt = f > 0 ? f * (inp.run ? P.run : P.walk) : f * P.back, k = Math.min(1, (s.onGround ? P.accel : 2.5) * dt / Math.max(1, Math.abs(tgt - s.v) * .25 + 1) * 3); s.v += Math.max(-P.accel * dt * 1.6, Math.min(P.accel * dt * 1.6, tgt - s.v)) * (s.onGround ? 1 : .3);
+  /* torso: sigue al apuntado con limite respecto a las patas */
+  let rel = wrapA((inp.aim ?? s.torso) - s.hd); rel = Math.max(-P.torsoMax, Math.min(P.torsoMax, rel)); const cur = wrapA(s.torso - s.hd), dd = wrapA(rel - cur); s.torso = s.hd + cur + Math.max(-P.torsoRate * dt, Math.min(P.torsoRate * dt, dd));
+  /* jets */
+  if (inp.jet && s.fuel > 0) { s.vy += P.jet * dt; s.fuel = Math.max(0, s.fuel - P.burn * dt); } else s.fuel = Math.min(P.fuelMax, s.fuel + P.regen * dt * (s.onGround ? 2 : .4));
+  s.vy -= P.g * dt; const fx = Math.sin(s.hd), fz = Math.cos(s.hd); s.x += fx * s.v * dt; s.z += fz * s.v * dt; s.y += s.vy * dt; let hit = 0;
+  if (collide) { const q = { x: s.x, y: s.y, z: s.z }, qx = q.x, qz = q.z; collide(q, P.r); const dx = q.x - qx, dz = q.z - qz; if (dx || dz) { s.x = q.x; s.z = q.z; hit = Math.abs(s.v); s.v *= .2; } }
+  const g = ground(s.x, s.z); s.onGround = false; if (s.y <= g) { const imp = -s.vy; s.y = g; s.vy = 0; s.onGround = true; s.land = imp > 9 ? imp : 0; } else s.land = 0;
+  if (s.onGround) s.phase += Math.abs(s.v) * dt / P.stride * Math.PI; s.speed = Math.abs(s.v); return { hit };
+}

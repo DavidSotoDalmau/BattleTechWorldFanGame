@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { carStep, walkStep, clampSlice, chaseCam, easeYaw, CAR, vtolStep, VTOL } from '../src/play/physics.js';
+import { carStep, walkStep, clampSlice, chaseCam, easeYaw, CAR, vtolStep, VTOL, mechStep, MECH } from '../src/play/physics.js';
 
 const car = () => ({ x: 0, z: 0, hd: 0, v: 0, steer: 0 });
 describe('trozo jugable: fisica', () => {
@@ -46,6 +46,22 @@ describe('VTOL', () => {
   });
 });
 
+describe('Mech', () => {
+  const mk = () => ({ x: 0, y: 0, z: 0, hd: 0, torso: 0, v: 0, vy: 0, fuel: 100, phase: 0, onGround: true }), g = () => 0;
+  it('anda, gira y el torso apunta con limite respecto a las patas', () => {
+    const s = mk(); for (let i = 0; i < 240; i++) mechStep(s, { f: 1, run: 1, aim: 0 }, 1 / 60, g); expect(s.v).toBeGreaterThan(MECH.run * .9); expect(s.z).toBeGreaterThan(30); expect(s.phase).toBeGreaterThan(3);
+    const t = mk(); for (let i = 0; i < 120; i++) mechStep(t, { turn: 1 }, 1 / 60, g); expect(t.hd).toBeGreaterThan(.8);
+    const u = mk(); for (let i = 0; i < 200; i++) mechStep(u, { aim: 3.0 }, 1 / 60, g); expect(Math.abs(u.torso - u.hd)).toBeLessThanOrEqual(MECH.torsoMax + 1e-6); expect(u.torso).toBeGreaterThan(1.5);
+  });
+  it('con asistencia las patas se alinean con el torso al avanzar', () => {
+    const s = mk(); s.torso = 1.2; for (let i = 0; i < 300; i++) mechStep(s, { f: 1, aim: 1.2 }, 1 / 60, g); expect(Math.abs(s.hd - 1.2)).toBeLessThan(.25);
+  });
+  it('los jets consumen combustible, elevan y se aterriza; un muro frena', () => {
+    const s = mk(); for (let i = 0; i < 90; i++) mechStep(s, { jet: 1 }, 1 / 60, g); expect(s.y).toBeGreaterThan(5); expect(s.fuel).toBeLessThan(80); let top = s.y; for (let i = 0; i < 400; i++) { mechStep(s, {}, 1 / 60, g); top = Math.max(top, s.y); } expect(s.onGround).toBe(true); expect(s.y).toBe(0); expect(s.fuel).toBeGreaterThan(80);
+    const t = mk(); let hit = 0; for (let i = 0; i < 400; i++) hit = Math.max(hit, mechStep(t, { f: 1 }, 1 / 60, g, (q, r) => { if (q.z + r > 30) q.z = 30 - r; }).hit); expect(t.z).toBeLessThan(30); expect(hit).toBeGreaterThan(3);
+  });
+});
+
 describe('trozo jugable: Play sobre un mundo real (sin WebGL)', () => {
   it('genera, arranca, camina, queda dentro del trozo y mantiene la camara detras', async () => {
     const THREE = await import('three'); const { generateWorld } = await import('../src/world.js');
@@ -67,5 +83,11 @@ describe('trozo jugable: Play sobre un mundo real (sin WebGL)', () => {
     v.keys.KeyW = true; for (let i = 0; i < 1500; i++) pl.step(1 / 60); expect(Math.abs(pl.vtol.st.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.vtol.st.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF);
     v.keys.KeyW = false; v.keys.KeyC = true; for (let i = 0; i < 1500; i++) pl.step(1 / 60); v.keys.KeyC = false; for (let i = 0; i < 240; i++) pl.step(1 / 60); expect(pl.vtol.st.onGround).toBe(true); pl.interact(); expect(pl.veh).toBeNull();
     v.keys.KeyW = true; for (let i = 0; i < 2400; i++) pl.step(1 / 60); expect(Math.abs(pl.p.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.p.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF);
+    /* BattleMech: subir, andar, disparar laseres y misiles contra un edificio, el edificio cae */
+    v.keys.KeyW = false; expect(pl.mech).toBeTruthy(); Object.assign(pl.p, { x: pl.mech.st.x + 3, z: pl.mech.st.z, y: pl.mech.st.y }); pl.step(1 / 60); expect(pl.nearVeh()).toBe(pl.mech); pl.interact(); expect(pl.veh).toBe(pl.mech);
+    v.keys.KeyW = true; for (let i = 0; i < 300; i++) pl.step(1 / 60); expect(Math.abs(pl.mech.st.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.mech.st.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF); v.keys.KeyW = false;
+    const e = pl.destruct.entries.find((q) => Math.hypot(q.b.position.x - pl.mech.st.x, q.b.position.z - pl.mech.st.z) < 80) || pl.destruct.entries[0]; const hp0 = e.hp; pl.fire.l = true; for (let i = 0; i < 30; i++) pl.step(1 / 60); pl.fire.l = false; pl.startVolley(); expect(pl.volley).toBe(6); for (let i = 0; i < 600; i++) pl.step(1 / 60); expect(pl.volley).toBe(0); expect(pl.missiles.length).toBe(0);
+    pl.destruct.damage(e, 1e6, null); expect(e.state).toBe('falling'); for (let i = 0; i < 600; i++) pl.step(1 / 60); expect(e.state).toBe('rubble'); expect(pl.destruct.destroyed).toBeGreaterThanOrEqual(1);
+    v.keys.Space = true; for (let i = 0; i < 40; i++) pl.step(1 / 60); expect(pl.mech.st.y).toBeGreaterThan(pl.ground(pl.mech.st.x, pl.mech.st.z) + 2); v.keys.Space = false; for (let i = 0; i < 600; i++) pl.step(1 / 60); expect(pl.mech.st.onGround).toBe(true); pl.interact(); expect(pl.veh).toBeNull(); pl.respawn(); expect(Number.isFinite(pl.mech.st.x)).toBe(true);
   }, 60000);
 });
