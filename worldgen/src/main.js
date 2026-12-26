@@ -25,4 +25,6 @@ fs.onchange = gen;
 setInterval(() => { const w = v.world; if (!w) return; const p = v.cam.position, d = w.districtAt(p.x, p.z), i = v.r.info;
   $('dbg').textContent = `FPS ${v.fps.toFixed(0)}  ${(1000 / v.fps).toFixed(1)} ms\nllamadas ${i.render.calls}  tris ${(i.render.triangles / 1000).toFixed(0)}k\nciudad ${w.citySize} ${w.size} m\nedificios ${w.stats.buildings}\ngranjas ${w.stats.farms} campos ${w.stats.fields}  río ${w.stats.river ? 'sí' : 'no'}\ncarreteras ${w.stats.roadEdges} (${w.stats.roadLengthKm} km)\ncam ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)}\ndistrito ${d >= 0 ? w.districts[d].type : '-'}\nsemilla ${w.seed}  ${w.faction}\ngen ${v.genMs ? v.genMs.map((x) => x.toFixed(0)).join('+') : ''} ms`; }, 250);
 gen();
+/* Pulido 64: ?interior=<id de edificio> entra directamente (opcional; sin el parametro no cambia nada) */
+const intQ = /[?&]interior=([^&#]*)/.exec(location.search); if (intQ) { v.setCamera('walk', true); v.enterBuilding(decodeURIComponent(intQ[1])); }
 }

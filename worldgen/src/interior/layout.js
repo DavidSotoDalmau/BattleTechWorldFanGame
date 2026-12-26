@@ -186,7 +186,7 @@ export function floorCourt(sk, spec, rng) {
 /* ------------------------------------------------------------------ casa japonesa (genkan + engawa + tatami + patio interior) */
 export function floorTatami(sk, spec, rng) {
   const rooms = [], S = sk.S, T = sk.T, M = sk.M, ST = sk.ST, add = (kind, s0, t0, s1, t1, ex = {}) => { const r = mk(kind, ST(s0, t0, s1, t1), ex); rooms.push(r); return r; };
-  const gk = Math.min(2.8, S * .3), g0 = S / 2 - gk / 2, g1 = S / 2 + gk / 2;
+  const gk = Math.min(S * .5, Math.max(Math.min(2.8, S * .3), (sk.dw || 2.1) + .4)), g0 = S / 2 - gk / 2, g1 = S / 2 + gk / 2;
   const gen = add('genkan', g0, 0, g1, M.t1, { strip: 'G', hub: true, link: 'root' });
   const eL = add('engawa', 0, 0, g0, M.t1, { strip: 'M', hub: true, parent: gen.id, link: 'arch' }), eR = add('engawa', g1, 0, S, M.t1, { strip: 'M', hub: true, parent: gen.id, link: 'arch' });
   const cuts = cutCells(S, spec.cellW[0], spec.cellW[1], rng), rects = []; for (let i = 0; i + 1 < cuts.length; i++) rects.push(ST(cuts[i], M.t1, cuts[i + 1], T));

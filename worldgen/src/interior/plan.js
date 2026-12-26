@@ -170,7 +170,7 @@ function addExits(plan, f, rng) {
   const m = plan.main, k = 0;
   const px = m.x - m.nx * 1.0, pz = m.z - m.nz * 1.0, room = f.rooms.find((r) => inRect(r.rect, px, pz, 0.02));
   if (!room) { f.failures.push('puerta principal sin estancia'); return; }
-  const ax = m.nx ? 'x' : 'z', c = m.nx ? m.x : m.z, a = m.nx ? m.z : m.x, w = Math.min(m.w, (m.nx ? rd(room.rect) : rw(room.rect)) - .4);
+  const ax = m.nx ? 'x' : 'z', c = m.nx ? m.x : m.z, a = m.nx ? m.z : m.x, w = Math.min(m.w, (m.nx ? rd(room.rect) : rw(room.rect)) - .24);
   const d = { id: 'main', a: room.id, b: null, ax, c, a0: sn(a - w / 2), a1: sn(a + w / 2), x: m.x, z: m.z, w, h: m.h, kind: m.kind, open: m.kind === 'roller', locked: null, nx: m.nx, nz: m.nz, main: true, exterior: true };
   f.doors.push(d); f.mainDoor = d; room.entry = true; f.entryRoom = room.id;
   /* salida de emergencia en edificios grandes: la escalera (núcleo de la planta baja) o, si no hay, el muro opuesto */

@@ -17,6 +17,7 @@ import { buildCarModel, CAR_MODEL_COUNT, CAR_PALETTE, hash32, pickCarModel, pick
 import { createShoppers } from './shoppers.js';
 import { createCommercialLights } from './commercialLights.js';
 import { createVenues } from './venueMesh.js';
+import { InteriorController } from './interior/controller.js';
 import { buildFarmland } from './farmlandMesh.js';
 import { buildAirfieldGroup, buildExtTerrain } from './airfieldGeo.js';
 import { fencePieces } from './airfield.js';
@@ -106,6 +107,7 @@ export class Viewer {
     canvas.addEventListener('click', () => { if (!P && this.mode !== 'aerial') canvas.requestPointerLock?.(); });
     addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) { this.yaw -= e.movementX * .0022; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - e.movementY * .0022)); } });
     addEventListener('resize', () => this.resize()); this.resize(); this.sky = new THREE.Mesh(new THREE.SphereGeometry(4800, 24, 12), new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() } } })); this.sky.renderOrder = -1; this.scene.add(this.sky); this.setTod('sunset'); this.last = performance.now(); this.fps = 60;
+    if (!P || P.interior) this.interior = new InteriorController(this); /* Pulido 64: solo escucha la tecla E; no hace nada hasta entrar */
     this.r.setAnimationLoop(() => this.frame());
   }
   updateEnv(t) { if (this.P) { this.wet.value = t.win > .5 ? .9 : t.win > 0 ? .3 : .12; return; } if (!this.sky || !this.pmrem) return; const p = this.sky.position.clone(); this.sky.position.set(0, 0, 0); const sc = new THREE.Scene(); sc.add(this.sky); const rt = this.pmrem.fromScene(sc, 0.02, 1, 9000); this.scene.add(this.sky); this.sky.position.copy(p); this.scene.environment?.dispose?.(); this.scene.environment = rt.texture; this.wet.value = t.win > .5 ? .9 : t.win > 0 ? .3 : .12; const k = t.win > 1 ? .5 : t.win > 0 ? .9 : 1; for (const m of Object.values(this.mats || {})) m.envMapIntensity = k; if (this.extraMats) for (const m of this.extraMats) m.envMapIntensity = k; }
@@ -156,6 +158,7 @@ export class Viewer {
   /* version no bloqueante (movil): cede al navegador entre fases y notifica el progreso */
   async loadAsync(world, dbgMode = 'none', onProgress = null, tick = () => new Promise((r) => setTimeout(r, 0))) { const it = this.loadSteps(world, dbgMode); let r; while (!(r = it.next()).done) { if (onProgress) onProgress(r.value[0], r.value[1]); await tick(); } }
   *loadSteps(world, dbgMode = 'none') {
+    this.interior?.teardown();
     this.flowers?.dispose(); this.flowers = null; this.nearMeshes = null; this.parkApi = null;
     if (this.worldGroup) { this.scene.remove(this.worldGroup); this.worldGroup.traverse((o) => { o.geometry?.dispose?.(); }); }
     this.rad = this.P ? { x: world.core.x, z: world.core.z, r: this.P.radius + 40 } : null;
@@ -399,6 +402,9 @@ export class Viewer {
 
   /* Pulido 50: coloca la camara de vuelo libre/infanteria en un punto de aparicion de pista (spawns.runway): kind 'player'|'fighter'|'vtol'|'mech' */
   toRunway(kind = 'player', airfield = null) { const w = this.world, s = w && w.spawns.runway && w.spawns.runway.find((q) => q.kind === kind && (!airfield || q.airfield === airfield)); if (!s) return false; this.mode = kind === 'player' || kind === 'mech' ? 'walk' : 'fly'; this.orbit.enabled = false; this.pos.set(s.x, s.y + (this.mode === 'walk' ? 2.5 : 12), s.z); this.vel.set(0, 0, 0); this.yaw = s.heading + Math.PI; this.pitch = this.mode === 'fly' ? -.1 : 0; return true; }
+  /* Pulido 64: interiores. Se crean al primer uso; sin ellos nada cambia. */
+  enterBuilding(id, opt = {}) { if (!this.interior) return false; return this.interior.enter(id, { sync: true, ...opt }); }
+  exitBuilding() { this.interior?.exitNow(); }
   setCamera(mode, reset) {
     this.mode = mode; this.orbit.enabled = mode === 'aerial'; if (document.pointerLockElement && mode === 'aerial') document.exitPointerLock();
     const w = this.world; if (!w) return;
@@ -407,6 +413,7 @@ export class Viewer {
     else if (mode === 'fly') { this.pos.set(w.core.x, w.terrain.heightAt(w.core.x, w.core.z) + 60, w.core.z - 200); this.yaw = Math.PI; this.pitch = -.2; }
   }
   step(dt) {
+    if (this.interior && this.interior.active) { this.interior.step(dt); return; }
     if (this.mode === 'aerial') { this.orbit.update(); return; }
     const k = this.keys, f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) + (this.analog ? this.analog.f : 0), s = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + (this.analog ? this.analog.s : 0), sprint = k.ShiftLeft || k.ShiftRight;
     const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
@@ -437,7 +444,7 @@ export class Viewer {
       T.spots.forEach((sp, k) => { const c = near[k] && near[k][1]; if (!c || near[k][0] > 160) { sp.intensity = 0; return; } const ux = Math.sin(c.hd), uz = Math.cos(c.hd), y = c.yd != null ? c.yd - .05 : this.world.terrain.heightAt(c.x, c.z); sp.intensity = 90; sp.position.set(c.x + ux * T.CG[c.model].lights.hz, y + .8, c.z + uz * T.CG[c.model].lights.hz); sp.target.position.set(c.x + ux * 14, y, c.z + uz * 14); sp.target.updateMatrixWorld(); }); } }
   updatePeds(dt) { const T = this.peds; if (!T) return; this.sim.stepPeds(dt, this.simT || 0); this.pt = (this.pt || 0) + dt; const tmp = this._tm || (this._tm = new THREE.Matrix4()), q = this._tq || (this._tq = new THREE.Quaternion()), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3(), hT = this.world.terrain.heightAt;
     T.items.forEach((p, i) => { const bob = p.mode === 'wait' ? 0 : Math.abs(Math.sin(this.pt * 7 + p.ph)) * .05; q.setFromAxisAngle(up, p.hd); tmp.compose(pos.set(p.x, hT(p.x, p.z) + p.yo + bob, p.z), q, sc); T.im.setMatrixAt(i, tmp); }); T.im.instanceMatrix.needsUpdate = true; }
-  frame() { if (this.P && !this.mobileGate()) return; this.r.info.autoReset = false; this.r.info.reset(); const now = performance.now(), dt = Math.min(.05, (now - this.last) / 1000); this.last = now; this.fps += (1 / Math.max(dt, 1e-3) - this.fps) * .1; this.step(dt); this.simT = (this.simT || 0) + dt; { const h0 = { morning: 7, noon: 12, sunset: 18.5, night: 21.5 }[this.todKey] ?? 21; this.winU.uH.value = 18 + (((h0 < 18 ? h0 + 24 : h0) - 18 + this.simT / 25) % 13); this.winU.uT.value = this.simT; } this.updateLampNight(); this.updateSignals(); this.updateTraffic(dt); this.updatePeds(dt); this.farm?.update(this.cam.position, this.simT); this.shoppers?.update(dt); this.portApi?.update(dt, this.simT || 0); this.commercial?.update(dt); this.venues?.update(dt);
+  frame() { if (this.P && !this.mobileGate()) return; this.r.info.autoReset = false; this.r.info.reset(); const now = performance.now(), dt = Math.min(.05, (now - this.last) / 1000); this.last = now; this.fps += (1 / Math.max(dt, 1e-3) - this.fps) * .1; this.step(dt); this.simT = (this.simT || 0) + dt; { const h0 = { morning: 7, noon: 12, sunset: 18.5, night: 21.5 }[this.todKey] ?? 21; this.winU.uH.value = 18 + (((h0 < 18 ? h0 + 24 : h0) - 18 + this.simT / 25) % 13); this.winU.uT.value = this.simT; } this.updateLampNight(); this.updateSignals(); if (this.interior?.active) { /* Pulido 64: dentro de un edificio el exterior se congela (trafico, peatones, compradores, locales) */ } else { this.updateTraffic(dt); this.updatePeds(dt); this.farm?.update(this.cam.position, this.simT); this.shoppers?.update(dt); this.portApi?.update(dt, this.simT || 0); this.commercial?.update(dt); this.venues?.update(dt); this.interior?.update(dt); }
 
     if (this.world) { const sp = this.tod.sp, ln = Math.hypot(sp[0], sp[1], sp[2]) || 1, dx = sp[0] / ln, dy = sp[1] / ln, dz = sp[2] / ln; let rx = dz, rz = -dx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl; const ux = dy * rz * -1 * -1, uy = dz * rx - dx * rz, uz = -dy * rx; const ul = Math.hypot(ux, uy, uz) || 1, tex = 600 / this.sun.shadow.mapSize.x; let tx = this.cam.position.x, tz = this.cam.position.z; const pr = tx * rx + tz * rz, pu = (tx * ux + tz * uz) / ul; const sr = pr - Math.round(pr / tex) * tex, su = pu - Math.round(pu / tex) * tex; tx -= sr * rx + su * ux / ul; tz -= sr * rz + su * uz / ul; const ty = -su * uy / ul; this.sun.target.position.set(tx, ty, tz); this.sun.position.set(tx + sp[0], ty + sp[1], tz + sp[2]); this.updateClouds?.(dt); }
     this.sky.position.copy(this.cam.position); if (this.chunks && (this.lodK = ((this.lodK || 0) + 1) % 10) === 0) for (const c of this.chunks) { const far = Math.hypot(c.x - this.cam.position.x, c.z - this.cam.position.z) > (this.P ? this.P.lodDist : this.quality === 'low' ? 380 : 560); for (const m of c.lod0) m.visible = !far; for (const m of c.lod1) m.visible = far; }
