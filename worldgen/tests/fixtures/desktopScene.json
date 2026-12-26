@@ -42,10 +42,10 @@
   },
   "walk": {
    "draws": 208,
-   "tris": 4892158,
+   "tris": 4915590,
    "shadowDraws": 223,
-   "shadowTris": 3668865,
-   "geoMB": 377.1,
+   "shadowTris": 3700377,
+   "geoMB": 381.8,
    "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 8,
@@ -84,10 +84,10 @@
   },
   "aerial": {
    "draws": 382,
-   "tris": 4316661,
+   "tris": 4318213,
    "shadowDraws": 157,
-   "shadowTris": 2262386,
-   "geoMB": 184.2,
+   "shadowTris": 2263938,
+   "geoMB": 184.4,
    "texMB": 31.9,
    "byMat": {
     "MeshBasicMaterial": 8,
@@ -98,10 +98,10 @@
   },
   "walk": {
    "draws": 173,
-   "tris": 4023012,
+   "tris": 4042228,
    "shadowDraws": 274,
-   "shadowTris": 2840331,
-   "geoMB": 264.8,
+   "shadowTris": 2865671,
+   "geoMB": 268.6,
    "texMB": 31.9,
    "byMat": {
     "MeshBasicMaterial": 8,

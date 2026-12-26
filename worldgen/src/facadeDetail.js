@@ -31,6 +31,12 @@ export function facadeParts(b) {
       for (let n = 0; n < per; n++) { const face = r.chance(.8) ? 0 : r.int(0, 3), i = r.int(0, nCols(face) - 1), j = r.int(minRow, nRows - 1); if (j < minRow || !take(face, i, j)) continue;
         const L = len(face), cw = L / nCols(face), bw = Math.min(cw - .5, 2.6), u = cx(face, i), y = j * ch + .02, rc = r.pick(['#2e3338', '#3a3d41', '#4a3a2e']), cc = r.pick(['#9d9a92', '#8e8b84', '#a8a39a']);
         const [x, z, th] = pt(face, u, .5); A.box(x, y, z, bw, .13, 1.0, cc, 'plain', th);
+        /* Pulido 72: en el balcon la ventana es una puerta-balconera: hojas de vidrio hasta el suelo, marco, travesano, panel inferior y tirador */
+        { const dw = (WIN.x1 - WIN.x0) * cw + .12, dh = WIN.y1 * ch - .02, fr = r.pick(['#d8d6d0', '#4a3a2e', '#2e3338']), gl = r.pick(['#1b2733', '#202c38', '#18222c']), [dx, dz] = pt(face, u, .035);
+          A.box(dx, y + .11, dz, dw, dh - .11, .05, gl, 'plain', th); A.box(dx, y + .11, dz, dw, .8, .07, fr, 'plain', th);
+          for (const sx of [-1, 1]) { const [ex, ez] = pt(face, u + sx * (dw / 2 - .04), .05); A.box(ex, y + .11, ez, .08, dh - .11, .08, fr, 'plain', th); }
+          const [mx, mz] = pt(face, u, .06); A.box(mx, y + .11, mz, .07, dh - .11, .08, fr, 'plain', th); const [tx, tz] = pt(face, u, .06); A.box(tx, y + dh - .1, tz, dw, .1, .08, fr, 'plain', th); A.box(tx, y + 1.45, tz, dw, .05, .07, fr, 'plain', th);
+          for (const sx of [-1, 1]) { const [hx, hz] = pt(face, u + sx * .13, .12); A.box(hx, y + 1.0, hz, .025, .16, .03, '#c9c9c4', 'plain', th); } }
         const [fx, fz] = pt(face, u, .97); A.box(fx, y + 1.0, fz, bw, .05, .05, rc, 'plain', th); A.box(fx, y + .16, fz, bw, .035, .03, rc, 'plain', th);
         for (const s of [-1, 1]) { const [sx, sz] = pt(face, u + s * (bw / 2 - .02), .5); A.box(sx, y + 1.0, sz, .05, .05, 1.0, rc, 'plain', th); A.box(sx, y + .13, sz, .03, .87, .03, rc, 'plain', th); }
         const nb = Math.max(4, Math.round(bw / .12)); for (let k = 0; k <= nb; k++) { const [bx, bz] = pt(face, u - bw / 2 + .02 + (bw - .04) * k / nb, .97); A.box(bx, y + .13, bz, .022, .87, .022, rc, 'plain', th); }

@@ -866,3 +866,6 @@ Corriente del río (PC): la textura de profundidad lleva también la dirección 
 Pulido 71 (entorno): el mapa de entorno PMREM que reflejan cristales y metales incluye ahora suelo y una línea de edificios lejanos (120 prismas a 2600 m, color de la niebla de cada hora), no solo cielo liso (`updateEnv`, solo PC).
 
 Pulido 71 (desgaste y ventanas): atributo `hb` (altura sobre la base del edificio) en todas las geometrías de edificio (solo PC) y, en el shader de detalle, suciedad al pie, humedad ascendente y desconchones del enlucido con rugosidad variable. Ventanas de noche con interiores variados (lámpara, televisión azulada, siluetas de personas, lámparas de pie y muebles). Móvil sin cambios.
+
+### Pulido 72 (parcial): puertas de balcón
+En las celdas con balcón (`facadeDetail.js`) la ventana pasa a ser una puerta-balconera de dos hojas: vidrio hasta el suelo, marco, travesaño, panel inferior y tiradores, delante de la losa y la barandilla. Solo PC (LOD0).
