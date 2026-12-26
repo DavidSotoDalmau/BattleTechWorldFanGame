@@ -24,9 +24,14 @@ class Soup {
   /* esfera achatada de baja resolucion (arbustos, flores) */
   blob(cx, cy, cz, r, col, sy = .8, seg = 7) { const rows = 4; for (let i = 0; i < rows; i++) { const a0 = i / rows * Math.PI - Math.PI / 2, a1 = (i + 1) / rows * Math.PI - Math.PI / 2;
       for (let k = 0; k < seg; k++) { const t0 = k / seg * TAU, t1 = (k + 1) / seg * TAU, P = (a, t) => [cx + Math.cos(a) * Math.cos(t) * r, cy + Math.sin(a) * r * sy, cz + Math.cos(a) * Math.sin(t) * r]; this.quad(P(a0, t0), P(a0, t1), P(a1, t1), P(a1, t0), col); } } }
+  /* Pulido 72: flor de parterre: estrella de 5 petalos algo inclinada (dos anillos para dar relieve) y centro amarillo; sin esferas */
+  flower(cx, cy, cz, R, col, tilt, ph) { const n = 5, up = [Math.sin(tilt) * Math.cos(ph) * .5, 1, Math.sin(tilt) * Math.sin(ph) * .5], C = [cx, cy + R * .35, cz], P = (k, rr, h) => { const a = (k / (n * 2)) * TAU + ph; return [cx + Math.cos(a) * rr + (up[0] * h), cy + h * .9, cz + Math.sin(a) * rr + (up[2] * h)]; };
+    for (let k = 0; k < n * 2; k++) { const o = k % 2 === 0, p0 = P(k, o ? R : R * .45, o ? 0 : R * .12), p1 = P(k + 1, (k + 1) % 2 === 0 ? R : R * .45, (k + 1) % 2 === 0 ? 0 : R * .12); this.tri(C, p1, p0, o ? col : shade(col, .82)); }
+    const c0 = [cx + up[0] * R * .35, cy + R * .4, cz + up[2] * R * .35]; for (let k = 0; k < 4; k++) { const a0 = k / 4 * TAU, a1 = (k + 1) / 4 * TAU; this.tri([c0[0], c0[1] + R * .12, c0[2]], [c0[0] + Math.cos(a1) * R * .22, c0[1], c0[2] + Math.sin(a1) * R * .22], [c0[0] + Math.cos(a0) * R * .22, c0[1], c0[2] + Math.sin(a0) * R * .22], '#e8c53a'); } }
   mesh(mat) { if (!this.p.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.computeVertexNormals(); return new THREE.Mesh(g, mat); }
 }
 
+const shade = (hex, f) => '#' + new THREE.Color(hex).multiplyScalar(f).getHexString();
 export function roundaboutMesh(w, sdf, faction) {
   const grp = new THREE.Group(); if (!(w.roundabouts || []).length) return grp;
   const LSm = w.drive === 'left' ? 1 : -1, /* +1: el carril de entrada queda en +tn (conduccion por la izquierda); -1: en -tn (derecha) */ T = w.terrain, S = new Soup(), M = new Soup(), byId = new Map(w.roads.edges.map((e) => [e.id, e]));
@@ -59,7 +64,13 @@ export function roundaboutMesh(w, sdf, faction) {
       shrub(rb + 1.1, Math.max(6, Math.round(rg * 1.7)), .2, .5, ['#3f7a2c', '#4f8a34', PET[3]]); }
     else { /* garden: parterres circulares de flores y topiario central */
       S.cyl(cx, yI - .12, cz, .75, .65, .45, 10, '#b8b2a2'); S.blob(cx, yI + 1.1, cz, .95, '#3f7a2c', 1);
+      /* parterres: un montículo verde continuo y, encima, flores pequeñas apiñadas por sectores de color */
+      if (lite) {
       for (let ring = 0; ring < 2; ring++) { const rr = rg * (ring ? .72 : .4), n = Math.max(8, Math.round(rr * TAU / .62)); for (let k = 0; k < n; k++) { const t = k / n * TAU + ring * .3, x = cx + Math.cos(t) * rr, z = cz + Math.sin(t) * rr, col = PET[Math.floor(hash(k * 3 + ring, r.node) * PET.length)]; S.blob(x, Y(x, z) + GT + .2, z, .3 + .08 * hash(k, ring), col, .8, 6); } }
+      } else for (let ring = 0; ring < 2; ring++) { const rr = rg * (ring ? .72 : .4), wd = Math.max(.7, Math.min(1.2, rg * .2)), nm = Math.max(10, Math.round(rr * TAU / .55));
+        for (let k = 0; k < nm; k++) { const t = k / nm * TAU, x = cx + Math.cos(t) * rr, z = cz + Math.sin(t) * rr; S.blob(x, Y(x, z) + GT + .12, z, wd * .5 + .08 * hash(k, ring + 5), ['#3f7a2c', '#4f8a34', '#468230'][k % 3], .45, 6); }
+        const nf = Math.round(rr * TAU * wd * (lite ? 4 : 9)), nsec = 5 + ring; for (let k = 0; k < nf; k++) { const t = hash(k * 7 + ring, r.node + 3) * TAU, d = rr + (hash(k * 11 + ring, r.node + 9) - .5) * wd * .9, x = cx + Math.cos(t) * d, z = cz + Math.sin(t) * d, sec = Math.floor(t / TAU * nsec), col = hash(k, r.node + 17) < .8 ? PET[(sec + ring * 2 + r.node) % PET.length] : PET[Math.floor(hash(k, r.node + 21) * PET.length)];
+          S.flower(x, Y(x, z) + GT + .3 + .12 * hash(k, 4), z, .11 + .05 * hash(k, 6), col, .5 * hash(k, 8), hash(k, 10) * TAU); } }
       shrub(rg * .9, Math.max(8, Math.round(rg * 2)), .1, .38, ['#3f7a2c', '#4f8a34']); }
 
     /* --- bordillo exterior del anillo (se omite donde entra una calle: misma comprobacion que curbMesh) --- */

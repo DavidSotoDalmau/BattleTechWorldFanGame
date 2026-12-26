@@ -1,1 +1,1 @@
-{ "bytes": 3501599, "nota": "index.html de escritorio generado con npm run build tras Pulido 64 (motor de interiores, +170 KB respecto a Pulidos 51-58: 3330793)" }
+{"bytes": 13956879, "nota": "index.html de escritorio generado con npm run build tras Pulido 72 (modelos GLB de personas y coches incrustados, ~+10 MB; limite del artefacto 16 MiB). Antes: 3501599 (Pulido 64)"}

@@ -28,10 +28,10 @@
   },
   "aerial": {
    "draws": 415,
-   "tris": 5387497,
+   "tris": 5495895,
    "shadowDraws": 124,
-   "shadowTris": 2812703,
-   "geoMB": 254.4,
+   "shadowTris": 2921101,
+   "geoMB": 265.5,
    "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 8,
@@ -42,10 +42,10 @@
   },
   "walk": {
    "draws": 208,
-   "tris": 4915590,
+   "tris": 5023988,
    "shadowDraws": 223,
-   "shadowTris": 3700377,
-   "geoMB": 381.8,
+   "shadowTris": 3808775,
+   "geoMB": 393,
    "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 8,
@@ -84,10 +84,10 @@
   },
   "aerial": {
    "draws": 382,
-   "tris": 4318213,
+   "tris": 4524879,
    "shadowDraws": 157,
-   "shadowTris": 2263938,
-   "geoMB": 184.4,
+   "shadowTris": 2470604,
+   "geoMB": 205.7,
    "texMB": 31.9,
    "byMat": {
     "MeshBasicMaterial": 8,
@@ -98,10 +98,10 @@
   },
   "walk": {
    "draws": 173,
-   "tris": 4042228,
+   "tris": 4248894,
    "shadowDraws": 274,
-   "shadowTris": 2865671,
-   "geoMB": 268.6,
+   "shadowTris": 3072337,
+   "geoMB": 289.9,
    "texMB": 31.9,
    "byMat": {
     "MeshBasicMaterial": 8,
@@ -140,10 +140,10 @@
   },
   "aerial": {
    "draws": 423,
-   "tris": 4723331,
+   "tris": 4873319,
    "shadowDraws": 172,
-   "shadowTris": 2466107,
-   "geoMB": 233.5,
+   "shadowTris": 2616095,
+   "geoMB": 249,
    "texMB": 33.3,
    "byMat": {
     "MeshBasicMaterial": 9,
@@ -154,10 +154,10 @@
   },
   "walk": {
    "draws": 235,
-   "tris": 4251659,
+   "tris": 4401647,
    "shadowDraws": 275,
-   "shadowTris": 3024956,
-   "geoMB": 305.8,
+   "shadowTris": 3174944,
+   "geoMB": 321.3,
    "texMB": 33.3,
    "byMat": {
     "MeshBasicMaterial": 9,
