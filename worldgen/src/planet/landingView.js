@@ -13,7 +13,7 @@ let seed = 12345; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0
 export class LandingSession {
   constructor(pv) {
     this.pv = pv; this.state = 'idle'; this.mode = 'auto'; this.camIdx = 0; this.t = 0; this.plan = null; this.take = null; this.city = null; this.ship = null; this.hud = { state: 'idle' }; this.msg = ''; this.listeners = [];
-    this.pose = { pos: new V3(), q: new THREE.Quaternion(), vel: new V3(), gear: 0, thr: 0, plasma: 0, alt: 0, vv: 0, fuel: 100, pitch: 0, fwd: new V3() }; this.man = null; this.camPos = new V3(); this._m = new THREE.Matrix4(); this.timeScale = 1; this.pendingCam = null;
+    this.pose = { pos: new V3(), q: new THREE.Quaternion(), vel: new V3(), gear: 0, thr: 0, plasma: 0, alt: 0, vv: 0, fuel: 100, pitch: 0, fwd: new V3() }; this.man = null; this.camPos = new V3(); this._m = new THREE.Matrix4(); this.timeScale = 2.5; this.pendingCam = null;
   }
   get active() { return this.state !== 'idle'; }
   onKey(code) {
@@ -66,7 +66,7 @@ export class LandingSession {
     }
     const k = this.pose; let s = null;
     if (this.state === 'descenso') { this.t += dt * this.timeScale; if (this.t >= this.plan.duration) { this.t = this.plan.duration; s = this.plan.at(this.t); this.setPoseFromPlan(s); this.touchdown({ vv: s.vv, hv: 0, dist: 0.5, tilt: 0 }); } else { s = this.plan.at(this.t); this.setPoseFromPlan(s); } }
-    else if (this.state === 'despegue') { this.t += dt; s = this.take.at(Math.min(this.t, this.take.duration)); this.setPoseFromPlan(s); if (this.t >= this.take.duration) { this.state = 'idle'; this.ship.group.visible = false; pv.embed.pinned = false; pv.camMode('orbit', true); this.say('En órbita'); return; } }
+    else if (this.state === 'despegue') { this.t += dt * this.timeScale; s = this.take.at(Math.min(this.t, this.take.duration)); this.setPoseFromPlan(s); if (this.t >= this.take.duration) { this.state = 'idle'; this.ship.group.visible = false; pv.embed.pinned = false; pv.camMode('orbit', true); this.say('En órbita'); return; } }
     else if (this.state === 'manual') this.stepManual(dt);
     else if (this.state === 'aterrizado' || this.state === 'duro') { k.thr = 0; k.plasma = 0; }
     this.camera(dt); this.shipFx(dt); this.hudUpdate(s);
