@@ -25,7 +25,7 @@ export const ARCH = {
   shop_row: A('comercio', 'shop', 'shop_flats', { fh: 3.3 }), shopping_mall: A('comercio', 'mall', 'mall', { fh: 4.2 }),
   commercial_exchange: A('comercio', 'rows', 'exchange', { fh: 4.0 }),
   /* --- ocio --- */
-  venue: A('ocio', 'shop', 'venue', { fh: 3.4 }),
+  venue: A('ocio', 'shop', 'venue', { fh: 3.4 }), shop_unit: A('comercio', 'shop', 'shop_unit', { fh: 4.4, floors: 1 }), venue_unit: A('ocio', 'shop', 'venue_unit', { fh: 4.4, floors: 1 }),
   /* --- oficinas / administración --- */
   corp_tower: A('oficina', 'rows', 'office', { fh: 3.6, lobby: true }), glass_tower: A('oficina', 'rows', 'office', { fh: 3.6, lobby: true }),
   corp_complex: A('oficina', 'rows', 'office', { fh: 3.6, lobby: true }), cn_admin_mega: A('oficina', 'rows', 'ministry', { fh: 3.8, lobby: true }),

@@ -57,7 +57,7 @@ export function partition(rect, kinds, entry, rng) {
 }
 
 /* asigna tipos a celdas: las necesarias primero (grandes a las celdas grandes, pequeñas a las pequeñas), el resto por pesos */
-const BIG = ['living', 'tatami_living', 'sales', 'open_office', 'classroom', 'barracks', 'ceremony', 'library', 'restaurant', 'lab', 'shop', 'command', 'reception', 'bedroom', 'tatami', 'feast', 'throne', 'shrine', 'chamber', 'dining'];
+const BIG = ['cafe', 'shop_grocery', 'shop_clothes', 'shop_tech', 'shop_pharmacy', 'shop_bakery', 'shop_flower', 'shop_books', 'shop_hardware', 'living', 'tatami_living', 'sales', 'open_office', 'classroom', 'barracks', 'ceremony', 'library', 'restaurant', 'lab', 'shop', 'command', 'reception', 'bedroom', 'tatami', 'feast', 'throne', 'shrine', 'chamber', 'dining'];
 export function assignKinds(rects, spec, rng) {
   const idx = rects.map((_, i) => i).sort((a, b) => area(rects[b]) - area(rects[a])), res = new Array(rects.length).fill(null), pool = [...(spec.need || [])];
   const big = pool.filter((k) => BIG.includes(k)), small = pool.filter((k) => !BIG.includes(k));
@@ -85,7 +85,7 @@ export function makeSkeleton(info, c) {
   else { sk.orient = Df >= Wf * .95 ? 'depth' : Df >= 12.5 ? 'mid' : 'front'; if (sk.orient !== 'depth') { sk.S = Wf; sk.T = Df; } }
   const S = sk.S, T = sk.T, Wc = cd.Wc; let mT;
   if (lay === 'mall') mT = sk.orient === 'front' ? Math.max(4.5, Math.min(T * .45, 9)) : Math.min(T - 11, Math.max(7, T * .2)); else if (lay === 'hall') mT = c.ta === 0 ? T : Math.max(T * .5, T - Math.max(5, Math.min(8, T * .25)));
-  else if (lay === 'shop') mT = Math.max(needCore ? Wc : 2.4, Math.min(T * .5, 8)); else if (lay === 'tatami') mT = 1.8; else if (lay === 'tower') mT = T;
+  else if (lay === 'shop') mT = c.unit ? Math.max(5, Math.min(T * .68, 11)) : Math.max(needCore ? Wc : 2.4, Math.min(T * .5, 8)); /* local de hilera: sala de ventas profunda, trastienda corta */ else if (lay === 'tatami') mT = 1.8; else if (lay === 'tower') mT = T;
   else mT = needCore ? Wc : (info.fam === 'vivienda' ? 2.3 : 2.4);
   const t0 = sk.orient === 'front' ? 0 : (T - mT) / 2; sk.M = { t0: sn(t0), t1: sn(t0 + mT) }; sk.mT = mT;
   if (needCore) {

@@ -27,7 +27,7 @@ describe('descenso e incrustacion (renderer falso)', () => {
     expect(v.startLanding ? true : true).toBe(true);
     expect(v.landing.start(city.id, { cam: 'lateral' })).toBe(true); expect(v.landing.state).toBe('preparando'); expect(v.mode).toBe('landing');
     const t0 = Date.now(); while (v.landing.state === 'preparando' && Date.now() - t0 < 150000) { v.update(1 / 30); await wait(15); }
-    expect(v.embed.state).toBe('ready'); expect(v.landing.state).toBe('descenso'); expect(model.F.cityHook).toBeTruthy(); expect(v.embed.target.pad.r).toBe(55);
+    expect(v.embed.state).toBe('ready'); expect(v.landing.state).toBe('descenso'); expect(model.F.cityHook).toBeTruthy(); expect([30, 42, 55, 150]).toContain(v.embed.target.pad.r); expect(v.landing.k).toBeCloseTo(v.embed.target.pad.r / 55, 5);
     const g = v.embed.target.group; expect(g.children.length).toBeGreaterThan(3);
     let frames = 0, maxTris = 0; const seen = new Set();
     while (v.landing.state === 'descenso' && frames < 4000) { v.update(.1); frames++; seen.add(v.landing.hud.phase); expect(Number.isFinite(v.pos.x + v.pos.y + v.pos.z)).toBe(true); expect(v.alt).toBeGreaterThan(-1); }

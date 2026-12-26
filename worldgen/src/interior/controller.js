@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { planInterior } from './decorate.js';
 import { archInfo } from './archetypes.js';
 import { findBuilding, doorOf } from './plan.js';
+import { shopUnits } from './units.js';
 import { Walker, pickInteract, EYE } from './collide.js';
 import { buildStorey, makeMaterials, setRoomLight, DoorSet, OccMesh } from './mesh.js';
 import { OccSim, HOURS } from './sim.js';
@@ -41,7 +42,8 @@ export class InteriorController {
   /* edificio entrable con la puerta principal a < ENTER_DIST de la posición y mirando hacia ella; devuelve {b, d} */
   doorTarget() {
     const w = this.world, p = this.v.pos, yaw = this.v.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw); let best = null, bd = 1e9;
-    for (const b of w.buildings) { const dx = p.x - b.position.x, dz = p.z - b.position.z, R = Math.max(b.dimensions.width, b.dimensions.depth); if (dx * dx + dz * dz > (R * .75 + 6) ** 2) continue; if (archInfo(b.archetype).lay === 'none') continue;
+    const cand = this._cand || (this._cand = w.buildings.filter((q) => q.archetype !== 'shop_row').concat(shopUnits(w)));
+    for (const b of cand) { const dx = p.x - b.position.x, dz = p.z - b.position.z, R = Math.max(b.dimensions.width, b.dimensions.depth); if (dx * dx + dz * dz > (R * .75 + 6) ** 2) continue; if (archInfo(b.archetype).lay === 'none') continue;
       const dd = doorOf(w, b), cr = Math.cos(b.rotation), sr = Math.sin(b.rotation), hw = b.dimensions.width / 2 * (b.archetype === 'jp_house' ? .82 : 1), hd = b.dimensions.depth / 2 * (b.archetype === 'jp_house' ? .82 : 1);
       const lx = [0, hw, 0, -hw][dd.side], lz = [hd, 0, -hd, 0][dd.side], nx = [0, 1, 0, -1][dd.side], nz = [1, 0, -1, 0][dd.side];
       const wx = b.position.x + lx * cr + lz * sr, wz = b.position.z - lx * sr + lz * cr, wnx = nx * cr + nz * sr, wnz = -nx * sr + nz * cr, d = Math.hypot(wx - p.x, wz - p.z);
@@ -51,10 +53,10 @@ export class InteriorController {
   update(dt) { /* llamado cada fotograma desde Viewer.frame */
     if (this.active) return;
     this.scan -= dt; if (this.scan > 0 || !this.world || this.v.mode !== 'walk') return; this.scan = .2;
-    const t = this.doorTarget(); this.nearest = t; this.hud.show(!!t); this.hud.prompt(t ? 'E: entrar' : '');
+    const t = this.doorTarget(); this.nearest = t; this.hud.show(!!t); this.hud.prompt(t ? 'E: entrar' + (t.b.name && t.b.unit ? ' · ' + t.b.name : '') : '');
   }
   async enter(id, opt = {}) {
-    if (this.busy) return false; const b = findBuilding(this.world, id); if (!b) return false; const plan = getInterior(this.world, b); if (!plan.enterable) { this.hud.msg('No se puede entrar: ' + (plan.reason || 'edificio sin interior')); return false; }
+    if (this.busy) return false; if (String(id).includes('#')) shopUnits(this.world); const b = findBuilding(this.world, id); if (!b) return false; const plan = getInterior(this.world, b); if (!plan.enterable) { this.hud.msg('No se puede entrar: ' + (plan.reason || 'edificio sin interior')); return false; }
     this.busy = true; this.hud.fade(true); if (typeof setTimeout !== 'undefined' && !opt.sync) await new Promise((r) => setTimeout(r, 260));
     if (this.active) this.teardown(); this.setup(b, plan, opt); this.hud.fade(false); this.busy = false; return true;
   }

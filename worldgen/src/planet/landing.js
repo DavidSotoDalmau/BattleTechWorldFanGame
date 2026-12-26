@@ -103,7 +103,7 @@ export function roadEnds(planet, f, inside = (x, z) => squareSD(x, z, f.half) < 
 /* Pad del espaciopuerto de una ciudad generada (coordenadas locales de la ciudad). n = 1 | 2. */
 export function padTarget(world, n = 1) {
   const b = world.buildings.find((q) => q.archetype === 'landing_pad'); if (!b) return null;
-  const L = padLayout(b.dimensions.width, b.dimensions.depth), c = L.circles.find((q) => q.n === n) || L.circles[0], cs = Math.cos(b.rotation), sn = Math.sin(b.rotation), P = b.position;
+  const L = padLayout(b.dimensions.width, b.dimensions.depth, b.ring || undefined), c = L.circles.find((q) => q.n === n) || L.circles[0], cs = Math.cos(b.rotation), sn = Math.sin(b.rotation), P = b.position;
   const lay = (lx, lz) => [P.x + cs * lx + sn * lz, P.z - sn * lx + cs * lz], q = lay(c.x, c.z), nose = [sn, cs];
   return { x: q[0], z: q[1], y: P.y + .5, r: c.r, n: c.n, circles: L.circles.map((o) => { const w = lay(o.x, o.z); return { n: o.n, x: w[0], z: w[1], r: o.r }; }), nose, w: b.dimensions.width, d: b.dimensions.depth, rect: { x: P.x, z: P.z, rot: b.rotation } };
 }

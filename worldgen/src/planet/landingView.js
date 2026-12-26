@@ -38,12 +38,12 @@ export class LandingSession {
   /* despues de aterrizar: salir al vuelo libre (a pie/vuelo) sobre la plataforma */
   explore() {
     if (this.state !== 'aterrizado' && this.state !== 'duro') return; const pv = this.pv, p = this.pose.pos, up = p.clone().normalize(); this.state = 'idle'; this.ship.group.visible = true; this.keepShip = true; pv.embed.pinned = false;
-    const alt = 40; pv.pos.copy(p).addScaledVector(up, alt - SHIP.contact + 2); pv.fwd.copy(this.pose.fwd).addScaledVector(up, -this.pose.fwd.dot(up)).normalize(); pv.pitch = -.25; pv.mode = 'fly'; pv.speedK = .3; pv.setHour(pv.hour);
+    const alt = 40; pv.pos.copy(p).addScaledVector(up, alt - SHIP.contact * (this.k || 1) + 2); pv.fwd.copy(this.pose.fwd).addScaledVector(up, -this.pose.fwd.dot(up)).normalize(); pv.pitch = -.25; pv.mode = 'fly'; pv.speedK = .3; pv.setHour(pv.hour);
   }
   takeoff() {
     if (this.state !== 'aterrizado' && this.state !== 'duro' && this.state !== 'manual') return; const p = this.pose.pos;
     const tp = this.plan && this.plan.touchdown && new V3(...this.plan.touchdown.pos);
-    if (tp && this.plan && p.distanceTo(tp) < RING && this.state !== 'manual') { this.take = takeoffPlan(this.plan); this.t = 0; this.state = 'despegue'; this.pv.embed.pinned = false; this.say('Despegando'); this.smoke.clear(); }
+    if (tp && this.plan && p.distanceTo(tp) < RING * (this.k || 1) && this.state !== 'manual') { this.take = takeoffPlan(this.plan); this.t = 0; this.state = 'despegue'; this.pv.embed.pinned = false; this.say('Despegando'); this.smoke.clear(); }
     else this.retry();
   }
   /* reintento tras un aterrizaje duro o desde fuera del anillo: sube a 250 m en manual */
@@ -60,7 +60,7 @@ export class LandingSession {
     const emb = pv.embed;
     if (this.state === 'preparando') {
       if (emb.state === 'failed') { this.say('No se pudo generar la ciudad: ' + emb.failed); this.state = 'idle'; pv.camMode('orbit', true); return; }
-      if (emb.ready) { const t = emb.target; this.plan = landingPlan(pv.model, this.city, t.pad, { frame: t.frame }); this.t = 0; this.state = 'descenso'; this.ship.group.visible = true; this.fuel = 100; }
+      if (emb.ready) { const t = emb.target; this.k = Math.max(.4, Math.min(4, (t.pad.r || RING) / RING)); this.ship.group.scale.setScalar(this.k); this.plan = landingPlan(pv.model, this.city, t.pad, { frame: t.frame, contact: SHIP.contact * this.k, clearance: 150 * Math.max(1, this.k) }); this.t = 0; this.state = 'descenso'; this.ship.group.visible = true; this.fuel = 100; }
       else { // vista orbital sobre la ciudad mientras se genera
         const d = new V3(...this.city.dir), eye = d.clone().multiplyScalar(R * 1.55); this.pos(eye, d.clone().negate(), new V3(0, 1, 0)); this.hudUpdate(null); return; }
     }
@@ -76,8 +76,8 @@ export class LandingSession {
   }
   stepManual(dt) {
     const pv = this.pv, M = this.man, K = pv.keys, k = this.pose, R = pv.R, H = atmoH(R); const inp = { fwd: (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), side: (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0), up: (K.Space ? 1 : 0) - (K.ShiftLeft || K.ShiftRight ? 1 : 0), yaw: (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0), pitch: (K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0) };
-    const up0 = vec3.norm(M.p), gnd = pv.groundAt(new V3(...up0)) + SHIP.contact, alt0 = vec3.len(M.p) - R - gnd; manualStep(M, inp, dt, { alt: alt0, H, assist: this.assist });
-    const p = new V3(...M.p), up = p.clone().normalize(), g2 = pv.groundAt(up) + SHIP.contact, alt = p.length() - R - g2, vv = vec3.dot(M.v, up.toArray());
+    const up0 = vec3.norm(M.p), gnd = pv.groundAt(new V3(...up0)) + SHIP.contact * (this.k || 1), alt0 = vec3.len(M.p) - R - gnd; manualStep(M, inp, dt, { alt: alt0, H, assist: this.assist });
+    const p = new V3(...M.p), up = p.clone().normalize(), g2 = pv.groundAt(up) + SHIP.contact * (this.k || 1), alt = p.length() - R - g2, vv = vec3.dot(M.v, up.toArray());
     if (alt <= 0) { // contacto
       const hv = Math.hypot(...vec3.sub(M.v, vec3.mul(up.toArray(), vv))), pad = this.padPos(), dist = pad ? this.horizDist(p, pad) : 1e9; p.copy(up).multiplyScalar(R + g2); M.p = p.toArray();
       this.setPoseFromMan(M, up, vv, 0, hv, dist); this.touchdown({ vv, hv, dist, tilt: Math.abs(M.pitch) }); return;
@@ -88,7 +88,7 @@ export class LandingSession {
   padPos() { const t = this.pv.embed.target; if (!t || !t.pad) return null; return cityToPlanet(t.frame, t.pad.x, t.pad.y, t.pad.z, [0, 0, 0]); }
   horizDist(p, pad) { const pn = vec3.norm(pad), d = vec3.sub(p.toArray(), pad), vv = vec3.dot(d, pn); return Math.hypot(...vec3.sub(d, vec3.mul(pn, vv))); }
   touchdown(info) {
-    const r = classifyTouchdown({ ...info, ring: RING }), k = this.pose; this.state = r.ok ? 'aterrizado' : 'duro'; k.thr = 0; k.plasma = 0; k.gear = 1;
+    const r = classifyTouchdown({ ...info, ring: RING * (this.k || 1) }), k = this.pose; this.state = r.ok ? 'aterrizado' : 'duro'; k.thr = 0; k.plasma = 0; k.gear = 1;
     this.say(r.ok ? `Has aterrizado en ${this.city.name} (${(FACTIONS[this.city.faction] ? FACTIONS[this.city.faction].name : this.city.faction)})` : 'Aterrizaje duro: ' + r.reason + ' (sin daños). Pulsa Reintentar'); this.landed = { ok: r.ok, reason: r.reason, vv: info.vv, dist: info.dist };
   }
 

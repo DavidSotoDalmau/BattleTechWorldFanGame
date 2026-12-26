@@ -1,3 +1,4 @@
+import { PAD_CLASS } from '../src/padLayout.js';
 import { describe, it, expect } from 'vitest';
 import { generatePlanet } from '../src/planet/planet.js';
 import { generateWorld } from '../src/world.js';
@@ -48,7 +49,7 @@ describe('continuidad de altura planeta <-> ciudad (anillo de 64 muestras en el 
 
 describe('espaciopuerto y carreteras', () => {
   it('el centro del pad cae dentro del anillo de aterrizaje de la ciudad generada (cualquier tamano con pad)', () => {
-    for (const size of ['medium', 'large', 'metropolis']) { const w = W(city, size), pad = padTarget(w, 1); expect(pad, size).toBeTruthy(); expect(pad.r).toBe(RING);
+    for (const size of ['medium', 'large', 'metropolis']) { const w = W(city, size), pad = padTarget(w, 1); expect(pad, size).toBeTruthy(); expect(pad.r).toBe(PAD_CLASS[size].ring);
       const plan = landingPlan(planet, city, pad, { frame: Object.assign(cityEmbedFrame(planet, city, { size }), { hRef: cityRefHeight(w.terrain) }) }); const f = plan.frame, tp = cityToPlanet(f, pad.x, pad.y, pad.z, [0, 0, 0]);
       const k = plan.touchdown, up = k.dir, rel = [k.pos[0] - tp[0], k.pos[1] - tp[1], k.pos[2] - tp[2]], lat = Math.hypot(...rel.map((v, i) => v - up[i] * (rel[0] * up[0] + rel[1] * up[1] + rel[2] * up[2]))); expect(lat).toBeLessThan(RING); expect(lat).toBeLessThan(2); }
   }, 120000);

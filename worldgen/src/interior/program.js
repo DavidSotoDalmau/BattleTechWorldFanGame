@@ -7,6 +7,7 @@ export const KINDS = {
   living: ['wood', 'b'], tatami_living: ['tatami', 'b'], tatami: ['tatami', ''], kitchen: ['tile', ''], dining: ['wood', ''], bedroom: ['wood', ''], study: ['wood', ''], bath: ['tile', 's'], wc: ['tile', 's'], closet: ['wood', 'sn'], utility: ['tile', 's'],
   storage: ['concrete', 's'], backroom: ['concrete', ''], shop: ['tile', ''], kiosk: ['tile', 's'], office: ['carpet', ''], open_office: ['carpet', 'b'], meeting: ['carpet', ''], server: ['tile', 's'], archive: ['wood', ''], reception: ['carpet', ''], breakroom: ['tile', ''],
   director: ['carpet', ''], lab: ['tile', ''], classroom: ['wood', ''], library: ['wood', 'b'], flat: ['wood', ''], suite: ['wood', ''], service: ['tile', 's'],
+  cafe: ['wood', 'b'], shop_grocery: ['tile', 'hb'], shop_clothes: ['wood', 'hb'], shop_tech: ['tile', 'hb'], shop_pharmacy: ['tile', 'hb'], shop_bakery: ['tile', 'hb'], shop_flower: ['stone', 'hb'], shop_books: ['wood', 'hb'], shop_hardware: ['concrete', 'hb'],
   bar: ['wood', 'b'], clubfloor: ['dark', 'b'], restaurant: ['wood', 'b'], venue_kitchen: ['tile', ''], cinema_hall: ['carpet', 'b'], teahouse: ['tatami', 'b'], hotel_room: ['carpet', ''],
   annex_office: ['carpet', ''], locker: ['tile', 's'], canteen: ['tile', ''], factory_floor: ['concrete', 'hb'], hangar_floor: ['concrete', 'hb'], stall_row: ['dirt', 'hb'], mechbay: ['metal', 'hb'], loading: ['concrete', ''],
   altar: ['stone', 'b'], chancel: ['stone', 'b'], throne: ['stone', 'b'], ceremony: ['stone', 'b'], shrine: ['wood', 'b'], cloister: ['stone', 'h'], treasury: ['stone', ''], priest_room: ['wood', ''], bell: ['wood', 's'], prayer: ['tatami', 'b'], chamber: ['carpet', 'b'],
@@ -48,6 +49,12 @@ P.townhouse = { ground: { M: 'hall', cells: [['living', 2], ['dining', 1.2], ['s
 P.farmhouse = { ground: { M: 'hall', cells: [['living', 2], ['dining', 1], ['bedroom', 2], ['storage', .6]], need: ['living', 'kitchen', 'bath', 'bedroom'], cellW: [3.4, 5.5], fill: 'closet' }, typical: P.house.typical };
 P.shop_flats = { ground: { M: 'sales', cells: [['backroom', 2], ['office', 1], ['wc', .7], ['storage', 1]], need: ['wc', 'backroom'], cellW: [3, 6], fill: 'storage' }, typical: { M: 'corridor', cells: [['flat', 1]], cellW: [6, 9], unit: FLAT_UNIT, fill: 'service' } };
 P.venue = { ground: { M: 'bar', cells: [['venue_kitchen', 2], ['wc', 1.2], ['storage', 1], ['office', .5]], need: ['venue_kitchen', 'wc', 'wc'], cellW: [3, 5], fill: 'storage' }, typical: { M: 'corridor', cells: [['hotel_room', 1]], cellW: [4.6, 6.5], unit: SUITE_UNIT, fill: 'service' } };
+P.shop_unit = { ground: { M: 'sales', cells: [['backroom', 2], ['wc', .6], ['storage', .8]], need: ['backroom'], cellW: [2.2, 4], fill: 'storage' } };
+P.venue_unit = { ground: { M: 'bar', cells: [['venue_kitchen', 2], ['wc', 1], ['storage', .6]], need: ['wc'], cellW: [2.2, 4], fill: 'storage' } };
+/* Pulido 68: tipo de estancia principal segun el local (tienda de hilera o venue) */
+export const VENUE_M = { cafe: 'cafe', arcade_cafe: 'cafe', kiosk: 'cafe', restaurant: 'restaurant', pub: 'bar', tavern: 'bar', biergarten: 'bar', izakaya: 'teahouse', teahouse: 'teahouse', club: 'clubfloor', cinema: 'cinema_hall', hotel: 'lobby' };
+export const SHOP_TYPES = ['grocery', 'clothes', 'tech', 'pharmacy', 'bakery', 'flower', 'books', 'hardware'];
+export const mainKindFor = (b) => (b && b.unit && b.unit.M) || (b && b.archetype === 'venue' && b.venueType && VENUE_M[b.venueType]) || null;
 P.mall = { ground: { M: 'concourse', lobby: 'vestibule', cells: [['shop', 6], ['kiosk', 1]], need: ['shop'], cellW: [8, 13], fill: 'kiosk' }, typical: { M: 'concourse', cells: [['shop', 6], ['restaurant', 1.2]], need: ['restaurant'], cellW: [8, 13], fill: 'kiosk' } };
 P.terminal = { ground: { M: 'checkin', lobby: 'vestibule', cells: [['shop', 2], ['office', 1.5], ['service', 1], ['waiting', 1.5]], need: ['office'], cellW: [8, 14], fill: 'service' }, typical: { M: 'waiting', cells: [['shop', 2], ['restaurant', 1], ['office', 1.5], ['waiting', 1]], need: ['restaurant'], cellW: [8, 14], fill: 'service' } };
 /* naves diáfanas: eje = nave grande + anexo de servicio al fondo */

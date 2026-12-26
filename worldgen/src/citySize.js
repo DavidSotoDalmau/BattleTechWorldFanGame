@@ -1,3 +1,4 @@
+import { PAD_CLASS } from "./padLayout.js";
 /* Pulido 57 · tamano de la ciudad: 'small' (pueblo, 900 m) | 'medium' (1300 m) | 'large' (1800 m, la ciudad de siempre) | 'metropolis' (2400 m).
    Regla dura: con 'large' (por defecto) NADA cambia: `sizeFaction` devuelve la propia faccion y `sizeParams.large` esta vacio.
    Los demas tamanos solo ajustan parametros (nº de distritos, anchos de calle, altura maxima, centros comerciales, parques, locales,
@@ -52,7 +53,8 @@ export function sizeParams(id) {
 
 /* ---- variantes de faccion: lista de hitos, identidad y pesos por tamano ---- */
 const pick = (F, ids) => F.landmarks.filter((L) => ids.includes(L.id));
-const smallPad = { id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: 120, w: 200, d: 130, flatten: 1 }; /* pueblo: un circulo grande + uno pequeno (padLayout) */
+const padFor = (sizeId, L = {}) => { const c = PAD_CLASS[sizeId]; return { ...L, id: 'dropport', archetype: 'landing_pad', site: 'military_edge', radius: c.radius, w: c.w, d: c.d, ring: c.ring, shipClass: c.ship, flatten: 1 }; };
+const smallPad = padFor('small'); /* pueblo: un circulo grande + uno pequeno (padLayout) */
 
 /* Hito emblematico MENOR por faccion y tamano (documentado en README 'Pulido 57') */
 export const EMBLEMA_MENOR = {
@@ -94,7 +96,7 @@ const VARIANTS = {
 /* Faccion adaptada al tamano. 'large' devuelve el MISMO objeto. Copia superficial: nunca se muta la faccion original. */
 export function sizeFaction(F, sizeId) {
   if (sizeId === 'large' || !VARIANTS[F.id] || !VARIANTS[F.id][sizeId]) return F;
-  const v = VARIANTS[F.id][sizeId](F), G = { ...F, landmarks: v.landmarks };
+  const v = VARIANTS[F.id][sizeId](F), G = { ...F, landmarks: v.landmarks.map((L) => (L.id === 'dropport' && L.archetype === 'landing_pad' && !L.ring ? padFor(sizeId, L) : L)) };
   if (v.identity) G.identity = v.identity;
   const k = sizeParams(sizeId).subzoneK; if (F.id === 'marik' && G.identity && k !== 1) G.identity = { ...G.identity, subzoneK: k };
   /* pueblos y ciudades medianas: los edificios de gobierno corrientes tampoco usan arquetipos de palacio principal (solo large/metropolis los tienen) */

@@ -4,7 +4,7 @@
 import { stream, hashStr } from '../rng.js';
 import { R, sn, rw, rd, area, cx, cz, shared, sideNear, EPS, makeFrame, inRect } from './geom.js';
 import { archInfo } from './archetypes.js';
-import { specOf, progOf, isHub, isOpenSky, noWindows, floorOf, isSmall } from './program.js';
+import { mainKindFor, specOf, progOf, isHub, isOpenSky, noWindows, floorOf, isSmall } from './program.js';
 import { makeSkeleton, coreRects, floorStrips, expandUnits, floorNave, floorCourt, floorTatami, floorTower, resetIds } from './layout.js';
 import { styleOf } from './style.js';
 
@@ -53,7 +53,7 @@ export function planInterior(world, b, opt = {}) {
   if (info.lay === 'hall' || info.lay === 'nave' || info.lay === 'court' || info.lay === 'single') { nFloors = 1; fh = Math.max(2.6, Math.min(Hb - .4, info.lay === 'hall' ? Math.min(Hb - .6, Math.max(fhNom * .8, Hb * .85)) : fhNom > Hb ? Hb - .4 : fhNom)); }
   /* ocho del pasillo de núcleos: casas pequeñas de 1 planta no llevan */
   const dw = mainDoorWidth(b, side), rng0 = rngBase('layout'), ta = info.lay === 'hall' ? (['barn', 'stable'].includes(info.prog) ? 0 : undefined) : undefined;
-  const sk = makeSkeleton(info, { frame, nFloors, fh, dw, rng: rng0, ta });
+  const sk = makeSkeleton(info, { frame, nFloors, fh, dw, rng: rng0, ta, unit: !!b.unit });
   const cores = coreRects(sk);
   const plan = { enterable: true, id: b.id, archetype: b.archetype, faction: b.faction || world.faction, fam: info.fam, lay: info.lay, prog: info.prog, style, info, seed: world.seed, W: W0, D: D0, H: H0, inset, side, drop: door.drop, frame, fx, fz, nFloors, fh, sk, cores, dw, b, big: false };
   plan.big = (W0 * D0 > 500) || nFloors >= 3 || info.lay === 'court';
@@ -71,7 +71,7 @@ export function planInterior(world, b, opt = {}) {
 /* ================================================================== planta */
 function layoutFloorRooms(plan, k, rngBase) {
   const { sk, info, nFloors } = plan, key = k === 0 ? 'g' : k === nFloors - 1 ? 't' : 'm', rng = rngBase('layout:' + key + (key === 'm' ? '' : ''));
-  const spec = specOf(info.prog, k, nFloors), prog = progOf(info.prog), hasCore = sk.caps.length > 0;
+  const spec0 = specOf(info.prog, k, nFloors), mK = k === 0 ? mainKindFor(plan.b) : null, spec = mK ? { ...spec0, M: mK } : spec0, prog = progOf(info.prog), hasCore = sk.caps.length > 0;
   resetIds(); let res;
   const lobbyOpen = (k === 0 && hasCore && (info.lobby || sk.orient === 'mid' || !sk.fit)) || (k === 0 && info.lay === 'rows' && !sk.fit);
   switch (info.lay) {
@@ -123,7 +123,7 @@ export const setDecorator = (fn) => { DECOR.fn = fn; };
 function doorWidthFor(plan, a, b2, linkKind) {
   const st = plan.style, ak = a.kind, bk = b2.kind;
   if (linkKind === 'arch') return null;
-  if (['shop', 'sales', 'reception', 'ceremony', 'throne', 'feast', 'chamber'].includes(ak) || ['shop', 'reception', 'ceremony', 'throne'].includes(bk)) return 1.4;
+  if (['shop', 'sales', 'reception', 'ceremony', 'throne', 'feast', 'chamber', 'cafe'].includes(ak) || String(ak).startsWith('shop_') || ['shop', 'reception', 'ceremony', 'throne'].includes(bk)) return 1.4;
   if (['wc', 'bath', 'closet', 'storage', 'utility', 'service'].includes(ak)) return .9;
   if (plan.fam === 'oficina' || plan.fam === 'militar' || plan.fam === 'palacio') return 1.1;
   return st.doorKind === 'slide' ? 1.7 : (plan.fam === 'vivienda' || plan.fam === 'apartamentos' ? .95 : 1.0);
@@ -220,16 +220,17 @@ function makeWindows(plan, f, rng) {
   const { style, fx, fz, fh } = plan, W = []; let wid = 0;
   const ext = (r) => ({ x1: Math.abs(r.x1 - fx) < EPS, x0: Math.abs(r.x0 + fx) < EPS, z1: Math.abs(r.z1 - fz) < EPS, z0: Math.abs(r.z0 + fz) < EPS });
   const clere = fh >= 6.5, sill = clere ? fh - 2.7 : (plan.fam === 'vivienda' || plan.fam === 'apartamentos' ? .9 : .85), wh = clere ? 1.5 : (fh > 4.2 ? 1.8 : 1.4);
+  const unitFront = plan.b && plan.b.unit ? (plan.main.nz > .5 ? 'z1' : plan.main.nz < -.5 ? 'z0' : plan.main.nx > .5 ? 'x1' : 'x0') : null; /* tienda de hilera: solo el frente tiene escaparate, las medianeras no */
   for (const r of f.rooms) {
     if (noWindows(r.kind) || r.kind === 'closet') continue; const e = ext(r.rect);
     for (const s of ['x0', 'x1', 'z0', 'z1']) {
-      if (!e[s]) continue; const ax = SIDE_AX[s], c = s === 'x1' ? r.rect.x1 : s === 'x0' ? r.rect.x0 : s === 'z1' ? r.rect.z1 : r.rect.z0, lo = ax === 'x' ? r.rect.z0 : r.rect.x0, hi = ax === 'x' ? r.rect.z1 : r.rect.x1;
+      if (!e[s]) continue; if (unitFront && s !== unitFront) continue; const ax = SIDE_AX[s], c = s === 'x1' ? r.rect.x1 : s === 'x0' ? r.rect.x0 : s === 'z1' ? r.rect.z1 : r.rect.z0, lo = ax === 'x' ? r.rect.z0 : r.rect.x0, hi = ax === 'x' ? r.rect.z1 : r.rect.x1;
       const Lw = ax === 'x' ? 2 * fz : 2 * fx, n = Math.max(2, Math.round(Lw / 4)), step = Lw / n, small = isSmall(r.kind);
       for (let i = 0; i < n; i++) {
-        const a = -Lw / 2 + step * (i + .5), ww = small ? .7 : Math.min(1.7, step * .45); if (a - ww / 2 < lo + .35 || a + ww / 2 > hi - .35) continue;
+        const a = -Lw / 2 + step * (i + .5), ww = small ? .7 : unitFront ? Math.min(2.6, step * .72) : Math.min(1.7, step * .45); if (a - ww / 2 < lo + .35 || a + ww / 2 > hi - .35) continue;
         if (f.doors.some((d) => d.ax === ax && Math.abs(d.c - c) < .5 && d.a0 < a + ww / 2 + .5 && d.a1 > a - ww / 2 - .5)) continue;
         if (f.openEdges.some((o) => o.ax === ax && Math.abs(o.c - c) < .5 && o.a0 < a + 1 && o.a1 > a - 1)) continue;
-        W.push({ id: 'w' + f.k + '_' + (++wid), room: r.id, side: s, ax, c, a, w: ww, y0: small ? Math.min(1.6, fh - 1.2) : sill, h: small ? .6 : wh, kind: style.winKind, open: false, blind: false });
+        W.push({ id: 'w' + f.k + '_' + (++wid), room: r.id, side: s, ax, c, a, w: ww, y0: small ? Math.min(1.6, fh - 1.2) : unitFront ? .35 : sill, h: small ? .6 : unitFront ? Math.min(2.4, fh - .9) : wh, kind: style.winKind, open: false, blind: false });
       }
     }
   }

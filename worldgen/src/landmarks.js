@@ -36,10 +36,10 @@ export function placeLandmarks(T, F, Dm, core, rng) {
     if (!s) s = find(() => 0, 100, 700) || { x: core.x + 120, z: core.z + 120, h: T.heightAt(core.x + 120, core.z + 120) };
     const level = L.site === 'dominant_hill' ? s.h * .94 : Math.max(2.2, T.heightAt(s.x, s.z));
     if (L.explanade) { castle = makeCastle(s.x, s.z, level, L.explanade); T.flatten(s.x, s.z, castle.base + 20, level, 50); } else if (L.flatten) T.flatten(s.x, s.z, R, level, L.blend || R * .7);
-    const lm = { id: 'landmark_' + L.id, key: L.id, archetype: L.archetype, x: s.x, z: s.z, y: level, radius: R, district: Dm.at(s.x, s.z) }; if (rotOv !== undefined) lm.rot = rotOv; if (s.along !== undefined) lm.along = s.along; if (L.explanade) { lm.explanade = L.explanade; lm.castle = castle; } if (L.w) { lm.w = L.w; lm.d = L.d || R; } out.push(lm); zones.push({ x: s.x, z: s.z, r: R + (L.archetype === 'landing_pad' ? 10 : 4), hard: L.archetype === 'landing_pad', ...(L.solid ? { solid: true } : {}) }); if (L.explanade) zones.push({ x: s.x, z: s.z, r: L.explanade, explanade: true });
+    const lm = { id: 'landmark_' + L.id, key: L.id, archetype: L.archetype, x: s.x, z: s.z, y: level, radius: R, district: Dm.at(s.x, s.z) }; if (rotOv !== undefined) lm.rot = rotOv; if (s.along !== undefined) lm.along = s.along; if (L.explanade) { lm.explanade = L.explanade; lm.castle = castle; } if (L.w) { lm.w = L.w; lm.d = L.d || R; } if (L.ring) { lm.ring = L.ring; lm.shipClass = L.shipClass; } out.push(lm); zones.push({ x: s.x, z: s.z, r: R + (L.archetype === 'landing_pad' ? 10 : 4), hard: L.archetype === 'landing_pad', ...(L.solid ? { solid: true } : {}) }); if (L.explanade) zones.push({ x: s.x, z: s.z, r: L.explanade, explanade: true });
   }
   /* Pulido 53: los hitos posteriores pueden haber nivelado (flatten) parte de la huella del pad: se vuelve a nivelar su rectangulo al final (rampa de 8 m) */
-  for (const q of out) if (q.archetype === 'landing_pad') T.flatten(q.x, q.z, 176, q.y, 8);
+  for (const q of out) if (q.archetype === 'landing_pad') T.flatten(q.x, q.z, q.ring ? q.radius : 176, q.y, 8);
   return { landmarks: out, zones, axis, castle };
 }
 
