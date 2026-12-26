@@ -122,7 +122,14 @@ export class Viewer {
     if (!P || P.interior) this.interior = new InteriorController(this); /* Pulido 64: solo escucha la tecla E; no hace nada hasta entrar */
     if (!EMB) this.r.setAnimationLoop(() => this.frame());
   }
-  updateEnv(t) { if (this.P) { this.wet.value = t.win > .5 ? .9 : t.win > 0 ? .3 : .12; return; } if (!this.sky || !this.pmrem) return; const p = this.sky.position.clone(); this.sky.position.set(0, 0, 0); const sc = new THREE.Scene(); sc.add(this.sky); const rt = this.pmrem.fromScene(sc, 0.02, 1, 9000); this.scene.add(this.sky); this.sky.position.copy(p); this.scene.environment?.dispose?.(); this.scene.environment = rt.texture; this.wet.value = t.win > .5 ? .9 : t.win > 0 ? .3 : .12; const k = t.win > 1 ? .5 : t.win > 0 ? .9 : 1; for (const m of Object.values(this.mats || {})) m.envMapIntensity = k; if (this.extraMats) for (const m of this.extraMats) m.envMapIntensity = k; }
+  updateEnv(t) { if (this.P) { this.wet.value = t.win > .5 ? .9 : t.win > 0 ? .3 : .12; return; } if (!this.sky || !this.pmrem) return; const p = this.sky.position.clone(); this.sky.position.set(0, 0, 0); const sc = new THREE.Scene(); sc.add(this.sky);
+    { /* Pulido 71: el entorno que reflejan cristales y metales incluye suelo y una linea de edificios lejanos (no solo cielo liso) */
+      if (!this._envX) { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0x777777, side: THREE.DoubleSide, fog: false }), gmat = new THREE.MeshBasicMaterial({ color: 0x555555, side: THREE.BackSide, fog: false });
+        g.add(new THREE.Mesh(new THREE.SphereGeometry(4000, 24, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), gmat));
+        const bx = []; let sd = 17; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 120; i++) { const a = i / 120 * Math.PI * 2 + R() * .03, h = 25 + Math.pow(R(), 2.2) * 380, w = 60 + R() * 90, geo = new THREE.BoxGeometry(w, h, 60 + R() * 80); geo.translate(0, h / 2 - 20, 0); geo.rotateY(-a); geo.translate(Math.cos(a) * 2600, 0, Math.sin(a) * 2600); bx.push(geo); }
+        g.add(new THREE.Mesh(mergeGeometries(bx, false), mat)); this._envX = { g, mat, gmat }; }
+      const hc = new THREE.Color(t.fog), night = t.win > 1; this._envX.mat.color.copy(hc).multiplyScalar(night ? .5 : .62); this._envX.gmat.color.copy(hc).multiplyScalar(night ? .35 : .5).lerp(new THREE.Color('#4a453d'), .4); sc.add(this._envX.g); }
+    const rt = this.pmrem.fromScene(sc, 0.02, 1, 9000); this.scene.add(this.sky); this.sky.position.copy(p); this.scene.environment?.dispose?.(); this.scene.environment = rt.texture; this.wet.value = t.win > .5 ? .9 : t.win > 0 ? .3 : .12; const k = t.win > 1 ? .5 : t.win > 0 ? .9 : 1; for (const m of Object.values(this.mats || {})) m.envMapIntensity = k; if (this.extraMats) for (const m of this.extraMats) m.envMapIntensity = k; }
   setupMaterials(F) {
     const brick = ['steiner', 'davion', 'marik'].includes(F.id), M = this.mats;
     this.extraMats = []; this.neon.value = 0;

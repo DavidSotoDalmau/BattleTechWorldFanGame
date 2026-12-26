@@ -862,3 +862,5 @@ Corriente del río (PC): la textura de profundidad lleva también la dirección 
 
 ## Pulido 71 · fachadas (solo PC)
 `facadeDetail.js` añade relieve arquitectónico con un flujo de azar propio (`facade2`, no mueve lo anterior): zócalo oscuro, cornisa y pretil en la cabeza del muro, impostas entre plantas y pilastras de esquina en edificios históricos o de bloque, y alfeizares salientes (y dinteles en los históricos) sobre la rejilla real de ventanas. La textura de ventanas (`winTex`, solo PC) lleva reflejo de cielo en el cristal, persianas y cortinas por ventana y sombra de jamba para dar profundidad. Los detalles son LOD0 (no entran en `l1`). Móvil sin cambios.
+
+Pulido 71 (entorno): el mapa de entorno PMREM que reflejan cristales y metales incluye ahora suelo y una línea de edificios lejanos (120 prismas a 2600 m, color de la niebla de cada hora), no solo cielo liso (`updateEnv`, solo PC).
