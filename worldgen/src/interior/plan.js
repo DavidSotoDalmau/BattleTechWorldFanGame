@@ -194,7 +194,7 @@ function buildStairs(plan, f, cd) {
     const O = cr.open === 'x0' ? [R0.x0, cz(R0)] : cr.open === 'x1' ? [R0.x1, cz(R0)] : cr.open === 'z0' ? [cx(R0), R0.z0] : [cx(R0), R0.z1];
     const P = (u, v) => [O[0] + a[0] * u + d[0] * v, O[1] + a[1] * u + d[1] * v], rect = (u0, v0, u1, v1) => { const p = P(u0, v0), q = P(u1, v1); return R(p[0], p[1], q[0], q[1]); };
     const wl = WALL_INT / 2, W2 = (cr.open[0] === 'z' ? rw(R0) : rd(R0)) / 2, fw = cd.fw, vA = cd.vA, Lc = cd.Lc, uA0 = -W2 + wl, uB1 = W2 - wl;
-    const info = { cr, d, a, O, P, rect, fw, vA, Lc, uA: [uA0, uA0 + fw], uB: [uB1 - fw, uB1], landV: [vA, Lc - wl], y0, fh, cd };
+    const info = { cr, d, a, O, P, rect, fw, vA, Lc, uA: [uA0, uA0 + fw], uB: [uB1 - fw, uB1], landV: [vA, Lc - wl], y0, fh, cd, uAB: [uA0, uB1] };
     cr.geo = info; f.stairs.push(info);
     const flat = (r, yy, tag) => f.surfaces.push({ ...r, y: yy, room: cr.room, stair: tag });
     if (!top) {
