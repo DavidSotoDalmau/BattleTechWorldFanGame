@@ -124,11 +124,16 @@ wn=normalize(mix(wn,triN(nR,vWP,tw,sR,wN),asphv));wn=normalize(mix(wn,triN(nS,vW
 vec3 vn=normalize((viewMatrix*vec4(wn,0.)).xyz);
 normal=normalize(mix(normal,vn,clamp(nk*fdist,0.,1.)));}`);
     /* perfil movil: una sola lectura por textura (eje dominante) y sin mapas de normales; en escritorio este bloque no se ejecuta */
+    /* Pulido 67 (solo PC): suciedad y desgaste: manchas de gran escala, grano fino y rugosidad variable en paredes */
+    if (!MOB.on && o.streak) sh.fragmentShader = sh.fragmentShader
+      .replace('float mac=tri(dM,vWP,tw,.012).r;', 'float gv=.5;float mac=tri(dM,vWP,tw,.012).r;')
+      .replace('if(streak>0.){', 'if(streak>0.){gv=texture2D(dM,vec2((vWP.x+vWP.z)*.031+.37,vWP.y*.047)).r;float g3=texture2D(dM,vec2((vWP.x+vWP.z)*.31,vWP.y*.31)).r;float wl0=1.-abs(wN.y);diffuseColor.rgb*=mix(1.,mix(.62,1.06,smoothstep(.2,.8,gv))*(.9+.2*g3),clamp(wl0*1.2+.2,0.,1.)*fdist);')
+      .replace('roughnessFactor=clamp(roughnessFactor*mix(1.,dd.a*1.25,.9),.05,1.);', 'roughnessFactor=clamp(roughnessFactor*mix(1.,dd.a*1.25,.9)*(.86+.34*gv),.05,1.);');
     if (MOB.on) sh.fragmentShader = sh.fragmentShader
       .replace(/vec4 tri\(sampler2D t,vec3 p,vec3 w,float s\)\{[^\n]*\}/, 'vec4 tri(sampler2D t,vec3 p,vec3 w,float s){vec2 uv=w.y>.5?p.xz:(w.x>w.z?p.zy:p.xy);return texture2D(t,uv*s);}')
       .replace(/vec3 triN\([\s\S]*?w\.z\);\}/, '')
       .replace(/\{vec3 wn=triN[\s\S]*?clamp\(nk\*fdist,0\.,1\.\)\)\);\}/, '');
   };
-  const uid = 'det' + (++UID); mat.customProgramCacheKey = () => uid + (o.b ? 'B' : '') + (o.selB ? 'L' : '') + (o.streak ? 'S' : '') + (o.topDark ? 'T' : '') + (o.road ? 'R' : '') + (MOB.on ? 'M' : '');
+  const uid = 'det' + (++UID); mat.customProgramCacheKey = () => uid + (o.b ? 'B' : '') + (o.selB ? 'L' : '') + (o.streak ? 'S' : '') + (!MOB.on && o.streak ? 'W' : '') + (o.topDark ? 'T' : '') + (o.road ? 'R' : '') + (MOB.on ? 'M' : '');
   return mat;
 }

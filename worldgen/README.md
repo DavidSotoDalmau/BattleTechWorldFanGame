@@ -834,3 +834,10 @@ Cada edificio de la ciudad (ciudad, granjas, aerodromos, puerto) tiene un interi
 ### Pulido 66 (ascensores y azulejos)
 - Ascensor (`catalog.js lift`, `furniture.js`): cabina empotrada de suelo a techo (2,2 x 0,56 x 2,9 m, solida) con puertas, indicador y boton, pegada a la pared libre mas larga del vestibulo/pasillo (sin tapar ventanas ni puertas); solo en edificios de >= 4 plantas y no en pagodas, castillos, templos, palacios ni casas. Colocacion determinista por geometria de planta.
 - Cocinas y banos: paredes de azulejo (`mesh.js`, kind 6 del shader; bano hasta 2,1 m, cocina 1,4 m, WC 1,5 m), respetando puertas y ventanas.
+
+## Pulido 67 — realismo de ciudad (solo PC)
+- `src/facadeDetail.js`: detalle a escala humana por edificio (RNG `stream(seed,'facade')`): aires acondicionados con rejilla y tuberia, balcones con barandilla y macetas, canalones, contadores y tuberia de gas, casetas/depositos/climatizadores en azoteas. ~400 tris por edificio, solo en PC (`!this.P`), fuera de LOD1. Familias: apartamentos, casas historicas, tiendas e industria.
+- `viewer.contactShadows(w)`: anillo degradado oscuro al pie de cada edificio (1 malla, ~16 tris por edificio, sigue el terreno).
+- `materials.js addDetail`: manchas de suciedad de gran escala, grano fino y rugosidad variable en paredes (bloque `!MOB.on`, el movil no cambia).
+- Lineas base `desktopScene.json` regeneradas (+0,3 % tris, +1 draw).
+- Pendiente: cableado aereo entre postes, desgaste de bordes, suciedad al pie con altura relativa, mas variedad de puertas/escaparates, normal maps propios.
