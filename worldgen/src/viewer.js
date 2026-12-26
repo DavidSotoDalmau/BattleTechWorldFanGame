@@ -52,6 +52,12 @@ function winTex(kind) { // 'c' color, 'e' emisiva, 'rm' rugosidad(G)/metal(B); 8
     if (kind === 'rm') { g.fillStyle = 'rgb(0,18,200)'; g.fillRect(X, Y, W, H); continue; }
     g.fillStyle = '#9a9a98'; g.fillRect(X - 5, Y - 5, W + 10, H + 10);
     const gr = g.createLinearGradient(X, Y, X + W, Y + H); gr.addColorStop(0, '#41566b'); gr.addColorStop(.5, '#1d2a37'); gr.addColorStop(1, '#2d4054'); g.fillStyle = gr; g.fillRect(X, Y, W, H);
+    if (!MOB.on) { /* Pulido 71 (solo PC): reflejo de cielo en el cristal, persianas/cortinas por ventana y sombra de la jamba (profundidad) */
+      const sk = g.createLinearGradient(X, Y, X, Y + H); sk.addColorStop(0, 'rgba(150,185,225,.42)'); sk.addColorStop(.45, 'rgba(110,140,175,.12)'); sk.addColorStop(1, 'rgba(10,18,28,.0)'); g.fillStyle = sk; g.fillRect(X, Y, W, H);
+      g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(X + W * .15, Y + H); g.lineTo(X + W * .45, Y); g.lineTo(X + W * .6, Y); g.lineTo(X + W * .3, Y + H); g.fill();
+      const ty = H32(x, y, 8), bl = H32(x, y, 9) * H; if (ty < .3) { g.fillStyle = ty < .15 ? 'rgba(232,226,210,.82)' : 'rgba(205,190,160,.8)'; g.fillRect(X + 2, Y + 2, W - 4, bl * .8 + 6); g.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = Y + 4; yy < Y + bl * .8 + 6; yy += 5) g.fillRect(X + 2, yy, W - 4, 1); }
+      else if (ty < .45) { g.fillStyle = 'rgba(170,70,60,.55)'; g.fillRect(X + 2, Y + 2, W * .22, H - 4); g.fillRect(X + W - W * .22 - 2, Y + 2, W * .22, H - 4); }
+      g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(X, Y, W, 5); g.fillRect(X, Y, 4, H); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(X + W - 3, Y, 3, H); }
     g.fillStyle = '#b8b8b4'; g.fillRect(X + W / 2 - 1.5, Y, 3, H); g.fillRect(X, Y + H * .38, W, 3); g.fillStyle = '#6e6e6a'; g.fillRect(X - 8, Y + H + 5, W + 16, 5); } }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = kind === 'c' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = ANI(8); return t; }
 

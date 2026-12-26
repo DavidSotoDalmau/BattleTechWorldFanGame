@@ -55,5 +55,24 @@ export function facadeParts(b) {
     if (k === 0) A.box(x, hb, z, r.range(1.4, 2.4), 1.1, 1.3, '#a9aaa6', 'plain', r.pick([0, Math.PI / 2]));
     else if (k === 1) { A.cyl(x, hb, z, .9, 1.6, '#8a8e91', 'plain', 10); A.cyl(x, hb + 1.6, z, .92, .08, '#5b5f62', 'plain', 10); }
     else { A.cyl(x, hb, z, .45, 4.5, '#6c6f72', 'plain', 8); A.cyl(x, hb + 4.5, z, .6, .15, '#4a4d50', 'plain', 8); } } }
+  /* --- Pulido 71: relieve arquitectonico (zocalo, cornisa, impostas, alfeizares y dinteles salientes, esquinas); flujo de azar propio para no mover lo anterior --- */
+  if (!ind) {
+    const q = stream(b.seed || 1, 'facade2'), stone = q.pick(['#c9c2b4', '#b9b3a6', '#d2ccbe', '#a9a396']), dark = q.pick(['#7a756c', '#6c675f', '#85807a']), hist = gabled || arc === 'euro_block' || arc === 'med_block' || arc === 'renaissance';
+    /* zocalo: banda oscura de piedra al pie de las 4 caras */
+    for (const [fw, fd, fx, fz] of [[w + .16, .1, 0, d / 2 + .02], [w + .16, .1, 0, -d / 2 - .02], [.1, d + .16, w / 2 + .02, 0], [.1, d + .16, -w / 2 - .02, 0]]) A.box(fx, 0, fz, fw, .7, fd, dark, 'plain', 0);
+    if (!gabled && !tall) {
+      /* cornisa y pretil en la cabeza del muro */
+      for (const [fw, fd, fx, fz] of [[w + .5, .34, 0, d / 2 + .1], [w + .5, .34, 0, -d / 2 - .1], [.34, d + .5, w / 2 + .1, 0], [.34, d + .5, -w / 2 - .1, 0]]) { A.box(fx, hb - .3, fz, fw, .3, fd, stone, 'plain', 0); A.box(fx * 1.0, hb - .42, fz * 1.0, fw - .08, .12, fd - .08, dark, 'plain', 0); }
+      /* impostas entre plantas (solo edificios historicos o de bloque) */
+      if (hist) for (let j = 1; j < nRows; j++) for (const [fw, fd, fx, fz] of [[w + .12, .1, 0, d / 2 + .02], [w + .12, .1, 0, -d / 2 - .02], [.1, d + .12, w / 2 + .02, 0], [.1, d + .12, -w / 2 - .02, 0]]) A.box(fx, j * ch - .08, fz, fw, .16, fd, stone, 'plain', 0);
+    }
+    /* alfeizares (todas las plantas altas) y dinteles (edificios historicos) sobre la rejilla real de ventanas */
+    if (!tall) for (let face = 0; face < 4; face++) { const L = len(face), nc = nCols(face), c = L / nc, ww = (WIN.x1 - WIN.x0) * c;
+      for (let j = Math.max(1, minRow - 1); j < nRows; j++) for (let i = 0; i < nc; i++) { const u = cx(face, i) + ((WIN.x0 + WIN.x1) / 2 - .5) * c, [x, z, th] = pt(face, u, .08);
+        A.box(x, j * ch + WIN.y0 * ch - .09, z, ww + .22, .09, .2, stone, 'plain', th);
+        if (hist) { const [lx, lz] = pt(face, u, .05); A.box(lx, j * ch + WIN.y1 * ch, lz, ww + .24, .14, .14, stone, 'plain', th); } } }
+    /* esquinas: pilastras / sillares en los cantos (edificios historicos) */
+    if (hist && !tall) for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { A.box(sx * (w / 2 + .02), 0, sz * (d / 2 + .02), .42, hb, .42, stone, 'plain', 0); }
+  }
   return A.parts;
 }
