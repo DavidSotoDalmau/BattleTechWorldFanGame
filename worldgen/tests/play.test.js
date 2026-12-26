@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { carStep, walkStep, clampSlice, chaseCam, easeYaw, CAR } from '../src/play/physics.js';
+import { carStep, walkStep, clampSlice, chaseCam, easeYaw, CAR, vtolStep, VTOL } from '../src/play/physics.js';
 
 const car = () => ({ x: 0, z: 0, hd: 0, v: 0, steer: 0 });
 describe('trozo jugable: fisica', () => {
@@ -31,6 +31,21 @@ describe('trozo jugable: fisica', () => {
   });
 });
 
+describe('VTOL', () => {
+  const mk = () => ({ x: 0, y: 1.3, z: 0, hd: 0, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, fan: 0, onGround: true }), g = () => 0;
+  it('despega en vertical, se mantiene en estacionario y vuela hacia delante', () => {
+    const s = mk(); for (let i = 0; i < 180; i++) vtolStep(s, { up: 1 }, 1 / 60, g); expect(s.y).toBeGreaterThan(20); expect(s.onGround).toBe(false);
+    const y0 = s.y; for (let i = 0; i < 120; i++) vtolStep(s, {}, 1 / 60, g); expect(Math.abs(s.y - y0)).toBeLessThan(4); /* sin gas queda flotando */
+    for (let i = 0; i < 240; i++) vtolStep(s, { f: 1 }, 1 / 60, g); expect(s.z).toBeGreaterThan(100); expect(s.speed).toBeGreaterThan(VTOL.vf * .9); expect(s.pitch).toBeGreaterThan(.05); expect(s.fan).toBeGreaterThan(.8);
+  });
+  it('aterriza, gira con A/D, respeta el techo y choca contra un edificio', () => {
+    const s = mk(); s.y = 40; for (let i = 0; i < 400; i++) vtolStep(s, { up: -1 }, 1 / 60, g); expect(s.y).toBeCloseTo(VTOL.clear, 1); expect(s.onGround).toBe(true);
+    const h0 = s.hd; for (let i = 0; i < 60; i++) vtolStep(s, { yaw: 1 }, 1 / 60, g); expect(s.hd).toBeGreaterThan(h0 + .5);
+    for (let i = 0; i < 2000; i++) vtolStep(s, { up: 1, boost: 1 }, 1 / 60, g); expect(s.y).toBeLessThanOrEqual(VTOL.ceil);
+    const t = mk(); t.y = 30; let hit = 0; for (let i = 0; i < 400; i++) hit = Math.max(hit, vtolStep(t, { f: 1 }, 1 / 60, g, (q, r) => { if (q.z + r > 40) q.z = 40 - r; }).hit); expect(t.z).toBeLessThan(40); expect(hit).toBeGreaterThan(5);
+  });
+});
+
 describe('trozo jugable: Play sobre un mundo real (sin WebGL)', () => {
   it('genera, arranca, camina, queda dentro del trozo y mantiene la camara detras', async () => {
     const THREE = await import('three'); const { generateWorld } = await import('../src/world.js');
@@ -46,6 +61,11 @@ describe('trozo jugable: Play sobre un mundo real (sin WebGL)', () => {
     pl.vehicles.push({ id: 'prueba', L: 4.5, mesh: new THREE.Mesh(), st: { x: pl.p.x + 2, z: pl.p.z, hd: 0, v: 0, steer: 0 }, y: pl.p.y, pitch: 0, roll: 0 }); expect(pl.nearVeh()).toBeTruthy(); pl.interact(); expect(pl.veh).toBeTruthy();
     v.keys.KeyW = true; for (let i = 0; i < 3000; i++) pl.step(1 / 60); expect(Math.abs(pl.veh.st.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.veh.st.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF);
     v.keys.KeyW = false; for (let i = 0; i < 600; i++) { v.keys.KeyS = pl.veh.st.v > .5; pl.step(1 / 60); } pl.interact(); expect(pl.veh).toBeNull(); expect(Math.hypot(pl.p.x - pl.vehicles.at(-1).st.x, pl.p.z - pl.vehicles.at(-1).st.z)).toBeGreaterThan(1.5);
+    /* VTOL: subir, volar por el trozo (limitado), no poder bajar en el aire, aterrizar y bajar */
+    expect(pl.vtol).toBeTruthy(); Object.assign(pl.p, { x: pl.vtol.st.x + 3, z: pl.vtol.st.z }); v.keys.KeyW = false; v.keys.KeyS = false; pl.step(1 / 60); expect(pl.nearVeh()).toBe(pl.vtol); pl.interact(); expect(pl.veh).toBe(pl.vtol);
+    v.keys.Space = true; for (let i = 0; i < 200; i++) pl.step(1 / 60); v.keys.Space = false; expect(pl.vtol.st.y).toBeGreaterThan(25); pl.interact(); expect(pl.veh).toBe(pl.vtol);
+    v.keys.KeyW = true; for (let i = 0; i < 1500; i++) pl.step(1 / 60); expect(Math.abs(pl.vtol.st.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.vtol.st.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF);
+    v.keys.KeyW = false; v.keys.KeyC = true; for (let i = 0; i < 1500; i++) pl.step(1 / 60); v.keys.KeyC = false; for (let i = 0; i < 240; i++) pl.step(1 / 60); expect(pl.vtol.st.onGround).toBe(true); pl.interact(); expect(pl.veh).toBeNull();
     v.keys.KeyW = true; for (let i = 0; i < 2400; i++) pl.step(1 / 60); expect(Math.abs(pl.p.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.p.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF);
   }, 60000);
 });

@@ -48,3 +48,18 @@ export function chaseCam(t, yaw, pitch, dist, out = {}) { const cp = Math.cos(pi
 
 /* acerca el yaw de la camara al de la marcha (coche) */
 export function easeYaw(yaw, target, k) { let d = target - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); return yaw + d * Math.min(1, k); }
+
+/* VTOL (Pulido 73): vuelo arcade con asistencia de estacionario. s = {x,y,z,hd,vx,vy,vz,pitch,roll,fan,onGround}.
+   inp = {f (W/S), yaw (A=+1/D=-1), up (Espacio=+1, C/Ctrl=-1), boost}; ground(x,z) -> suelo; collide(q,r) como en el visor (q.y = altura de los patines) */
+export const VTOL = { clear: 1.3, r: 3.4, vf: 36, vfBoost: 62, vb: 12, vUp: 11, vUpBoost: 17, yawRate: 1.5, ceil: 260 };
+export function vtolStep(s, inp, dt, ground, collide = null, P = VTOL) {
+  const fx = Math.sin(s.hd), fz = Math.cos(s.hd), f = inp.f || 0, dv = f >= 0 ? f * (inp.boost ? P.vfBoost : P.vf) : f * P.vb;
+  const k = Math.min(1, (s.onGround ? 3 : 1.1) * dt); s.vx += (fx * dv - s.vx) * k; s.vz += (fz * dv - s.vz) * k;
+  const dvy = (inp.up || 0) * ((inp.up > 0 && inp.boost) ? P.vUpBoost : P.vUp); s.vy += (dvy - s.vy) * Math.min(1, (dvy ? 2.2 : 3.2) * dt);
+  const turn = (inp.yaw || 0) * P.yawRate * (s.onGround ? .6 : 1); s.hd += turn * dt;
+  s.x += s.vx * dt; s.z += s.vz * dt; s.y += s.vy * dt; let hit = 0;
+  if (collide) { const q = { x: s.x, y: s.y - P.clear, z: s.z }, qx = q.x, qz = q.z; collide(q, P.r); const dx = q.x - qx, dz = q.z - qz; if (dx || dz) { s.x = q.x; s.z = q.z; hit = Math.hypot(s.vx, s.vz); s.vx *= .25; s.vz *= .25; } }
+  const g = ground(s.x, s.z) + P.clear; s.onGround = false; if (s.y <= g) { s.y = g; if (s.vy < 0) s.vy = 0; s.onGround = (inp.up || 0) <= 0; } if (s.y > P.ceil) { s.y = P.ceil; if (s.vy > 0) s.vy = 0; }
+  const sp = Math.hypot(s.vx, s.vz), fwdv = s.vx * fx + s.vz * fz; const tp = Math.max(-.12, Math.min(.3, fwdv / P.vfBoost * .5)); s.pitch += (tp - s.pitch) * Math.min(1, 4 * dt); s.roll += ((-(inp.yaw || 0) * .3 * Math.min(1, sp / 12 + .25)) - s.roll) * Math.min(1, 3 * dt);
+  s.fan += ((Math.min(1, Math.max(0, fwdv) / P.vf)) - s.fan) * Math.min(1, 2.2 * dt); s.speed = sp; return { hit };
+}
