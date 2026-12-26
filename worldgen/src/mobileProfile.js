@@ -17,7 +17,7 @@ export const MOBILE_PROFILE = Object.freeze({
    Todo lo nuevo cuelga de banderas que MOBILE_PROFILE no tiene (undefined = apagado): terrainCrop, sidewalks, curbs, blob, commercial, antialias, resStart... */
 export const MOBILE_HIGH = Object.freeze({
   ...MOBILE_PROFILE, name: 'movil-alto', tier: 0,
-  radius: 480, maxBuildings: 700,
+  radius: 480, maxBuildings: 700, interior: true, /* Pulido 64: interiores (solo nivel 0) */
   maxCars: 40, maxPeds: 45, maxShoppers: 28, carModels: 5,
   maxTrees: 450, maxLamps: 200, maxCommLamps: 90, maxParked: 70, maxFences: 200, maxSignals: 40, maxGarages: 30,
   dprMax: 1.5, resMin: .5, resStart: .84, fpsCap: 60, antialias: false,

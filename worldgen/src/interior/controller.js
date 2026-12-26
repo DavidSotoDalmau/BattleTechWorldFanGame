@@ -1,0 +1,156 @@
+/* Controlador del interior (Pulido 64): entrada/salida, vista en primera persona, luces, interactivos, ocupantes, HUD. THREE + DOM opcional.
+   Ninguna parte se ejecuta si no se entra a un edificio: el comportamiento por defecto del visor no cambia. */
+import * as THREE from 'three';
+import { planInterior } from './decorate.js';
+import { archInfo } from './archetypes.js';
+import { findBuilding, doorOf } from './plan.js';
+import { Walker, pickInteract, EYE } from './collide.js';
+import { buildStorey, makeMaterials, setRoomLight, DoorSet, OccMesh } from './mesh.js';
+import { OccSim, HOURS } from './sim.js';
+import { noWindows } from './program.js';
+
+const MAX_LIGHTS = 6;
+export const ENTER_DIST = 2.3;
+
+/* caché perezosa por mundo: nunca enumerable (no entra en worldDigest ni en JSON) */
+export function interiorsOf(world) {
+  if (!world.interiors) Object.defineProperty(world, 'interiors', { value: new Map(), enumerable: false, configurable: true });
+  return world.interiors;
+}
+export function getInterior(world, b) { const c = interiorsOf(world); let p = c.get(b.id); if (!p) { p = planInterior(world, b); c.set(b.id, p); if (c.size > 6) { const k = c.keys().next().value; if (k !== b.id) c.delete(k); } } return p; }
+
+function makeHud(doc) {
+  if (!doc) return { prompt() {}, msg(t) { this.log.push(t); }, inv() {}, show() {}, fade() {}, dispose() {}, log: [] };
+  const el = doc.createElement('div'); el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;font:15px system-ui;color:#fff;display:none';
+  el.innerHTML = '<div id="ih_p" style="position:absolute;left:50%;top:60%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:8px;display:none"></div><div id="ih_m" style="position:absolute;left:50%;top:72%;transform:translateX(-50%);max-width:70vw;text-align:center;text-shadow:0 1px 3px #000"></div><div id="ih_i" style="position:absolute;left:10px;bottom:10px;background:#000a;padding:4px 10px;border-radius:8px;display:none"></div><div id="ih_f" style="position:absolute;inset:0;background:#000;opacity:0;transition:opacity .25s"></div>';
+  doc.body.appendChild(el); const q = (id) => el.querySelector('#' + id); let mt = 0;
+  return { log: [], el, prompt(t) { const p = q('ih_p'); p.style.display = t ? 'block' : 'none'; if (t) p.textContent = t; }, msg(t) { this.log.push(t); const m = q('ih_m'); m.textContent = t; clearTimeout(mt); mt = setTimeout(() => { m.textContent = ''; }, 4500); },
+    inv(list) { const i = q('ih_i'); i.style.display = list.length ? 'block' : 'none'; i.textContent = 'Inventario: ' + list.map((x) => x.label).join(', '); }, show(v) { el.style.display = v ? 'block' : 'none'; }, fade(v) { q('ih_f').style.opacity = v ? 1 : 0; }, dispose() { el.remove(); } };
+}
+
+export class InteriorController {
+  constructor(viewer, opt = {}) {
+    this.v = viewer; this.active = false; this.plan = null; this.b = null; this.group = null; this.storeys = new Map(); this.walker = null; this.inv = []; this.roomOn = new Map(); this.t = 0; this.scan = 0; this.nearest = null;
+    this.mobile = !!viewer.P; this.lite = this.mobile; this.hud = opt.hud || makeHud(typeof document !== 'undefined' ? document : null); this.mats = null; this.lights = []; this.saved = null; this.busy = false; this.stats = { tris: 0, draws: 0 };
+    this._onKey = (e) => { if (e.code === 'KeyE') this.interact(false); else if (e.code === 'KeyQ') this.interact(true); else if (e.code === 'KeyF' && this.active) this.exitNow(); };
+    if (typeof addEventListener !== 'undefined') addEventListener('keydown', this._onKey);
+  }
+  get world() { return this.v.world; }
+
+  /* ---------------- entrada ---------------- */
+  /* edificio entrable con la puerta principal a < ENTER_DIST de la posición y mirando hacia ella; devuelve {b, d} */
+  doorTarget() {
+    const w = this.world, p = this.v.pos, yaw = this.v.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw); let best = null, bd = 1e9;
+    for (const b of w.buildings) { const dx = p.x - b.position.x, dz = p.z - b.position.z, R = Math.max(b.dimensions.width, b.dimensions.depth); if (dx * dx + dz * dz > (R * .75 + 6) ** 2) continue; if (archInfo(b.archetype).lay === 'none') continue;
+      const dd = doorOf(w, b), cr = Math.cos(b.rotation), sr = Math.sin(b.rotation), hw = b.dimensions.width / 2 * (b.archetype === 'jp_house' ? .82 : 1), hd = b.dimensions.depth / 2 * (b.archetype === 'jp_house' ? .82 : 1);
+      const lx = [0, hw, 0, -hw][dd.side], lz = [hd, 0, -hd, 0][dd.side], nx = [0, 1, 0, -1][dd.side], nz = [1, 0, -1, 0][dd.side];
+      const wx = b.position.x + lx * cr + lz * sr, wz = b.position.z - lx * sr + lz * cr, wnx = nx * cr + nz * sr, wnz = -nx * sr + nz * cr, d = Math.hypot(wx - p.x, wz - p.z);
+      if (d > ENTER_DIST || d >= bd) continue; if ((wx - p.x) * fx + (wz - p.z) * fz < d * .3) continue; if (Math.abs(p.y - 1.7 - (b.position.y - (dd.drop || 0))) > 3) continue; void wnx; void wnz; bd = d; best = { b, d }; }
+    return best;
+  }
+  update(dt) { /* llamado cada fotograma desde Viewer.frame */
+    if (this.active) return;
+    this.scan -= dt; if (this.scan > 0 || !this.world || this.v.mode !== 'walk') return; this.scan = .2;
+    const t = this.doorTarget(); this.nearest = t; this.hud.show(!!t); this.hud.prompt(t ? 'E: entrar' : '');
+  }
+  async enter(id, opt = {}) {
+    if (this.busy) return false; const b = findBuilding(this.world, id); if (!b) return false; const plan = getInterior(this.world, b); if (!plan.enterable) { this.hud.msg('No se puede entrar: ' + (plan.reason || 'edificio sin interior')); return false; }
+    this.busy = true; this.hud.fade(true); if (typeof setTimeout !== 'undefined' && !opt.sync) await new Promise((r) => setTimeout(r, 260));
+    if (this.active) this.teardown(); this.setup(b, plan, opt); this.hud.fade(false); this.busy = false; return true;
+  }
+  setup(b, plan, opt = {}) {
+    const v = this.v; this.b = b; this.plan = plan; this.active = true; this.mats = this.mats || makeMaterials({ mobile: this.mobile });
+    this.exitPos = { x: v.pos.x, y: v.pos.y, z: v.pos.z, yaw: v.yaw, pitch: v.pitch }; this.saved = { sun: v.sun.intensity, sunCast: v.sun.castShadow, hemi: v.hemi.intensity, mode: v.mode, sunVis: v.sun.visible };
+    this.group = new THREE.Group(); this.group.name = 'interior'; this.group.position.set(b.position.x, b.position.y, b.position.z); this.group.rotation.y = b.rotation; v.scene.add(this.group);
+    this.doors = new DoorSet(plan, this.mats, plan.style); this.occ = new OccSim(plan, plan.seed || 1); this.occMesh = new OccMesh(this.mobile ? 20 : 48); this.group.add(this.occMesh.group); this.occ.setHour(HOURS[v.todKey] ?? 12);
+    for (let i = 0; i < MAX_LIGHTS; i++) { const l = new THREE.PointLight(0xffe2b0, 0, 11, 1.6); l.position.set(0, -50, 0); this.group.add(l); this.lights.push(l); }
+    this.walker = new Walker(plan); const m = plan.main, x = m.x - m.nx * 1.0, z = m.z - m.nz * 1.0; this.walker.place(x, z, 0); this.curK = 0; this.ensure(0);
+    if (opt.at) this.walker.place(opt.at.x, opt.at.z, opt.at.y || 0);
+    const r = b.rotation; this.localYaw = Math.atan2(m.nx, m.nz) + Math.PI; /* mirar hacia dentro */ v.yaw = this.localYaw + r; v.pitch = 0;
+    v.sun.visible = false; v.sun.castShadow = false; v.mode = 'walk'; this.applyLight(); this.hud.show(true); this.hud.prompt(''); this.hud.inv(this.inv); this.hud.msg(plan.b?.name || ('Interior: ' + b.archetype)); this.syncCam(); this.sync();
+  }
+  tod() { return this.v.tod || { win: 0, hemi: 1 }; }
+  isDay() { return this.tod().win < .3; }
+  lampOn(f, rid) { const s = this.roomOn.get(f.k + ':' + rid); if (s !== undefined) return s; const r = f.byId.get(rid); return !this.isDay() || !!(r && (noWindows(r.kind) || !f.windows.some((w) => w.room === rid))); }
+  applyLight() { const v = this.v, t = this.tod(); v.hemi.intensity = Math.max(.55, (t.hemi || 1) * .7); }
+  /* storeys visibles: la actual y las contiguas si hay núcleo de escalera/ascensor cerca */
+  ensure(k) {
+    const want = new Set([k]); const f = this.plan.floor(k); if (f && this.nearCore(f)) { if (k > 0) want.add(k - 1); if (k < this.plan.nFloors - 1) want.add(k + 1); }
+    for (const kk of [...this.storeys.keys()]) if (!want.has(kk)) { const s = this.storeys.get(kk); this.group.remove(s.group); s.dispose(); this.storeys.delete(kk); this.occ.dropFloor(kk); }
+    let rebuilt = false; for (const kk of want) if (!this.storeys.has(kk)) { const s = buildStorey(this.plan, kk, this.mats, { lite: this.lite }); this.storeys.set(kk, s); this.group.add(s.group); this.occ.addFloor(kk); this.relight(kk); rebuilt = true; }
+    if (rebuilt || this._doorK !== k) { this._doorK = k; if (this.doors.mesh) this.group.remove(this.doors.mesh); this.group.add(this.doors.build([...want].map((q) => this.plan.floor(q)))); }
+    let tris = 0, draws = 0; for (const s of this.storeys.values()) { tris += s.tris; draws += s.draws; } this.stats = { tris, draws, storeys: this.storeys.size };
+  }
+  nearCore(f) { const w = this.walker; return f.cores.some((c) => { const q = c.rect || c; return w.x > q.x0 - 7 && w.x < q.x1 + 7 && w.z > q.z0 - 7 && w.z < q.z1 + 7; }) || f.interact.some((i) => i.kind === 'lift' && Math.hypot(i.x - w.x, i.z - w.z) < 9); }
+  relight(k) { const f = this.plan.floor(k), s = this.storeys.get(k); if (!s) return; for (const r of f.rooms) { const on = this.lampOn(f, r.id); setRoomLight(s, r.id, on ? 1 : this.isDay() ? .9 : .3, on); } }
+
+  /* ---------------- salida ---------------- */
+  exitNow(door) {
+    if (!this.active) return; const v = this.v, b = this.b, plan = this.plan, w = this.world; let lx, lz, nx, nz;
+    if (door) { lx = door.x + door.nx * 2.2; lz = door.z + door.nz * 2.2; nx = door.nx; nz = door.nz; } else { const m = plan.main; lx = m.x + m.nx * 2.2; lz = m.z + m.nz * 2.2; nx = m.nx; nz = m.nz; }
+    const cr = Math.cos(b.rotation), sr = Math.sin(b.rotation), x = b.position.x + lx * cr + lz * sr, z = b.position.z - lx * sr + lz * cr, wnx = nx * cr + nz * sr, wnz = -nx * sr + nz * cr;
+    this.teardown(); v.pos.set(x, Math.max(w.terrain.heightAt(x, z), 0.05) + 1.7, z); v.vel.set(0, 0, 0); v.yaw = Math.atan2(-wnx, -wnz) + Math.PI; v.pitch = 0; v.onGround = false; v.mode = 'walk';
+    v.cam.position.copy(v.pos); v.cam.rotation.set(0, v.yaw, 0, 'YXZ');
+  }
+  teardown() {
+    if (!this.active) return; const v = this.v;
+    for (const s of this.storeys.values()) s.dispose(); this.storeys.clear(); this.doors?.dispose(); this.occMesh?.dispose(); for (const l of this.lights) l.dispose?.(); this.lights = []; if (this.group) { v.scene.remove(this.group); this.group = null; }
+    if (this.saved) { v.sun.visible = this.saved.sunVis; v.sun.castShadow = this.saved.sunCast; v.hemi.intensity = this.saved.hemi; v.setTod?.(v.todKey); } this.saved = null; this.active = false; this.plan = null; this.b = null; this.doors = null; this.occ = null; this.occMesh = null; this.walker = null;
+    this.hud.prompt(''); this.hud.show(false); this.nearest = null; this.scan = 0;
+  }
+  dispose() { this.teardown(); if (typeof removeEventListener !== 'undefined') removeEventListener('keydown', this._onKey); this.mats && Object.values(this.mats).forEach((m) => m.dispose()); this.mats = null; this.hud.dispose(); }
+
+  /* ---------------- bucle ---------------- */
+  step(dt) {
+    if (!this.active) return; const v = this.v, w = this.walker, k = v.keys, b = this.b, r = b.rotation; this.t += dt;
+    const ly = v.yaw - r, f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) + (v.analog ? v.analog.f : 0), s = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + (v.analog ? v.analog.s : 0), sp = (k.ShiftLeft || k.ShiftRight ? 4.2 : 2.2);
+    const fx = -Math.sin(ly), fz = -Math.cos(ly), rx = Math.cos(ly), rz = -Math.sin(ly), n = Math.hypot(f, s) || 1;
+    w.step((fx * f + rx * s) / Math.max(1, n) * sp * dt, (fz * f + rz * s) / Math.max(1, n) * sp * dt, dt, !!k.Space);
+    if (w.k !== this.curK) { this.curK = w.k; } this.ensure(this.curK); this.localYaw = ly;
+    this.occ.step(dt, { x: w.x, z: w.z, k: w.k }); this.occMesh.update(this.occ.list.filter((o) => this.storeys.has(o.def.floor)).map((o) => ({ ...o, y: o.y })), this.t, 0);
+    this.doors.update(dt); this.syncCam(); this.updateLights(dt); this.updatePrompt();
+  }
+  syncCam() { const v = this.v, b = this.b, w = this.walker, c = Math.cos(b.rotation), s = Math.sin(b.rotation), y = w.y + EYE; v.pos.set(b.position.x + w.x * c + w.z * s, b.position.y + y, b.position.z - w.x * s + w.z * c); v.cam.position.copy(v.pos); v.cam.rotation.set(v.pitch, v.yaw, 0, 'YXZ'); }
+  sync() { /* alias para pruebas */ }
+  updateLights(dt) {
+    this._lt = (this._lt || 0) - dt; if (this._lt > 0) return; this._lt = .25; const w = this.walker, f = this.plan.floor(this.curK), cand = [];
+    for (const l of f.lights) { if (!this.lampOn(f, l.room)) continue; const d = Math.hypot(l.x - w.x, l.z - w.z); if (d < 16) cand.push([d, l]); } cand.sort((a, c) => a[0] - c[0]);
+    this.lights.forEach((pl, i) => { const c = cand[i]; if (!c) { pl.intensity = 0; return; } pl.position.set(c[1].x, c[1].y - .3, c[1].z); pl.intensity = c[1].big ? 40 : 14; });
+  }
+  updatePrompt() {
+    const w = this.walker, ly = this.localYaw, it = pickInteract(this.plan, this.curK, w.x, w.z, w.y, -Math.sin(ly), -Math.cos(ly)), item = this.itemNear(); this.cur = item ? { kind: 'item', item } : it; let t = '';
+    const k = this.cur && this.cur.kind;
+    if (k === 'item') t = 'E: coger ' + item.label; else if (k === 'main' || k === 'exit') t = 'E: salir'; else if (k === 'door') t = this.cur.door.locked && !this.hasKey(this.cur.door.locked.keyId) ? 'E: abrir (cerrada con llave)' : this.cur.door.open ? 'E: cerrar puerta' : 'E: abrir puerta';
+    else if (k === 'switch') t = 'E: interruptor'; else if (k === 'lift') t = 'E: subir / Q: bajar'; else if (k === 'computer') t = 'E: usar ordenador'; else if (k === 'tv') t = 'E: encender/apagar'; else if (k === 'radio') t = 'E: gramola'; else if (k === 'lore') t = 'E: leer'; else if (k === 'drawer') t = this.cur.opened ? 'E: cajón abierto' : 'E: abrir cajón'; else if (k === 'window') t = 'E: mirar por la ventana'; else if (k === 'bed') t = 'E: examinar';
+    this.hud.prompt(t);
+  }
+  itemNear() { const w = this.walker, f = this.plan.floor(this.curK), ly = this.localYaw; for (const it of f.items) { if (it.taken) continue; const dx = it.x - w.x, dz = it.z - w.z, d = Math.hypot(dx, dz); if (d < 1.4 && (d < .6 || (dx * -Math.sin(ly) + dz * -Math.cos(ly)) / d > .3)) return it; } return null; }
+  hasKey(id) { return this.inv.some((q) => q.type === 'key' && q.keyId === id); }
+  give(c) { if (!c) return false; this.inv.push(c); this.hud.inv(this.inv); return true; }
+
+  /* ---------------- interacción (E / Q) ---------------- */
+  interact(down) {
+    if (!this.active) { if (!down && this.nearest && !this.busy) this.enter(this.nearest.b.id); return; }
+    const c = this.cur; if (!c) return; const f = this.plan.floor(this.curK);
+    if (c.kind === 'item') { c.item.taken = true; this.give({ type: c.item.type, keyId: c.item.keyId, label: c.item.label }); this.hud.msg('Has cogido: ' + c.item.label); this.rebuildFloor(this.curK); return; }
+    switch (c.kind) {
+      case 'main': this.exitNow(); break;
+      case 'exit': this.exitNow(c.door); break;
+      case 'door': { const d = c.door; if (d.locked && !this.hasKey(d.locked.keyId)) { this.hud.msg('Cerrada con llave: ' + d.locked.label); break; } if (d.locked && !d.unlocked) { d.unlocked = true; this.hud.msg('Abres con la ' + d.locked.label.toLowerCase()); } d.open = !d.open; this.doors.set(d.id, d.open); break; }
+      case 'switch': { const key = f.k + ':' + c.room, now = !this.lampOn(f, c.room); this.roomOn.set(key, now); this.relight(f.k); this._lt = 0; this.hud.msg(now ? 'Luz encendida' : 'Luz apagada'); break; }
+      case 'lift': { const to = down ? this.curK - 1 : this.curK + 1; if (to < 0 || to >= this.plan.nFloors) { this.hud.msg(down ? 'Ya estás en la planta baja' : 'Última planta'); break; } this.liftTo(c, to); break; }
+      case 'drawer': { if (c.opened) { this.hud.msg('El cajón está abierto.'); break; } c.opened = true; const o = c.content; if (!o) this.hud.msg('Está vacío.'); else if (o.type === 'doc') this.hud.msg(o.label + ': ' + o.text); else { this.give(o); this.hud.msg('Encuentras: ' + o.label); } break; }
+      case 'tv': case 'radio': c.on = !c.on; this.hud.msg(c.on ? c.text : 'Apagado.'); break;
+      case 'computer': case 'lore': case 'bed': this.hud.msg(c.text); break;
+      case 'window': this.hud.msg(c.text || 'Fuera se ve la calle.'); break;
+      default: break;
+    }
+  }
+  liftTo(c, to) {
+    const f2 = this.plan.floor(to), l2 = f2.interact.filter((i) => i.kind === 'lift').sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0]; if (!l2) { this.hud.msg('El ascensor no llega a esa planta.'); return; }
+    const yaw = l2.item ? l2.item.yaw : 0, x = l2.x + Math.sin(yaw) * 1.1, z = l2.z + Math.cos(yaw) * 1.1; this.walker.place(x, z, f2.y); this.curK = to; this.ensure(to); this.hud.msg('Planta ' + to);
+  }
+  rebuildFloor(k) { const s = this.storeys.get(k); if (!s) return; this.group.remove(s.group); s.dispose(); this.storeys.delete(k); this.ensure(k); }
+  /* para pruebas y arneses: recorrido de costes */
+  info() { return { id: this.b?.id, floor: this.curK, ...this.stats, inv: this.inv.length }; }
+}
