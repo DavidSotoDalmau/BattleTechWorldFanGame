@@ -65,8 +65,8 @@ export function addDetail(mat, o) {
   mat.userData.detail = u;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u); sh.uniforms.uWPInv = WP_INV;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;uniform mat4 uWPInv;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(uWPInv*modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(uWPInv)*mat3(modelMatrix)*objectNormal);');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;uniform mat4 uWPInv;' + (!MOB.on && o.streak ? 'attribute float hb;varying float vHb;' : ''))
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(uWPInv*modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(uWPInv)*mat3(modelMatrix)*objectNormal);' + (!MOB.on && o.streak ? 'vHb=hb;' : ''));
     const defs = (o.road ? '#define ROADS\n' : '') + (o.topDark ? '#define TOPDARK\n' : '') + (o.b ? '#define DETAIL_B\n' : '') + (o.selB ? '#define SEL_B\n' : '');
     sh.fragmentShader = defs + sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWP;varying vec3 vWN;uniform sampler2D dA,nA,dB,nB,dM;uniform float sA,sB,str,nk,streak,fadeD,wet,neon;
@@ -126,9 +126,18 @@ normal=normalize(mix(normal,vn,clamp(nk*fdist,0.,1.)));}`);
     /* perfil movil: una sola lectura por textura (eje dominante) y sin mapas de normales; en escritorio este bloque no se ejecuta */
     /* Pulido 67 (solo PC): suciedad y desgaste: manchas de gran escala, grano fino y rugosidad variable en paredes */
     if (!MOB.on && o.streak) sh.fragmentShader = sh.fragmentShader
+      .replace('float sel;float pdv;', 'varying float vHb;float wearV=0.;float sel;float pdv;')
+      .replace('#ifdef TOPDARK\ndiffuseColor.rgb*=mix(1.,.36,smoothstep(.6,.9,wN.y));', `{float wl=1.-abs(wN.y);float n1=texture2D(dM,vec2((vWP.x+vWP.z)*.21,vWP.y*.21)).r;
+float baseD=(1.-smoothstep(.0,1.1+n1*1.4,vHb))*wl;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.44,.41,.37),baseD*.75);
+float damp=(1.-smoothstep(.8,2.4+n1*1.2,vHb))*wl*smoothstep(.45,.75,n1);diffuseColor.rgb*=1.-damp*.25;
+float ch=texture2D(dM,vec2((vWP.x+vWP.z)*.09+.7,vWP.y*.11)).r,ch2=texture2D(dM,vec2((vWP.x+vWP.z)*.55,vWP.y*.55)).r;
+float chip=smoothstep(.74,.82,ch*.8+ch2*.35)*wl*step(vHb,14.)*(.35+.65*(1.-smoothstep(0.,6.,vHb)));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.28,.22)*(.6+ch2*.6),chip*.85);wearV=max(baseD*.3,chip);}
+#ifdef TOPDARK
+diffuseColor.rgb*=mix(1.,.36,smoothstep(.6,.9,wN.y));`)
       .replace('float mac=tri(dM,vWP,tw,.012).r;', 'float gv=.5;float mac=tri(dM,vWP,tw,.012).r;')
       .replace('if(streak>0.){', 'if(streak>0.){gv=texture2D(dM,vec2((vWP.x+vWP.z)*.031+.37,vWP.y*.047)).r;float g3=texture2D(dM,vec2((vWP.x+vWP.z)*.31,vWP.y*.31)).r;float wl0=1.-abs(wN.y);diffuseColor.rgb*=mix(1.,mix(.62,1.06,smoothstep(.2,.8,gv))*(.9+.2*g3),clamp(wl0*1.2+.2,0.,1.)*fdist);')
-      .replace('roughnessFactor=clamp(roughnessFactor*mix(1.,dd.a*1.25,.9),.05,1.);', 'roughnessFactor=clamp(roughnessFactor*mix(1.,dd.a*1.25,.9)*(.86+.34*gv),.05,1.);');
+      .replace('roughnessFactor=clamp(roughnessFactor*mix(1.,dd.a*1.25,.9),.05,1.);', 'roughnessFactor=clamp(roughnessFactor*mix(1.,dd.a*1.25,.9)*(.86+.34*gv)+wearV*.35,.05,1.);');
     if (MOB.on) sh.fragmentShader = sh.fragmentShader
       .replace(/vec4 tri\(sampler2D t,vec3 p,vec3 w,float s\)\{[^\n]*\}/, 'vec4 tri(sampler2D t,vec3 p,vec3 w,float s){vec2 uv=w.y>.5?p.xz:(w.x>w.z?p.zy:p.xy);return texture2D(t,uv*s);}')
       .replace(/vec3 triN\([\s\S]*?w\.z\);\}/, '')
