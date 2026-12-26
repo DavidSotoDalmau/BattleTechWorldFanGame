@@ -63,7 +63,7 @@ export function buildStorey(plan, k, mats, opt = {}) {
   /* suelos y techos */
   for (const r of rooms) {
     P.begin(r.id); const isCore = r.core !== undefined;
-    if (!isCore || k === 0) floorQuads(P, r, y0 + .001, st, st.floorKind);
+    if (!isCore || k === 0) floorQuads(P, r, y0 + (k === 0 ? .04 : .001), st, st.floorKind);
     if (r.kind !== 'patio' && (!isCore || top)) { const q = r.rect, c = rgbRole('ceil'), yc = y0 + fh; P.quad([q.x0, yc, q.z0], [q.x1, yc, q.z0], [q.x1, yc, q.z1], [q.x0, yc, q.z1], [0, -1, 0], c); }
     P.end();
   }
