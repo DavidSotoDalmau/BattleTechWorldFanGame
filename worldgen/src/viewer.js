@@ -152,7 +152,7 @@ export class Viewer {
     m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: .45, side: THREE.DoubleSide });
     this.cloudData = Array.from({ length: N }, () => ({ x: (R() - .5) * 3400, z: (R() - .5) * 3400, y: 380 + R() * 160, s: 110 + R() * 190, r: R() * 6.28, e: .6 + R() * .5 })); this.clouds = m; this.scene.add(m); this.updateClouds(0); }
   updateClouds(dt) { const m = this.clouds; if (!m) return; const q = this._cq || (this._cq = new THREE.Quaternion()), up = new THREE.Vector3(0, 1, 0), mt = this._cm || (this._cm = new THREE.Matrix4()), p = new THREE.Vector3(), s = new THREE.Vector3(); this.cloudData.forEach((c, i) => { c.x += 5 * dt; c.z += 2 * dt; if (c.x > 1800) c.x -= 3600; if (c.z > 1800) c.z -= 3600; q.setFromAxisAngle(up, c.r); mt.compose(p.set(c.x, c.y, c.z), q, s.set(c.s, 1, c.s * c.e)); m.setMatrixAt(i, mt); }); m.instanceMatrix.needsUpdate = true; }
-  setTod(k) { const t = TOD[k]; this.tod = t; this.todKey = k; this.scene.background = new THREE.Color(t.fog); const u = this.sky.material.uniforms; u.top.value.set(t.zen || t.sky); u.hor.value.set(t.fog); u.sunC.value.set(t.sun).multiplyScalar(.6); u.sunD.value.set(...t.sp); this.updateEnv(t); this.blob?.setTod(t); this.applyFx?.(); this.r.toneMappingExposure = t.ex || 1.15; this.scene.fog = new THREE.Fog(t.fog, this.P ? this.P.fogNear : 400, this.fogFar || (this.P ? this.P.fogFar : 2600)); this.sun.color.set(t.sun); this.sun.intensity = t.si; this.sun.position.set(...t.sp); this.hemi.intensity = t.hemi; this.hemi.color.set(t.hc || t.sky); this.hemi.groundColor.set('#6a645c'); this.mats.win.emissiveIntensity = t.win; this.mats.glass.emissiveIntensity = t.win; this.airfieldApi?.set(t.win); this.palaceApi?.set(t.win); this.portApi?.set(t.win); if (this.cloudMat) { this.cloudMat.color.set(t.sun).lerp(new THREE.Color(t.fog), .45).multiplyScalar(Math.min(1.1, .3 + t.si * .45)); } }
+  setTod(k) { const t = TOD[k]; this.tod = t; this.todKey = k; this.scene.background = new THREE.Color(t.fog); const u = this.sky.material.uniforms; u.top.value.set(t.zen || t.sky); u.hor.value.set(t.fog); u.sunC.value.set(t.sun).multiplyScalar(.6); u.sunD.value.set(...t.sp); this.updateEnv(t); this.updateWater?.(t); this.blob?.setTod(t); this.applyFx?.(); this.r.toneMappingExposure = t.ex || 1.15; this.scene.fog = new THREE.Fog(t.fog, this.P ? this.P.fogNear : 400, this.fogFar || (this.P ? this.P.fogFar : 2600)); this.sun.color.set(t.sun); this.sun.intensity = t.si; this.sun.position.set(...t.sp); this.hemi.intensity = t.hemi; this.hemi.color.set(t.hc || t.sky); this.hemi.groundColor.set('#6a645c'); this.mats.win.emissiveIntensity = t.win; this.mats.glass.emissiveIntensity = t.win; this.airfieldApi?.set(t.win); this.palaceApi?.set(t.win); this.portApi?.set(t.win); if (this.cloudMat) { this.cloudMat.color.set(t.sun).lerp(new THREE.Color(t.fog), .45).multiplyScalar(Math.min(1.1, .3 + t.si * .45)); } }
 
   setRes(s) { this.resScale = s; if (this._rs) this._rs.scale = s; this.r.setPixelRatio(this.P.dprMax * s); }
   safeIdx(g) { return this.noUint32 && g.index && g.attributes.position.count > 65535 ? g.toNonIndexed() : g; } /* movil sin OES_element_index_uint: sin indices de 32 bit */
@@ -215,11 +215,46 @@ export class Viewer {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
     const tm = addDetail(new SM({ vertexColors: true, roughness: 1 }), { a: 'grass_path_2', b: 'rock_boulder_cracked', scaleA: .22, scaleB: .12, str: .9, nk: 1, fade: 380, wet: this.wet, road: (() => { const S = this.sdf = w.roads._sdf || roadSdf(w.roads, w.terrain.size, 1.5), d = new Uint8Array(S.n * S.n); for (let i = 0; i < d.length; i++) d[i] = Math.round((Math.max(-S.clampD, Math.min(S.clampD, S.data[i])) + S.clampD) / (2 * S.clampD) * 255); const t = new THREE.DataTexture(d, S.n, S.n, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return { tex: t, size: S.n * S.res, half: S.half, off: S.res * .5 }; })() }); (this.extraMats || (this.extraMats = [])).push(tm); const m = new THREE.Mesh(g, tm); m.receiveShadow = true; return m;
   }
-  waterNormals() { /* Pulido 70: normal map procedural de oleaje (suma de ondas, teselable) */
-    if (this._wn) return this._wn; const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N), W = [[3, 1, .9, 0], [5, 2, .6, 1.3], [8, 5, .35, 2.1], [13, 7, .22, .7], [2, 6, .5, 3.9]], hf = (x, y) => { let h = 0; for (const [kx, ky, a, ph] of W) h += a * Math.sin(2 * Math.PI * (kx * x + ky * y) / N + ph) * Math.cos(2 * Math.PI * (ky * x - kx * y) / N * .5 + ph); return h; };
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = hf(x + 1, y) - hf(x - 1, y), dy = hf(x, y + 1) - hf(x, y - 1), nx = -dx * 1.6, ny = -dy * 1.6, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4; im.data[i] = (nx / l * .5 + .5) * 255; im.data[i + 1] = (ny / l * .5 + .5) * 255; im.data[i + 2] = (1 / l * .5 + .5) * 255; im.data[i + 3] = 255; }
-    g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANI(8); return (this._wn = t); }
-  waterMesh(w) { const nm = this.P ? null : this.waterNormals(); if (nm) nm.repeat.set(w.terrain.size / 9, w.terrain.size / 9); this.waterNM = nm; const m = new THREE.Mesh(new THREE.PlaneGeometry(w.terrain.size, w.terrain.size), new SM(nm ? { color: '#1f5470', roughness: .16, metalness: .12, transparent: true, opacity: .93, normalMap: nm, normalScale: new THREE.Vector2(.16, .16), envMapIntensity: .9 } : { color: '#2d5f7a', roughness: .06, metalness: .25, transparent: true, opacity: .86 })); m.rotation.x = -Math.PI / 2; m.position.y = -.05; return m; }
+  /* Pulido 70: agua con shader propio (PC). Profundidad real desde una textura de alturas del terreno: color somero->profundo, borde que se
+     funde con la orilla (sin costuras), espuma de costa animada, reflejo de cielo con fresnel, destello del sol y oleaje analitico que se atenua con la distancia. */
+  waterMesh(w) {
+    const SZ = w.terrain.size, mkOld = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), new SM({ color: '#2d5f7a', roughness: .06, metalness: .25, transparent: true, opacity: .86 })); m.rotation.x = -Math.PI / 2; m.position.y = -.05; return m; };
+    if (this.P) return mkOld();
+    const N = 384, DMAX = 8, data = new Uint8Array(N * N * 4), T = w.terrain;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) / N * SZ - SZ / 2, z = (j + .5) / N * SZ - SZ / 2, d = Math.max(0, Math.min(DMAX, -.05 - T.heightAt(x, z))), k = (j * N + i) * 4; data[k] = Math.round(d / DMAX * 255); data[k + 3] = 255; }
+    const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
+    const U = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tDepth: { value: tex }, size: { value: SZ }, dmax: { value: DMAX }, time: { value: 0 }, sunDir: { value: new THREE.Vector3(.3, 1, .3).normalize() }, sunCol: { value: new THREE.Color('#fff6e6') }, skyTop: { value: new THREE.Color('#3f7fd0') }, skyHor: { value: new THREE.Color('#9ec3e0') }, shallow: { value: new THREE.Color('#3fa7a0') }, deep: { value: new THREE.Color('#0d3552') }, amb: { value: 1 } }]);
+    const mat = new THREE.ShaderMaterial({ uniforms: U, fog: true, transparent: true, depthWrite: false,
+      vertexShader: 'varying vec3 vW; \n#include <fog_pars_vertex>\n void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition; \n#include <fog_vertex>\n }',
+      fragmentShader: `uniform sampler2D tDepth; uniform float size, dmax, time, amb; uniform vec3 sunDir, sunCol, skyTop, skyHor, shallow, deep; varying vec3 vW;
+      #include <fog_pars_fragment>
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      vec2 waves(vec2 p, float t){ vec2 g = vec2(0.); /* gradiente analitico de 5 ondas direccionales */
+        const vec4 W[5] = vec4[5](vec4(.9, .3, .55, 1.1), vec4(-.4, .8, .8, .9), vec4(.2, -.9, 1.3, 1.4), vec4(-.8, -.5, 2.1, 1.9), vec4(.6, .7, 3.4, 2.6));
+        for (int i = 0; i < 5; i++) { vec2 d = normalize(W[i].xy); float k = W[i].z, ph = dot(d, p) * k + t * W[i].w, a = .045 / (.6 + k); g += d * k * a * cos(ph); } return g; }
+      void main(){
+        vec2 uv = vW.xz / size + .5; if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) discard;
+        float depth = texture2D(tDepth, uv).r * dmax; if (depth < .02) discard;
+        float dist = length(cameraPosition - vW), fade = 1. / (1. + dist / 140.);
+        vec2 g = waves(vW.xz, time) * fade + (vec2(vn(vW.xz * 1.7 + time * .3), vn(vW.xz * 1.7 - time * .25 + 9.)) - .5) * .06 * fade;
+        vec3 n = normalize(vec3(-g.x * 1.6, 1., -g.y * 1.6)), V = normalize(cameraPosition - vW), R = reflect(-V, n);
+        float fr = .03 + .97 * pow(1. - max(dot(n, vec3(0., 1., 0.) * .0 + V), 0.), 5.); fr = clamp(fr * .9 + .05, 0., 1.);
+        vec3 sky = mix(skyHor, skyTop, pow(clamp(R.y, 0., 1.), .6)) * amb;
+        float dk = 1. - exp(-depth * .5); vec3 body = mix(shallow, deep, dk) * mix(.55, 1., amb);
+        body *= .85 + .3 * vn(vW.xz * .09 + time * .02); /* turbidez suave */
+        vec3 col = mix(body, sky, fr);
+        float sp = pow(max(dot(R, normalize(sunDir)), 0.), 900.) * 3.2 + pow(max(dot(R, normalize(sunDir)), 0.), 60.) * .12; col += sunCol * sp * amb;
+        float shore = 1. - smoothstep(.0, .7, depth), nz = vn(vW.xz * 2.3 + vec2(time * .12, -time * .09)) * .6 + vn(vW.xz * 6. - time * .15) * .4;
+        float band = smoothstep(.3, .75, nz + shore * .75 + .08 * sin(time * 1.3 + nz * 6.)) * shore; col = mix(col, vec3(.93, .96, .97) * mix(.5, 1., amb), clamp(band * .85, 0., .9));
+        float a = mix(.5, .97, 1. - exp(-depth * 1.6)) * smoothstep(.02, .25, depth); a = max(a, band * .9 * smoothstep(.02, .15, depth));
+        gl_FragColor = vec4(col, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }` });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), mat); m.rotation.x = -Math.PI / 2; m.position.y = -.05; m.renderOrder = 1; this.waterU = U; if (this.tod) this.updateWater(this.tod); return m; }
+  updateWater(t) { const U = this.waterU; if (!U) return; const night = t.win > 1, dusk = !night && t.win > 0; U.sunDir.value.set(...t.sp).normalize(); U.sunCol.value.set(t.sun).multiplyScalar(night ? .12 : 1); U.skyTop.value.set(t.zen || t.sky); U.skyHor.value.set(t.sky); U.amb.value = night ? .3 : dusk ? .75 : 1; }
   roadMesh(w) {
     const T = w.terrain, nodes = w.roads.nodes, pos = [], col = [], idx = [], cc = new THREE.Color(), COL = { main: '#4a4d54', residential: '#585a5f', pedestrian: '#9a9488', industrial: '#505358', military: '#464a47', bridge: '#62656c' };
     const add = (A, B, wid, color, dy) => { const L = Math.hypot(B.x - A.x, B.z - A.z), steps = Math.max(1, Math.ceil(L / 8)), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, nx = -uz * wid / 2, nz = ux * wid / 2; cc.set(color);
@@ -457,7 +492,7 @@ export class Viewer {
     else if (mode === 'fly') { this.pos.set(w.core.x, w.terrain.heightAt(w.core.x, w.core.z) + 60, w.core.z - 200); this.yaw = Math.PI; this.pitch = -.2; }
   }
   step(dt) {
-    if (this.waterNM) { this.waterNM.offset.x += dt * .004; this.waterNM.offset.y += dt * .0025; }
+    if (this.waterU) this.waterU.time.value += dt;
     if (this.interior && this.interior.active) { this.interior.step(dt); return; }
     if (this.mode === 'aerial') { this.orbit.update(); return; }
     const k = this.keys, f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) + (this.analog ? this.analog.f : 0), s = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + (this.analog ? this.analog.s : 0), sprint = k.ShiftLeft || k.ShiftRight;

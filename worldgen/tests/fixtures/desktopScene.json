@@ -32,12 +32,12 @@
    "shadowDraws": 124,
    "shadowTris": 2812703,
    "geoMB": 250.4,
-   "texMB": 35.3,
+   "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 405,
-    "MeshLambertMaterial": 1,
-    "ShaderMaterial": 1
+    "MeshStandardMaterial": 404,
+    "ShaderMaterial": 2,
+    "MeshLambertMaterial": 1
    }
   },
   "walk": {
@@ -46,12 +46,12 @@
    "shadowDraws": 223,
    "shadowTris": 3546393,
    "geoMB": 346.9,
-   "texMB": 35.3,
+   "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 198,
-    "MeshLambertMaterial": 1,
-    "ShaderMaterial": 1
+    "MeshStandardMaterial": 197,
+    "ShaderMaterial": 2,
+    "MeshLambertMaterial": 1
    }
   }
  },
@@ -88,12 +88,12 @@
    "shadowDraws": 157,
    "shadowTris": 2254898,
    "geoMB": 181.3,
-   "texMB": 32.3,
+   "texMB": 31.9,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 372,
-    "MeshLambertMaterial": 1,
-    "ShaderMaterial": 1
+    "MeshStandardMaterial": 371,
+    "ShaderMaterial": 2,
+    "MeshLambertMaterial": 1
    }
   },
   "walk": {
@@ -102,12 +102,12 @@
    "shadowDraws": 274,
    "shadowTris": 2738859,
    "geoMB": 242.8,
-   "texMB": 32.3,
+   "texMB": 31.9,
    "byMat": {
     "MeshBasicMaterial": 8,
-    "MeshStandardMaterial": 163,
-    "MeshLambertMaterial": 1,
-    "ShaderMaterial": 1
+    "MeshStandardMaterial": 162,
+    "ShaderMaterial": 2,
+    "MeshLambertMaterial": 1
    }
   }
  },
@@ -144,12 +144,12 @@
    "shadowDraws": 172,
    "shadowTris": 2430947,
    "geoMB": 224.1,
-   "texMB": 33.6,
+   "texMB": 33.3,
    "byMat": {
     "MeshBasicMaterial": 9,
-    "MeshStandardMaterial": 412,
-    "MeshLambertMaterial": 1,
-    "ShaderMaterial": 1
+    "MeshStandardMaterial": 411,
+    "ShaderMaterial": 2,
+    "MeshLambertMaterial": 1
    }
   },
   "walk": {
@@ -158,12 +158,12 @@
    "shadowDraws": 275,
    "shadowTris": 2999996,
    "geoMB": 292.2,
-   "texMB": 33.6,
+   "texMB": 33.3,
    "byMat": {
     "MeshBasicMaterial": 9,
-    "MeshStandardMaterial": 224,
-    "MeshLambertMaterial": 1,
-    "ShaderMaterial": 1
+    "MeshStandardMaterial": 223,
+    "ShaderMaterial": 2,
+    "MeshLambertMaterial": 1
    }
   }
  }
