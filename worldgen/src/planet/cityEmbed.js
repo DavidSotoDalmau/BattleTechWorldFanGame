@@ -6,11 +6,18 @@
 import * as THREE from 'three';
 import { Viewer } from '../viewer.js';
 import { WP_INV } from '../materials.js';
+import { shared } from './planetMats.js';
 import { generateWorldAsync } from '../world.js';
 import { cityEmbedFrame, cityRefHeight, makeCityHook, makeDiscHook, padTarget, villagePadSite, roadEnds, embeds, LOAD_DIST, DROP_DIST, RING } from './landing.js';
 import { ROAD_KINDS } from './roads.js';
 /* Fundido de bordes del terreno de la ciudad (suelo cuadrado): tramado (alphaHash) sobre los ultimos `fade` m para que el planeta asome
    sin costura recta. Encadena el onBeforeCompile del material (addDetail) sin tocar el visor de ciudades. */
+/* Pulido 85: color medio del suelo de la ciudad (malla de terreno con detalle), en lineal, para teñir el planeta circundante */
+function groundColor(group) {
+  let r = 0, g = 0, b = 0, n = 0;
+  group.traverse((o) => { const m = o.isMesh && o.material && !Array.isArray(o.material) ? o.material : null; if (!m || !m.vertexColors || !m.userData || !m.userData.detail) return; const c = o.geometry.attributes.color; if (!c) return; const st = Math.max(1, Math.floor(c.count / 400)); for (let i = 0; i < c.count; i += st) { r += c.getX(i); g += c.getY(i); b += c.getZ(i); n++; } });
+  return n ? new THREE.Color(r / n, g / n, b / n) : null;
+}
 function fadeTerrainEdges(group, half, fade) {
   group.traverse((o) => {
     const m = o.isMesh && o.material && !Array.isArray(o.material) ? o.material : null; if (!m || !m.vertexColors || !m.userData || !m.userData.detail || m.userData.edgeFade) return;
@@ -63,7 +70,7 @@ export class CityEmbed {
     const pv = this.pv, host = this.host, world = this.world, city = this.city, T = world.terrain;
     const frame = cityEmbedFrame(pv.model, city); frame.hRef = cityRefHeight(T); const hook = makeCityHook(frame, T), pad = padTarget(world, 1);
     this.target = { kind: 'city', city, frame, hook, world, pad, group: host.worldGroup };
-    this.root.add(host.worldGroup); host.worldGroup.matrixAutoUpdate = false; this.routeInterior(host); fadeTerrainEdges(host.worldGroup, T.size / 2, Math.min(160, T.size * .12)); this.noCast(host.worldGroup); host.scene.environment && this.applyEnv(); this.connectors(frame, world, T);
+    this.root.add(host.worldGroup); host.worldGroup.matrixAutoUpdate = false; this.routeInterior(host); fadeTerrainEdges(host.worldGroup, T.size / 2, Math.min(320, T.size * .2)); this._tintCol = groundColor(host.worldGroup); this.noCast(host.worldGroup); host.scene.environment && this.applyEnv(); this.connectors(frame, world, T);
     this.activate(hook, frame); this.stats.buildMs = performance.now() - this.buildT0; this.state = 'ready'; this.progress = ['Listo', 1]; if (pv.r.toneMappingExposure !== this._exposure) pv.r.toneMappingExposure = this._exposure;
   }
   /* el interior (Pulido 64) cuelga de host.scene: lo llevamos al grupo de la ciudad para que se dibuje en la escena del planeta */
@@ -102,10 +109,12 @@ export class CityEmbed {
 
   /* ----- activacion: gancho de altura, parches, carreteras, bosques ----- */
   activate(hook, frame) {
-    const pv = this.pv; pv.model.F.cityHook = hook; const reach = (frame.rFoot || frame.r1) + (frame.margin || 90) + 200; pv.invalidateNear(frame.up, reach, frame.R);
+    const pv = this.pv; pv.model.F.cityHook = hook; this.setTint(frame); const reach = (frame.rFoot || frame.r1) + (frame.margin || 90) + 200; pv.invalidateNear(frame.up, reach, frame.R);
     pv.roadsR && pv.roadsR.setHook(hook); pv.trees && pv.trees.setHook(hook); if (pv.settleV) pv.settleV.hideId = this.city.id;
   }
+  setTint(frame) { const U = shared; if (frame && frame.kind === 'city' && this._tintCol) { U.uCityK.value = 1; U.uCityC.value.set(...frame.origin); U.uCityX.value.set(...frame.ex); U.uCityZ.value.set(...frame.ez); U.uCityGeo.value.set(frame.half, frame.margin * 1.4); U.uCityCol.value.copy(this._tintCol); } else U.uCityK.value = 0; }
   deactivate() {
+    shared.uCityK.value = 0;
     const pv = this.pv, t = this.target; if (!t) return; if (pv.model && pv.model.F.cityHook === t.hook) pv.model.F.cityHook = null; const f = t.frame; if (pv.model) pv.invalidateNear(f.up, (f.rFoot || f.r1) + (f.margin || 90) + 200, f.R);
     pv.roadsR && pv.roadsR.setHook(null); pv.trees && pv.trees.setHook(null); if (pv.settleV) pv.settleV.hideId = -1;
   }

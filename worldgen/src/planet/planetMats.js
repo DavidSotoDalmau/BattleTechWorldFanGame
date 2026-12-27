@@ -8,15 +8,17 @@ export function planetTex(id) { // albedo 'd' de las texturas CC0 de src/tex (en
   if (cache[id]) return cache[id]; if (!loader) { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; return (cache[id] = t); } const t = loader.load(imgs['../tex/' + id + '_d.webp']); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return (cache[id] = t);
 }
 
-export const shared = { uCam: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uSky: { value: new THREE.Color(0x6fa8e0) }, uRip: { value: 1 } };
+export const shared = { uCam: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uSky: { value: new THREE.Color(0x6fa8e0) }, uRip: { value: 1 },
+  /* Pulido 85: tinte del terreno del planeta hacia el suelo de la ciudad incrustada (uCityK = 0: apagado) */
+  uCityK: { value: 0 }, uCityC: { value: new THREE.Vector3() }, uCityX: { value: new THREE.Vector3(1, 0, 0) }, uCityZ: { value: new THREE.Vector3(0, 0, 1) }, uCityGeo: { value: new THREE.Vector2(500, 600) }, uCityCol: { value: new THREE.Color(.3, .4, .2) } };
 
 export function makeTerrainMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, metalness: 0 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uCam = shared.uCam; sh.uniforms.tGrass = { value: planetTex('grass_path_2') }; sh.uniforms.tRock = { value: planetTex('rock_boulder_cracked') };
+    sh.uniforms.uCam = shared.uCam; for (const k of ['uCityK', 'uCityC', 'uCityX', 'uCityZ', 'uCityGeo', 'uCityCol']) sh.uniforms[k] = shared[k]; sh.uniforms.tGrass = { value: planetTex('grass_path_2') }; sh.uniforms.tRock = { value: planetTex('rock_boulder_cracked') };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLava;varying float vLava;varying vec3 vPP;varying vec3 vNW;uniform vec3 uCam;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLava=aLava;vec4 wpP=modelMatrix*vec4(position,1.);vPP=wpP.xyz+uCam;vNW=normalize(mat3(modelMatrix)*normal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tGrass;uniform sampler2D tRock;float vHH;float vNear;varying float vLava;varying vec3 vPP;varying vec3 vNW;\n'
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tGrass;uniform sampler2D tRock;uniform float uCityK;uniform vec3 uCityC;uniform vec3 uCityX;uniform vec3 uCityZ;uniform vec2 uCityGeo;uniform vec3 uCityCol;float vHH;float vNear;varying float vLava;varying vec3 vPP;varying vec3 vNW;\n'
       + 'vec3 triT(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+texture2D(t,p.xz*s).rgb*w.y+texture2D(t,p.xy*s).rgb*w.z;}')
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 Nw=normalize(vNW); vec3 Up=normalize(vPP); float sl=1.-dot(Nw,Up); float dist=length(vViewPosition);
@@ -25,6 +27,8 @@ export function makeTerrainMaterial() {
         float m1=sin(vPP.x*.0031+sin(vPP.z*.0027)*2.1)*sin(vPP.z*.0036+sin(vPP.y*.0023)*1.7), m2=sin(vPP.x*.017+vPP.z*.013)*sin(vPP.z*.019-vPP.y*.011);
         diffuseColor.rgb*=1.+.09*m1*far+.05*m2*far;
         float hh=0.;
+        if(uCityK>0.){ vec3 dc=vPP-uCityC; float dsq=max(abs(dot(dc,uCityX)),abs(dot(dc,uCityZ)))-uCityGeo.x; float cw=(1.-smoothstep(-40.,uCityGeo.y,dsq))*uCityK;
+          float lum=dot(diffuseColor.rgb,vec3(.3333)); diffuseColor.rgb=mix(diffuseColor.rgb,uCityCol*(.75+.5*lum/max(dot(uCityCol,vec3(.3333)),.05)),cw*.85); }
         if(fade>0.001||far>0.001){ vec3 w=pow(abs(Nw),vec3(4.)); w/=(w.x+w.y+w.z);
           vec3 g=triT(tGrass,vPP,w,.21); vec3 gm=texture2D(tGrass,vPP.xz*.004).rgb; float gl=dot(g,vec3(.3333))/max(dot(gm,vec3(.3333)),.05);
           vec3 r=triT(tRock,vPP,w,.09); vec3 rm=texture2D(tRock,vPP.xz*.0035).rgb; float rl=dot(r,vec3(.3333))/max(dot(rm,vec3(.3333)),.05);

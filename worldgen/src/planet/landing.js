@@ -11,7 +11,7 @@ import { padLayout, PAD } from '../padLayout.js';
 import { CITY_SIZES } from '../citySize.js';
 import { ROAD_KINDS } from './roads.js';
 
-export const EMBED_MARGIN = 350; /* m de fundido planeta<-ciudad fuera del cuadrado de la ciudad */
+export const EMBED_MARGIN = 700; /* Pulido 85: 350 -> 700 (costura mas suave); m de fundido planeta<-ciudad fuera del cuadrado de la ciudad */
 export const OFF_DEPTH = 1.5; /* el terreno del planeta queda 1,5 m bajo la malla de la ciudad (la malla gana siempre) */
 export const RING = PAD.RING; /* 55 m: anillo de aterrizaje */
 export const TOUCH_VV = 3; /* m/s: velocidad vertical maxima para un aterrizaje correcto */
