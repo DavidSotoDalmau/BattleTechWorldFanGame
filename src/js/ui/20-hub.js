@@ -173,5 +173,5 @@ function buildView(){
   <div class="btns"><button class="btn" data-act="bback">Volver</button></div>`;
   v.scrollTop=st;
 }
-function show(){if(!S)return menuView();migrate();regCustoms();if(B||SB||(typeof AT!=='undefined'&&AT)||(typeof RC!=='undefined'&&RC))return;hubView();}
+function show(){if(!S)return menuView();try{migrate();}catch(e){console.error('migrate',e);if(restoreSaveBackup()){S=loadSave();try{migrate();}catch(e2){S=null;return menuView();}}else{S=null;return menuView();}}regCustoms();if(B||SB||(typeof AT!=='undefined'&&AT)||(typeof RC!=='undefined'&&RC))return;hubView();}
 

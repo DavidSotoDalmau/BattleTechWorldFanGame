@@ -11,6 +11,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(E("!!S&&S.cb>0"),'campaña nueva');
   console.log('guardado');
   E("save()");ok(!!E("localStorage.getItem('bt_fasa_campaign_v1')"),'localStorage escrito');
+  ok(E("S.sv===SAVE_VER"),'guardado lleva version');
+  ok(E("(()=>{const raw=exportSave();localStorage.setItem(SAVE,'{roto');const s=loadSave();const r=s===null;localStorage.setItem(SAVE,raw);return r;})()"),'JSON corrupto sin copia = null');
+  ok(E("(()=>{const raw=exportSave();const o=JSON.parse(raw);delete o.sv;const old=JSON.stringify(o);localStorage.setItem(SAVE,old);_bakDone=false;const s=loadSave();const b=localStorage.getItem(SAVE_BAK)===old&&s.sv===undefined;localStorage.setItem(SAVE,'{roto');const s2=loadSave();const rec=!!s2&&SAVE_WARN==='recuperado'&&s2.mechs.length===o.mechs.length;localStorage.setItem(SAVE,raw);SAVE_WARN=null;return b&&rec;})()"),'copia previa a migrar y recuperacion');
+  ok(E("(()=>{const raw=exportSave();const o=JSON.parse(raw);o.sv=99;localStorage.setItem(SAVE,JSON.stringify(o));const s=loadSave();const r=SAVE_WARN==='nuevo'&&s.sv===99;S=s;save();const keep=JSON.parse(localStorage.getItem(SAVE)).sv===99;localStorage.setItem(SAVE,raw);SAVE_WARN=null;S=loadSave();return r&&keep;})()"),'guardado de version futura conserva su version');
+  ok(E("importSave('basura')===false&&importSave(exportSave())===true"),'importar guardado valida');
   console.log('hub');
   for(const t of ['co','mp','ct','pe','ma','mas']){E(`TAB='${t}';hubView()`);ok(text('view').length>20,'pestaña '+t);}
   console.log('AeroTech');
