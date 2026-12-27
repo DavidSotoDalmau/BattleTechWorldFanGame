@@ -21,8 +21,9 @@ export async function loadCarVariants(assets, meta, alive = () => true) {
 const BODY = { taxi: '#e3b021', police: '#26407a', mercedes: '#aeb3ba', mini: '#b8322a', suburban: '#2c3138', cullinan: '#3b4048', toy: '#d8d8d2', boxtruck: '#e4e4de', vw: '#2f6d8f', x5: '#6e747c', landcruiser: '#40583a', challenger: '#b8322a', hellcat: '#6a1f22', retro: '#2d6b58' };
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function stylizeCar(g0, id) {
-  if (g0.index) g0 = g0.toNonIndexed(); g0.deleteAttribute('uv'); g0.deleteAttribute('normal'); g0.deleteAttribute('color');
+  const hasCol = !!g0.attributes.color; if (g0.index) g0 = g0.toNonIndexed(); g0.deleteAttribute('uv'); g0.deleteAttribute('normal'); if (!hasCol) g0.deleteAttribute('color');
   const geo = toCreasedNormals(g0, .72); /* sombreado suave salvo aristas vivas (la malla recortada trae normales a trozos) */
+  if (hasCol) { const C = geo.attributes.color, f = new Float32Array(C.count * 3); for (let i = 0; i < f.length; i++) f[i] = Math.pow(C.array instanceof Float32Array ? C.array[i] : C.getComponent(Math.floor(i / 3), i % 3), 2.2); geo.setAttribute('color', new THREE.BufferAttribute(f, 3)); return geo; } /* el color real viene horneado en COLOR_0 (sRGB -> lineal) */
   const pos = geo.attributes.position, nor = geo.attributes.normal, n = pos.count; geo.computeBoundingBox(); const b = geo.boundingBox, H = b.max.y - b.min.y || 1, L = b.max.z - b.min.z || 1, hw = Math.max(b.max.x, -b.min.x) || 1;
   const body = new THREE.Color(BODY[id] || '#8a8f96'), tire = new THREE.Color('#121316'), glass = new THREE.Color('#0a1118'), under = new THREE.Color('#17181b'), head = new THREE.Color('#f6efd4'), tail = new THREE.Color('#a8141b'), c = new THREE.Color(), col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const u = (pos.getY(i) - b.min.y) / H, zn = (pos.getZ(i) - b.min.z) / L, sx = Math.abs(pos.getX(i)) / hw, ny = nor.getY(i), nz = nor.getZ(i);
@@ -35,5 +36,5 @@ export function stylizeCar(g0, id) {
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); return geo; }
 
-export const carMaterial = () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .34, metalness: .45, clearcoat: 1, clearcoatRoughness: .12, envMapIntensity: 1.1 });
+export const carMaterial = () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .4, metalness: .2, clearcoat: .8, clearcoatRoughness: .15, envMapIntensity: 1 });
 export const pickVariant = (list, h) => { const tw = list.reduce((a, v) => a + v.w, 0); let u = (h >>> 0) / 4294967296 * tw; for (const v of list) { u -= v.w; if (u <= 0) return v; } return list[0]; };
