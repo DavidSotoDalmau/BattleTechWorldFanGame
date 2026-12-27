@@ -45,6 +45,14 @@ export function planMissions(ctx) {
     if (T) out.push({ id: 'infil', kind: 'infil', title: 'Infiltración: copiar datos', reward: 6000, limit: 0, buildingId: T.id,
       blurb: `Aterriza en la ${padName(T)}, entra por la caseta de la azotea, copia los datos del servidor y sal sin que te vean.`, cargo: null,
       stages: [{ type: 'reach', label: `Aterriza en la ${padName(T)}`, ...pt(T, 12), ry: 6 }, { type: 'enter', buildingId: T.id, label: 'Entra por la puerta de la caseta (E)' }, { type: 'item', label: 'Copia los datos del servidor (E sobre el objeto dorado)', itemId: 'mission_data' }, { type: 'exit', buildingId: T.id, label: 'Sal del edificio' }] }); }
+  /* 4. misiones de combate: grupos hostiles en puntos de la calle (desbloquean armas) */
+  { const C = L.slice().sort((a, b) => hash(seed + 'cmb' + a.x + a.z) - hash(seed + 'cmb' + b.x + b.z)), K = [
+      { id: 'gang', title: 'Pandilleros en la calle', reward: 2200, unlock: 'sword', ammo: 0, kinds: ['thug', 'thug', 'thug', 'thug', 'thug'], blurb: 'Una banda acecha en la calle. Límpiala a cuchillo o con lo que tengas.' },
+      { id: 'patrol', title: 'Patrulla hostil', reward: 3500, unlock: 'rifle', ammo: 60, kinds: ['gunner', 'gunner', 'gunner', 'thug'], blurb: 'Pistoleros armados patrullan la zona. Apunta con el botón derecho.' },
+      { id: 'assault', title: 'Asalto a un puesto', reward: 5500, unlock: 'shotgun', ammo: 18, kinds: ['trooper', 'trooper', 'gunner', 'gunner', 'thug'], blurb: 'Soldados atrincherados. Usa las esquinas como cobertura.' }];
+    K.forEach((c, j) => { const at = C[j % C.length]; if (!at) return; const spawns = c.kinds.map((kind, i) => { const a = i / c.kinds.length * Math.PI * 2 + hash(seed + c.id) * 6, r = 5 + (i % 2) * 4; return { kind, x: at.x + Math.cos(a) * r, z: at.z + Math.sin(a) * r, hd: a + Math.PI }; });
+      out.push({ id: c.id, kind: 'combat', title: c.title, reward: c.reward, limit: 0, unlock: c.unlock, ammo: c.ammo, blurb: c.blurb, cargo: null, spawns,
+        stages: [{ type: 'reach', label: 'Acércate a la zona marcada', x: at.x, z: at.z, y: at.y, r: 34, roof: false, ry: 12 }, { type: 'kill', label: 'Neutraliza a los hostiles', count: c.kinds.length, left: c.kinds.length, x: at.x, z: at.z, y: at.y }] }); }); }
   return out;
 }
 
@@ -63,12 +71,12 @@ export class MissionRun {
   /* pos = { x, y, z } del jugador (o del vehiculo en el que va) */
   update(dt, pos) {
     if (this.status !== 'active') return this.status; if (this.timed) { this.t += dt; if (this.m.limit && this.t >= this.m.limit) { this.status = 'failed'; this.cargo = null; this.log.push('Misión fallida: se acabó el tiempo'); return this.status; } }
-    const s = this.stage; if (s && s.type === 'reach' && Math.hypot(pos.x - s.x, pos.z - s.z) < s.r && Math.abs(pos.y - s.y) < (s.ry || 5)) this.advance();
+    const s = this.stage; if (s && s.type === 'kill' && s.left <= 0) this.advance(); else if (s && s.type === 'reach' && Math.hypot(pos.x - s.x, pos.z - s.z) < s.r && Math.abs(pos.y - s.y) < (s.ry || 5)) this.advance();
     return this.status;
   }
   /* eventos del motor de interiores: 'enter' {id}, 'item' {id}, 'exit' {id}. Avanza a la primera etapa de ese tipo (salta las previas) */
   event(type, d = {}) {
-    if (this.status !== 'active') return false; let j = -1; for (let k = this.i; k < this.stages.length; k++) { const s = this.stages[k]; if (s.type === type && (!s.buildingId || s.buildingId === d.id) && (!s.itemId || s.itemId === d.id)) { j = k; break; } if (s.type === 'item' || s.type === 'exit') break; } /* solo se saltan llegadas y entradas, nunca coger el objeto ni salir */
+    if (this.status !== 'active') return false; if (type === 'kill') { const k = this.stages.findIndex((q, n) => q.type === 'kill' && n >= this.i); if (k < 0) return false; const q = this.stages[k]; q.left = Math.max(0, q.left - 1); if (q.left <= 0) { this.i = k; this.advance(); } return true; } let j = -1; for (let k = this.i; k < this.stages.length; k++) { const s = this.stages[k]; if (s.type === type && (!s.buildingId || s.buildingId === d.id) && (!s.itemId || s.itemId === d.id)) { j = k; break; } if (s.type === 'item' || s.type === 'exit') break; } /* solo se saltan llegadas y entradas, nunca coger el objeto ni salir */
     if (j < 0) return false; this.i = j; this.advance(); return true;
   }
   abandon() { if (this.status === 'active') { this.status = 'abandoned'; this.cargo = null; } }

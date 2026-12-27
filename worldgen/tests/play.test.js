@@ -132,3 +132,22 @@ describe('misiones en Play (Pulido 77)', () => {
     const st = fake.mrun.stage; expect(st.type).toBe('item'); expect(Number.isFinite(st.x) && Number.isFinite(st.y)).toBe(true); expect(fake.mrun.event('item', { id: it.id })).toBe(true); expect(fake.mrun.stage.type).toBe('exit');
   });
 });
+
+describe('combate a pie en Play (Pulido 78)', () => {
+  it('disparar mata enemigos, desbloquear armas, cuenta para la mision y los golpes hacen daño', async () => {
+    const THREE = await import('three'); const { generateWorld } = await import('../src/world.js');
+    const mk = () => ({ style: {}, appendChild() {}, remove() {}, querySelector: () => ({ textContent: '' }), set innerHTML(v) {}, get innerHTML() { return ''; } });
+    globalThis.document = { createElement: mk, body: { appendChild() {} }, pointerLockElement: null }; globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+    const { Play } = await import('../src/play/play.js'); const w = generateWorld(7, 'marik', { citySize: 'small', airfield: false, sea: false });
+    const v = { scene: new THREE.Scene(), world: w, cam: new THREE.PerspectiveCamera(), keys: {}, collide: () => {}, yaw: Math.PI, pitch: 0, pos: new THREE.Vector3() };
+    const pl = new Play(v, { people: {}, cars: {}, carMeta: {} }); await pl.init(); pl.active = true; const f = pl.foot; expect(f).toBeTruthy(); expect(f.cur).toBe('pistol'); expect([...f.owned].sort()).toEqual(['knife', 'pistol']);
+    pl.camYaw = 0; pl.camPitch = 0; pl.p.y = pl.ground(pl.p.x, pl.p.z); pl.p.hd = Math.PI; v.cam.position.set(pl.p.x, pl.p.y + 1.6, pl.p.z); /* mirando a -z (yaw 0) */
+    const e = f.spawn('thug', pl.p.x, pl.p.z - 15, 'x'); e.y = pl.p.y; e.state = 'idle'; e.hp = 40;
+    f.btn.l = true; let n = 0; for (let i = 0; i < 60 && !e.dead; i++) { f.update(.1); pl.p.hd = Math.PI; n++; f.btn.l = true; f._held = false; } expect(e.dead).toBe(true); expect(f.kills).toBe(1); expect(f.guns.pistol.mag).toBeLessThan(12);
+    pl.mrun = null; f.select('rifle'); expect(f.cur).toBe('pistol'); f.unlock('rifle', 30); expect(f.select('rifle')).toBe(true); expect(f.gun.reserve).toBeGreaterThan(90);
+    const m = pl.missions.find((q) => q.kind === 'combat'); expect(m).toBeTruthy(); const MR = (await import('../src/play/missions.js')).MissionRun; pl.mrun = new MR(m); f.spawnMission(m); expect(f.alive(m.id).length).toBe(m.spawns.length);
+    for (const q of f.alive(m.id)) { q.hit(1e4); f.onKill(q); } expect(pl.mrun.status).toBe('done');
+    f.select('knife'); const t = f.spawn('thug', pl.p.x, pl.p.z - 1.2, 'y'); t.state = 'idle'; t.hp = 30; f.btn.l = true; f.update(.05); expect(t.dead).toBe(true);
+    f.hurt(40); expect(f.hp).toBe(60); f.hurt(80); expect(f.dying).toBe(true); f.update(2.5); expect(f.dying).toBe(false); expect(f.hp).toBe(100);
+  });
+});

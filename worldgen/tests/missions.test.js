@@ -13,7 +13,7 @@ const ctx = { seed: 7, pads, lz, cx: 0, cz: 0, half: 150 };
 describe('misiones: planificacion pura', () => {
   it('genera traslado de organo, de paciente e infiltracion, deterministas y dentro del trozo', () => {
     const a = planMissions(ctx), b = planMissions(ctx); expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-    expect(a.map((m) => m.id)).toEqual(['organ', 'patient', 'infil']);
+    expect(a.map((m) => m.id).slice(0, 3)).toEqual(['organ', 'patient', 'infil']); expect(a.filter((m) => m.kind === 'combat').map((m) => m.unlock)).toEqual(['sword', 'rifle', 'shotgun']);
     for (const m of a) for (const s of m.stages) if (s.x !== undefined) { expect(Math.abs(s.x)).toBeLessThan(150); expect(Math.abs(s.z)).toBeLessThan(150); }
     const o = a[0]; expect(o.stages[0].roof).toBe(true); expect(o.stages[0].label).toMatch(/Hospital Real/); expect(o.limit).toBeGreaterThan(40); expect(o.reward).toBeGreaterThan(4000);
     expect(Math.hypot(o.stages[0].x - o.stages[1].x, o.stages[0].z - o.stages[1].z)).toBeGreaterThanOrEqual(70);
@@ -21,8 +21,14 @@ describe('misiones: planificacion pura', () => {
     const i = a[2]; expect(i.buildingId).not.toBe('b1'); expect(i.stages.map((s) => s.type)).toEqual(['reach', 'enter', 'item', 'exit']);
   });
   it('sin helipuertos en el trozo usa puntos de calle; sin nada, no inventa misiones', () => {
-    const m = planMissions({ ...ctx, pads: [pads[3]] }); expect(m.map((x) => x.id)).toEqual(['organ']); expect(m[0].stages[0].roof).toBe(false); expect(m[0].stages[1].roof).toBe(false);
+    const m = planMissions({ ...ctx, pads: [pads[3]] }); expect(m.filter((x) => x.kind !== 'combat').map((x) => x.id)).toEqual(['organ']); expect(m[0].stages[0].roof).toBe(false); expect(m[0].stages[1].roof).toBe(false);
     expect(planMissions({ ...ctx, pads: [], lz: [] })).toEqual([]);
+  });
+  it('combate: los enemigos se cuentan, saltan la etapa de llegada y completan la mision', () => {
+    const c = planMissions(ctx).find((m) => m.id === 'patrol'), r = new MissionRun(c); expect(c.spawns.length).toBe(4); expect(c.stages[1].count).toBe(4);
+    for (const s of c.spawns) { expect(Math.abs(s.x)).toBeLessThan(150); }
+    for (let i = 0; i < 3; i++) { r.event('kill'); expect(r.status).toBe('active'); } expect(r.stage.type).toBe('reach'); expect(r.event('kill')).toBe(true); expect(r.status).toBe('done');
+    const q = new MissionRun(c); q.update(.1, { x: c.stages[0].x, y: c.stages[0].y, z: c.stages[0].z }); expect(q.stage.type).toBe('kill'); q.event('kill'); expect(q.stage.left).toBe(3);
   });
   it('la flecha: delante = 0, derecha > 0, izquierda < 0', () => {
     const f = (dx, dz, yaw = 0) => bearing({ x: 0, z: 0 }, { x: dx, z: dz }, yaw).rel;

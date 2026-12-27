@@ -5,6 +5,7 @@ import { carStep, walkStep, clampSlice, chaseCam, easeYaw, WALK, vtolStep, VTOL,
 import { buildVtol } from './vtolGeo.js';
 import { makeRoofPad } from './roofPad.js';
 import { Minimap } from './minimap.js';
+import { FootCombat } from './foot.js';
 import { planMissions, MissionRun, bearing, clock, pickDataRoom, planeFloor, padName } from './missions.js';
 import { buildMech } from './mechGeo.js';
 import { Fx } from './fx.js';
@@ -21,9 +22,9 @@ export class Play {
     this.whole = whole; this.v = viewer; this.people = people; this.cars = cars; this.carMeta = carMeta; this.faction = faction; this.person = person; this.active = false;
     this.p = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, hd: 0, onGround: true }; this.veh = null; this.vehicles = []; this.item = null;
     this.camYaw = 0; this.camPitch = -.25; this.msg = ''; this.msgT = 0; this.hud = null;
-    this._key = (e) => { if (!this.active || e.repeat) return; if (e.code === 'KeyE') this.interact(); if (e.code === 'KeyR') this.respawn(); if (e.code === 'KeyM') this.missionKey(); if (e.code === 'KeyN') this.mini && this.mini.zoom(); if (e.code === 'KeyF') this.startVolley(); }; addEventListener('keydown', this._key);
+    this._key = (e) => { if (!this.active || e.repeat) return; if (e.code === 'KeyE') this.interact(); if (e.code === 'Backspace') { this.respawn(); this.foot && (this.foot.hp = this.foot.maxHp); } if (e.code === 'KeyM') this.missionKey(); if (e.code === 'KeyN') this.mini && this.mini.zoom(); if (e.code === 'KeyF') this.startVolley(); }; addEventListener('keydown', this._key);
     this.fire = { l: false }; this.missiles = []; this.volley = 0; this.volleyT = 0; this.cool = 0; this.used = [];
-    this._md = (e) => { if (!this.active || !document.pointerLockElement) return; if (e.button === 0) this.fire.l = true; if (e.button === 2) this.startVolley(); }; this._mu = (e) => { if (e.button === 0) this.fire.l = false; }; this._cm = (e) => { if (this.active && this.veh) e.preventDefault(); };
+    this._md = (e) => { if (!this.active || !document.pointerLockElement) return; if (this.foot && !this.veh) { if (e.button === 0) this.foot.btn.l = true; if (e.button === 2) this.foot.btn.r = true; } if (e.button === 0) this.fire.l = true; if (e.button === 2) this.startVolley(); }; this._mu = (e) => { if (e.button === 0) this.fire.l = false; if (this.foot) { if (e.button === 0) this.foot.btn.l = false; if (e.button === 2) this.foot.btn.r = false; } }; this._cm = (e) => { if (this.active) e.preventDefault(); };
     addEventListener('mousedown', this._md); addEventListener('mouseup', this._mu); addEventListener('contextmenu', this._cm);
   }
   async init() {
@@ -39,7 +40,7 @@ export class Play {
       this.vehicles.push({ id: c.id, L: c.L, half: Math.max(1.8, Math.min(3, (c.L || 4.2) / 2)), mesh, st: { x, z, hd: a + Math.PI / 2, v: 0, steer: 0 }, y: ground(x, z), pitch: 0, roll: 0 }); });
     this.vehicles.forEach((c) => this.placeVeh(c, 0));
     this.accent = FACTIONS[this.faction]?.palette?.accent || '#c9a227'; this.fx = new Fx(v.scene, ground); this.destruct = new Destruct(v, this.fx, { cx: this.cx, cz: this.cz, half: this.half });
-    this.buildVtolPad(); this.buildRoofPads(); this.buildMechPad(); this.respawn(); this.border(); this.makeHud(); this.buildMissions(); try { this.mini = new Minimap(this); } catch (e) { console.warn('minimapa', e); }
+    this.buildVtolPad(); this.buildRoofPads(); this.buildMechPad(); this.respawn(); this.border(); this.makeHud(); this.buildMissions(); this.foot = new FootCombat(this); try { this.mini = new Minimap(this); } catch (e) { console.warn('minimapa', e); }
   }
     /* Pulido 76: helipuertos en azoteas. Edificios de techo plano y huella >= 19 m (torres, bloques, centros...) llevan una plataforma H con balizas y un haz ambar;
      el VTOL (y el jugador a pie) se apoyan en el tejado: gnd() devuelve la cota del techo si se esta por encima de el. */
@@ -113,7 +114,9 @@ export class Play {
     const ic = v.interior; if (ic) { ic.onEnter = (b, plan) => this.missionEnter(b, plan); ic.onItem = (it) => this.mrun && this.mrun.event('item', { id: it.id }); ic.onExit = (id) => this.mrun && this.mrun.event('exit', { id }); }
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:14px;top:14px;max-width:340px;pointer-events:none;font:13px system-ui,sans-serif;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000;line-height:1.35'; document.body.appendChild(d); this.mhud = d;
   }
-  missionKey() { if (!this.missions || !this.missions.length) { this.say('No hay misiones en esta zona'); return; } if (this.mrun && this.mrun.status === 'active') { this.mrun.abandon(); this.mrun = null; this.say('Misión abandonada'); return; } const m = this.missions[this.mnext % this.missions.length]; this.mnext++; this.mrun = new MissionRun(m); this.say(m.title + ': ' + m.blurb); }
+  onEnemyKilled(e) { if (this.mrun && this.mrun.status === 'active' && this.mrun.m.id === e.tag) this.mrun.event('kill'); }
+  onFootDeath() { if (this.mrun && this.mrun.status === 'active' && this.mrun.m.kind === 'combat') { this.foot.clear(this.mrun.m.id); this.mrun.abandon(); this.mrun = null; this.say('Misión fallida: te han abatido'); } }
+  missionKey() { if (!this.missions || !this.missions.length) { this.say('No hay misiones en esta zona'); return; } if (this.mrun && this.mrun.status === 'active') { this.mrun.abandon(); this.foot && this.foot.clear(this.mrun.m.id); this.mrun = null; this.say('Misión abandonada'); return; } const m = this.missions[this.mnext % this.missions.length]; this.mnext++; this.mrun = new MissionRun(m); if (m.spawns && this.foot) this.foot.spawnMission(m); this.say(m.title + ': ' + m.blurb); }
   /* al entrar en el edificio objetivo se coloca el objeto de datos (el plano se regenera de forma determinista, asi que se vuelve a poner cada vez) */
   missionEnter(b, plan) {
     const r = this.mrun; if (!r || r.status !== 'active' || r.m.kind !== 'infil' || r.m.buildingId !== b.id) return; r.event('enter', { id: b.id }); if (!r.stage || r.stage.type !== 'item') return;
@@ -124,9 +127,9 @@ export class Play {
     const r = this.mrun, el = this.mhud; if (!el) return; const v = this.v, p = this.p;
     if (!r) { this.mBeam.visible = false; el.textContent = this.missions && this.missions.length ? `M: misión disponible · ${this.missions[this.mnext % this.missions.length].title}` + (this.credits ? ` · ${this.credits} C-bills` : '') : ''; return; }
     const was = r.status, n = r.log.length; if (r.status === 'active') r.update(dt, { x: p.x, y: p.y, z: p.z });
-    for (let i = n; i < r.log.length; i++) this.say(r.log[i]); if (was === 'active' && r.status === 'done') this.credits += r.m.reward; if (was === 'active' && r.status !== 'active') this.mDone = 6;
+    for (let i = n; i < r.log.length; i++) this.say(r.log[i]); if (was === 'active' && r.status === 'done') { this.credits += r.m.reward; if (this.foot && r.m.unlock) this.foot.unlock(r.m.unlock, r.m.ammo); } if (was === 'active' && r.status === 'failed' && this.foot) this.foot.clear(r.m.id); if (was === 'active' && r.status !== 'active') this.mDone = 6;
     if (r.status !== 'active') { this.mBeam.visible = false; this.mDone = (this.mDone || 0) - dt; el.textContent = r.status === 'done' ? `✔ ${r.m.title} cumplida · ${this.credits} C-bills` : r.status === 'failed' ? `✘ ${r.m.title} fallida` : ''; if (this.mDone <= 0 && !this.veh) { this.mrun = null; } return; }
-    const t = r.target(), inside = v.interior && v.interior.active; let line = `${r.m.title}\n${r.stage.label}`;
+    const t = r.target(), inside = v.interior && v.interior.active; let line = `${r.m.title}\n${r.stage.label}` + (r.stage.type === 'kill' ? ` · quedan ${r.stage.left}` : '');
     if (t) { const b = bearing(p, t, this.camYaw), ar = Math.abs(b.rel) < .35 ? '↑' : Math.abs(b.rel) > 2.6 ? '↓' : b.rel > 0 ? (b.rel > 1.2 ? '→' : '↗') : (b.rel < -1.2 ? '←' : '↖'); line += `\n${ar} ${Math.round(b.dist)} m` + (Math.abs(b.dy) > 3 ? (b.dy > 0 ? ` · ${Math.round(b.dy)} m más arriba` : ` · ${Math.round(-b.dy)} m más abajo`) : ''); this.mBeam.position.set(t.x, t.y, t.z); this.mBeam.visible = !inside; this.mBeam.children[0].material.opacity = .22 + .12 * Math.sin(performance.now?.() / 250 || 0); } else this.mBeam.visible = false;
     if (r.cargo) line += `\nCarga: ${r.cargo}`; if (r.timed) line += `\nTiempo: ${clock(r.left)}`; el.innerHTML = ''; for (const [i, l] of line.split('\n').entries()) { const q = document.createElement('div'); q.textContent = l; if (i === 0) q.style.cssText = 'font-weight:700;font-size:15px;color:#ffd36a'; el.appendChild(q); }
   }
@@ -168,15 +171,15 @@ export class Play {
     for (const c of this.vehicles) if (c !== this.veh) { if (Math.abs(c.st.v) > .1) carStep(c.st, {}, dt, (q, r) => v.collide(q, r)); this.placeVeh(c, dt); }
     if (this.vtol && this.veh !== this.vtol) this.placeVtol(dt);
     if (this.mech && this.veh !== this.mech) this.placeMech(dt);
-    this.missileTick(dt); this.destruct.update(dt); this.fx.setView(v.cam, typeof innerHeight === 'number' ? innerHeight : 800); this.fx.update(dt);
+    this.foot && this.foot.update(dt); this.missileTick(dt); this.destruct.update(dt); this.fx.setView(v.cam, typeof innerHeight === 'number' ? innerHeight : 800); this.fx.update(dt);
     if (this.crowd) { this.crowd.update(dt); const im = Object.values(this.crowd.ims)[0]?.im; if (im) im.visible = !this.veh; } else if (this.fallback) { this.fallback.visible = !this.veh; this.fallback.position.set(p.x, p.y, p.z); }
     /* camara */
-    const tgt = { x: p.x, y: p.y + (this.veh ? (this.veh.kind === 'vtol' ? 3.6 : this.veh.kind === 'mech' ? 8.5 : 1.6) : 1.55), z: p.z }, dist = this.veh ? (this.veh.kind === 'vtol' ? 17 : this.veh.kind === 'mech' ? 25 : 7.5) : 4.2, c3 = chaseCam(tgt, this.camYaw, this.camPitch, dist), gy = this.ground(c3.x, c3.z) + .6; if (c3.y < gy) c3.y = gy; if (this.bump > .01) { c3.x += (Math.random() - .5) * this.bump * .6; c3.y += (Math.random() - .5) * this.bump * .6; this.bump *= Math.max(0, 1 - dt * 5); } v.cam.position.set(c3.x, c3.y, c3.z); v.cam.lookAt(tgt.x, tgt.y, tgt.z); v.pos.set(c3.x, c3.y, c3.z);
+    const tgt = { x: p.x, y: p.y + (this.veh ? (this.veh.kind === 'vtol' ? 3.6 : this.veh.kind === 'mech' ? 8.5 : 1.6) : 1.55), z: p.z }, dist = this.veh ? (this.veh.kind === 'vtol' ? 17 : this.veh.kind === 'mech' ? 25 : 7.5) : (this.foot ? this.foot.camDist() : 4.2), c3 = chaseCam(tgt, this.camYaw, this.camPitch, dist), gy = this.ground(c3.x, c3.z) + .6; if (c3.y < gy) c3.y = gy; if (this.bump > .01) { c3.x += (Math.random() - .5) * this.bump * .6; c3.y += (Math.random() - .5) * this.bump * .6; this.bump *= Math.max(0, 1 - dt * 5); } v.cam.position.set(c3.x, c3.y, c3.z); v.cam.lookAt(tgt.x, tgt.y, tgt.z); v.pos.set(c3.x, c3.y, c3.z);
     this.missionTick(dt); if (this.mini) { this._mt = (this._mt || 0) - dt; if (this._mt <= 0) { this._mt = .05; this.mini.update(); } }
     /* hud */
     this.msgT -= dt; const pp = this.hud.querySelector('#pp'), pm = this.hud.querySelector('#pm'), pc = this.hud.querySelector('#pc'); const near = !this.veh && this.nearVeh();
-    pp.textContent = this.veh ? '' : near ? `E: subir al ${near.id}` : ''; pm.textContent = this.msgT > 0 ? this.msg : ''; pc.textContent = this.veh ? '' : 'WASD mover · Mayús correr · Espacio saltar · ratón mirar (clic para capturar) · E subir/bajar · R reaparecer · M misiones · N zoom del minimapa';
+    pp.textContent = this.veh ? '' : near ? `E: subir al ${near.id}` : ''; pm.textContent = this.msgT > 0 ? this.msg : ''; pc.textContent = this.veh ? '' : 'WASD mover · Mayús correr · Espacio saltar · ratón mirar (clic para capturar) · E subir/bajar · 1-5 armas · clic izq. disparar/golpear · clic der. apuntar · R recargar · Retroceso reaparecer · M misiones · N zoom del minimapa';
     this.spd.style.display = this.veh ? 'block' : 'none'; this.cross.style.display = this.veh && this.veh.kind === 'mech' ? 'block' : 'none'; this.tgtEl.style.display = this.veh && this.veh.kind === 'mech' ? 'block' : 'none'; if (this.veh) this.spd.textContent = this.veh.kind === 'mech' ? this.mechHud() : this.veh.kind === 'vtol' ? Math.round(this.veh.st.speed * 3.6) + ' km/h · ' + Math.round(this.veh.st.y - VTOL.clear - this.ground(this.veh.st.x, this.veh.st.z)) + ' m' : Math.round(Math.abs(this.veh.st.v) * 3.6) + ' km/h';
   }
-  dispose() { removeEventListener('keydown', this._key); this.hud?.remove(); this.mhud?.remove(); this.mini?.dispose(); this.spd?.remove(); this.cross?.remove(); this.tgtEl?.remove(); removeEventListener('mousedown', this._md); removeEventListener('mouseup', this._mu); removeEventListener('contextmenu', this._cm); this.grp?.removeFromParent(); this.destruct?.rubble?.removeFromParent(); this.fx?.dispose?.(); }
+  dispose() { removeEventListener('keydown', this._key); this.hud?.remove(); this.mhud?.remove(); this.mini?.dispose(); this.foot?.dispose(); this.spd?.remove(); this.cross?.remove(); this.tgtEl?.remove(); removeEventListener('mousedown', this._md); removeEventListener('mouseup', this._mu); removeEventListener('contextmenu', this._cm); this.grp?.removeFromParent(); this.destruct?.rubble?.removeFromParent(); this.fx?.dispose?.(); }
 }
