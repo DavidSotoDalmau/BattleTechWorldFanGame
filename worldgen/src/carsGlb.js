@@ -2,6 +2,7 @@
    Cada clase procedural (sedan, hatch, suv, coupe, furgon de reparto) pasa a tener variantes con su propio InstancedMesh y textura. Solo PC. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const decode = (url) => { const s = atob(url.slice(url.indexOf(',') + 1)), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
@@ -11,27 +12,28 @@ export async function loadCarVariants(assets, meta, alive = () => true) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), out = {};
   for (const [id, m] of Object.entries(meta)) { const k = Object.keys(assets).find((q) => q.endsWith('/' + id + '.glb')); if (!k) continue; if (!alive()) return null; await new Promise((r) => setTimeout(r, 0));
     try { const gl = await new Promise((res, rej) => loader.parse(decode(assets[k]), '', res, rej)); let mesh = null; gl.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) continue;
-      const geo = mesh.geometry; geo.applyMatrix4(mesh.matrixWorld); stylizeCar(geo, id); geo.computeBoundingSphere(); (out[m.cls] || (out[m.cls] = [])).push({ id, geo, map: mesh.material.map, L: m.L, w: m.w }); } catch (e) { console.warn('car', id, e); } }
+      const geo = mesh.geometry.clone(); geo.applyMatrix4(mesh.matrixWorld); const sg = stylizeCar(geo, id); sg.computeBoundingSphere(); (out[m.cls] || (out[m.cls] = [])).push({ id, geo: sg, map: mesh.material.map, L: m.L, w: m.w }); } catch (e) { console.warn('car', id, e); } }
   return out;
 }
 
 /* Pulido 75: las texturas de los GLB recortados son un atlas de 384 px destrozado (ruido blanco/negro, ruedas blancas). Se descarta y se pintan
    por vertice zonas limpias segun la geometria: pintura de carroceria por modelo, cristales oscuros, neumaticos, bajos, faros y pilotos. */
-const BODY = { taxi: '#e3b021', police: '#1c2a4a', mercedes: '#aeb3ba', mini: '#b8322a', suburban: '#14161a', cullinan: '#23262b', toy: '#d8d8d2', boxtruck: '#e4e4de', vw: '#2f6d8f', x5: '#6e747c', landcruiser: '#40583a', challenger: '#b8322a', hellcat: '#26282c', retro: '#2d6b58' };
-export function stylizeCar(geo, id) {
+const BODY = { taxi: '#e3b021', police: '#26407a', mercedes: '#aeb3ba', mini: '#b8322a', suburban: '#2c3138', cullinan: '#3b4048', toy: '#d8d8d2', boxtruck: '#e4e4de', vw: '#2f6d8f', x5: '#6e747c', landcruiser: '#40583a', challenger: '#b8322a', hellcat: '#6a1f22', retro: '#2d6b58' };
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function stylizeCar(g0, id) {
+  g0.deleteAttribute('uv'); g0.deleteAttribute('normal'); if (g0.index) g0.setIndex(null); g0.deleteAttribute('color');
+  const geo = toCreasedNormals(g0, .72); /* sombreado suave salvo aristas vivas (la malla recortada trae normales a trozos) */
   const pos = geo.attributes.position, nor = geo.attributes.normal, n = pos.count; geo.computeBoundingBox(); const b = geo.boundingBox, H = b.max.y - b.min.y || 1, L = b.max.z - b.min.z || 1, hw = Math.max(b.max.x, -b.min.x) || 1;
-  const body = new THREE.Color(BODY[id] || '#8a8f96'), tire = new THREE.Color('#15161a'), glass = new THREE.Color('#0d141b'), under = new THREE.Color('#1b1c20'), head = new THREE.Color('#f3ecd0'), tail = new THREE.Color('#9c1218'), c = new THREE.Color(), col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { const u = (pos.getY(i) - b.min.y) / H, zn = (pos.getZ(i) - b.min.z) / L, sx = Math.abs(pos.getX(i)) / hw, ny = nor ? nor.getY(i) : 0, nz = nor ? nor.getZ(i) : 0;
+  const body = new THREE.Color(BODY[id] || '#8a8f96'), tire = new THREE.Color('#121316'), glass = new THREE.Color('#0a1118'), under = new THREE.Color('#17181b'), head = new THREE.Color('#f6efd4'), tail = new THREE.Color('#a8141b'), c = new THREE.Color(), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const u = (pos.getY(i) - b.min.y) / H, zn = (pos.getZ(i) - b.min.z) / L, sx = Math.abs(pos.getX(i)) / hw, ny = nor.getY(i), nz = nor.getZ(i);
     c.copy(body);
-    const wheelZ = Math.min(Math.abs(zn - .2), Math.abs(zn - .8)) < .11;
-    if (u < .17) c.copy(under);
-    else if (u < .34 && sx > .6 && wheelZ && Math.abs(ny) < .75) c.copy(tire);
-    else if (u > .52 && u < .93 && Math.abs(ny) < .55 && Math.abs(nz) < .97 && sx < .93) c.copy(glass);
-    else if (u > .3 && u < .6 && nz > .6 && sx > .35) c.copy(head);
-    else if (u > .3 && u < .62 && nz < -.6 && sx > .35) c.copy(tail);
-    else if (u < .3 && Math.abs(nz) > .6) c.copy(under);
+    const wheel = 1 - sstep(.07, .13, Math.min(Math.abs(zn - .2), Math.abs(zn - .8))), tireW = wheel * (1 - sstep(.3, .38, u)) * sstep(.5, .65, sx) * (1 - sstep(.6, .85, Math.abs(ny)));
+    const gl = sstep(.5, .56, u) * (1 - sstep(.88, .94, u)) * (1 - sstep(.45, .62, Math.abs(ny))) * (1 - sstep(.93, .99, sx));
+    const hd = sstep(.5, .7, nz) * sstep(.28, .34, u) * (1 - sstep(.5, .58, u)) * sstep(.3, .4, sx), tl = sstep(.5, .7, -nz) * sstep(.3, .36, u) * (1 - sstep(.58, .66, u)) * sstep(.3, .4, sx);
+    const un = 1 - sstep(.15, .21, u), bump = sstep(.4, .6, Math.abs(nz)) * (1 - sstep(.28, .36, u));
+    c.lerp(under, Math.max(un, bump)).lerp(tire, tireW).lerp(glass, gl).lerp(head, hd).lerp(tail, tl);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); return geo; }
 
-export const carMaterial = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .32 });
+export const carMaterial = () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .34, metalness: .45, clearcoat: 1, clearcoatRoughness: .12, envMapIntensity: 1.1 });
 export const pickVariant = (list, h) => { const tw = list.reduce((a, v) => a + v.w, 0); let u = (h >>> 0) / 4294967296 * tw; for (const v of list) { u -= v.w; if (u <= 0) return v; } return list[0]; };
