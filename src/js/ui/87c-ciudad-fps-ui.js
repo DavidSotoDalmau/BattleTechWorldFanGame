@@ -7,7 +7,7 @@ function cfStart(){
   if(o.t==null)o.t=(o.slot||0)*360;o.slot=cfSlotOf(o.t);
   let box=cfEl('cf');
   if(!box){box=document.createElement('div');box.id='cf';box.className='cf';document.body.appendChild(box);}
-  box.innerHTML=`<div class="cf-top"><span id="cft"></span><button class="btn sm" data-act="cfmenu">☰ ${TX('Menú · lugares','Menu · places','Menü · Orte')}</button></div>
+  box.innerHTML=`<div class="cf-top"><span id="cft"></span><button class="btn sm" data-act="cfmenu">☰ ${TX('Menú · lugares','Menu · places','Menü · Orte')}</button>${typeof wgCan==='function'&&wgCan()?`<button class="btn" data-act="wgnew">${TX('Ciudad realista 3D','Realistic 3D city','Realistische 3D-Stadt')}</button>`:''}</div>
     <canvas id="cfmm" class="cf-mm" width="200" height="200"></canvas><div class="cf-leg"><i class="g"></i>${TX('abierto','open','offen')} <i class="r"></i>${TX('cerrado','closed','zu')} <i class="j">📄</i>${TX('trabajo','job','Job')} <i class="e">!</i>${TX('contrato','contract','Vertrag')}</div>
     <div class="cf-wp" id="cfwp"></div><div class="cf-pr" id="cfpr" data-act="cfuse"></div><div class="cf-hint" id="cfh">${TX('WASD mover · ratón mirar · clic disparar · R recargar · Mayús correr · E interactuar / coche · Esc menú','WASD move · mouse look · click shoot · R reload · Shift run · E interact / car · Esc menu','WASD · Maus · Klick schießen · R nachladen · Umschalt rennen · E benutzen · Esc Menü')}</div>
     <div class="cf-menu" id="cfmenu" style="display:none"></div><div class="cf-msg" id="cfmsg"></div>
@@ -57,7 +57,7 @@ function cfMenu(on){
     return `<button class="cf-row${CF.wp===o?' on':''}" data-act="cfwp" data-i="${CF.marks.indexOf(o)}">${ic}<span><b>${esc(o.name)}</b><small>${sub}</small></span><em>${dist(o)} m</em></button>`;};
   m.innerHTML=`<div class="cf-card"><h3>${esc(SYS[S.loc].n)} · ${cfHM(S.out.t)} · ${CFSLOT[cfSlotOf(S.out.t)]}</h3><p class="sub">${TX('Toca un lugar para marcar la ruta en el minimapa.','Tap a place to mark the route on the minimap.','Tippe einen Ort an, um die Route zu markieren.')}</p>
     <div class="cf-list">${L.map(row).join('')}</div>
-    <div class="btns last"><button class="btn pri" data-act="cfmenu0">${TX('Seguir paseando','Keep walking','Weiter')}</button><button class="btn" data-act="cityx">${TX('Volver a la nave','Back to the ship','Zurück zum Schiff')}</button></div></div>`;
+    <div class="btns last"><button class="btn pri" data-act="cfmenu0">${TX('Seguir paseando','Keep walking','Weiter')}</button><button class="btn" data-act="cityx">${TX('Volver a la nave','Back to the ship','Zurück zum Schiff')}</button>${typeof wgCan==='function'&&wgCan()?`<button class="btn" data-act="wgnew">${TX('Ciudad realista 3D','Realistic 3D city','Realistische 3D-Stadt')}</button>`:''}</div></div>`;
   m.style.display='flex';
 }
 /* ---------- interacción ---------- */

@@ -117,3 +117,18 @@ describe('trozo jugable: Play sobre un mundo real (sin WebGL)', () => {
     v.keys.Space = true; for (let i = 0; i < 40; i++) pl.step(1 / 60); expect(pl.mech.st.y).toBeGreaterThan(pl.ground(pl.mech.st.x, pl.mech.st.z) + 2); v.keys.Space = false; for (let i = 0; i < 600; i++) pl.step(1 / 60); expect(pl.mech.st.onGround).toBe(true); pl.interact(); expect(pl.veh).toBeNull(); pl.respawn(); expect(Number.isFinite(pl.mech.st.x)).toBe(true);
   }, 60000);
 });
+
+describe('misiones en Play (Pulido 77)', () => {
+  it('se planifican sobre los helipuertos reales, M las inicia y la infiltracion coloca el objeto en el edificio', async () => {
+    const THREE = await import('three'); const { generateWorld } = await import('../src/world.js'), { getInterior } = await import('../src/interior/controller.js');
+    globalThis.document = { createElement: () => ({ style: {}, appendChild() {}, remove() {} }), body: { appendChild() {} }, pointerLockElement: null }; globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+    const { Play } = await import('../src/play/play.js'); const w = generateWorld(7, 'davion', { citySize: 'large', airfield: false, sea: false });
+    const fake = { v: { world: w, collide() {} }, cx: 0, cz: 0, half: w.terrain.size / 2 - 6, whole: true, grp: new THREE.Group(), ground: (x, z) => w.terrain.heightAt(x, z), say(t) { this.msg = t; } };
+    Play.prototype.buildRoofPads.call(fake); Play.prototype.buildMissions.call(fake); expect(fake.missions.length).toBeGreaterThanOrEqual(2);
+    Play.prototype.missionKey.call(fake); expect(fake.mrun.status).toBe('active'); Play.prototype.missionKey.call(fake); expect(fake.mrun).toBeNull();
+    const inf = fake.missions.find((m) => m.id === 'infil'); expect(inf).toBeTruthy(); fake.mrun = new (await import('../src/play/missions.js')).MissionRun(inf);
+    const b = w.buildings.find((q) => q.id === inf.buildingId), plan = getInterior(w, b); Play.prototype.missionEnter.call(fake, b, plan);
+    const it = plan.floor(Math.max(0, Math.min(plan.nFloors - 1, Math.floor(plan.nFloors * .4)))).items.find((q) => q.id === 'mission_data'); expect(it).toBeTruthy(); expect(it.taken).toBe(false);
+    const st = fake.mrun.stage; expect(st.type).toBe('item'); expect(Number.isFinite(st.x) && Number.isFinite(st.y)).toBe(true); expect(fake.mrun.event('item', { id: it.id })).toBe(true); expect(fake.mrun.stage.type).toBe('exit');
+  });
+});

@@ -95,3 +95,17 @@ describe('acceso por la azotea (Pulido 76)', () => {
     const f = plan.floor(plan.nFloors - 1), room = f.rooms.find((r) => r.kind === 'stair'); expect(room).toBeTruthy(); expect(plan.nFloors).toBeGreaterThan(3); expect(f.y).toBeGreaterThan(10);
   });
 });
+
+describe('entrada por la azotea (Pulido 77)', () => {
+  it('el jugador aparece sobre suelo firme en la ultima planta y no cae', async () => {
+    const { generateWorld } = await import('../src/world.js'), { getInterior } = await import('../src/interior/controller.js'), { Walker } = await import('../src/interior/collide.js');
+    const w = generateWorld(7, 'davion', { citySize: 'large', airfield: false, sea: false }); let n = 0;
+    for (const b of w.buildings.filter((q) => q.dimensions.height > 14 && Math.min(q.dimensions.width, q.dimensions.depth) >= 19).slice(0, 25)) {
+      const plan = getInterior(w, b); if (!plan.enterable || plan.nFloors < 2) continue; const k = plan.nFloors - 1, f = plan.floor(k), room = f.rooms.find((r) => r.kind === 'stair') || f.rooms[0], R = room.rect;
+      const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2; let sx = cx, sz = cz, bd = 1e9;
+      for (const sf of f.surfaces) { if (sf.room === room.id) continue; const m = Math.min(1, (sf.x1 - sf.x0) / 2 - .05, (sf.z1 - sf.z0) / 2 - .05), qx = Math.max(sf.x0 + m, Math.min(sf.x1 - m, cx)), qz = Math.max(sf.z0 + m, Math.min(sf.z1 - m, cz)), d = Math.hypot(qx - cx, qz - cz); if (d < bd) { bd = d; sx = qx; sz = qz; } }
+      const wk = new Walker(plan); wk.place(sx, sz, f.y); for (let i = 0; i < 120; i++) wk.step(0, 0, 1 / 60); expect(wk.y).toBeGreaterThan(f.y - .3); expect(wk.k).toBe(k); n++;
+    }
+    expect(n).toBeGreaterThan(3);
+  });
+});

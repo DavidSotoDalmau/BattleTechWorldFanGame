@@ -151,7 +151,7 @@ export function buildStorey(plan, k, mats, opt = {}) {
   /* luces de techo */
   for (const l of f.lights) { E.begin(l.room); const lc = hex(roleColor(st, 'lamp')); if (lite) E.box(l.x - .25, l.y - .04, l.z - .25, l.x + .25, l.y + .04, l.z + .25, lc); else { E.cyl(l.x, l.y - .075, l.z, .42, .05, lc, 14, true); M.begin(l.room); M.cyl(l.x, l.y - .045, l.z, .55, .045, rgbRole('ceil', .78), 14, true); M.end(); } E.end(); }
   /* objetos recogibles (llaves en el suelo) */
-  for (const it of f.items) { if (it.taken) continue; M.begin(it.room); M.box(it.x - .08, it.y + .02, it.z - .04, it.x + .08, it.y + .06, it.z + .04, hex('#d9b24a')); M.end(); }
+  for (const it of f.items) { if (it.taken) continue; M.begin(it.room); if (it.type === 'mission') M.box(it.x - .18, it.y + .02, it.z - .12, it.x + .18, it.y + .32, it.z + .12, hex('#ffd36a')); else M.box(it.x - .08, it.y + .02, it.z - .04, it.x + .08, it.y + .06, it.z + .04, hex('#d9b24a')); M.end(); }
   const grp = new THREE.Group(); grp.name = 'storey' + k; const parts = {};
   for (const [name, B] of Object.entries(batches)) { if (!B.pos.length) continue; const g = B.geometry(), m = new THREE.Mesh(g, mats[name]); m.frustumCulled = false; m.userData.ranges = B.ranges; m.userData.name = name; m.castShadow = false; m.receiveShadow = false; grp.add(m); parts[name] = m; }
   let tris = 0; for (const m of grp.children) tris += m.geometry.attributes.position.count / 3;

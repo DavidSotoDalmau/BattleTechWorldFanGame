@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { carStep, walkStep, clampSlice, chaseCam, easeYaw, WALK, vtolStep, VTOL, mechStep, MECH } from './physics.js';
 import { buildVtol } from './vtolGeo.js';
 import { makeRoofPad } from './roofPad.js';
+import { Minimap } from './minimap.js';
+import { planMissions, MissionRun, bearing, clock, pickDataRoom, planeFloor, padName } from './missions.js';
 import { buildMech } from './mechGeo.js';
 import { Fx } from './fx.js';
 import { Destruct } from './destruct.js';
@@ -19,7 +21,7 @@ export class Play {
     this.whole = whole; this.v = viewer; this.people = people; this.cars = cars; this.carMeta = carMeta; this.faction = faction; this.person = person; this.active = false;
     this.p = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, hd: 0, onGround: true }; this.veh = null; this.vehicles = []; this.item = null;
     this.camYaw = 0; this.camPitch = -.25; this.msg = ''; this.msgT = 0; this.hud = null;
-    this._key = (e) => { if (!this.active || e.repeat) return; if (e.code === 'KeyE') this.interact(); if (e.code === 'KeyR') this.respawn(); if (e.code === 'KeyF') this.startVolley(); }; addEventListener('keydown', this._key);
+    this._key = (e) => { if (!this.active || e.repeat) return; if (e.code === 'KeyE') this.interact(); if (e.code === 'KeyR') this.respawn(); if (e.code === 'KeyM') this.missionKey(); if (e.code === 'KeyN') this.mini && this.mini.zoom(); if (e.code === 'KeyF') this.startVolley(); }; addEventListener('keydown', this._key);
     this.fire = { l: false }; this.missiles = []; this.volley = 0; this.volleyT = 0; this.cool = 0; this.used = [];
     this._md = (e) => { if (!this.active || !document.pointerLockElement) return; if (e.button === 0) this.fire.l = true; if (e.button === 2) this.startVolley(); }; this._mu = (e) => { if (e.button === 0) this.fire.l = false; }; this._cm = (e) => { if (this.active && this.veh) e.preventDefault(); };
     addEventListener('mousedown', this._md); addEventListener('mouseup', this._mu); addEventListener('contextmenu', this._cm);
@@ -37,7 +39,7 @@ export class Play {
       this.vehicles.push({ id: c.id, L: c.L, half: Math.max(1.8, Math.min(3, (c.L || 4.2) / 2)), mesh, st: { x, z, hd: a + Math.PI / 2, v: 0, steer: 0 }, y: ground(x, z), pitch: 0, roll: 0 }); });
     this.vehicles.forEach((c) => this.placeVeh(c, 0));
     this.accent = FACTIONS[this.faction]?.palette?.accent || '#c9a227'; this.fx = new Fx(v.scene, ground); this.destruct = new Destruct(v, this.fx, { cx: this.cx, cz: this.cz, half: this.half });
-    this.buildVtolPad(); this.buildRoofPads(); this.buildMechPad(); this.respawn(); this.border(); this.makeHud();
+    this.buildVtolPad(); this.buildRoofPads(); this.buildMechPad(); this.respawn(); this.border(); this.makeHud(); this.buildMissions(); try { this.mini = new Minimap(this); } catch (e) { console.warn('minimapa', e); }
   }
     /* Pulido 76: helipuertos en azoteas. Edificios de techo plano y huella >= 19 m (torres, bloques, centros...) llevan una plataforma H con balizas y un haz ambar;
      el VTOL (y el jugador a pie) se apoyan en el tejado: gnd() devuelve la cota del techo si se esta por encima de el. */
@@ -100,6 +102,34 @@ export class Play {
     if (this.volley > 0 && this.volleyT <= 0) { this.volley--; this.volleyT = .14; const a = m.geo.muzzle(2), jit = 4; const tp = { x: far.x + (Math.random() - .5) * jit, y: far.y + (Math.random() - .5) * jit * .5, z: far.z + (Math.random() - .5) * jit }; const dir = new THREE.Vector3(tp.x - a.x, tp.y - a.y, tp.z - a.z).normalize(); this.missiles.push({ p: a.clone(), v: dir.clone().multiplyScalar(50).add(new THREE.Vector3((Math.random() - .5) * 8, 10 + Math.random() * 6, (Math.random() - .5) * 8)), tp, age: 0 }); }
     const tg = this.target; this.tgtEl.textContent = tg ? `${tg.b.archetype || 'edificio'} · ${Math.round(this.destruct.ratio(tg) * 100)}%` : '';
   }
+  /* Pulido 77: misiones (traslado de organo/paciente, infiltracion por la azotea). M = empezar la siguiente / abandonar. */
+  buildMissions() {
+    const v = this.v, w = v.world, s = w.spawns.player, by = new Map(w.buildings.map((b) => [b.id, b])), svc = new Map((w.services || []).map((q) => [q.buildingId, q]));
+    const pads = (this.roofPads || []).map((r) => { const b = by.get(r.id), q = svc.get(r.id); return { id: r.id, x: r.x, z: r.z, top: r.top, archetype: b && b.archetype, hospital: !!(q && q.kind === 'hospital'), name: q && q.name }; });
+    const lz = []; for (let i = 0; i < 8; i++) { const a = i * 2.4 + .7, d = 70 + (i % 4) * 28; let x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d; const q = { x, y: this.ground(x, z), z }; v.collide(q, 3); q.y = this.ground(q.x, q.z); if (Math.abs(q.x - this.cx) < this.half - 22 && Math.abs(q.z - this.cz) < this.half - 22) lz.push(q); }
+    this.missions = planMissions({ seed: w.seed, pads, lz, cx: this.cx, cz: this.cz, half: this.half }); this.mrun = null; this.mnext = 0; this.credits = 0;
+    const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: '#ffd36a', transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 90, 20, 1, true), mat); beam.position.y = 45; g.add(beam); const ring = new THREE.Mesh(new THREE.RingGeometry(5.5, 6.4, 40), mat); ring.rotation.x = -Math.PI / 2; ring.position.y = .4; g.add(ring); g.visible = false; this.grp.add(g); this.mBeam = g;
+    const ic = v.interior; if (ic) { ic.onEnter = (b, plan) => this.missionEnter(b, plan); ic.onItem = (it) => this.mrun && this.mrun.event('item', { id: it.id }); ic.onExit = (id) => this.mrun && this.mrun.event('exit', { id }); }
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:14px;top:14px;max-width:340px;pointer-events:none;font:13px system-ui,sans-serif;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000;line-height:1.35'; document.body.appendChild(d); this.mhud = d;
+  }
+  missionKey() { if (!this.missions || !this.missions.length) { this.say('No hay misiones en esta zona'); return; } if (this.mrun && this.mrun.status === 'active') { this.mrun.abandon(); this.mrun = null; this.say('Misión abandonada'); return; } const m = this.missions[this.mnext % this.missions.length]; this.mnext++; this.mrun = new MissionRun(m); this.say(m.title + ': ' + m.blurb); }
+  /* al entrar en el edificio objetivo se coloca el objeto de datos (el plano se regenera de forma determinista, asi que se vuelve a poner cada vez) */
+  missionEnter(b, plan) {
+    const r = this.mrun; if (!r || r.status !== 'active' || r.m.kind !== 'infil' || r.m.buildingId !== b.id) return; r.event('enter', { id: b.id }); if (!r.stage || r.stage.type !== 'item') return;
+    const k = planeFloor(plan), d = pickDataRoom(plan, k); if (!d) return; const f = plan.floor(k); { const old = f.items.find((q) => q.id === 'mission_data'); if (old) old.taken = false; } if (!f.items.some((q) => q.id === 'mission_data')) f.items.push({ id: 'mission_data', type: 'mission', label: 'datos del servidor', x: d.x, z: d.z, y: f.y, room: d.room.id, taken: false });
+    const c = Math.cos(b.rotation), sn = Math.sin(b.rotation), st = r.stages.find((q) => q.type === 'item'); st.x = b.position.x + d.x * c + d.z * sn; st.z = b.position.z - d.x * sn + d.z * c; st.y = b.position.y + f.y;
+  }
+  missionTick(dt) {
+    const r = this.mrun, el = this.mhud; if (!el) return; const v = this.v, p = this.p;
+    if (!r) { this.mBeam.visible = false; el.textContent = this.missions && this.missions.length ? `M: misión disponible · ${this.missions[this.mnext % this.missions.length].title}` + (this.credits ? ` · ${this.credits} C-bills` : '') : ''; return; }
+    const was = r.status, n = r.log.length; if (r.status === 'active') r.update(dt, { x: p.x, y: p.y, z: p.z });
+    for (let i = n; i < r.log.length; i++) this.say(r.log[i]); if (was === 'active' && r.status === 'done') this.credits += r.m.reward; if (was === 'active' && r.status !== 'active') this.mDone = 6;
+    if (r.status !== 'active') { this.mBeam.visible = false; this.mDone = (this.mDone || 0) - dt; el.textContent = r.status === 'done' ? `✔ ${r.m.title} cumplida · ${this.credits} C-bills` : r.status === 'failed' ? `✘ ${r.m.title} fallida` : ''; if (this.mDone <= 0 && !this.veh) { this.mrun = null; } return; }
+    const t = r.target(), inside = v.interior && v.interior.active; let line = `${r.m.title}\n${r.stage.label}`;
+    if (t) { const b = bearing(p, t, this.camYaw), ar = Math.abs(b.rel) < .35 ? '↑' : Math.abs(b.rel) > 2.6 ? '↓' : b.rel > 0 ? (b.rel > 1.2 ? '→' : '↗') : (b.rel < -1.2 ? '←' : '↖'); line += `\n${ar} ${Math.round(b.dist)} m` + (Math.abs(b.dy) > 3 ? (b.dy > 0 ? ` · ${Math.round(b.dy)} m más arriba` : ` · ${Math.round(-b.dy)} m más abajo`) : ''); this.mBeam.position.set(t.x, t.y, t.z); this.mBeam.visible = !inside; this.mBeam.children[0].material.opacity = .22 + .12 * Math.sin(performance.now?.() / 250 || 0); } else this.mBeam.visible = false;
+    if (r.cargo) line += `\nCarga: ${r.cargo}`; if (r.timed) line += `\nTiempo: ${clock(r.left)}`; el.innerHTML = ''; for (const [i, l] of line.split('\n').entries()) { const q = document.createElement('div'); q.textContent = l; if (i === 0) q.style.cssText = 'font-weight:700;font-size:15px;color:#ffd36a'; el.appendChild(q); }
+  }
   startVolley() { if (this.veh && this.veh.kind === 'mech' && this.volley <= 0 && this.cool <= 0) { this.volley = 6; this.volleyT = 0; this.cool = 4; } }
   missileTick(dt) { const a = this.missiles; for (let i = a.length - 1; i >= 0; i--) { const q = a[i]; q.age += dt; const tv = new THREE.Vector3(q.tp.x - q.p.x, q.tp.y - q.p.y, q.tp.z - q.p.z), dist = tv.length(); tv.normalize(); const sp = Math.min(95, q.v.length() + 60 * dt); q.v.lerp(tv.multiplyScalar(sp), Math.min(1, 3.2 * dt)).setLength(sp); const np = q.p.clone().addScaledVector(q.v, dt), seg = np.clone().sub(q.p), L = seg.length(); let boom = dist < 2.5 || q.age > 6 || np.y < this.ground(np.x, np.z) + .3;
       if (!boom && L > 0) { const h = this.destruct.raycast({ x: q.p.x, y: q.p.y, z: q.p.z }, { x: seg.x / L, y: seg.y / L, z: seg.z / L }, L + .5); if (h) { boom = true; np.set(h.point.x, h.point.y, h.point.z); } }
@@ -142,10 +172,11 @@ export class Play {
     if (this.crowd) { this.crowd.update(dt); const im = Object.values(this.crowd.ims)[0]?.im; if (im) im.visible = !this.veh; } else if (this.fallback) { this.fallback.visible = !this.veh; this.fallback.position.set(p.x, p.y, p.z); }
     /* camara */
     const tgt = { x: p.x, y: p.y + (this.veh ? (this.veh.kind === 'vtol' ? 3.6 : this.veh.kind === 'mech' ? 8.5 : 1.6) : 1.55), z: p.z }, dist = this.veh ? (this.veh.kind === 'vtol' ? 17 : this.veh.kind === 'mech' ? 25 : 7.5) : 4.2, c3 = chaseCam(tgt, this.camYaw, this.camPitch, dist), gy = this.ground(c3.x, c3.z) + .6; if (c3.y < gy) c3.y = gy; if (this.bump > .01) { c3.x += (Math.random() - .5) * this.bump * .6; c3.y += (Math.random() - .5) * this.bump * .6; this.bump *= Math.max(0, 1 - dt * 5); } v.cam.position.set(c3.x, c3.y, c3.z); v.cam.lookAt(tgt.x, tgt.y, tgt.z); v.pos.set(c3.x, c3.y, c3.z);
+    this.missionTick(dt); if (this.mini) { this._mt = (this._mt || 0) - dt; if (this._mt <= 0) { this._mt = .05; this.mini.update(); } }
     /* hud */
     this.msgT -= dt; const pp = this.hud.querySelector('#pp'), pm = this.hud.querySelector('#pm'), pc = this.hud.querySelector('#pc'); const near = !this.veh && this.nearVeh();
-    pp.textContent = this.veh ? '' : near ? `E: subir al ${near.id}` : ''; pm.textContent = this.msgT > 0 ? this.msg : ''; pc.textContent = this.veh ? '' : 'WASD mover · Mayús correr · Espacio saltar · ratón mirar (clic para capturar) · E subir/bajar · R reaparecer';
+    pp.textContent = this.veh ? '' : near ? `E: subir al ${near.id}` : ''; pm.textContent = this.msgT > 0 ? this.msg : ''; pc.textContent = this.veh ? '' : 'WASD mover · Mayús correr · Espacio saltar · ratón mirar (clic para capturar) · E subir/bajar · R reaparecer · M misiones · N zoom del minimapa';
     this.spd.style.display = this.veh ? 'block' : 'none'; this.cross.style.display = this.veh && this.veh.kind === 'mech' ? 'block' : 'none'; this.tgtEl.style.display = this.veh && this.veh.kind === 'mech' ? 'block' : 'none'; if (this.veh) this.spd.textContent = this.veh.kind === 'mech' ? this.mechHud() : this.veh.kind === 'vtol' ? Math.round(this.veh.st.speed * 3.6) + ' km/h · ' + Math.round(this.veh.st.y - VTOL.clear - this.ground(this.veh.st.x, this.veh.st.z)) + ' m' : Math.round(Math.abs(this.veh.st.v) * 3.6) + ' km/h';
   }
-  dispose() { removeEventListener('keydown', this._key); this.hud?.remove(); this.spd?.remove(); this.cross?.remove(); this.tgtEl?.remove(); removeEventListener('mousedown', this._md); removeEventListener('mouseup', this._mu); removeEventListener('contextmenu', this._cm); this.grp?.removeFromParent(); this.destruct?.rubble?.removeFromParent(); this.fx?.dispose?.(); }
+  dispose() { removeEventListener('keydown', this._key); this.hud?.remove(); this.mhud?.remove(); this.mini?.dispose(); this.spd?.remove(); this.cross?.remove(); this.tgtEl?.remove(); removeEventListener('mousedown', this._md); removeEventListener('mouseup', this._mu); removeEventListener('contextmenu', this._cm); this.grp?.removeFromParent(); this.destruct?.rubble?.removeFromParent(); this.fx?.dispose?.(); }
 }

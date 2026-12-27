@@ -16682,7 +16682,7 @@ function cfStart(){
   if(o.t==null)o.t=(o.slot||0)*360;o.slot=cfSlotOf(o.t);
   let box=cfEl('cf');
   if(!box){box=document.createElement('div');box.id='cf';box.className='cf';document.body.appendChild(box);}
-  box.innerHTML=`<div class="cf-top"><span id="cft"></span><button class="btn sm" data-act="cfmenu">☰ ${TX('Menú · lugares','Menu · places','Menü · Orte')}</button></div>
+  box.innerHTML=`<div class="cf-top"><span id="cft"></span><button class="btn sm" data-act="cfmenu">☰ ${TX('Menú · lugares','Menu · places','Menü · Orte')}</button>${typeof wgCan==='function'&&wgCan()?`<button class="btn" data-act="wgnew">${TX('Ciudad realista 3D','Realistic 3D city','Realistische 3D-Stadt')}</button>`:''}</div>
     <canvas id="cfmm" class="cf-mm" width="200" height="200"></canvas><div class="cf-leg"><i class="g"></i>${TX('abierto','open','offen')} <i class="r"></i>${TX('cerrado','closed','zu')} <i class="j">📄</i>${TX('trabajo','job','Job')} <i class="e">!</i>${TX('contrato','contract','Vertrag')}</div>
     <div class="cf-wp" id="cfwp"></div><div class="cf-pr" id="cfpr" data-act="cfuse"></div><div class="cf-hint" id="cfh">${TX('WASD mover · ratón mirar · clic disparar · R recargar · Mayús correr · E interactuar / coche · Esc menú','WASD move · mouse look · click shoot · R reload · Shift run · E interact / car · Esc menu','WASD · Maus · Klick schießen · R nachladen · Umschalt rennen · E benutzen · Esc Menü')}</div>
     <div class="cf-menu" id="cfmenu" style="display:none"></div><div class="cf-msg" id="cfmsg"></div>
@@ -16732,7 +16732,7 @@ function cfMenu(on){
     return `<button class="cf-row${CF.wp===o?' on':''}" data-act="cfwp" data-i="${CF.marks.indexOf(o)}">${ic}<span><b>${esc(o.name)}</b><small>${sub}</small></span><em>${dist(o)} m</em></button>`;};
   m.innerHTML=`<div class="cf-card"><h3>${esc(SYS[S.loc].n)} · ${cfHM(S.out.t)} · ${CFSLOT[cfSlotOf(S.out.t)]}</h3><p class="sub">${TX('Toca un lugar para marcar la ruta en el minimapa.','Tap a place to mark the route on the minimap.','Tippe einen Ort an, um die Route zu markieren.')}</p>
     <div class="cf-list">${L.map(row).join('')}</div>
-    <div class="btns last"><button class="btn pri" data-act="cfmenu0">${TX('Seguir paseando','Keep walking','Weiter')}</button><button class="btn" data-act="cityx">${TX('Volver a la nave','Back to the ship','Zurück zum Schiff')}</button></div></div>`;
+    <div class="btns last"><button class="btn pri" data-act="cfmenu0">${TX('Seguir paseando','Keep walking','Weiter')}</button><button class="btn" data-act="cityx">${TX('Volver a la nave','Back to the ship','Zurück zum Schiff')}</button>${typeof wgCan==='function'&&wgCan()?`<button class="btn" data-act="wgnew">${TX('Ciudad realista 3D','Realistic 3D city','Realistische 3D-Stadt')}</button>`:''}</div></div>`;
   m.style.display='flex';
 }
 /* ---------- interacción ---------- */
@@ -18381,6 +18381,8 @@ function wgOk(){
   try{if(typeof BT_CITY_HTML!=='string'||BT_CITY_HTML.length<1e5)return false;if(wgPref()==='0')return false;if(typeof mdOff==='function'&&mdOff())return false;
     if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||''))return false;const cv=document.createElement('canvas');return !!(cv.getContext('webgl2')||cv.getContext('webgl'));}catch(e){return false;}
 }
+/* ¿hay ciudad realista disponible (aunque el jugador la haya desactivado)? */
+function wgCan(){const v=wgPref();try{localStorage.removeItem('bt_wgcity');}catch(e){}const ok=wgOk();try{if(v!==null)localStorage.setItem('bt_wgcity',v);}catch(e){}return ok;}
 function wgFaction(){
   const cap=(typeof CAPS!=='undefined')&&CAPS[S.loc];if(cap&&WG_FAC[cap.th])return WG_FAC[cap.th];
   let o=null;try{o=OWN(S.loc);}catch(e){}return WG_FAC[o]||WG_ALL[cfPlaceSeed('f'+S.loc)%WG_ALL.length];
@@ -18450,7 +18452,7 @@ window.addEventListener('message',e=>{
 /* integración: «Salir a la ciudad» usa WorldGen si se puede; cfStop (que llaman trabajos y encargos al aceptar) cierra también esta ciudad */
 {const _cw=cityMap;cityMap=function(){if(wgStart())return;_cw.apply(this,arguments);};}
 {const _cs=cfStop;cfStop=function(){wgStop();return _cs.apply(this,arguments);};}
-Object.assign(ACT,{wgclassic(){wgStop();try{localStorage.setItem('bt_wgcity','0');}catch(e){}cfStart()||cityMap();}});
+Object.assign(ACT,{wgnew(){try{localStorage.removeItem('bt_wgcity');}catch(e){}cfStop();if(!wgStart())cfStart();},wgclassic(){wgStop();try{localStorage.setItem('bt_wgcity','0');}catch(e){}cfStart()||cityMap();}});
 /* ================= negociación por pool de puntos (Field Manual: Mercenaries, pp. 151-158) =================
    Pool = puntos de Dragoons Rating ± 10 % por punto de diferencia entre negociadores (la tirada de tu negociador pesa).
    Se gastan en mejorar derechos sobre la oferta del contratante; ceder en otros devuelve puntos; lo que sobra es prima de firma. */

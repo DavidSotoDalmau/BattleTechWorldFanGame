@@ -12,6 +12,8 @@ function wgOk(){
   try{if(typeof BT_CITY_HTML!=='string'||BT_CITY_HTML.length<1e5)return false;if(wgPref()==='0')return false;if(typeof mdOff==='function'&&mdOff())return false;
     if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||''))return false;const cv=document.createElement('canvas');return !!(cv.getContext('webgl2')||cv.getContext('webgl'));}catch(e){return false;}
 }
+/* ¿hay ciudad realista disponible (aunque el jugador la haya desactivado)? */
+function wgCan(){const v=wgPref();try{localStorage.removeItem('bt_wgcity');}catch(e){}const ok=wgOk();try{if(v!==null)localStorage.setItem('bt_wgcity',v);}catch(e){}return ok;}
 function wgFaction(){
   const cap=(typeof CAPS!=='undefined')&&CAPS[S.loc];if(cap&&WG_FAC[cap.th])return WG_FAC[cap.th];
   let o=null;try{o=OWN(S.loc);}catch(e){}return WG_FAC[o]||WG_ALL[cfPlaceSeed('f'+S.loc)%WG_ALL.length];
@@ -81,4 +83,4 @@ window.addEventListener('message',e=>{
 /* integración: «Salir a la ciudad» usa WorldGen si se puede; cfStop (que llaman trabajos y encargos al aceptar) cierra también esta ciudad */
 {const _cw=cityMap;cityMap=function(){if(wgStart())return;_cw.apply(this,arguments);};}
 {const _cs=cfStop;cfStop=function(){wgStop();return _cs.apply(this,arguments);};}
-Object.assign(ACT,{wgclassic(){wgStop();try{localStorage.setItem('bt_wgcity','0');}catch(e){}cfStart()||cityMap();}});
+Object.assign(ACT,{wgnew(){try{localStorage.removeItem('bt_wgcity');}catch(e){}cfStop();if(!wgStart())cfStart();},wgclassic(){wgStop();try{localStorage.setItem('bt_wgcity','0');}catch(e){}cfStart()||cityMap();}});

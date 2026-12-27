@@ -61,7 +61,7 @@ export class InteriorController {
     if (this.active) this.teardown(); this.setup(b, plan, opt); this.hud.fade(false); this.busy = false; return true;
   }
   setup(b, plan, opt = {}) {
-    const v = this.v; this.b = b; this.plan = plan; this.active = true; this.mats = this.mats || makeMaterials({ mobile: this.mobile });
+    const v = this.v; this.onEnter?.(b, plan); this.b = b; this.plan = plan; this.active = true; this.mats = this.mats || makeMaterials({ mobile: this.mobile });
     this.exitPos = { x: v.pos.x, y: v.pos.y, z: v.pos.z, yaw: v.yaw, pitch: v.pitch }; this.saved = { sun: v.sun.intensity, sunCast: v.sun.castShadow, hemi: v.hemi.intensity, mode: v.mode, sunVis: v.sun.visible };
     this.group = new THREE.Group(); this.group.name = 'interior'; this.group.position.set(b.position.x, b.position.y, b.position.z); this.group.rotation.y = b.rotation; v.scene.add(this.group); v.setCut?.(b);
     this.doors = new DoorSet(plan, this.mats, plan.style); this.occ = new OccSim(plan, plan.seed || 1); this.occMesh = new OccMesh(this.mobile ? 20 : 48); this.group.add(this.occMesh.group); this.occ.setHour(HOURS[v.todKey] ?? 12);
@@ -70,7 +70,9 @@ export class InteriorController {
     if (opt.at) this.walker.place(opt.at.x, opt.at.z, opt.at.y || 0);
     if (opt.floor != null && !opt.at) { /* Pulido 76: acceso por la azotea -> llegas a la escalera de esa planta ('top' = la ultima) */
       const k = opt.floor === 'top' ? plan.nFloors - 1 : Math.max(0, Math.min(plan.nFloors - 1, opt.floor | 0)), f = plan.floor(k), hubId = f.hub && (f.hub.id || f.hub), room = f.rooms.find((r) => r.kind === 'stair') || f.rooms.find((r) => r.id === hubId) || f.rooms[0], R = room.rect;
-      this.walker.place((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, f.y); this.curK = k; this.ensure(k); }
+      const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2; let sx = cx, sz = cz, bd = 1e9; /* el hueco de la escalera no tiene suelo en plantas altas: se coloca en el suelo firme mas cercano (superficie con margen de 1 m) */
+      for (const sf of f.surfaces) { if (sf.room === room.id) continue; const m = Math.min(1, (sf.x1 - sf.x0) / 2 - .05, (sf.z1 - sf.z0) / 2 - .05), qx = Math.max(sf.x0 + m, Math.min(sf.x1 - m, cx)), qz = Math.max(sf.z0 + m, Math.min(sf.z1 - m, cz)), d = Math.hypot(qx - cx, qz - cz); if (d < bd) { bd = d; sx = qx; sz = qz; } }
+      this.walker.place(sx, sz, f.y); this.curK = k; this.ensure(k); }
     const r = b.rotation; this.localYaw = Math.atan2(m.nx, m.nz); /* mirar hacia dentro: forward = (-sin, -cos) = -normal */ v.yaw = this.localYaw + r; v.pitch = 0;
     v.sun.visible = false; v.sun.castShadow = false; v.mode = 'walk'; this.applyLight(); this.hud.show(true); this.hud.prompt(''); this.hud.inv(this.inv); this.hud.msg(plan.info?.svcName || plan.b?.name || ('Interior: ' + b.archetype)); this.syncCam(); this.sync();
   }
@@ -98,10 +100,10 @@ export class InteriorController {
     v.cam.position.copy(v.pos); v.cam.rotation.set(0, v.yaw, 0, 'YXZ');
   }
   teardown() {
-    if (!this.active) return; const v = this.v;
+    if (!this.active) return; const v = this.v, exId = this.b && this.b.id;
     for (const s of this.storeys.values()) s.dispose(); this.storeys.clear(); this.doors?.dispose(); this.occMesh?.dispose(); for (const l of this.lights) l.dispose?.(); this.lights = []; if (this.group) { v.scene.remove(this.group); this.group = null; }
     if (this.saved) { v.setCut?.(null); v.sun.visible = this.saved.sunVis; v.sun.castShadow = this.saved.sunCast; v.hemi.intensity = this.saved.hemi; v.setTod?.(v.todKey); } this.saved = null; this.active = false; this.plan = null; this.b = null; this.doors = null; this.occ = null; this.occMesh = null; this.walker = null;
-    this.hud.prompt(''); this.hud.show(false); this.nearest = null; this.scan = 0;
+    this.hud.prompt(''); this.hud.show(false); this.nearest = null; this.scan = 0; this.onExit?.(exId);
   }
   dispose() { this.teardown(); if (typeof removeEventListener !== 'undefined') removeEventListener('keydown', this._onKey); this.mats && Object.values(this.mats).forEach((m) => m.dispose()); this.mats = null; this.hud.dispose(); }
 
@@ -137,7 +139,7 @@ export class InteriorController {
   interact(down) {
     if (!this.active) { if (!down && this.nearest && !this.busy) this.enter(this.nearest.b.id); return; }
     const c = this.cur; if (!c) return; const f = this.plan.floor(this.curK);
-    if (c.kind === 'item') { c.item.taken = true; this.give({ type: c.item.type, keyId: c.item.keyId, label: c.item.label }); this.hud.msg('Has cogido: ' + c.item.label); this.rebuildFloor(this.curK); return; }
+    if (c.kind === 'item') { c.item.taken = true; this.onItem?.(c.item); this.give({ type: c.item.type, keyId: c.item.keyId, label: c.item.label }); this.hud.msg('Has cogido: ' + c.item.label); this.rebuildFloor(this.curK); return; }
     switch (c.kind) {
       case 'main': this.exitNow(); break;
       case 'exit': this.exitNow(c.door); break;
