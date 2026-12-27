@@ -6,9 +6,14 @@ import { generateWorld } from './world.js';
 import { FACTIONS } from './factions.js';
 import { planSites } from './sites.js';
 import { parseIn, requestOf, interiorAnchor } from './cityProtocol.js';
+import { CITY_PEOPLE, CITY_CARS } from './cityAssets.js';
+import { CROWD_ASSETS } from './crowdAssets.js';
+import { CAR_ASSETS } from './carAssets.js';
+/* Pulido 79: gente y coches con modelo GLB tambien dentro del juego (objetos mutables que el visor lee al cargar el mundo) */
+Object.assign(CROWD_ASSETS, CITY_PEOPLE); Object.assign(CAR_ASSETS, CITY_CARS);
 
 const $ = (id) => document.getElementById(id), post = (m) => { try { parent.postMessage(Object.assign({ bt: m.bt, src: 'btcity' }, m), '*'); } catch (e) { /* sin madre */ } };
-const v = new Viewer($('c')); window.viewer = v; v.noCrowd = true;
+const v = new Viewer($('c')); window.viewer = v; v.noCrowd = false;
 const KC = { poi: '#2fd36a', lm: '#c9a227', job: '#2f6fe0', enc: '#ffd23f', esite: '#ff7a3c', jobsite: '#2f6fe0' }, KI = { job: '📄', enc: '!', esite: '🎯', jobsite: '🎯' };
 let world = null, marks = null, sites = [], objs = [], paused = false, near = null, wasIn = false, anchorObj = null, nameOf = new Map(), openOf = new Map();
 const prompt = document.createElement('div'); prompt.style.cssText = 'position:fixed;left:0;right:0;bottom:64px;text-align:center;font:600 17px system-ui,sans-serif;color:#fff;text-shadow:0 0 5px #000,0 0 10px #000;pointer-events:none'; document.body.appendChild(prompt);

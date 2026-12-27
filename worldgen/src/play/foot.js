@@ -8,6 +8,7 @@ import { buildCrowd } from '../crowd.js';
 import { Sfx } from './sfx.js';
 
 const AMMO_DROP = { pistol: 8, rifle: 20, shotgun: 3 };
+const Z = new THREE.Vector3(0, 0, 1);
 const mats = (() => { let M = null; return () => M || (M = { metal: new THREE.MeshStandardMaterial({ color: '#2a2d33', roughness: .38, metalness: .85 }), poly: new THREE.MeshStandardMaterial({ color: '#17191c', roughness: .7, metalness: .1 }), steel: new THREE.MeshStandardMaterial({ color: '#d4d9e0', roughness: .18, metalness: .95 }), wood: new THREE.MeshStandardMaterial({ color: '#6a452a', roughness: .65, metalness: .05 }), flash: new THREE.MeshBasicMaterial({ color: '#ffd36a' }), glow: new THREE.MeshBasicMaterial({ color: '#7fe6ff' }), skin: new THREE.MeshStandardMaterial({ color: '#c99a78', roughness: .8 }) }); })();
 /* perfil lateral (x = hacia delante, y = arriba) extruido a lo ancho (z) con bisel, orientado para que delante sea +z local */
 const prof = (pts, w, m, bev = .004) => { const sh = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); sh.closePath(); const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 1, curveSegments: 6 }); g.translate(0, 0, -w / 2); g.rotateY(-Math.PI / 2); return new THREE.Mesh(g, m); };
@@ -51,13 +52,13 @@ export class FootCombat {
     this.pl = play; this.owned = new Set(START_WEAPONS); this.guns = {}; for (const id of ORDER) this.guns[id] = new Gun(WEAPONS[id], id === 'pistol' ? 48 : id === 'rifle' ? 90 : 18); this.cur = 'pistol'; this.hp = 100; this.maxHp = 100; this.hurtT = 0; this.sinceHit = 99; this.btn = { l: false, r: false }; this.aiming = false;
     this.sfx = new Sfx(); this.pools = {}; this.enemies = []; this.nextId = 1; this.swing = 0; this.swingKind = 'knife'; this.kills = 0; this.deadT = 0; this.hitMarker = 0; this.fov = 70; this.rnd = Math.random; this.dying = false; this.env = null;
     this.grp = new THREE.Group(); play.grp.add(this.grp); this.hand = null; this.handId = ''; this.buildHud();
-    this._key = (e) => { if (play.active) this.sfx.unlock(); if (!play.active || e.repeat || play.veh) return; if (e.code === 'KeyR') this.reload(); const m = /^Digit([1-5])$/.exec(e.code); if (m) { const id = ORDER.find((q) => WEAPONS[q].key === +m[1]); if (id) this.select(id); } }; addEventListener('keydown', this._key);
+    this._v = new THREE.Vector3(); this._key = (e) => { if (play.active) this.sfx.unlock(); if (!play.active || e.repeat || play.veh) return; if (e.code === 'KeyR') this.reload(); const m = /^Digit([1-5])$/.exec(e.code); if (m) { const id = ORDER.find((q) => WEAPONS[q].key === +m[1]); if (id) this.select(id); } }; addEventListener('keydown', this._key);
   }
   /* modelos GLB animados para los enemigos: una reserva de instancias por tipo (se reparten al aparecer); sin modelos se usa el humanoide de respaldo */
   async init() {
     const pl = this.pl, names = Object.keys(pl.people || {}); for (const kind of Object.keys(ENEMY_KINDS)) { const nm = (PREF[kind] || []).find((n) => names.some((k) => k.endsWith('/' + n + '.glb'))); if (!nm) continue;
       const items = Array.from({ length: 8 }, (_, i) => ({ x: 0, z: 0, hd: 0, mode: 'wait', sp: 0, yo: 0, dy: 0, tilt: 0, hide: true, hsc: .97 + (i % 3) * .035 }));
-      try { const crowd = await buildCrowd(pl.v, items, this.grp, pl.people, pl.faction, { only: nm }); if (crowd) { for (const m of Object.values(crowd.ims)) m.im.material.color.set(TINT[kind]); this.pools[kind] = { crowd, free: items.slice() }; } } catch (e) { console.warn('enemigos', kind, e); } }
+      try { const crowd = await buildCrowd(pl.v, items, this.grp, pl.people, pl.faction, { only: nm, combat: true }); if (crowd) { for (const m of Object.values(crowd.ims)) m.im.material.color.set(TINT[kind]); this.pools[kind] = { crowd, free: items.slice() }; } } catch (e) { console.warn('enemigos', kind, e); } }
   }
   get gun() { return this.guns[this.cur]; }
   select(id) { if (!this.owned.has(id)) { this.pl.say('Aún no tienes: ' + WEAPONS[id].name); return false; } this.cur = id; this.pl.say(WEAPONS[id].name); return true; }
@@ -83,7 +84,7 @@ export class FootCombat {
   alive(tag) { return this.enemies.filter((e) => !e.dead && (!tag || e.tag === tag)); }
   spawnMission(m) { this.clear(m.id); for (const s of m.spawns || []) { const q = { x: s.x, y: 0, z: s.z }; this.pl.v.collide(q, .6); this.spawn(s.kind, q.x, q.z, m.id).hd = s.hd || 0; } }
   /* ---- daño recibido ---- */
-  hurt(dmg, from) { if (this.hp <= 0) return; const k = this.pl.veh ? .35 : 1; this.hp = Math.max(0, this.hp - dmg * k); this.sinceHit = 0; this.sfx.hurt(); this.vig.style.opacity = Math.min(.95, .35 + dmg / 25); setTimeout(() => { this.vig.style.opacity = this.hp < 30 ? .35 : 0; }, 180); if (this.hp <= 0) this.die(); void from; }
+  hurt(dmg, from) { if (this.hp <= 0) return; const k = this.pl.veh ? .35 : 1; this.hp = Math.max(0, this.hp - dmg * k); this.sinceHit = 0; this.hitAnim = .3; this.sfx.hurt(); this.vig.style.opacity = Math.min(.95, .35 + dmg / 25); setTimeout(() => { this.vig.style.opacity = this.hp < 30 ? .35 : 0; }, 180); if (this.hp <= 0) this.die(); void from; }
   die() { this.dying = true; this.deadT = 2.2; this.btn.l = this.btn.r = false; this.pl.say('Has caído…'); }
   revive() { this.hp = this.maxHp; this.dying = false; this.sinceHit = 99; this.vig.style.opacity = 0; for (const e of this.enemies) if (!e.dead) { e.state = 'idle'; } this.pl.onFootDeath && this.pl.onFootDeath(); }
   /* ---- armas ---- */
@@ -105,7 +106,7 @@ export class FootCombat {
   }
   melee() {
     const pl = this.pl, def = this.gun.def, p = pl.p; p.hd = pl.camYaw + Math.PI; this.sfx.whoosh(def.id === 'sword'); this.swing = def.rate * .7; this.swingKind = def.id; const hits = meleeTargets(p, p.hd, this.enemies, def.reach, def.arc).slice(0, def.id === 'sword' ? 2 : 1);
-    for (const e of hits) { const back = backstab(p, e), dmg = def.dmg * (back ? (def.stab || 1) * 1.8 : 1); const dead = e.hit(dmg); this.hitMarker = .2; this.sfx.hit(true); pl.fx.spark(e.x, e.y + 1.2, e.z, 3, .6); if (back && !dead) pl.say('¡Golpe por la espalda!'); if (dead) this.onKill(e); }
+    for (const e of hits) { const back = backstab(p, e), quiet = e.state === 'idle', dmg = def.dmg * (quiet ? 4 : back ? (def.stab || 1) * 1.8 : 1); const dead = e.hit(dmg); if (quiet && dead) pl.say('Eliminación silenciosa'); this.hitMarker = .2; this.sfx.hit(true); pl.fx.spark(e.x, e.y + 1.2, e.z, 3, .6); if (back && !dead) pl.say('¡Golpe por la espalda!'); if (dead) this.onKill(e); }
     if (!hits.length) { /* golpe al aire: pequeña chispa si hay pared delante */ }
   }
   onKill(e) { this.kills++; const ids = [...this.owned].filter((q) => AMMO_DROP[q]); for (const id of ids) this.guns[id].addAmmo(Math.max(1, Math.round(AMMO_DROP[id] * (.5 + Math.random() * .5)))); this.pl.onEnemyKilled && this.pl.onEnemyKilled(e); }
@@ -122,29 +123,43 @@ export class FootCombat {
     this.swing = Math.max(0, this.swing - dt); this.flash = Math.max(0, (this.flash || 0) - dt); this.recoil = Math.max(0, (this.recoil || 0) - dt * .4); this.hitMarker = Math.max(0, this.hitMarker - dt);
     /* camara: acerca y cierra el campo al apuntar */
     const tf = this.aiming ? (def.id === 'rifle' ? 46 : 56) : 70; this.fov += (tf - this.fov) * Math.min(1, 12 * dt); if (Math.abs(v.cam.fov - this.fov) > .05) { v.cam.fov = this.fov; v.cam.updateProjectionMatrix(); }
-    this.updateEnemies(dt); for (const q of Object.values(this.pools)) q.crowd.update(dt); this.updateHand(); this.updateHud(busy);
+    this.playerClip(dt); this.updateEnemies(dt); for (const q of Object.values(this.pools)) q.crowd.update(dt); this.updateHand(); this.updateHud(busy);
   }
   updateEnemies(dt) {
     const pl = this.pl, p = pl.p, v = pl.v; if (!this.env) this.env = { ground: pl.ground, collide: (q, r) => { v.collide(q, r); const L = pl.half; q.x = Math.max(pl.cx - L + 1, Math.min(pl.cx + L - 1, q.x)); q.z = Math.max(pl.cz - L + 1, Math.min(pl.cz + L - 1, q.z)); }, rnd: () => this.rnd(),
       blocked: (a, b) => { const e = this.env.cur; if (e) { if (e._bk && e._bk.t > 0) return e._bk.v; } const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) || 1, h = pl.destruct.raycast(a, { x: dx / L, y: dy / L, z: dz / L }, L); const r = !!(h && h.t < L - 1); if (e) e._bk = { t: .25, v: r }; return r; },
       onShoot: (e, ok, dmg) => { const a = e.head, tgt = { x: p.x + (ok ? 0 : (this.rnd() - .5) * 3), y: p.y + 1.2 + (ok ? 0 : (this.rnd() - .5) * 1.5), z: p.z + (ok ? 0 : (this.rnd() - .5) * 3) }; pl.fx.beam(a, tgt, '#ff7a5a', .06); const dd = Math.hypot(e.x - p.x, e.z - p.z); this.sfx.shot(e.kind === 'trooper' ? 'rifle' : 'pistol', Math.max(.15, 1 - dd / 70)); if (ok) this.hurt(dmg, e); },
-      onMelee: (e, dmg) => { this.hurt(dmg, e); } };
-    const st = { x: p.x, y: p.y, z: p.z, hp: this.hp, sneak: false };
-    for (const e of this.enemies) { if (e._bk) e._bk.t -= dt; this.env.cur = e; e.step(dt, st, this.env); this.poseEnemy(e, dt); }
+      onMelee: (e, dmg) => { this.hurt(dmg, e); },
+      los: (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) || 1, h = pl.destruct.raycast(a, { x: dx / L, y: dy / L, z: dz / L }, L); return !!(h && h.t < L - 1); },
+      /* cobertura: el punto cercano (hasta 15 m) que un edificio oculta de la vista del jugador, no demasiado lejos de el y sin salirse del trozo */
+      findCover: (e, pp) => { const eye = { x: pp.x, y: pp.y + 1.4, z: pp.z }; let best = null, bs = 1e9; for (const R of [5, 9, 14]) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + e.slot, q = { x: e.x + Math.cos(a) * R, y: 0, z: e.z + Math.sin(a) * R }; const x0 = q.x, z0 = q.z; v.collide(q, .5); if (Math.hypot(q.x - x0, q.z - z0) > .5) continue; if (Math.abs(q.x - pl.cx) > pl.half - 2 || Math.abs(q.z - pl.cz) > pl.half - 2) continue; const dp = Math.hypot(q.x - pp.x, q.z - pp.z); if (dp < 7 || dp > e.k.ranged.range * .9) continue; q.y = pl.ground(q.x, q.z); if (!this.env.los({ x: q.x, y: q.y + 1.4, z: q.z }, eye)) continue; const sc = R + dp * .15 + Math.abs(Math.atan2(q.x - e.x, q.z - e.z) - e.hd) * .5; if (sc < bs) { bs = sc; best = q; } } return best; } };
+    const k = pl.v.keys || {}, st = { x: p.x, y: p.y, z: p.z, hp: this.hp, sneak: !pl.veh && !!(k.ControlLeft || k.KeyC) && !this.btn.l };
+    for (const e of this.enemies) { if (e._bk) e._bk.t -= dt; this.env.cur = e; e.step(dt, st, this.env); if (e.state === 'idle') e.shout = false; else if (!e.shout && !e.dead) { e.shout = true; for (const o of this.enemies) if (!o.dead && o.state === 'idle' && Math.hypot(o.x - e.x, o.z - e.z) < 28) o.state = 'chase'; } this.poseEnemy(e, dt); }
     for (let i = this.enemies.length - 1; i >= 0; i--) { const e = this.enemies[i]; if (e.dead && e.deadT > 9) { this.release(e); this.enemies.splice(i, 1); } }
   }
   poseEnemy(e, dt) {
     const it = e.it, f = (c) => Math.sin(e.hd) * c, r = (c) => Math.cos(e.hd) * c;
-    if (it) { it.x = e.x; it.z = e.z; it.hd = e.hd; it.mode = e.dead || e.speed < .3 ? 'wait' : 'walk'; it.sp = Math.max(.9, e.speed * .9); const t = e.dead ? Math.min(1, e.deadT / .5) : 0; it.tilt = -Math.PI / 2 * t * t; it.dy = .1 * t;
-      const w = e.wm; if (w) { w.visible = !e.dead || e.deadT < .5; w.rotation.order = 'YXZ'; w.rotation.y = e.hd; w.rotation.x = e.k.ranged ? 0 : -.4 + (e.swing > 0 ? 1.4 * (e.swing / .25) : 0); w.position.set(e.x + f(.36) + r(.27), e.y + (e.k.ranged ? 1.12 : .95), e.z + r(.36) - f(.27)); const fl = w.getObjectByName('flash'); if (fl) fl.visible = e.shot > 0; if (e.dead) w.position.y = e.y + .2; } return; }
+    if (it) { it.x = e.x; it.z = e.z; it.hd = e.hd; it.mode = e.dead || e.speed < .3 ? 'wait' : 'walk'; it.sp = Math.max(.9, e.speed * .9); it.tilt = 0; it.dy = 0;
+      if (e.dead) { it.clip = 'die'; it.ct = Math.min(1, e.deadT / .9); } else if (e.swing > 0) { it.clip = 'swing'; it.ct = 1 - e.swing / .25; } else if (e.hitT > 0) { it.clip = 'hit'; it.ct = 1 - e.hitT / .3; } else if (e.k.ranged && e.state !== 'idle') { it.clip = e.kind === 'trooper' ? 'aim2' : 'aim1'; it.ct = 0; } else it.clip = null;
+      const w = e.wm; if (w) { w.rotation.order = 'YXZ'; const hp = e.pool.crowd.handAt && e.pool.crowd.handAt(it, this._h || (this._h = {}));
+        if (e.dead) { w.visible = true; w.position.set(e.x + r(.5) + f(.2), e.y + .06, e.z - f(.5) + r(.2)); w.rotation.set(0, e.hd + 1, 0); w.quaternion.setFromEuler(w.rotation); }
+        else if (hp) { w.visible = true; this.place(w, hp); } else { w.position.set(e.x + f(.36) + r(.27), e.y + (e.k.ranged ? 1.12 : .95), e.z + r(.36) - f(.27)); w.rotation.y = e.hd; w.rotation.x = 0; }
+        const fl = w.getObjectByName('flash'); if (fl) fl.visible = e.shot > 0; } return; }
     const m = e.mesh, u = m.userData; m.position.set(e.x, e.y, e.z); m.rotation.y = e.hd;
     if (e.dead) { const t = Math.min(1, e.deadT / .45); m.rotation.x = -Math.PI / 2 * t * t; m.position.y = e.y + .2 * t; return; }
     const w = Math.sin(e.t * 9) * Math.min(1, e.speed / 3) * .7; u.legL.rotation.x = w; u.legR.rotation.x = -w; u.armL.rotation.x = -w * .8; if (!e.k.ranged) u.armR.rotation.x = w * .8 + (e.swing > 0 ? -1.6 * (e.swing / .25) : 0);
     if (u.wm) { const fl = u.wm.getObjectByName('flash'); if (fl) fl.visible = e.shot > 0; } u.body.emissive?.setHex(e.flash > 0 ? 0xaa3322 : 0); void dt;
   }
+  /* pega un arma a la mano del modelo: origen en la mano, +z a lo largo del antebrazo (pitch opcional para apuntar con la camara) */
+  place(w, h, pitch = null) { let dx = h.dx, dy = h.dy, dz = h.dz; if (pitch !== null) { const hl = Math.hypot(dx, dz) || 1; dy = Math.tan(pitch) * hl; } const l = Math.hypot(dx, dy, dz) || 1; w.position.set(h.x, h.y, h.z); w.quaternion.setFromUnitVectors(Z, this._v.set(dx / l, dy / l, dz / l)); }
+  playerClip(dt) {
+    const pl = this.pl, it = pl.item; if (!it || !pl.crowd) return; const def = this.gun.def, busy = pl.veh || (pl.v.interior && pl.v.interior.active); this.hitAnim = Math.max(0, (this.hitAnim || 0) - dt);
+    if (this.dying) { it.clip = 'die'; it.ct = Math.min(1, (2.2 - Math.max(0, this.deadT)) / .9); } else if (busy) it.clip = null;
+    else if (this.swing > 0 && def.melee) { it.clip = 'swing'; it.ct = 1 - this.swing / (def.rate * .7); } else if (this.hitAnim > 0) { it.clip = 'hit'; it.ct = 1 - this.hitAnim / .3; } else if (!def.melee) { it.clip = def.id === 'pistol' ? 'aim1' : 'aim2'; it.ct = 0; } else it.clip = null;
+  }
   updateHand() {
     const pl = this.pl, p = pl.p, busy = pl.veh || (pl.v.interior && pl.v.interior.active) || this.dying; if (this.handId !== this.cur) { this.hand?.removeFromParent(); this.hand = weaponMesh(this.cur); this.grp.add(this.hand); this.handId = this.cur; }
-    const h = this.hand; h.visible = !busy; if (busy) return; const hd = p.hd, def = WEAPONS[this.cur], pitch = pl.camPitch;
+    const h = this.hand; h.visible = !busy; if (busy) return; const ha = pl.crowd && pl.crowd.handAt && pl.crowd.handAt(pl.item, this._hp || (this._hp = {})); if (ha) { this.place(h, ha, WEAPONS[this.cur].melee ? null : (this.aiming || this.btn.l ? pl.camPitch : pl.camPitch * .3)); const f2 = h.getObjectByName('flash'); if (f2) f2.visible = this.flash > 0; return; } const hd = p.hd, def = WEAPONS[this.cur], pitch = pl.camPitch;
     h.position.set(p.x + Math.sin(hd) * .38 + Math.cos(hd) * .26, p.y + 1.2, p.z + Math.cos(hd) * .38 - Math.sin(hd) * .26 + 0); h.rotation.order = 'YXZ'; h.rotation.y = hd; h.rotation.x = 0;
     if (!def.melee) { h.rotation.x = -(this.aiming || this.btn.l ? pitch : pitch * .3) - (this.recoil || 0) * 3; h.position.y = p.y + (this.aiming ? 1.38 : 1.2); }
     else if (this.swing > 0) { const t = 1 - this.swing / (def.rate * .7); if (def.id === 'sword') { h.rotation.x = -1.3 + t * 2.6; h.rotation.z = .5 - t; } else { h.position.x += Math.sin(hd) * Math.sin(t * Math.PI) * .5; h.position.z += Math.cos(hd) * Math.sin(t * Math.PI) * .5; } } else { h.rotation.x = .35; }

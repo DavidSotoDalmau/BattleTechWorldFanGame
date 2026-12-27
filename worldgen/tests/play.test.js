@@ -164,7 +164,7 @@ describe('enemigos con modelo GLB (reserva de instancias)', () => {
     const a = f.spawn('thug', pl.p.x + 6, pl.p.z, 'm'), b = f.spawn('thug', pl.p.x + 9, pl.p.z, 'm'), c = f.spawn('thug', pl.p.x + 12, pl.p.z, 'm');
     expect(a.it && b.it).toBeTruthy(); expect(c.it).toBeFalsy(); expect(c.mesh).toBeTruthy(); expect(a.it.hide).toBe(false); expect(a.wm).toBeTruthy();
     a.state = 'chase'; for (let i = 0; i < 3; i++) f.update(.1); expect(a.it.mode).toBe('walk'); for (let i = 0; i < 17; i++) f.update(.1); expect(a.it.x).toBeCloseTo(a.x, 5); expect(ups).toBeGreaterThan(0);
-    a.hit(1e4); f.onKill(a); for (let i = 0; i < 8; i++) f.update(.1); expect(a.it.tilt).toBeLessThan(-1.4); expect(a.it.mode).toBe('wait');
+    a.hit(1e4); f.onKill(a); for (let i = 0; i < 12; i++) f.update(.1); expect(a.it.clip).toBe('die'); expect(a.it.ct).toBe(1); expect(a.it.mode).toBe('wait');
     f.clear('m'); expect(f.pools.thug.free.length).toBe(2); expect(items.every((q) => q.hide)).toBe(true); expect(f.enemies.length).toBe(0);
   });
 });

@@ -31,7 +31,7 @@ export class Play {
     const v = this.v, w = v.world, s = w.spawns.player; this.cx = this.whole ? 0 : s.x; this.cz = this.whole ? 0 : s.z; this.half = this.whole ? w.terrain.size / 2 - 6 : SLICE_HALF; const ground = (x, z) => w.terrain.heightAt(x, z); this.ground = ground;
     /* persona: un modelo GLB riggeado con la animacion de caminar horneada (misma maquinaria que la multitud) */
     this.item = { x: s.x, z: s.z, hd: 0, mode: 'wait', sp: 0, yo: 0, dy: 0 }; const grp = new THREE.Group(); v.scene.add(grp); this.grp = grp;
-    try { this.crowd = await buildCrowd(v, [this.item], grp, this.people, this.faction, { only: this.person }); } catch (e) { console.warn('play: persona', e); }
+    try { this.crowd = await buildCrowd(v, [this.item], grp, this.people, this.faction, { only: this.person, combat: true }); } catch (e) { console.warn('play: persona', e); }
     if (!this.crowd) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.3, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: '#d9a441' })); m.position.y = .85; this.fallback = new THREE.Group(); this.fallback.add(m); grp.add(this.fallback); }
     /* coches */
     const V = await loadCarVariants(this.cars, this.carMeta); const list = Object.values(V).flat(); this.carList = list;

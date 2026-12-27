@@ -54,3 +54,19 @@ describe('mallas de armas (sin cajas)', () => {
     for (const [id, [lo, hi]] of Object.entries(L)) { const g = weaponMesh(id); g.traverse((o) => { if (o.isMesh) expect(o.geometry.type).not.toBe('BoxGeometry'); }); const b = new THREE.Box3().setFromObject(g, true); const len = b.max.z - b.min.z; expect(Number.isFinite(len)).toBe(true); expect(len).toBeGreaterThan(lo); expect(len).toBeLessThan(hi); expect(b.max.z).toBeGreaterThan(Math.abs(b.min.z) * .8); expect(b.max.x - b.min.x).toBeLessThan(.3); }
   });
 });
+
+describe('IA: coberturas, fuego en rafagas y abanico', () => {
+  const mkEnv = (o = {}) => ({ ground: () => 0, collide() {}, blocked: () => false, rnd: () => .1, onShoot(e, ok, dmg) { this.shots.push(1); }, onMelee() {}, shots: [], ...o });
+  it('tras una rafaga o un impacto el tirador corre a cubierto, espera y vuelve a asomar', () => {
+    const e = new Enemy('gunner', 0, 0, 0, 'g1'), cover = { x: 6, y: 0, z: 0 }; let asked = 0; const env = mkEnv({ findCover: () => { asked++; return cover; } }), pl = { x: 0, y: 0, z: 25, hp: 100 };
+    e.state = 'chase'; let sawCover = false; for (let i = 0; i < 400; i++) { e.step(1 / 30, pl, env); if (e.state === 'cover') sawCover = true; } expect(sawCover).toBe(true); expect(asked).toBeGreaterThan(0); expect(env.shots.length).toBeGreaterThan(3);
+    const f = new Enemy('gunner', 0, 0, 0, 'g2'); f.state = 'chase'; f.hit(5); const env2 = mkEnv({ findCover: () => cover }); for (let i = 0; i < 20; i++) f.step(1 / 30, pl, env2); expect(f.state).toBe('cover'); for (let i = 0; i < 150; i++) f.step(1 / 30, pl, env2); expect(Math.hypot(f.x - cover.x, f.z - cover.z)).toBeLessThan(1.2); for (let i = 0; i < 150; i++) f.step(1 / 30, pl, env2); expect(f.state).toBe('chase');
+  });
+  it('sin cobertura sigue disparando y los soldados se reparten en abanico segun su hueco', () => {
+    const e = new Enemy('trooper', 0, 0, 0, 't1'), env = mkEnv({ findCover: () => null }), pl = { x: 0, y: 0, z: 40, hp: 100 }; e.state = 'chase'; for (let i = 0; i < 90; i++) e.step(1 / 30, pl, env); expect(e.state).toBe('chase'); expect(env.shots.length).toBeGreaterThan(3);
+    const a = new Enemy('thug', 0, 0, 0, 'aa'), b = new Enemy('thug', 0, 0, 0, 'bb'); expect(a.slot).not.toBe(b.slot); a.state = b.state = 'chase'; const ev = mkEnv(); for (let i = 0; i < 150; i++) { a.step(1 / 30, { x: 0, y: 0, z: 50, hp: 100 }, ev); b.step(1 / 30, { x: 0, y: 0, z: 50, hp: 100 }, ev); } expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(1);
+  });
+  it('en sigilo el radio de deteccion se reduce a la mitad', () => {
+    const e = new Enemy('thug', 0, 0, 0, 's'), ev = mkEnv(); e.step(.1, { x: 0, y: 0, z: 25, hp: 100, sneak: true }, ev); expect(e.state).toBe('idle'); e.step(.1, { x: 0, y: 0, z: 25, hp: 100, sneak: false }, ev); expect(e.state).toBe('chase');
+  });
+});
