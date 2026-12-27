@@ -68,7 +68,11 @@ export const CAT = {
   reception: () => ({ w: 3.0, d: 1.0, h: 1.1, P: [b(0, 0, 0, 3.0, 1.05, 1.0, 'wood'), b(0, 1.05, 0, 3.1, .05, 1.1, 'stone'), b(-.6, 1.1, -.1, .4, .3, .04, 'dark'), e(-.6, 1.12, -.08, .36, .26, .01, 'glass')], computer: true, desk: true }),
   directory: () => ({ w: .9, d: .1, h: 1.7, wallH: 0, P: [b(0, 0, 0, .9, 1.7, .08, 'dark'), e(0, .3, .05, .78, 1.1, .01, 'glass')], lore: true }),
   /* ---- comercio / ocio ---- */
-  shelf_shop: () => ({ w: 1.5, d: .5, h: 1.8, P: [b(0, 0, 0, 1.5, 1.8, .5, 'metal'), ...[.3, .75, 1.2, 1.6].flatMap((y, i) => [b(-.35, y, 0, .5, .3, .4, ['red', 'fabric', 'green', 'gold'][i]), b(.3, y, 0, .6, .25, .4, ['white', 'fabric2', 'red', 'fabric'][i])])], goods: true }),
+  /* Pulido 87: estanteria abierta (antes un bloque macizo con los productos DENTRO: solo se veian cubos grises). Fondo, montantes, baldas y productos de distintos tamanos en el frente. */
+  shelf_shop: () => { const R = ['red', 'fabric', 'green', 'gold', 'white', 'fabric2', 'accent', 'wood'], P = [b(0, 0, -.23, 1.5, 1.8, .04, 'metal'), b(-.73, 0, 0, .05, 1.8, .5, 'metal'), b(.73, 0, 0, .05, 1.8, .5, 'metal'), b(0, 1.78, 0, 1.5, .04, .5, 'metal')];
+    [.1, .52, .94, 1.36].forEach((y, i) => { P.push(b(0, y, 0, 1.42, .03, .46, 'metal'));
+      const it = [[-.5, .3, .26 + (i % 2) * .06], [-.14, .24, .3 - (i % 3) * .04], [.2, .36, .22 + (i % 2) * .08], [.55, .22, .28]]; it.forEach(([x, w, h], k) => { P.push(b(x, y + .03, .03, w, h, .3, R[(i * 3 + k * 2) % R.length])); if (h > .26) P.push(b(x, y + .03 + h, .03, w * .6, .03, .22, R[(i + k + 3) % R.length])); }); });
+    return { w: 1.5, d: .5, h: 1.8, P, goods: true }; },
   counter: () => ({ w: 1.8, d: .7, h: 1.1, P: [b(0, 0, 0, 1.8, 1.0, .7, 'wood'), b(0, 1.0, 0, 1.9, .05, .8, 'stone'), b(.5, 1.05, 0, .35, .25, .3, 'dark'), b(-.5, 1.05, .1, .3, .04, .2, 'gold')], register: true }),
   rack: () => ({ w: 1.6, d: .5, h: 1.7, P: [c(-.75, 0, 0, .05, 1.7, 'metal'), c(.75, 0, 0, .05, 1.7, 'metal'), b(0, 1.6, 0, 1.6, .04, .04, 'metal'), ...[-.6, -.3, 0, .3, .6].map((x, i) => b(x, .5, 0, .08, 1.1, .4, ['red', 'fabric', 'fabric2', 'green', 'white'][i]))], goods: true }),
   display: () => ({ w: 1.4, d: .6, h: 1.1, P: [b(0, 0, 0, 1.4, .6, .6, 'wood'), b(0, .6, 0, 1.4, .5, .6, 'glass', .8), e(0, .62, 0, 1.2, .02, .5)], goods: true }),

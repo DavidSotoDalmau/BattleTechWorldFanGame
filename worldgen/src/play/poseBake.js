@@ -37,26 +37,35 @@ export const POSES = {
     spinBone(B.LeftUpLeg, AX, -.35 * s); spinBone(B.RightUpLeg, AX, -.25 * s); spinBone(B.LeftLeg, AX, .5 * s); spinBone(B.RightLeg, AX, .4 * s);
     setArm(B, 'Right', n3(-.9, -.15 * k, -.2 - .25 * k), n3(-.9, -.1, -.25)); setArm(B, 'Left', n3(.9, -.15 * k, -.2 - .25 * k), n3(.9, -.1, -.25)); },
 };
+/* Pulido 87: poses de INTERIOR (gente sentada, trabajando, rezando, durmiendo) horneadas como clips de 1 fotograma. Mismos huesos Mixamo. */
+POSES.sit = (B) => { for (const sd of ['Left', 'Right']) { spinBone(B[sd + 'UpLeg'], AX, -1.42); spinBone(B[sd + 'Leg'], AX, 1.5); } setArm(B, 'Right', n3(-.12, -.9, .25), n3(-.05, -.5, .85)); setArm(B, 'Left', n3(.12, -.9, .25), n3(.05, -.5, .85)); };
+POSES.work = (B) => { for (const sd of ['Left', 'Right']) { spinBone(B[sd + 'UpLeg'], AX, -1.42); spinBone(B[sd + 'Leg'], AX, 1.5); } spinBone(B.Spine, AX, .12); setArm(B, 'Right', n3(-.14, -.75, .55), n3(.04, -.12, 1)); setArm(B, 'Left', n3(.14, -.75, .55), n3(-.04, -.12, 1)); };
+POSES.pray = (B) => { for (const sd of ['Left', 'Right']) { spinBone(B[sd + 'UpLeg'], AX, -.08); spinBone(B[sd + 'Leg'], AX, 2.75); } spinBone(B.Spine, AX, .3); setArm(B, 'Right', n3(-.1, -.6, .8), n3(.45, .2, 1)); setArm(B, 'Left', n3(.1, -.6, .8), n3(-.45, .2, 1)); };
+POSES.sleep = (B) => { setArm(B, 'Right', n3(-.2, -1, 0), n3(-.12, -1, .08)); setArm(B, 'Left', n3(.2, -1, 0), n3(.12, -1, .08)); };
+export const CLIPS_INT = [['sit', 1, false], ['work', 1, false], ['pray', 1, false], ['sleep', 1, false]];
 export const CLIPS = [['aim1', 16, true], ['aim2', 16, true], ['swing', 12, false], ['hit', 6, false], ['die', 18, false]];
 
 /* hornea los clips extra: devuelve { data (Float32Array RGBA con V*total fotogramas), clips: {name:{start,count,loop,sync,track}}, walkTrack } */
-export function bakeExtra(gltf, mesh, walkClip, walkFrames, base, corrOn = false) {
+export function bakeExtra(gltf, mesh, walkClip, walkFrames, base, corrOn = false, list = CLIPS) {
   const B = findBones(gltf.scene); if (!B.RightHand || !B.Spine || !B.Hips) return null;
   const mixer = new THREE.AnimationMixer(gltf.scene); mixer.clipAction(walkClip).play(); const pos = mesh.geometry.attributes.position, V = pos.count, v3 = new THREE.Vector3();
-  const total = CLIPS.reduce((a, c) => a + c[1], 0), data = new Float32Array(V * total * 4), clips = {}, minY = base.minY; let at = 0;
+  const total = list.reduce((a, c) => a + c[1], 0), data = new Float32Array(V * total * 4), clips = {}, minY = base.minY; let at = 0;
   const hand = () => { const h = B.RightHand.getWorldPosition(new THREE.Vector3()), f = B.RightForeArm.getWorldPosition(new THREE.Vector3()); const d = h.clone().sub(f).normalize(); return [h.x, h.y - minY, h.z, d.x, d.y, d.z]; };
   let hip0 = null; const hipRef = (() => { mixer.setTime(0); gltf.scene.updateMatrixWorld(true); return B.Hips.getWorldPosition(new THREE.Vector3()); })();
   /* AnimationMixer solo reescribe un hueso si su valor cambio entre llamadas, asi que las poses forzadas se quedarian pegadas: se guarda cada fotograma limpio del ciclo y se restaura a mano */
   const bones = []; gltf.scene.traverse((o) => { if (o.isBone) bones.push(o); }); const snap = [];
   for (let f = 0; f < walkFrames; f++) { mixer.setTime(f / walkFrames * walkClip.duration); gltf.scene.updateMatrixWorld(true); snap.push(bones.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()])); }
   const walkAt = (t) => { const f = Math.round(t / walkClip.duration * walkFrames) % walkFrames; bones.forEach((b, i) => { b.position.copy(snap[f][i][0]); b.quaternion.copy(snap[f][i][1]); b.scale.copy(snap[f][i][2]); }); gltf.scene.updateMatrixWorld(true); };
-  for (const [name, count, loop] of CLIPS) {
+  for (const [name, count, loop] of list) {
     const track = new Float32Array(count * 6); clips[name] = { start: walkFrames + at, count, loop, sync: name.startsWith('aim'), track };
     for (let f = 0; f < count; f++) {
       const t = count > 1 ? f / (count - 1) : 0; walkAt((name.startsWith('aim') ? f / count : 0) * walkClip.duration); const rest = armDir(B, 'Right'), hp = B.Hips.getWorldPosition(new THREE.Vector3()); if (f === 0) hip0 = hip0 || (name.startsWith('aim') ? hp.clone() : null); const dx = corrOn && name.startsWith('aim') && hip0 ? hp.x - hipRef.x : 0, dz = corrOn && name.startsWith('aim') && hip0 ? hp.z - hipRef.z : 0;
       POSES[name](B, name.startsWith('aim') ? 0 : t, rest); gltf.scene.updateMatrixWorld(true); mesh.skeleton.update(); { const hh = hand(); hh[0] -= dx; hh[2] -= dz; track.set(hh, f * 6); }
       let low = 1e9; const o0 = (at + f) * V * 4, P = []; for (let v = 0; v < V; v++) { v3.fromBufferAttribute(pos, v); mesh.applyBoneTransform(v, v3); v3.applyMatrix4(mesh.matrixWorld); P.push(v3.x - dx, v3.y, v3.z - dz); }
       if (name === 'die') { const th = -Math.PI / 2 * sm((t - .2) / .75), c = Math.cos(th), s = Math.sin(th), cy = minY, ys = []; for (let v = 0; v < V; v++) { const y = P[v * 3 + 1] - cy, z = P[v * 3 + 2]; const y2 = y * c - z * s, z2 = y * s + z * c; P[v * 3 + 1] = y2 + cy; P[v * 3 + 2] = z2; low = Math.min(low, y2 + cy); } const lift = Math.max(0, minY - low); for (let v = 0; v < V; v++) P[v * 3 + 1] += lift; }
+      if (name === 'sit' || name === 'work') { const hy = B.Hips.getWorldPosition(new THREE.Vector3()).y, sc = 1.75 / (base.height || 1.75), sh = minY + .46 / sc - hy; for (let v = 0; v < V; v++) P[v * 3 + 1] += sh; }
+      if (name === 'pray') { let lo = 1e9; for (let v = 0; v < V; v++) lo = Math.min(lo, P[v * 3 + 1]); for (let v = 0; v < V; v++) P[v * 3 + 1] += minY - lo; }
+      if (name === 'sleep') { let lo = 1e9; for (let v = 0; v < V; v++) { const y = P[v * 3 + 1] - minY, z = P[v * 3 + 2]; P[v * 3 + 1] = z + minY; P[v * 3 + 2] = -y; lo = Math.min(lo, z + minY); } for (let v = 0; v < V; v++) P[v * 3 + 1] += minY - lo; }
       for (let v = 0; v < V; v++) { const o = o0 + v * 4; data[o] = P[v * 3]; data[o + 1] = P[v * 3 + 1]; data[o + 2] = P[v * 3 + 2]; }
     }
     at += count;

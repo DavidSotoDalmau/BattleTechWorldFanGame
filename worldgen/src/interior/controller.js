@@ -8,6 +8,7 @@ import { shopUnits } from './units.js';
 import { Walker, pickInteract, EYE } from './collide.js';
 import { buildStorey, makeMaterials, setRoomLight, DoorSet, OccMesh } from './mesh.js';
 import { OccSim, HOURS } from './sim.js';
+import { GlbOcc, hasGlbPeople } from './glbOcc.js';
 import { noWindows } from './program.js';
 
 const MAX_LIGHTS = 6;
@@ -65,6 +66,7 @@ export class InteriorController {
     this.exitPos = { x: v.pos.x, y: v.pos.y, z: v.pos.z, yaw: v.yaw, pitch: v.pitch }; this.saved = { sun: v.sun.intensity, sunCast: v.sun.castShadow, hemi: v.hemi.intensity, mode: v.mode, sunVis: v.sun.visible };
     this.group = new THREE.Group(); this.group.name = 'interior'; this.group.position.set(b.position.x, b.position.y, b.position.z); this.group.rotation.y = b.rotation; v.scene.add(this.group); v.setCut?.(b);
     this.doors = new DoorSet(plan, this.mats, plan.style); this.occ = new OccSim(plan, plan.seed || 1); this.occMesh = new OccMesh(this.mobile ? 20 : 48); this.group.add(this.occMesh.group); this.occ.setHour(HOURS[v.todKey] ?? 12);
+    this.glbOcc = null; if (!this.mobile && hasGlbPeople()) { const go = new GlbOcc(48); this.group.add(go.group); this.glbOcc = go; go.build((v.world && v.world.faction) || 'marik').then((r) => { if (r && this.glbOcc === go) this.occMesh.group.visible = false; }).catch((e) => { console.warn('interior: personas GLB', e); }); } /* Pulido 87 */
     for (let i = 0; i < MAX_LIGHTS; i++) { const l = new THREE.PointLight(0xffe2b0, 0, 11, 1.6); l.position.set(0, -50, 0); this.group.add(l); this.lights.push(l); }
     this.walker = new Walker(plan); const m = plan.main, x = m.x - m.nx * 1.0, z = m.z - m.nz * 1.0; this.walker.place(x, z, 0); this.curK = 0; this.ensure(0);
     if (opt.at) this.walker.place(opt.at.x, opt.at.z, opt.at.y || 0);
@@ -101,7 +103,7 @@ export class InteriorController {
   }
   teardown() {
     if (!this.active) return; const v = this.v, exId = this.b && this.b.id;
-    for (const s of this.storeys.values()) s.dispose(); this.storeys.clear(); this.doors?.dispose(); this.occMesh?.dispose(); for (const l of this.lights) l.dispose?.(); this.lights = []; if (this.group) { v.scene.remove(this.group); this.group = null; }
+    for (const s of this.storeys.values()) s.dispose(); this.storeys.clear(); this.doors?.dispose(); this.occMesh?.dispose(); this.glbOcc?.dispose(); this.glbOcc = null; for (const l of this.lights) l.dispose?.(); this.lights = []; if (this.group) { v.scene.remove(this.group); this.group = null; }
     if (this.saved) { v.setCut?.(null); v.sun.visible = this.saved.sunVis; v.sun.castShadow = this.saved.sunCast; v.hemi.intensity = this.saved.hemi; v.setTod?.(v.todKey); } this.saved = null; this.active = false; this.plan = null; this.b = null; this.doors = null; this.occ = null; this.occMesh = null; this.walker = null;
     this.hud.prompt(''); this.hud.show(false); this.nearest = null; this.scan = 0; this.onExit?.(exId);
   }
@@ -114,7 +116,7 @@ export class InteriorController {
     const fx = -Math.sin(ly), fz = -Math.cos(ly), rx = Math.cos(ly), rz = -Math.sin(ly), n = Math.hypot(f, s) || 1;
     w.step((fx * f + rx * s) / Math.max(1, n) * sp * dt, (fz * f + rz * s) / Math.max(1, n) * sp * dt, dt, !!k.Space);
     if (w.k !== this.curK) { this.curK = w.k; } this.ensure(this.curK); this.localYaw = ly;
-    this.occ.step(dt, { x: w.x, z: w.z, k: w.k }); this.occMesh.update(this.occ.list.filter((o) => this.storeys.has(o.def.floor)).map((o) => ({ ...o, y: o.y })), this.t, 0);
+    this.occ.step(dt, { x: w.x, z: w.z, k: w.k }); { const L = this.occ.list.filter((o) => this.storeys.has(o.def.floor)).map((o) => ({ ...o, y: o.y })); if (this.glbOcc && this.glbOcc.ready) this.glbOcc.update(L, this.t, 0, dt); else this.occMesh.update(L, this.t, 0); }
     this.doors.update(dt); this.syncCam(); this.updateLights(dt); this.updatePrompt();
   }
   syncCam() { const v = this.v, b = this.b, w = this.walker, c = Math.cos(b.rotation), s = Math.sin(b.rotation), y = w.y + EYE; v.pos.set(b.position.x + w.x * c + w.z * s, b.position.y + y, b.position.z - w.x * s + w.z * c); v.cam.position.copy(v.pos); v.cam.rotation.set(v.pitch, v.yaw, 0, 'YXZ'); }

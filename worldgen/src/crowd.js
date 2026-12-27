@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { bakeExtra, trackWalk } from './play/poseBake.js';
+import { bakeExtra, trackWalk, CLIPS_INT } from './play/poseBake.js';
 
 /* peso por faccion: [modelo, peso] (los no listados pesan 0 en esa faccion) */
 const JP = [['ninja', 5], ['kunoichi', 5], ['man-in-t-shirt', 1], ['woman-base-character', 1], ['business-woman', 1.2], ['man-base-character', 1], ['teen-girl', .8], ['guitarist', .8], ['fisherman', .8]];
@@ -29,7 +29,8 @@ export function bakeVAT(gltf, frames = F, opts = {}) {
   /* si el esqueleto avanza (movimiento de raiz) se recentra cada fotograma; si no, se deja tal cual */
   let drift = 0; for (const m of mean) drift = Math.max(drift, Math.hypot(m[0] - mean[0][0], m[1] - mean[0][1]));
   if (drift > .12) for (let f = 0; f < frames; f++) for (let v = 0; v < V; v++) { const o = (f * V + v) * 4; data[o] -= mean[f][0] - mean[0][0]; data[o + 2] -= mean[f][1] - mean[0][1]; }
-  const base = { minY }; let extra = null, walkTrack = null;
+  const base = { minY, height: maxY - minY }; let extra = null, walkTrack = null;
+  if (opts.interior) { extra = bakeExtra(gltf, mesh, clip, frames, base, drift > .12, CLIPS_INT); }
   if (opts.combat) { extra = bakeExtra(gltf, mesh, clip, frames, base, drift > .12); if (extra) { walkTrack = trackWalk(gltf, mesh, clip, frames, mean, drift > .12, minY); } }
   const total = frames + (extra ? extra.total : 0), H2 = Math.ceil(V * total / W), full = extra ? new Float32Array(W * H2 * 4) : data; if (extra) { full.set(data.subarray(0, V * frames * 4)); full.set(extra.data, V * frames * 4); }
   const tex = new THREE.DataTexture(full, W, extra ? H2 : H, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true;
@@ -46,7 +47,7 @@ export async function buildCrowd(V, items, group, assets, faction, opts = {}) {
   const wts = (opts.only ? [[opts.only, 1]] : (CROWD_WEIGHTS[faction] || CROWD_WEIGHTS.marik)).filter(([n]) => Object.keys(assets).some((k) => k.endsWith('/' + n + '.glb')));
   if (!wts.length || !items.length) return null;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), baked = {};
-  for (const [n] of wts) { const k = Object.keys(assets).find((q) => q.endsWith('/' + n + '.glb')); try { if (opts.alive && !opts.alive()) return null; await new Promise((r) => setTimeout(r, 0)); const ck = assets[k] + (opts.combat ? '|c' : ''); let b = BAKED.get(ck); if (!b) { b = bakeVAT(await parse(loader, decode(assets[k])), F, { combat: !!opts.combat }); if (b) BAKED.set(ck, b); } if (b) baked[n] = b; } catch (e) { console.warn('crowd', n, e); } }
+  for (const [n] of wts) { const k = Object.keys(assets).find((q) => q.endsWith('/' + n + '.glb')); try { if (opts.alive && !opts.alive()) return null; await new Promise((r) => setTimeout(r, 0)); const ck = assets[k] + (opts.combat ? '|c' : '') + (opts.interior ? '|i' : ''); let b = BAKED.get(ck); if (!b) { b = bakeVAT(await parse(loader, decode(assets[k])), F, { combat: !!opts.combat, interior: !!opts.interior }); if (b) BAKED.set(ck, b); } if (b) baked[n] = b; } catch (e) { console.warn('crowd', n, e); } }
   const names = wts.map(([n]) => n).filter((n) => baked[n]); if (!names.length) return null;
   const tw = names.reduce((a, n) => a + wts.find((w) => w[0] === n)[1], 0), hash = (i) => { let h = Math.imul(i + 1, 2654435761); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
   const pick = (i) => { let u = hash(i) * tw; for (const n of names) { u -= wts.find((w) => w[0] === n)[1]; if (u <= 0) return n; } return names[0]; };

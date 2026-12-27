@@ -10,7 +10,7 @@ const col = new THREE.Color();
 const hex = (h, sh = 1) => { col.set(h); return [col.r * sh, col.g * sh, col.b * sh]; };
 const METAL = new Set(['metal', 'gold']), SOFT = new Set(['fabric', 'fabric2', 'white', 'accent']);
 
-class Batch {
+export class Batch {
   constructor() { this.pos = []; this.nor = []; this.col = []; this.kd = []; this.kind = 0; this.ranges = new Map(); this.cur = null; this.curStart = 0; }
   begin(room) { this.cur = room; this.curStart = this.pos.length / 3; }
   end() { if (this.cur === null) return; const n = this.pos.length / 3 - this.curStart; if (n > 0) { (this.ranges.get(this.cur) || this.ranges.set(this.cur, []).get(this.cur)).push([this.curStart, n]); } this.cur = null; }
@@ -45,7 +45,8 @@ class Batch {
       const o = W(0, 0); this.tri([o[0], y0 + sy, o[1]], [B2[0], y0 + sy, B2[1]], [A2[0], y0 + sy, A2[1]], [0, 1, 0], rgb.map((k) => k * 1.04)); }
   }
   cyl(cx, y0, cz, d, h, rgb, seg = 8, bottom = false) { const r = d / 2; for (let i = 0; i < seg; i++) { const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832, p0 = [cx + Math.cos(a0) * r, cz + Math.sin(a0) * r], p1 = [cx + Math.cos(a1) * r, cz + Math.sin(a1) * r], nm = [Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2)];
-      this.quad([p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y0 + h, p1[1]], [p0[0], y0 + h, p0[1]], nm, rgb); this.tri([cx, y0 + h, cz], [p0[0], y0 + h, p0[1]], [p1[0], y0 + h, p1[1]], [0, 1, 0], rgb); if (bottom) this.tri([cx, y0, cz], [p1[0], y0, p1[1]], [p0[0], y0, p0[1]], [0, -1, 0], rgb); } }
+      /* Pulido 87: sentido de las caras corregido (estaban invertidas: el cilindro se veia por dentro y la tapa miraba abajo) */
+      this.quad([p1[0], y0, p1[1]], [p0[0], y0, p0[1]], [p0[0], y0 + h, p0[1]], [p1[0], y0 + h, p1[1]], nm, rgb); this.tri([cx, y0 + h, cz], [p1[0], y0 + h, p1[1]], [p0[0], y0 + h, p0[1]], [0, 1, 0], rgb); if (bottom) this.tri([cx, y0, cz], [p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [0, -1, 0], rgb); } }
   geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.nor), 3)); const cs = new Float32Array(this.col); g.setAttribute('color', new THREE.BufferAttribute(cs, 3)); g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(this.kd), 1)); g.userData.base = cs.slice(); return g; }
 }
 
