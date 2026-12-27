@@ -13,6 +13,9 @@ const rotDims = (o, yaw) => (Math.abs(Math.sin(yaw)) > .5 ? [o.d, o.w] : [o.w, o
 /* Reglas: [tipo, cantidad (n | [a,b] | {per: m², min, max}), modo, opciones] */
 const A8 = (per, min = 1, max = 99) => ({ per, min, max });
 export const RULES = {
+  ward: [['hosp_bed', A8(9, 2, 6), 'wallhead'], ['nightstand', 2, 'bedside'], ['cabinet', 1, 'wall'], ['chair', 2, 'around'], ['plant', 1, 'corner', { opt: true }]],
+  operating: [['hosp_bed', 1, 'center'], ['console', 2, 'wall'], ['cabinet', 2, 'wall'], ['table', 1, 'wall']],
+  interrogation: [['table', 1, 'center'], ['chair', 2, 'around']], evidence: [['rack_ind', 1, 'wall', { small: true }], ['crate', 2, 'corner']],
   living: [['sofa', 1, 'wall'], ['armchair', [1, 2], 'corner'], ['table_low', 1, 'center'], ['tv', 1, 'wall'], ['bookshelf', [1, 2], 'wall'], ['plant', 1, 'corner'], ['rug', 1, 'center', { flat: true }], ['painting', [1, 2], 'deco'], ['lamp_floor', 1, 'corner']],
   tatami_living: [['table_low', 1, 'center'], ['cushion', 4, 'around'], ['tv', 1, 'wall'], ['tokonoma', 1, 'wall', { small: true }], ['scroll', 1, 'deco'], ['ikebana', 1, 'corner']],
   tatami: [['kotatsu', 1, 'center'], ['cushion', 3, 'around'], ['wardrobe', 1, 'wall'], ['scroll', 1, 'deco']],

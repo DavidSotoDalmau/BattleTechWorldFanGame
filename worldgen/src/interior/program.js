@@ -12,7 +12,7 @@ export const KINDS = {
   annex_office: ['carpet', ''], locker: ['tile', 's'], canteen: ['tile', ''], factory_floor: ['concrete', 'hb'], hangar_floor: ['concrete', 'hb'], stall_row: ['dirt', 'hb'], mechbay: ['metal', 'hb'], loading: ['concrete', ''],
   altar: ['stone', 'b'], chancel: ['stone', 'b'], throne: ['stone', 'b'], ceremony: ['stone', 'b'], shrine: ['wood', 'b'], cloister: ['stone', 'h'], treasury: ['stone', ''], priest_room: ['wood', ''], bell: ['wood', 's'], prayer: ['tatami', 'b'], chamber: ['carpet', 'b'],
   barracks: ['concrete', ''], armory: ['concrete', ''], command: ['concrete', ''], mess: ['tile', ''], cell: ['concrete', 's'], infirmary: ['tile', ''], guard: ['concrete', 's'], hq_office: ['carpet', ''],
-  checkin: ['tile', 'hb'], waiting: ['carpet', 'b'], control: ['carpet', 'b'], radar: ['carpet', ''], gate: ['stone', ''],
+  checkin: ['tile', 'hb'], ward: ['tile', 'b'], operating: ['tile', ''], pharmacy_back: ['tile', 's'], interrogation: ['concrete', 's'], evidence: ['concrete', 's'], waiting: ['carpet', 'b'], control: ['carpet', 'b'], radar: ['carpet', ''], gate: ['stone', ''],
   ceremony_wing: ['stone', ''], court_room: ['wood', ''], feast: ['stone', 'b'], guest: ['wood', ''], kitchen_big: ['tile', ''], stable_pen: ['dirt', ''], pen: ['dirt', ''], grain: ['dirt', 'b'], mill_room: ['wood', 'b'],
 };
 export const kf = (k) => (KINDS[k] || ['wood', ''])[1];
@@ -85,6 +85,9 @@ P.gatehouse = { ground: { M: 'gate', cells: [], fill: 'guard' }, typical: { M: '
 P.control_tower = { ground: { M: 'lobby', cells: [], fill: 'service' }, typical: { M: 'office', cells: [], fill: 'service' }, top: { M: 'control', cells: [], fill: 'radar' } };
 P.shed = { ground: { M: 'storage' } }; P.coop = { ground: { M: 'pen' } }; P.silo = { ground: { M: 'grain' } }; P.mill = { ground: { M: 'mill_room' } };
 P.jp_house = { ground: { M: 'engawa', front: 'genkan', cells: [['tatami_living', 2], ['tatami', 2], ['kitchen', 1], ['bath', .8], ['wc', .6]], need: ['tatami_living', 'tatami', 'kitchen', 'bath'], cellW: [3.4, 5], fill: 'closet' } };
+/* Pulido 76: hospital y comisaria (plano 'rows'; los elige plan.js cuando world.services marca el edificio) */
+P.hospital = { ground: { M: 'corridor', lobby: 'lobby', cells: [['reception', 1], ['waiting', 1.4], ['ward', 2.6], ['lab', 1], ['infirmary', 1], ['office', .8]], need: ['reception', 'waiting', 'ward', 'lab'], cellW: [5.5, 8], fill: 'service' }, typical: { M: 'corridor', cells: [['ward', 5], ['operating', 1.3], ['lab', .8], ['office', .8], ['infirmary', 1]], need: ['ward', 'operating'], cellW: [5.5, 8], fill: 'service' } };
+P.police = { ground: { M: 'corridor', lobby: 'lobby', cells: [['reception', 1], ['hq_office', 2], ['cell', 2.2], ['guard', .8], ['armory', .7], ['interrogation', .8]], need: ['reception', 'cell', 'armory', 'hq_office'], cellW: [5, 8], fill: 'service' }, typical: { M: 'corridor', cells: [['hq_office', 3], ['meeting', 1.2], ['archive', 1], ['evidence', .7], ['cell', 1.2]], need: ['meeting', 'hq_office', 'cell'], cellW: [5, 8], fill: 'service' } };
 export const PROGS = P;
 export const progOf = (prog) => P[prog] || P.civic;
 export const specOf = (prog, floor, nFloors) => { const p = progOf(prog), top = floor === nFloors - 1; return (floor === 0 && p.ground) || (top && p.top) || p.typical || p.ground; };
