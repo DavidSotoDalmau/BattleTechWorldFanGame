@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { carStep, walkStep, clampSlice, chaseCam, easeYaw, WALK, vtolStep, VTOL, mechStep, MECH } from './physics.js';
 import { buildVtol } from './vtolGeo.js';
-import { makeRoofPad } from './roofPad.js';
+import { makeRoofPad, roofOk } from './roofPad.js';
 import { Minimap } from './minimap.js';
 import { FootCombat } from './foot.js';
 import { planMissions, MissionRun, bearing, clock, pickDataRoom, planeFloor, padName } from './missions.js';
@@ -46,14 +46,14 @@ export class Play {
      el VTOL (y el jugador a pie) se apoyan en el tejado: gnd() devuelve la cota del techo si se esta por encima de el. */
   buildRoofPads() {
     const v = this.v, w = v.world, s = w.spawns.player, OK = new Set(['glass_tower', 'modern_residential', 'research_center', 'research_facility', 'university', 'shopping_mall', 'terminal', 'warehouse', 'factory', 'hangar', 'military_academy']);
-    const m = 28, cand = w.buildings.filter((b) => OK.has(b.archetype) && b.dimensions.height >= 14 && Math.min(b.dimensions.width, b.dimensions.depth) >= 19 && Math.abs(b.position.x - this.cx) < this.half - m && Math.abs(b.position.z - this.cz) < this.half - m);
+    const m = 28, cand = w.buildings.filter((b) => OK.has(b.archetype) && b.dimensions.height >= 14 && Math.min(b.dimensions.width, b.dimensions.depth) >= 19 && roofOk(b, FACTIONS[w.faction]) && Math.abs(b.position.x - this.cx) < this.half - m && Math.abs(b.position.z - this.cz) < this.half - m);
     cand.sort((a, b) => (b.dimensions.height - a.dimensions.height) || (a.id < b.id ? -1 : 1)); const near = cand.slice().sort((a, b) => Math.hypot(a.position.x - s.x, a.position.z - s.z) - Math.hypot(b.position.x - s.x, b.position.z - s.z))[0];
     const sp = (v.servicePads || []).filter((r) => Math.abs(r.x - this.cx) < this.half && Math.abs(r.z - this.cz) < this.half).length, gap = this.whole ? 140 : 60, max = Math.max(1, (this.whole ? 6 : 3) - sp), pick = []; if (near) pick.push(near); for (const b of cand) { if (pick.length >= max) break; if (pick.every((q) => Math.hypot(q.position.x - b.position.x, q.position.z - b.position.z) > gap)) pick.push(b); }
     this.roofPads = (v.servicePads || []).slice(); const have = new Set(this.roofPads.map((r) => r.id)), keep = pick.filter((b) => !have.has(b.id));
-    for (const b of keep) { const m = makeRoofPad(b); this.grp.add(m.group); this.roofPads.push(m.data); }
+    for (const b of keep) { const m = makeRoofPad(b, { F: FACTIONS[w.faction] }); this.grp.add(m.group); this.roofPads.push(m.data); }
   }
   /* cota de techo de un edificio con helipuerto bajo (x,z) si se esta a su altura o por encima; null si no */
-  roofAt(x, z, y) { const L = this.roofPads; if (!L) return null; for (const r of L) { if (y < r.top - .9) continue; const dx = x - r.x, dz = z - r.z, lx = dx * r.c - dz * r.s, lz = dx * r.s + dz * r.c; if (Math.abs(lx) < r.hw && Math.abs(lz) < r.hd) return r.top + (Math.hypot(dx, dz) < 8.2 ? .3 : 0); } return null; }
+  roofAt(x, z, y) { const L = this.roofPads; if (!L) return null; for (const r of L) { if (y < r.top - .9) continue; const dx = x - r.x, dz = z - r.z, lx = dx * r.c - dz * r.s, lz = dx * r.s + dz * r.c; if (Math.abs(lx) < r.hw && Math.abs(lz) < r.hd) return r.top + (Math.hypot(dx, dz) < (r.padR || 8.2) ? .3 : 0); } return null; }
   /* empuja al jugador fuera de la caseta (solo si esta a la altura del tejado) */
   roofPush(p) { const L = this.roofPads; if (!L) return; for (const r of L) { if (p.y < r.top - .9 || p.y > r.top + 2.2) continue; const dx = p.x - r.x, dz = p.z - r.z, lx = dx * r.c - dz * r.s, lz = dx * r.s + dz * r.c, h = r.hut, hx = h.hx + .45, hz = h.hz + .45, ux = lx - h.x, uz = lz - h.z;
       if (Math.abs(ux) < hx && Math.abs(uz) < hz) { let nx = 0, nz = 0; if (hx - Math.abs(ux) < hz - Math.abs(uz)) nx = Math.sign(ux || 1) * (hx - Math.abs(ux)); else nz = Math.sign(uz || 1) * (hz - Math.abs(uz)); p.x += nx * r.c + nz * r.s; p.z += -nx * r.s + nz * r.c; } } }

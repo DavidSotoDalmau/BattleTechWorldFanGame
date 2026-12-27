@@ -2,7 +2,8 @@
    rotulo azul con luces, banderas, ambulancias / coches patrulla aparcados delante y, en hospitales, helipuerto en la azotea con caseta de acceso. Solo PC. */
 import * as THREE from 'three';
 import { planInterior } from './interior/decorate.js';
-import { makeRoofPad } from './play/roofPad.js';
+import { makeRoofPad, roofOk } from './play/roofPad.js';
+import { FACTIONS } from './factions.js';
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .6, metalness: .05, ...o }), basic = (color) => new THREE.MeshBasicMaterial({ color });
 const box = (w, h, d, m, x, y, z, parent) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = true; parent.add(q); return q; };
 
@@ -31,7 +32,7 @@ export function* buildServicesGen(V, world, group) {
       face(white, 6.4, 6.4, .35, .2, 0, top); face(red, 4.4, 1.3, .4, .25, 0, top); face(red, 1.3, 4.4, .4, .25, 0, top);
       face(white, 8, .35, 4, 2, 0, 3.7); face(red, 8.05, .2, .2, 4, 0, 3.7); for (const s of [-3.7, 3.7]) face(std('#cfd3d6'), .25, 3.6, .25, 3.8, s, 1.8);
       for (const s of [-1, 1]) { const a = emergencyVehicle('ambulance'); a.position.set(...at(8.5, s * 5.2, 0)); a.rotation.y = yaw + (s > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI; g.add(a); }
-      if (sv.helipad !== false && H >= 10) { const pad = makeRoofPad(b, { red: true }); pad.group.position.set(b.position.x, pad.data.top, b.position.z); root.add(pad.group); V.servicePads.push(pad.data); }
+      if (sv.helipad !== false && H >= 10 && roofOk(b, FACTIONS[world.faction])) { const pad = makeRoofPad(b, { red: true, F: FACTIONS[world.faction] }); root.add(pad.group); V.servicePads.push(pad.data); }
     } else if (sv.kind === 'police') {
       const blue = std('#1b3f94', { emissive: '#0e2358', emissiveIntensity: .6 }), white = std('#f3f3f0');
       face(blue, 4.6, 1.0, .3, .2, 0, 4.4); face(white, 4.6, .16, .32, .2, 0, 4.4); face(std('#2a5aff', { emissive: '#2a5aff', emissiveIntensity: 1.6 }), .5, .5, .5, .3, -2.9, 4.4); face(std('#ff2a2a', { emissive: '#ff2a2a', emissiveIntensity: 1.6 }), .5, .5, .5, .3, 2.9, 4.4);

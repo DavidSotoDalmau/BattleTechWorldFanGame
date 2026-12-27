@@ -53,7 +53,7 @@ describe('alojamiento: interiores y dormir', () => {
 describe('alojamiento: fachada', () => {
   it('se construye sin WebGL para hotel, pension y cuartel', () => {
     const w = generateWorld(7, 'steiner', { ...opt, citySize: 'large' }), V = {}, g = new THREE.Group(), root = buildServices(V, w, g);
-    expect(root.children.length).toBe(w.services.length + cnt(w, 'hospital'));
+    expect(root.children.length).toBe(w.services.length + V.servicePads.length); expect(V.servicePads.length).toBeLessThanOrEqual(cnt(w, 'hospital'));
     for (const k of LOD) { const i = w.services.findIndex((s) => s.kind === k); expect(i).toBeGreaterThanOrEqual(0); let n = 0; root.children[i].traverse(() => n++); expect(n).toBeGreaterThan(8); }
   }, 120000);
 });

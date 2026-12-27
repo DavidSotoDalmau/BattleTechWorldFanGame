@@ -20,7 +20,7 @@ describe('hospitales y comisarias (Pulido 76)', () => {
   }, 120000);
   it('el aspecto se construye sin WebGL: ambulancias, patrullas y helipuerto con datos de caseta', () => {
     const w = generateWorld(7, 'marik', { ...opt, citySize: 'large' }), V = {}, g = new THREE.Group(), root = buildServices(V, w, g);
-    const hos = w.services.filter((s) => s.kind === 'hospital').length; expect(root.children.length).toBe(w.services.length + hos); expect(V.servicePads.length).toBe(hos);
+    const hos = w.services.filter((s) => s.kind === 'hospital').length; expect(root.children.length).toBe(w.services.length + V.servicePads.length); expect(V.servicePads.length).toBeLessThanOrEqual(hos); /* Pulido 86: sin azotea utilizable (torres gemelas) no hay helipuerto volando */
     for (const r of V.servicePads) { expect(r.top).toBeGreaterThan(10); expect(r.door).toBeTruthy(); expect(r.hut.hx).toBeGreaterThan(1); }
     expect(emergencyVehicle('ambulance').children.length).toBeGreaterThan(6); expect(emergencyVehicle('patrol').children.length).toBeGreaterThan(6);
   }, 120000);
