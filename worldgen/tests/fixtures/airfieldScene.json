@@ -5,17 +5,17 @@
    "meshes": 29
   },
   "runwayView": {
-   "draws": 97,
-   "tris": 4244091,
+   "draws": 98,
+   "tris": 4362037,
    "shadowDraws": 106,
-   "shadowTris": 2645784,
-   "geoMB": 235.7,
+   "shadowTris": 2825142,
+   "geoMB": 260.4,
    "texMB": 35,
    "byMat": {
-    "MeshBasicMaterial": 7,
-    "MeshStandardMaterial": 88,
-    "MeshLambertMaterial": 1,
-    "ShaderMaterial": 1
+    "MeshBasicMaterial": 8,
+    "MeshStandardMaterial": 87,
+    "ShaderMaterial": 2,
+    "MeshLambertMaterial": 1
    }
   }
  },
@@ -25,17 +25,17 @@
    "meshes": 28
   },
   "runwayView": {
-   "draws": 129,
-   "tris": 3640261,
-   "shadowDraws": 143,
-   "shadowTris": 2163756,
-   "geoMB": 178.9,
-   "texMB": 31.8,
+   "draws": 132,
+   "tris": 3881951,
+   "shadowDraws": 145,
+   "shadowTris": 2418134,
+   "geoMB": 204.3,
+   "texMB": 31.9,
    "byMat": {
-    "MeshBasicMaterial": 7,
-    "MeshStandardMaterial": 120,
-    "MeshLambertMaterial": 1,
-    "ShaderMaterial": 1
+    "MeshBasicMaterial": 8,
+    "MeshStandardMaterial": 121,
+    "ShaderMaterial": 2,
+    "MeshLambertMaterial": 1
    }
   }
  }

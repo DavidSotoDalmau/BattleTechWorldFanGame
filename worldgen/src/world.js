@@ -16,6 +16,7 @@ import { trimProps } from './mobileProfile.js';
 import { planAirfields } from './airfield.js';
 import { planVenues } from './venues.js';
 import { planParks } from './parks.js';
+import { planServices } from './services.js';
 import { planPort } from './port.js';
 import { resolveCitySize, sizeFaction, sizeParams } from './citySize.js';
 const LITE_ARCH = ['imperial_palace', 'imperial_hall', 'temple', 'cn_gate', 'jp_castle', 'pagoda', 'cn_pagoda', 'jp_house', 'neoclassical', 'palace', 'university', 'renaissance_palace', 'domed_hall', 'government_palace', 'commercial_exchange']; /* arquetipos con version `lite` (<= 30 % de triangulos) en el perfil movil */
@@ -94,6 +95,8 @@ function* worldSteps(seed, factionId, config) {
   /* Pulido 54: locales de ocio y restauracion (RNG propio; config.venues=false = ciudad de antes; en movil solo si el perfil lo pide) */
   world.venues = []; world.venueStats = null; world.venueSitters = [];
   if (!(config && config.venues === false) && (!P || P.venues)) { const vn = planVenues(world, S('venues'), P ? { ...P.venues, cx: core.x, cz: core.z, maxD: P.radius + 40 } : null, SP.venues); world.venues = vn.venues; world.venueStats = vn.stats; world.venueSitters = vn.sitters; }
+  /* Pulido 76: hospitales y comisarias (etiquetan edificios existentes; no cambian edificios ni digest; config.services=false = sin ellos; nunca en movil) */
+  world.coreXZ = core; world.services = []; if (!P && !(config && config.services === false)) { const sv = planServices(world, S('services')); world.services = sv.services; world.serviceStats = sv.stats; }
   if (P) world.mobile = { radius: P.radius, level: P.level || 0 };
   world.stats = { buildings: buildings.length, roadEdges: graph.edges.length, roadLengthKm: +(graph.edges.reduce((a, e) => a + e.length, 0) / 1000).toFixed(1), districts: districts.districts.length, cars: props.filter((p) => p.type === 'car').length, trees: props.filter((p) => p.type === 'tree').length, lamps: props.filter((p) => p.type === 'lamp').length, farms: farmland.farms.length, fields: farmland.fields.length, river: !!terrain.hasRiver }; if (world.parks.length) world.stats.parks = world.parks.length;
   yield ['Listo', 1];

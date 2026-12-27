@@ -1,0 +1,20 @@
+/* Pulido 76: helipuerto de azotea (plataforma H con balizas y haz ambar + caseta de escalera con puerta verde).
+   makeRoofPad(b) -> { group, data }; group va en el sistema del mundo (posicion/rotacion del edificio), data lo usan roofAt/roofPush/roofDoorNear de Play.
+   Lo comparten Play (edificios altos de techo plano) y los hospitales (services). */
+import * as THREE from 'three';
+const MAT = (() => { let m = null; return () => m || (m = { disc: new THREE.MeshStandardMaterial({ color: '#2f343b', roughness: .85 }), amber: new THREE.MeshBasicMaterial({ color: '#e0a33a' }), lamp: new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), hut: new THREE.MeshStandardMaterial({ color: '#8d9096', roughness: .9 }), door: new THREE.MeshStandardMaterial({ color: '#2d4a3a', roughness: .6 }), ok: new THREE.MeshBasicMaterial({ color: '#7dff9a' }), beam: new THREE.MeshBasicMaterial({ color: '#e0a33a', transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }) }); })();
+export function makeRoofPad(b, opt = {}) {
+  const M = MAT(), top = b.position.y + b.dimensions.height, g = new THREE.Group(); g.position.set(b.position.x, top, b.position.z); g.rotation.y = b.rotation;
+  const slab = new THREE.Mesh(new THREE.CylinderGeometry(8.4, 8.4, .3, 40), M.disc); slab.position.y = .15; g.add(slab);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(6.8, 7.4, 40), opt.red ? new THREE.MeshBasicMaterial({ color: '#d63a3a' }) : M.amber); ring.rotation.x = -Math.PI / 2; ring.position.y = .32; g.add(ring);
+  for (const [bx, bz, w2, d2] of [[-1.7, 0, .7, 5], [1.7, 0, .7, 5], [0, 0, 3.4, .7]]) { const h = new THREE.Mesh(new THREE.PlaneGeometry(w2, d2), M.amber); h.rotation.x = -Math.PI / 2; h.position.set(bx, .33, bz); g.add(h); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, l = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), M.lamp); l.position.set(Math.cos(a) * 8, .45, Math.sin(a) * 8); g.add(l); }
+  /* caseta de escalera en una esquina: la puerta mira al helipuerto; E la abre y entras por la ultima planta */
+  const dir = -1, bx0 = b.dimensions.width / 2 - 1.9, bz0 = b.dimensions.depth / 2 - 1.7;
+  const hut = new THREE.Mesh(new THREE.BoxGeometry(3, 2.6, 2.6), M.hut); hut.position.set(bx0, 1.3, bz0); g.add(hut);
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 2), M.door); door.position.set(bx0 + dir * 1.51, 1.05, bz0); door.rotation.y = dir * Math.PI / 2; g.add(door);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), M.ok); lamp.position.set(bx0 + dir * 1.55, 2.25, bz0); g.add(lamp);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, 3.2, 60, 16, 1, true), M.beam); beam.position.y = 30; g.add(beam);
+  const data = { id: b.id, x: b.position.x, z: b.position.z, top, c: Math.cos(b.rotation), s: Math.sin(b.rotation), hw: b.dimensions.width / 2 - 1, hd: b.dimensions.depth / 2 - 1, hut: { x: bx0, z: bz0, hx: 1.5, hz: 1.3 }, door: { x: bx0 + dir * 3.1, z: bz0 } };
+  return { group: g, data };
+}

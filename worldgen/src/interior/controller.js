@@ -68,6 +68,9 @@ export class InteriorController {
     for (let i = 0; i < MAX_LIGHTS; i++) { const l = new THREE.PointLight(0xffe2b0, 0, 11, 1.6); l.position.set(0, -50, 0); this.group.add(l); this.lights.push(l); }
     this.walker = new Walker(plan); const m = plan.main, x = m.x - m.nx * 1.0, z = m.z - m.nz * 1.0; this.walker.place(x, z, 0); this.curK = 0; this.ensure(0);
     if (opt.at) this.walker.place(opt.at.x, opt.at.z, opt.at.y || 0);
+    if (opt.floor != null && !opt.at) { /* Pulido 76: acceso por la azotea -> llegas a la escalera de esa planta ('top' = la ultima) */
+      const k = opt.floor === 'top' ? plan.nFloors - 1 : Math.max(0, Math.min(plan.nFloors - 1, opt.floor | 0)), f = plan.floor(k), hubId = f.hub && (f.hub.id || f.hub), room = f.rooms.find((r) => r.kind === 'stair') || f.rooms.find((r) => r.id === hubId) || f.rooms[0], R = room.rect;
+      this.walker.place((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, f.y); this.curK = k; this.ensure(k); }
     const r = b.rotation; this.localYaw = Math.atan2(m.nx, m.nz); /* mirar hacia dentro: forward = (-sin, -cos) = -normal */ v.yaw = this.localYaw + r; v.pitch = 0;
     v.sun.visible = false; v.sun.castShadow = false; v.mode = 'walk'; this.applyLight(); this.hud.show(true); this.hud.prompt(''); this.hud.inv(this.inv); this.hud.msg(plan.b?.name || ('Interior: ' + b.archetype)); this.syncCam(); this.sync();
   }

@@ -47,6 +47,27 @@ describe('VTOL', () => {
   });
 });
 
+describe('helipuertos en azoteas', () => {
+  it('elige edificios de techo plano separados y el techo sostiene al VTOL y al jugador solo desde arriba', async () => {
+    const THREE = await import('three'); const { generateWorld } = await import('../src/world.js');
+    globalThis.document = { createElement: () => ({ style: {}, appendChild() {}, remove() {} }), body: { appendChild() {} }, pointerLockElement: null }; globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+    const { Play } = await import('../src/play/play.js'); const w = generateWorld(7, 'davion', { citySize: 'large', airfield: false, sea: false });
+    const fake = { v: { world: w }, roofAt: (...a) => Play.prototype.roofAt.apply(fake, a), cx: 0, cz: 0, half: w.terrain.size / 2 - 6, whole: true, grp: new THREE.Group(), ground: (x, z) => w.terrain.heightAt(x, z) };
+    Play.prototype.buildRoofPads.call(fake); const L = fake.roofPads; expect(L.length).toBeGreaterThanOrEqual(2); expect(L.length).toBeLessThanOrEqual(6);
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) expect(Math.hypot(L[i].x - L[j].x, L[i].z - L[j].z)).toBeGreaterThan(100);
+    const r = L[0], roofAt = Play.prototype.roofAt.bind(fake), gnd = Play.prototype.gnd.bind(fake);
+    expect(roofAt(r.x, r.z, r.top + 5)).toBeCloseTo(r.top + .3, 3); expect(gnd(r.x, r.z, r.top + 1)).toBeCloseTo(r.top + .3, 3);
+    expect(roofAt(r.x, r.z, r.top - 5)).toBeNull(); expect(gnd(r.x, r.z, 0)).toBeCloseTo(w.terrain.heightAt(r.x, r.z), 3);
+    expect(roofAt(r.x + r.hw + 6, r.z, r.top + 5)).not.toBeCloseTo(r.top + .3, 1);
+    const pp = { x: 0, y: r.top, z: 0 }; { const wx = r.x + r.door.x * r.c + r.door.z * r.s, wz = r.z - r.door.x * r.s + r.door.z * r.c; Object.assign(pp, { x: wx, z: wz }); }
+    expect(Play.prototype.roofDoorNear.call(fake, pp)).toBe(r); expect(Play.prototype.roofDoorNear.call(fake, { ...pp, y: 0 })).toBeNull(); expect(Play.prototype.roofDoorNear.call(fake, { ...pp, x: pp.x + 30 })).toBeNull();
+    { const q = { x: r.x + (r.hut.x) * r.c + r.hut.z * r.s, y: r.top, z: r.z - r.hut.x * r.s + r.hut.z * r.c }; Play.prototype.roofPush.call(fake, q); const lx = (q.x - r.x) * r.c - (q.z - r.z) * r.s, lz = (q.x - r.x) * r.s + (q.z - r.z) * r.c; expect(Math.abs(lx - r.hut.x) >= r.hut.hx || Math.abs(lz - r.hut.z) >= r.hut.hz).toBe(true); }
+    const st = { x: r.x, y: r.top + 12, z: r.z, hd: 0, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, fan: 0, onGround: false, speed: 0 };
+    for (let i = 0; i < 500; i++) vtolStep(st, { up: -.6 }, .02, (x, z) => gnd(x, z, st.y - VTOL.clear), (q, rr) => { q.y = q.y; });
+    expect(st.onGround).toBe(true); expect(st.y - VTOL.clear).toBeCloseTo(r.top + .3, 2);
+  });
+});
+
 describe('Mech', () => {
   const mk = () => ({ x: 0, y: 0, z: 0, hd: 0, torso: 0, v: 0, vy: 0, fuel: 100, phase: 0, onGround: true }), g = () => 0;
   it('anda, gira y el torso apunta con limite respecto a las patas', () => {

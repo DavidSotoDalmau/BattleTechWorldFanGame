@@ -1,0 +1,27 @@
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { generateWorld } from '../src/world.js';
+import { FACTIONS } from '../src/factions.js';
+import { buildServices, emergencyVehicle } from '../src/serviceMesh.js';
+import { worldDigest } from './helpers/worldHash.js';
+
+const opt = { airfield: false, sea: false };
+describe('hospitales y comisarias (Pulido 76)', () => {
+  for (const f of Object.keys(FACTIONS)) for (const sz of ['small', 'large']) it(`${f}/${sz}: al menos un hospital y una comisaria; 1-2 de cada; edificios distintos y existentes`, () => {
+    const w = generateWorld(11, f, { ...opt, citySize: sz }), H = w.services.filter((s) => s.kind === 'hospital'), P = w.services.filter((s) => s.kind === 'police');
+    expect(H.length).toBeGreaterThanOrEqual(1); expect(P.length).toBeGreaterThanOrEqual(1); expect(H.length).toBeLessThanOrEqual(2); expect(P.length).toBeLessThanOrEqual(2);
+    if (sz === 'large') { expect(H.length).toBe(2); expect(P.length).toBe(2); }
+    const ids = w.services.map((s) => s.buildingId); expect(new Set(ids).size).toBe(ids.length);
+    for (const s of w.services) { const b = w.buildings.find((q) => q.id === s.buildingId); expect(b).toBeTruthy(); expect(b.frontEdge).toBeTruthy(); expect(s.name.length).toBeGreaterThan(3); }
+  }, 120000);
+  it('es determinista, no cambia los edificios ni el digest, y se apaga con services:false', () => {
+    const a = generateWorld(5, 'davion', { ...opt, citySize: 'medium' }), b = generateWorld(5, 'davion', { ...opt, citySize: 'medium' }), c = generateWorld(5, 'davion', { ...opt, citySize: 'medium', services: false });
+    expect(a.services).toEqual(b.services); expect(c.services).toEqual([]); expect(worldDigest(a)).toEqual(worldDigest(c));
+  }, 120000);
+  it('el aspecto se construye sin WebGL: ambulancias, patrullas y helipuerto con datos de caseta', () => {
+    const w = generateWorld(7, 'marik', { ...opt, citySize: 'large' }), V = {}, g = new THREE.Group(), root = buildServices(V, w, g);
+    const hos = w.services.filter((s) => s.kind === 'hospital').length; expect(root.children.length).toBe(w.services.length + hos); expect(V.servicePads.length).toBe(hos);
+    for (const r of V.servicePads) { expect(r.top).toBeGreaterThan(10); expect(r.door).toBeTruthy(); expect(r.hut.hx).toBeGreaterThan(1); }
+    expect(emergencyVehicle('ambulance').children.length).toBeGreaterThan(6); expect(emergencyVehicle('patrol').children.length).toBeGreaterThan(6);
+  }, 120000);
+});

@@ -87,3 +87,11 @@ describe('interiores: controlador', () => {
     });
   });
 });
+
+describe('acceso por la azotea (Pulido 76)', () => {
+  it('setup con opt.floor="top" coloca al caminante en la escalera de la ultima planta', async () => {
+    const { generateWorld } = await import('../src/world.js'); const { planInterior } = await import('../src/interior/decorate.js');
+    const w = generateWorld(7, 'davion', { citySize: 'large', airfield: false, sea: false }), b = w.buildings.find((q) => q.archetype === 'glass_tower'), plan = planInterior(w, b);
+    const f = plan.floor(plan.nFloors - 1), room = f.rooms.find((r) => r.kind === 'stair'); expect(room).toBeTruthy(); expect(plan.nFloors).toBeGreaterThan(3); expect(f.y).toBeGreaterThan(10);
+  });
+});

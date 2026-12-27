@@ -29,7 +29,7 @@ function stopPlay() { if (!play) return; play.active = false; play.dispose(); pl
 async function startPlay() {
   if (play) { stopPlay(); return; } if (!v.world) return; pbtn.disabled = true; pbtn.textContent = 'Preparando…'; await new Promise((r) => setTimeout(r, 30));
   try { v.setCamera('walk', true); v.mode = 'play'; const f = v.world.faction || fs.value; await loadCarPack(); play = new Play(v, { people: CROWD_ASSETS, cars: CAR_ASSETS, carMeta: CAR_META, faction: f, person: person(f), whole: true }); window.play = play; await play.init();
-    if (!v._playWrapped) { v._playWrapped = true; const orig = v.step.bind(v); v.step = (dt) => (window.play && window.play.active ? window.play.step(dt) : orig(dt)); }
+    if (!v._playWrapped) { v._playWrapped = true; const orig = v.step.bind(v); v.step = (dt) => (window.play && window.play.active && !(v.interior && v.interior.active) ? (window.play.resumeFromInterior(), window.play.step(dt)) : orig(dt)); }
     play.active = true; pbtn.textContent = '✕ Salir del modo juego'; $('c').requestPointerLock?.(); } catch (e) { console.error('modo juego', e); play = null; pbtn.textContent = '▶ Jugar en este mapa'; v.setCamera('aerial', true); }
   pbtn.disabled = false;
 }

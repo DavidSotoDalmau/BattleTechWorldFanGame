@@ -16,7 +16,7 @@ async function start() {
   const w = generateWorld(Math.floor(+$('seed').value) || 1, fs.value, { citySize: 'small', airfield: false, sea: false, river: 'auto' }); window.world = w;
   v.load(w, 'none'); v.setTod($('tod').value); v.setQuality('high'); v.setCamera('walk', true); v.mode = 'play';
   play = new Play(v, { people: PLAY_PEOPLE, cars: PLAY_CARS, carMeta: PLAY_CAR_META, faction: fs.value, person: pickPerson(fs.value) }); window.play = play; await play.init();
-  const orig = v.step.bind(v); if (!v._playWrapped) { v._playWrapped = true; v.step = (dt) => (play && play.active ? play.step(dt) : orig(dt)); }
+  const orig = v.step.bind(v); if (!v._playWrapped) { v._playWrapped = true; v.step = (dt) => (play && play.active && !(v.interior && v.interior.active) ? (play.resumeFromInterior(), play.step(dt)) : orig(dt)); }
   play.active = true; $('gen').style.display = 'none'; $('c').requestPointerLock?.();
 }
 $('go').onclick = start; $('tod').onchange = (e) => v.setTod(e.target.value);
