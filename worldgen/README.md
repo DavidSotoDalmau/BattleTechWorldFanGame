@@ -940,3 +940,6 @@ La ciudad incrustada se genera (`generateWorldAsync`) y se monta (`host.loadStep
 - `viewer.js`: `buildingMeshes`, `propMeshes`, `index`, `curbMesh`, `bridgeMesh` pasan a generadores; `serviceMesh.buildServicesGen`, `commercialLights.createCommercialLightsGen`, `roundaboutMesh.roundaboutMeshGen` (las versiones síncronas siguen existiendo).
 - Medido con `npx vite-node scripts/embedStalls.mjs large davion`: peor paso del mundo 2,8 s → 0,47 s; peor paso del montaje 3,5 s → 0,47 s (quedan: atlas de flores, texturas de parques, malla de aceras).
 - Pendiente: `finishBuild` sigue siendo síncrono y la primera subida a GPU no se reparte; sin revisión visual.
+
+## Pulido 84 — superficie del planeta (shader del terreno)
+`planetMats.makeTerrainMaterial`: antes solo había color de vértice + modulación de luminancia hasta 650 m. Ahora: manchas de gran escala (hasta ~3 km) que rompen el color plano; detalle de hierba/roca a dos escalas (antirrepetición) y con alcance mayor; **relieve por bump** derivado de las texturas (derivadas de pantalla, solo a menos de ~400 m); tinte y estratos en pendientes fuertes. Solo shader: la geometría, el digest y las ciudades no cambian. Validado compilando con headless-gl (0 errores); sin revisión visual. Siguiente: vegetación/rocas de cobertura cercana, color por bioma más variado, transición costa-arena.

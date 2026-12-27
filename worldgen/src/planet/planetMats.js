@@ -16,16 +16,30 @@ export function makeTerrainMaterial() {
     sh.uniforms.uCam = shared.uCam; sh.uniforms.tGrass = { value: planetTex('grass_path_2') }; sh.uniforms.tRock = { value: planetTex('rock_boulder_cracked') };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLava;varying float vLava;varying vec3 vPP;varying vec3 vNW;uniform vec3 uCam;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLava=aLava;vec4 wpP=modelMatrix*vec4(position,1.);vPP=wpP.xyz+uCam;vNW=normalize(mat3(modelMatrix)*normal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tGrass;uniform sampler2D tRock;varying float vLava;varying vec3 vPP;varying vec3 vNW;\n'
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tGrass;uniform sampler2D tRock;float vHH;float vNear;varying float vLava;varying vec3 vPP;varying vec3 vNW;\n'
       + 'vec3 triT(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+texture2D(t,p.xz*s).rgb*w.y+texture2D(t,p.xy*s).rgb*w.z;}')
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 Nw=normalize(vNW); vec3 Up=normalize(vPP); float sl=1.-dot(Nw,Up); float dist=length(vViewPosition);
-        float fade=1.-smoothstep(90.,650.,dist);
-        if(fade>0.001){ vec3 w=pow(abs(Nw),vec3(4.)); w/=(w.x+w.y+w.z);
+        float fade=1.-smoothstep(90.,650.,dist); float far=1.-smoothstep(500.,3200.,dist);
+        /* Pulido 84: manchas a gran escala (rompen el color plano de vertice), antirrepeticion con dos escalas y estratos en pendiente */
+        float m1=sin(vPP.x*.0031+sin(vPP.z*.0027)*2.1)*sin(vPP.z*.0036+sin(vPP.y*.0023)*1.7), m2=sin(vPP.x*.017+vPP.z*.013)*sin(vPP.z*.019-vPP.y*.011);
+        diffuseColor.rgb*=1.+.09*m1*far+.05*m2*far;
+        float hh=0.;
+        if(fade>0.001||far>0.001){ vec3 w=pow(abs(Nw),vec3(4.)); w/=(w.x+w.y+w.z);
           vec3 g=triT(tGrass,vPP,w,.21); vec3 gm=texture2D(tGrass,vPP.xz*.004).rgb; float gl=dot(g,vec3(.3333))/max(dot(gm,vec3(.3333)),.05);
           vec3 r=triT(tRock,vPP,w,.09); vec3 rm=texture2D(tRock,vPP.xz*.0035).rgb; float rl=dot(r,vec3(.3333))/max(dot(rm,vec3(.3333)),.05);
-          float rw=smoothstep(.1,.3,sl); float dl=mix(gl,rl,rw); diffuseColor.rgb*=mix(1.,clamp(dl,.45,1.7),fade*.85); }
-        diffuseColor.rgb*=.94+.06*sin(vPP.x*.013)*sin(vPP.z*.011+vPP.y*.007); }`)
+          vec3 g2=triT(tGrass,vPP+vec3(37.,11.,53.),w,.047); float gl2=dot(g2,vec3(.3333))/max(dot(gm,vec3(.3333)),.05);
+          vec3 r2=triT(tRock,vPP+vec3(19.,71.,5.),w,.021); float rl2=dot(r2,vec3(.3333))/max(dot(rm,vec3(.3333)),.05);
+          float rw=smoothstep(.1,.3,sl); float dl=mix(gl*gl2,rl*rl2,rw); float dl2=mix(gl2,rl2,rw);
+          diffuseColor.rgb*=mix(1.,clamp(dl,.4,1.8),fade*.9); diffuseColor.rgb*=mix(1.,clamp(dl2,.55,1.5),(1.-fade)*far*.7);
+          hh=mix(dl,dl2,1.-fade)*(.35+.65*rw+.4); }
+        /* estratos y roca desnuda en pendientes fuertes (solo tinte; el color de bioma sigue mandando) */
+        float st=smoothstep(.25,.6,sl); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.8,.74)*(.88+.12*sin(dot(vPP,Up)*.45+m1*2.)),st*far*.6);
+        diffuseColor.rgb*=.94+.06*sin(vPP.x*.013)*sin(vPP.z*.011+vPP.y*.007);
+        vHH=hh; vNear=1.-smoothstep(60.,420.,dist); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec2 dh=vec2(dFdx(vHH),dFdy(vHH)); vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition); vec3 R1=cross(sy,normal), R2=cross(normal,sx); float det=dot(sx,R1);
+        vec3 gr=sign(det)*(dh.x*R1+dh.y*R2); normal=normalize(abs(det)*normal-gr*.9*vNear); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.7,.46,.08)*vLava*(.75+.25*sin(vPP.x*.05+vPP.z*.04));');
     m.userData.shader = sh;
   };
