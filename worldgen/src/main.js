@@ -4,6 +4,9 @@ import { FACTIONS } from './factions.js';
 import { detectMobile } from './mobileProfile.js';
 import { startPhone } from './mainPhone.js';
 import { resolveCitySize } from './citySize.js';
+import { Play } from './play/play.js';
+import { CROWD_ASSETS } from './crowdAssets.js';
+import { CAR_ASSETS, CAR_META } from './carAssets.js';
 
 /* Perfil movil solo con ?movil=1 (o desde indexphone.html). En pantallas tactiles estrechas solo se ofrece un aviso opcional: nada cambia sin que el usuario lo pida. */
 const det = detectMobile({ search: location.search, userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, width: innerWidth, height: innerHeight, coarse: matchMedia('(pointer:coarse)').matches });
@@ -19,9 +22,21 @@ const facQ = /[?&]faccion=([^&#]*)/.exec(location.search); if (facQ && FACTIONS[
 const semQ = /[?&]semilla=(\d+)/.exec(location.search); if (semQ) $('seed').value = String(Math.min(2147483647, +semQ[1]));
 const v = new Viewer($('c')); window.viewer = v;
 function gen() { const t = performance.now(); const w = generateWorld(+$('seed').value || 1, fs.value, { river: $('river').value, citySize: $('size').value }); window.world = w; const t1 = performance.now(); v.load(w, $('dbgmode').value); v.setTod($('tod').value); v.setQuality($('quality').value); v.genMs = [t1 - t, performance.now() - t1]; }
-$('gen').onclick = gen; $('rnd').onclick = () => { $('seed').value = Math.floor(Math.random() * 1e6); gen(); }; // la semilla del usuario es entrada de UI, no generacion
+/* Pulido 75: modo juego sobre TODO el mapa (jugador, coches con colisiones, VTOL, mech y edificios destruibles; ver src/play/play.js) */
+let play = null; const pbtn = $('play');
+const person = (f) => (f === 'kurita' || f === 'liao' ? ['ninja', 'kunoichi'][(+$('seed').value || 1) % 2] : ['hiker', 'man-in-t-shirt', 'mechanic', 'business-woman'][(+$('seed').value || 1) % 4]);
+function stopPlay() { if (!play) return; play.active = false; play.dispose(); play = null; window.play = null; document.exitPointerLock?.(); pbtn.textContent = '▶ Jugar en este mapa'; v.setCamera('aerial', true); }
+async function startPlay() {
+  if (play) { stopPlay(); return; } if (!v.world) return; pbtn.disabled = true; pbtn.textContent = 'Preparando…'; await new Promise((r) => setTimeout(r, 30));
+  try { v.setCamera('walk', true); v.mode = 'play'; const f = v.world.faction || fs.value; play = new Play(v, { people: CROWD_ASSETS, cars: CAR_ASSETS, carMeta: CAR_META, faction: f, person: person(f), whole: true }); window.play = play; await play.init();
+    if (!v._playWrapped) { v._playWrapped = true; const orig = v.step.bind(v); v.step = (dt) => (window.play && window.play.active ? window.play.step(dt) : orig(dt)); }
+    play.active = true; pbtn.textContent = '✕ Salir del modo juego'; $('c').requestPointerLock?.(); } catch (e) { console.error('modo juego', e); play = null; pbtn.textContent = '▶ Jugar en este mapa'; v.setCamera('aerial', true); }
+  pbtn.disabled = false;
+}
+pbtn.onclick = startPlay;
+$('gen').onclick = () => { stopPlay(); gen(); }; $('rnd').onclick = () => { stopPlay(); $('seed').value = Math.floor(Math.random() * 1e6); gen(); }; // la semilla del usuario es entrada de UI, no generacion
 $('cam').onchange = (e) => { const c = e.target.value; if (c.startsWith('rw:')) { if (!v.toRunway(c.slice(3))) v.setCamera('fly', true); } else v.setCamera(c, true); }; /* Pulido 50: pistas */ $('tod').onchange = (e) => v.setTod(e.target.value); $('quality').onchange = (e) => v.setQuality(e.target.value); $('dbgmode').onchange = gen; $('river').onchange = gen; $('size').onchange = gen;
-fs.onchange = gen;
+fs.onchange = () => { stopPlay(); gen(); };
 setInterval(() => { const w = v.world; if (!w) return; const p = v.cam.position, d = w.districtAt(p.x, p.z), i = v.r.info;
   $('dbg').textContent = `FPS ${v.fps.toFixed(0)}  ${(1000 / v.fps).toFixed(1)} ms\nllamadas ${i.render.calls}  tris ${(i.render.triangles / 1000).toFixed(0)}k\nciudad ${w.citySize} ${w.size} m\nedificios ${w.stats.buildings}\ngranjas ${w.stats.farms} campos ${w.stats.fields}  río ${w.stats.river ? 'sí' : 'no'}\ncarreteras ${w.stats.roadEdges} (${w.stats.roadLengthKm} km)\ncam ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)}\ndistrito ${d >= 0 ? w.districts[d].type : '-'}\nsemilla ${w.seed}  ${w.faction}\ngen ${v.genMs ? v.genMs.map((x) => x.toFixed(0)).join('+') : ''} ms`; }, 250);
 gen();

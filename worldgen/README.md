@@ -895,3 +895,9 @@ Integración de la ciudad realista en «Salir a la ciudad» del juego BattleTech
 - Pruebas: `tests/sites.test.js` (5 facciones: todo colocado, fuera de edificios, separado, determinista, incremental), `tests/cityProtocol.test.js`.
 - **Sin verificar visualmente** (ni en navegador): iframe + bloqueo de puntero, iconos y anillos, interior real con icono de evento, tamaño de la ciudad `small` frente al distrito clásico. Pendiente: clientes con modelo animado (`buildCrowd only`), coches/peatones, rutas/baliza hacia el lugar del encargo, minimapa, guardado de la posición, escenas de encargo en el interior real, ciudades sin capital (facción por propietario, mapa FC→davion, LA→steiner, ST→liao).
 
+
+## Pulido 75 — choques coche-coche, modo juego en el mapa general, coches y compradores GLB
+- `src/play/carCollide.js` (puro, 3 círculos por coche) + `Play.carContacts`: el coche del jugador choca con otros vehículos conducibles, tráfico y aparcados (rebote, chispas, sacudida de cámara; el tráfico golpeado se detiene 1,2 s).
+- `Play` acepta `whole:true` (toda la ciudad, no el trozo de 300 m); botón «▶ Jugar en este mapa» en `dev.html` (`main.js` `startPlay/stopPlay`).
+- Coches GLB: las texturas de los modelos recortados son un atlas de 384 px ilegible. `stylizeCar` (`carsGlb.js`) las descarta y pinta por vértice zonas limpias (pintura por modelo, cristales, neumáticos, bajos, faros/pilotos); material con `vertexColors`.
+- Compradores (`shoppers.js`) también usan los peatones GLB animados (VAT compartido con `crowd.js`, `BAKED`); los cubos solo quedan como reserva. Sin verificar visualmente.

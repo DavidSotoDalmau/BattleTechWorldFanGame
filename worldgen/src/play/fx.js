@@ -40,4 +40,5 @@ export class Fx {
       for (let k = 0; k < 3; k++) d.r[i * 3 + k] += d.w[i * 3 + k] * dt; const sc = Math.min(1, d.life[i] * .6); o.position.set(d.p[i * 3], d.p[i * 3 + 1], d.p[i * 3 + 2]); o.rotation.set(d.r[i * 3], d.r[i * 3 + 1], d.r[i * 3 + 2]); o.scale.set(d.s[i * 3] * sc, d.s[i * 3 + 1] * sc, d.s[i * 3 + 2] * sc); o.updateMatrix(); d.im.setMatrixAt(i, o.matrix); }
     d.im.instanceMatrix.needsUpdate = true;
   }
+  dispose() { for (const o of [this.fire.pts, this.smoke.pts, this.deb.im, this.light, ...this.beams.map((b) => b.m || b.mesh || b)]) { try { o && o.removeFromParent && o.removeFromParent(); } catch (e) { /* ya quitado */ } } }
 }

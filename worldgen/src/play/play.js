@@ -6,6 +6,7 @@ import { buildVtol } from './vtolGeo.js';
 import { buildMech } from './mechGeo.js';
 import { Fx } from './fx.js';
 import { Destruct } from './destruct.js';
+import { resolveCars } from './carCollide.js';
 import { FACTIONS } from '../factions.js';
 import { buildCrowd } from '../crowd.js';
 import { loadCarVariants, carMaterial } from '../carsGlb.js';
@@ -13,8 +14,8 @@ import { loadCarVariants, carMaterial } from '../carsGlb.js';
 export const SLICE_HALF = 150;
 
 export class Play {
-  constructor(viewer, { people, cars, carMeta, faction = 'marik', person = 'hiker' }) {
-    this.v = viewer; this.people = people; this.cars = cars; this.carMeta = carMeta; this.faction = faction; this.person = person; this.active = false;
+  constructor(viewer, { people, cars, carMeta, faction = 'marik', person = 'hiker', whole = false }) {
+    this.whole = whole; this.v = viewer; this.people = people; this.cars = cars; this.carMeta = carMeta; this.faction = faction; this.person = person; this.active = false;
     this.p = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, hd: 0, onGround: true }; this.veh = null; this.vehicles = []; this.item = null;
     this.camYaw = 0; this.camPitch = -.25; this.msg = ''; this.msgT = 0; this.hud = null;
     this._key = (e) => { if (!this.active || e.repeat) return; if (e.code === 'KeyE') this.interact(); if (e.code === 'KeyR') this.respawn(); if (e.code === 'KeyF') this.startVolley(); }; addEventListener('keydown', this._key);
@@ -23,7 +24,7 @@ export class Play {
     addEventListener('mousedown', this._md); addEventListener('mouseup', this._mu); addEventListener('contextmenu', this._cm);
   }
   async init() {
-    const v = this.v, w = v.world, s = w.spawns.player; this.cx = s.x; this.cz = s.z; const ground = (x, z) => w.terrain.heightAt(x, z); this.ground = ground;
+    const v = this.v, w = v.world, s = w.spawns.player; this.cx = this.whole ? 0 : s.x; this.cz = this.whole ? 0 : s.z; this.half = this.whole ? w.terrain.size / 2 - 6 : SLICE_HALF; const ground = (x, z) => w.terrain.heightAt(x, z); this.ground = ground;
     /* persona: un modelo GLB riggeado con la animacion de caminar horneada (misma maquinaria que la multitud) */
     this.item = { x: s.x, z: s.z, hd: 0, mode: 'wait', sp: 0, yo: 0, dy: 0 }; const grp = new THREE.Group(); v.scene.add(grp); this.grp = grp;
     try { this.crowd = await buildCrowd(v, [this.item], grp, this.people, this.faction, { only: this.person }); } catch (e) { console.warn('play: persona', e); }
@@ -32,14 +33,14 @@ export class Play {
     const V = await loadCarVariants(this.cars, this.carMeta); const list = Object.values(V).flat(); this.carList = list;
     list.forEach((c, i) => { const mesh = new THREE.Mesh(c.geo, carMaterial(c.map)); mesh.castShadow = true; mesh.receiveShadow = false; grp.add(mesh);
       const a = (i / list.length) * Math.PI * 2 + .6, d = 9 + (i % 2) * 5; let x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d; const q = { x, y: ground(x, z), z }; v.collide(q, 2.6); x = q.x; z = q.z;
-      this.vehicles.push({ id: c.id, L: c.L, mesh, st: { x, z, hd: a + Math.PI / 2, v: 0, steer: 0 }, y: ground(x, z), pitch: 0, roll: 0 }); });
+      this.vehicles.push({ id: c.id, L: c.L, half: Math.max(1.8, Math.min(3, (c.L || 4.2) / 2)), mesh, st: { x, z, hd: a + Math.PI / 2, v: 0, steer: 0 }, y: ground(x, z), pitch: 0, roll: 0 }); });
     this.vehicles.forEach((c) => this.placeVeh(c, 0));
-    this.accent = FACTIONS[this.faction]?.palette?.accent || '#c9a227'; this.fx = new Fx(v.scene, ground); this.destruct = new Destruct(v, this.fx, { cx: this.cx, cz: this.cz, half: SLICE_HALF });
+    this.accent = FACTIONS[this.faction]?.palette?.accent || '#c9a227'; this.fx = new Fx(v.scene, ground); this.destruct = new Destruct(v, this.fx, { cx: this.cx, cz: this.cz, half: this.half });
     this.buildVtolPad(); this.buildMechPad(); this.respawn(); this.border(); this.makeHud();
   }
   /* helipuerto con el VTOL: busca un solar plano y libre cerca del inicio */
   /* solar plano y libre (radio 'clear') cerca del inicio y lejos de otros helipuertos */
-  findSite(clear, from = 14) { const v = this.v, w = v.world, s = w.spawns.player; for (let r = from; r <= 110; r += 8) for (let a = 0; a < 24; a++) { const x = s.x + Math.cos(a * .2618) * r, z = s.z + Math.sin(a * .2618) * r, q = { x, y: this.ground(x, z), z }; v.collide(q, clear); if (q.x === x && q.z === z && w.terrain.slopeAt(x, z) < .06 && Math.abs(x - this.cx) < SLICE_HALF - clear - 8 && Math.abs(z - this.cz) < SLICE_HALF - clear - 8 && this.used.every((u) => Math.hypot(u.x - x, u.z - z) > u.r + clear + 4)) { this.used.push({ x, z, r: clear }); return { x, z }; } } return null; }
+  findSite(clear, from = 14) { const v = this.v, w = v.world, s = w.spawns.player; for (let r = from; r <= 110; r += 8) for (let a = 0; a < 24; a++) { const x = s.x + Math.cos(a * .2618) * r, z = s.z + Math.sin(a * .2618) * r, q = { x, y: this.ground(x, z), z }; v.collide(q, clear); if (q.x === x && q.z === z && w.terrain.slopeAt(x, z) < .06 && Math.abs(x - this.cx) < this.half - clear - 8 && Math.abs(z - this.cz) < this.half - clear - 8 && this.used.every((u) => Math.hypot(u.x - x, u.z - z) > u.r + clear + 4)) { this.used.push({ x, z, r: clear }); return { x, z }; } } return null; }
   buildVtolPad() { const v = this.v, w = v.world, s = w.spawns.player; let site = this.findSite(9);
     site = site || { x: s.x + 20, z: s.z }; const y = this.ground(site.x, site.z), pad = new THREE.Group(); pad.position.set(site.x, y + .06, site.z);
     const disc = new THREE.Mesh(new THREE.CircleGeometry(8, 40), new THREE.MeshStandardMaterial({ color: '#3a3f46', roughness: .9 })); disc.rotation.x = -Math.PI / 2; pad.add(disc);
@@ -52,13 +53,24 @@ export class Play {
     this.grp.add(pad); const geo = buildMech(this.accent), hd = Math.atan2(this.cx - site.x, this.cz - site.z); this.grp.add(geo.group);
     this.mech = { id: 'BattleMech', kind: 'mech', reach: 9, geo, home: { x: site.x, z: site.z, hd }, st: { x: site.x, y, z: site.z, hd, torso: hd, v: 0, vy: 0, fuel: MECH.fuelMax, phase: 0, onGround: true, speed: 0 }, aimPitch: 0 }; this.placeMech(0); }
   placeMech(dt) { const c = this.mech, st = c.st; c.geo.group.position.set(st.x, st.y, st.z); c.geo.pose(st, c.aimPitch, this.veh === c && this.v.keys.Space && st.fuel > 0, (this._t = (this._t || 0) + dt)); c.geo.group.updateMatrixWorld(true); }
+  /* Pulido 75: coche del jugador contra otros coches jugables y contra el trafico/aparcados del mapa; el trafico cede el paso (se detiene mientras haya un coche delante) */
+  carContacts(c, dt) {
+    const st = c.st, near = [], T = this.v.traffic, items = T && T.items;
+    for (const o of this.vehicles) if (o !== c) near.push(o);
+    if (items) for (const it of items) { if (it.x === undefined || (it.x - st.x) ** 2 + (it.z - st.z) ** 2 > 196) continue; near.push({ x: it.x, z: it.z, hd: it.hd, v: it.v || 0, half: 2.2, fixed: true, it }); }
+    const r = resolveCars(st, near, { aHalf: c.half || 2.1 }); st.hd = ((st.hd + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    for (const o of r.who) if (o.it) { o.it.v = 0; o.it.hitT = 1.2; } else { o.st.steer = 0; }
+    if (items) { const fx = Math.sin(st.hd), fz = Math.cos(st.hd); for (const o of near) { if (!o.it) continue; const dx = o.x - st.x, dz = o.z - st.z, d = Math.hypot(dx, dz); if (d < 9 && (dx * fx + dz * fz) > d * .5 && (o.v || 0) < 8) o.it.v = Math.min(o.it.v || 0, 0); } }
+    if (r.hit > 2) { this.bump = Math.max(this.bump || 0, Math.min(1, r.hit / 18)); if (r.hit > 9 && this.fx) this.fx.spark(st.x + Math.sin(st.hd) * 2, this.ground(st.x, st.z) + .7, st.z + Math.cos(st.hd) * 2, 6); if (r.hit > 6) this.say(r.hit > 14 ? '¡Choque fuerte!' : 'Choque'); }
+    return r;
+  }
   mechHud() { const st = this.mech.st; return `${Math.round(Math.abs(st.v) * 3.6)} km/h · jets ${Math.round(st.fuel)}% · derribados ${this.destruct.destroyed}/${this.destruct.total}`; }
   /* rayo de apuntado desde la camara por el centro de la pantalla */
   aimRay() { const v = this.v, o = v.cam.position.clone(), d = new THREE.Vector3(); v.cam.getWorldDirection(d); const o2 = { x: o.x + d.x * 22, y: o.y + d.y * 22, z: o.z + d.z * 22 }; /* empieza tras el mech */ const hit = this.destruct.raycast(o2, d, 900); const far = hit ? hit.point : { x: o.x + d.x * 500, y: o.y + d.y * 500, z: o.z + d.z * 500 }; return { d, hit, far }; }
   mechTick(c, dt) {
     const v = this.v, k = v.keys, st = c.st, m = this.mech; const aim = this.camYaw + Math.PI;
     mechStep(st, { f: (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), turn: (k.KeyA ? 1 : 0) - (k.KeyD ? 1 : 0), jet: k.Space, run: k.ShiftLeft || k.ShiftRight, aim }, dt, this.ground, (q, r) => v.collide(q, r));
-    if (clampSlice(st, this.cx, this.cz, SLICE_HALF - 6)) { st.v *= .5; this.say('Límite del trozo jugable'); }
+    if (clampSlice(st, this.cx, this.cz, this.half - 6)) { st.v *= .5; this.say('Límite del mapa jugable'); }
     m.geo.group.updateMatrixWorld(true); const { hit, far } = this.aimRay(); const mz = m.geo.muzzle(0), hz = Math.hypot(far.x - mz.x, far.z - mz.z) || 1; c.aimPitch = Math.max(-.5, Math.min(.6, Math.atan2(far.y - mz.y, hz)));
     this.target = hit && hit.entry ? hit.entry : null; this.cool -= dt; this.volleyT -= dt;
     if (this.fire.l) {
@@ -73,7 +85,7 @@ export class Play {
       this.fx.smokeAt(q.p.x, q.p.y, q.p.z, .35, 1.6); this.fx.spark(q.p.x, q.p.y, q.p.z, 1, .5); q.p.copy(np);
       if (boom) { this.fx.explode(np.x, np.y, np.z, 1.2); this.destruct.splash(np.x, np.y, np.z, 14, 380); a.splice(i, 1); } } }
   placeVtol(dt) { const c = this.vtol, st = c.st; c.geo.update(dt, st, this.veh === c ? 1 : Math.max(0, 1 - (c._idle = (c._idle || 0) + dt) * .5)); c.geo.group.position.set(st.x, st.y - VTOL.clear, st.z); c.geo.group.rotation.set(st.pitch, st.hd, st.roll, 'YXZ'); }
-  border() { const v = this.v, h = SLICE_HALF, pts = [], steps = 40, g = (x, z) => this.ground(x, z) + .3, at = (t) => { const u = ((t % 4) + 4) % 4, f = u % 1; return [[-h + 2 * h * f, -h], [h, -h + 2 * h * f], [h - 2 * h * f, h], [-h, h - 2 * h * f]][Math.floor(u)]; };
+  border() { if (this.whole) return; const v = this.v, h = this.half, pts = [], steps = 40, g = (x, z) => this.ground(x, z) + .3, at = (t) => { const u = ((t % 4) + 4) % 4, f = u % 1; return [[-h + 2 * h * f, -h], [h, -h + 2 * h * f], [h - 2 * h * f, h], [-h, h - 2 * h * f]][Math.floor(u)]; };
     const pos = [], idx = []; for (let i = 0; i <= steps * 4; i++) { const [x, z] = at(i / steps), X = this.cx + x, Z = this.cz + z, y = g(X, Z); pos.push(X, y - 1, Z, X, y + 9, Z); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
     const cur = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, uniforms: { t: { value: 0 } }, vertexShader: 'varying float vy; void main(){ vy = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); vh = vec2(position.x, position.z); }'.replace('varying float vy;', 'varying float vy; varying vec2 vh;'), fragmentShader: 'varying float vy; varying vec2 vh; uniform float t; void main(){ float s = step(.5, fract((vh.x + vh.y) * .08 + t * .15)); gl_FragColor = vec4(1., .35, .15, .16 + .1 * s); }' }));
@@ -95,12 +107,12 @@ export class Play {
     const v = this.v, k = v.keys, p = this.p; if (v.waterU) v.waterU.time.value += dt; this.curtain && (this.curtain.material.uniforms.t.value += dt);
     this.camYaw = v.yaw; this.camPitch = Math.max(-1.1, Math.min(.5, v.pitch));
     if (this.veh && this.veh.kind === 'vtol') { const c = this.veh, st = c.st; vtolStep(st, { f: (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), yaw: (k.KeyA ? 1 : 0) - (k.KeyD ? 1 : 0), up: (k.Space ? 1 : 0) - (k.KeyC || k.ControlLeft ? 1 : 0), boost: k.ShiftLeft || k.ShiftRight }, dt, this.ground, (q, r) => v.collide(q, r));
-      if (clampSlice(st, this.cx, this.cz, SLICE_HALF - 4)) { st.vx *= .5; st.vz *= .5; this.say('Límite del trozo jugable'); } this.placeVtol(dt); Object.assign(p, { x: st.x, z: st.z, y: st.y - VTOL.clear });
+      if (clampSlice(st, this.cx, this.cz, this.half - 4)) { st.vx *= .5; st.vz *= .5; this.say('Límite del mapa jugable'); } this.placeVtol(dt); Object.assign(p, { x: st.x, z: st.z, y: st.y - VTOL.clear });
       if (Math.abs(v.yaw - (this._ly ?? v.yaw)) > 1e-4) this.mouseT = .9; this.mouseT = (this.mouseT || 0) - dt; if (this.mouseT <= 0 && st.speed > 5) { this.camYaw = easeYaw(this.camYaw, st.hd + Math.PI, dt * 1.4); v.yaw = this.camYaw; } this._ly = v.yaw; }
     else if (this.veh && this.veh.kind === 'mech') { const c = this.veh, st = c.st; this.mechTick(c, dt); this.placeMech(dt); Object.assign(p, { x: st.x, z: st.z, y: st.y }); }
-    else if (this.veh) { const c = this.veh, st = c.st; st.y = c.y; carStep(st, { thr: k.KeyW ? 1 : 0, brake: k.KeyS ? 1 : 0, steer: (k.KeyD ? -1 : 0) + (k.KeyA ? 1 : 0), hand: k.Space }, dt, (q, r) => v.collide(q, r)); if (clampSlice(st, this.cx, this.cz, SLICE_HALF - 2)) { st.v *= .5; this.say('Límite del trozo jugable'); }
-      this.placeVeh(c, dt); Object.assign(p, { x: st.x, z: st.z, y: c.y }); if (Math.abs(v.yaw - (this._ly ?? v.yaw)) > 1e-4) this.mouseT = .9; this.mouseT = (this.mouseT || 0) - dt; if (this.mouseT <= 0 && Math.abs(st.v) > 3) { this.camYaw = easeYaw(this.camYaw, st.hd + Math.PI, dt * 1.6); v.yaw = this.camYaw; } this._ly = v.yaw; }
-    else { this._ly = undefined; const mv = walkStep(p, { f: (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), s: (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), sprint: k.ShiftLeft || k.ShiftRight, jump: k.Space, yaw: this.camYaw }, dt, this.ground, (q, r) => v.collide(q, r)); if (clampSlice(p, this.cx, this.cz, SLICE_HALF - 1)) this.say('Límite del trozo jugable');
+    else if (this.veh) { const c = this.veh, st = c.st; st.y = c.y; carStep(st, { thr: k.KeyW ? 1 : 0, brake: k.KeyS ? 1 : 0, steer: (k.KeyD ? -1 : 0) + (k.KeyA ? 1 : 0), hand: k.Space }, dt, (q, r) => v.collide(q, r)); if (clampSlice(st, this.cx, this.cz, this.half - 2)) { st.v *= .5; this.say('Límite del mapa jugable'); }
+      this.carContacts(c, dt); this.placeVeh(c, dt); Object.assign(p, { x: st.x, z: st.z, y: c.y }); if (Math.abs(v.yaw - (this._ly ?? v.yaw)) > 1e-4) this.mouseT = .9; this.mouseT = (this.mouseT || 0) - dt; if (this.mouseT <= 0 && Math.abs(st.v) > 3) { this.camYaw = easeYaw(this.camYaw, st.hd + Math.PI, dt * 1.6); v.yaw = this.camYaw; } this._ly = v.yaw; }
+    else { this._ly = undefined; const mv = walkStep(p, { f: (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), s: (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), sprint: k.ShiftLeft || k.ShiftRight, jump: k.Space, yaw: this.camYaw }, dt, this.ground, (q, r) => v.collide(q, r)); if (clampSlice(p, this.cx, this.cz, this.half - 1)) this.say('Límite del mapa jugable');
       Object.assign(this.item, { x: p.x, z: p.z, hd: p.hd, dy: p.y - this.ground(p.x, p.z), mode: mv.speed > .4 ? 'walk' : 'wait', sp: Math.max(.8, mv.speed) }); }
     for (const c of this.vehicles) if (c !== this.veh) { if (Math.abs(c.st.v) > .1) carStep(c.st, {}, dt, (q, r) => v.collide(q, r)); this.placeVeh(c, dt); }
     if (this.vtol && this.veh !== this.vtol) this.placeVtol(dt);
@@ -108,11 +120,11 @@ export class Play {
     this.missileTick(dt); this.destruct.update(dt); this.fx.setView(v.cam, typeof innerHeight === 'number' ? innerHeight : 800); this.fx.update(dt);
     if (this.crowd) { this.crowd.update(dt); const im = Object.values(this.crowd.ims)[0]?.im; if (im) im.visible = !this.veh; } else if (this.fallback) { this.fallback.visible = !this.veh; this.fallback.position.set(p.x, p.y, p.z); }
     /* camara */
-    const tgt = { x: p.x, y: p.y + (this.veh ? (this.veh.kind === 'vtol' ? 3.6 : this.veh.kind === 'mech' ? 8.5 : 1.6) : 1.55), z: p.z }, dist = this.veh ? (this.veh.kind === 'vtol' ? 17 : this.veh.kind === 'mech' ? 25 : 7.5) : 4.2, c3 = chaseCam(tgt, this.camYaw, this.camPitch, dist), gy = this.ground(c3.x, c3.z) + .6; if (c3.y < gy) c3.y = gy; v.cam.position.set(c3.x, c3.y, c3.z); v.cam.lookAt(tgt.x, tgt.y, tgt.z); v.pos.set(c3.x, c3.y, c3.z);
+    const tgt = { x: p.x, y: p.y + (this.veh ? (this.veh.kind === 'vtol' ? 3.6 : this.veh.kind === 'mech' ? 8.5 : 1.6) : 1.55), z: p.z }, dist = this.veh ? (this.veh.kind === 'vtol' ? 17 : this.veh.kind === 'mech' ? 25 : 7.5) : 4.2, c3 = chaseCam(tgt, this.camYaw, this.camPitch, dist), gy = this.ground(c3.x, c3.z) + .6; if (c3.y < gy) c3.y = gy; if (this.bump > .01) { c3.x += (Math.random() - .5) * this.bump * .6; c3.y += (Math.random() - .5) * this.bump * .6; this.bump *= Math.max(0, 1 - dt * 5); } v.cam.position.set(c3.x, c3.y, c3.z); v.cam.lookAt(tgt.x, tgt.y, tgt.z); v.pos.set(c3.x, c3.y, c3.z);
     /* hud */
     this.msgT -= dt; const pp = this.hud.querySelector('#pp'), pm = this.hud.querySelector('#pm'), pc = this.hud.querySelector('#pc'); const near = !this.veh && this.nearVeh();
     pp.textContent = this.veh ? '' : near ? `E: subir al ${near.id}` : ''; pm.textContent = this.msgT > 0 ? this.msg : ''; pc.textContent = this.veh ? '' : 'WASD mover · Mayús correr · Espacio saltar · ratón mirar (clic para capturar) · E subir/bajar · R reaparecer';
     this.spd.style.display = this.veh ? 'block' : 'none'; this.cross.style.display = this.veh && this.veh.kind === 'mech' ? 'block' : 'none'; this.tgtEl.style.display = this.veh && this.veh.kind === 'mech' ? 'block' : 'none'; if (this.veh) this.spd.textContent = this.veh.kind === 'mech' ? this.mechHud() : this.veh.kind === 'vtol' ? Math.round(this.veh.st.speed * 3.6) + ' km/h · ' + Math.round(this.veh.st.y - VTOL.clear - this.ground(this.veh.st.x, this.veh.st.z)) + ' m' : Math.round(Math.abs(this.veh.st.v) * 3.6) + ' km/h';
   }
-  dispose() { removeEventListener('keydown', this._key); this.hud?.remove(); this.spd?.remove(); this.cross?.remove(); this.tgtEl?.remove(); removeEventListener('mousedown', this._md); removeEventListener('mouseup', this._mu); removeEventListener('contextmenu', this._cm); this.grp?.removeFromParent(); }
+  dispose() { removeEventListener('keydown', this._key); this.hud?.remove(); this.spd?.remove(); this.cross?.remove(); this.tgtEl?.remove(); removeEventListener('mousedown', this._md); removeEventListener('mouseup', this._mu); removeEventListener('contextmenu', this._cm); this.grp?.removeFromParent(); this.destruct?.rubble?.removeFromParent(); this.fx?.dispose?.(); }
 }

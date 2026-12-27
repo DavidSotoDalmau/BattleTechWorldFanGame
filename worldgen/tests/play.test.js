@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, it, expect } from 'vitest';
 import { carStep, walkStep, clampSlice, chaseCam, easeYaw, CAR, vtolStep, VTOL, mechStep, MECH } from '../src/play/physics.js';
 
@@ -83,6 +84,10 @@ describe('trozo jugable: Play sobre un mundo real (sin WebGL)', () => {
     v.keys.KeyW = true; for (let i = 0; i < 1500; i++) pl.step(1 / 60); expect(Math.abs(pl.vtol.st.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.vtol.st.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF);
     v.keys.KeyW = false; v.keys.KeyC = true; for (let i = 0; i < 1500; i++) pl.step(1 / 60); v.keys.KeyC = false; for (let i = 0; i < 240; i++) pl.step(1 / 60); expect(pl.vtol.st.onGround).toBe(true); pl.interact(); expect(pl.veh).toBeNull();
     v.keys.KeyW = true; for (let i = 0; i < 2400; i++) pl.step(1 / 60); expect(Math.abs(pl.p.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.p.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF);
+    /* coches: el del jugador choca contra otro jugable y contra un coche de trafico (cede el paso) */
+    { const mk = (id) => ({ id, L: 4.4, half: 2.2, mesh: new THREE.Object3D(), st: { x: 0, z: 0, hd: 0, v: 0, steer: 0 }, y: 0, pitch: 0, roll: 0 }); if (pl.vehicles.length < 2) { pl.vehicles.push(mk('t1'), mk('t2')); } const A = pl.vehicles[0], Bv = pl.vehicles[1]; Object.assign(pl.p, { x: A.st.x + 1, z: A.st.z, y: A.y }); pl.veh = null; pl.enterVeh(A); Object.assign(A.st, { x: pl.cx + 20, z: pl.cz + 20, hd: 0, v: 22, steer: 0 }); Object.assign(Bv.st, { x: pl.cx + 20, z: pl.cz + 27, hd: 0, v: 0, steer: 0 });
+      v.keys.KeyW = true; let hit = false; for (let i = 0; i < 60; i++) { pl.step(1 / 60); if (Bv.st.v > 3) hit = true; } v.keys.KeyW = false; expect(hit).toBe(true); expect(Math.hypot(A.st.x - Bv.st.x, A.st.z - Bv.st.z)).toBeGreaterThan(2.2);
+      const it = { x: A.st.x + Math.sin(A.st.hd) * 4, z: A.st.z + Math.cos(A.st.hd) * 4, hd: A.st.hd, v: 9, state: 'drive' }; v.traffic = { items: [it] }; A.st.v = 15; pl.carContacts(A, 1 / 60); expect(it.v).toBe(0); expect(A.st.v).toBeLessThan(15); v.traffic = null; pl.exitVeh(true); }
     /* BattleMech: subir, andar, disparar laseres y misiles contra un edificio, el edificio cae */
     v.keys.KeyW = false; expect(pl.mech).toBeTruthy(); Object.assign(pl.p, { x: pl.mech.st.x + 3, z: pl.mech.st.z, y: pl.mech.st.y }); pl.step(1 / 60); expect(pl.nearVeh()).toBe(pl.mech); pl.interact(); expect(pl.veh).toBe(pl.mech);
     v.keys.KeyW = true; for (let i = 0; i < 300; i++) pl.step(1 / 60); expect(Math.abs(pl.mech.st.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.mech.st.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF); v.keys.KeyW = false;

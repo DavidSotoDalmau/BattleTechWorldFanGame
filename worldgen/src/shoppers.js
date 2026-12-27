@@ -104,13 +104,13 @@ export function createShoppers(V, w, group) {
   let T = 0, k = 0;
   const st = { sim: S, body, bags, cart, stats: S.stats,
     update(dt) { T += dt; U.t.value = T; S.step(dt, V.simT || 0); let bi = 0, ci = 0;
-      P.forEach((p, i) => { const g = p.g; if (!g.vis) { body.setMatrixAt(i, zero); for (let j = 0; j < 2; j++) bags.setMatrixAt(i * 2 + j, zero); if (p.cart) cart.setMatrixAt(ci++, zero); return; }
+      P.forEach((p, i) => { const g = p.g; if (!g.vis) { if (st.glb) st.glb.px[i].hide = true; body.setMatrixAt(i, zero); for (let j = 0; j < 2; j++) bags.setMatrixAt(i * 2 + j, zero); if (p.cart) cart.setMatrixAt(ci++, zero); return; }
         const sn = Math.sin(g.hd), cs = Math.cos(g.hd), x = g.x + sn * p.ds + cs * p.dl, z = g.z + cs * p.ds - sn * p.dl, still = g.mode === 'wait', mv = still ? 0 : 1, y = (g.y !== null ? g.y : hT(x, z) + g.yo) + (still ? 0 : Math.abs(Math.sin(T * 7 + p.ph)) * .05 * p.hs);
-        const f = g.f, s = p.hs * (.15 + .85 * f); aW.setXY(i, p.ph, mv * (p.cart ? .4 : 1) * (f > .99 ? 1 : .6));
+        const f = g.f, s = p.hs * (.15 + .85 * f); if (st.glb) { const px = st.glb.px[i]; px.hide = false; px.x = x; px.z = z; px.hd = g.hd; px.yo = y - hT(x, z); px.dy = 0; px.mode = still ? 'wait' : 'walk'; px.sp = g.sp || 1.2; px.hsc = s; } aW.setXY(i, p.ph, mv * (p.cart ? .4 : 1) * (f > .99 ? 1 : .6));
         q.setFromAxisAngle(UP, g.hd); M.compose(pos.set(x, y, z), q, sc.set(s * p.wd, s, s * p.wd)); body.setMatrixAt(i, M);
         for (let j = 0; j < 2; j++) { const col = p.bags[j]; if (!p.carry || !col || p.cart) { bags.setMatrixAt(i * 2 + j, zero); continue; } const sx = j ? -.36 : .36 * p.wd, sw = Math.sin(T * 7 + p.ph + j) * .12 * mv;
           const hx = x + cs * sx + sn * .04, hz = z - sn * sx + cs * .04; qz.setFromAxisAngle(ZA, sw); q.setFromAxisAngle(UP, g.hd); q.multiply(qz); M2.compose(pos.set(hx, y + .88 * s, hz), q, sc.set(s, s, s)); bags.setMatrixAt(i * 2 + j, M2); bags.setColorAt(i * 2 + j, hexc.set(col)); }
         if (p.cart) { q.setFromAxisAngle(UP, g.hd); M2.compose(pos.set(x + sn * .85, y - (g.y !== null ? 0 : 0), z + cs * .85), q, sc.set(1, 1, 1)); cart.setMatrixAt(ci++, M2); } });
-      body.instanceMatrix.needsUpdate = bags.instanceMatrix.needsUpdate = cart.instanceMatrix.needsUpdate = true; aW.needsUpdate = true; if (bags.instanceColor) bags.instanceColor.needsUpdate = true; } };
+      if (st.glb) st.glb.c.update(dt); body.instanceMatrix.needsUpdate = bags.instanceMatrix.needsUpdate = cart.instanceMatrix.needsUpdate = true; aW.needsUpdate = true; if (bags.instanceColor) bags.instanceColor.needsUpdate = true; } };
   st.update(0); return st;
 }
