@@ -107,6 +107,8 @@ function buildFloor(plan, world, k, rngBase) {
   if (k === 0) addExits(plan, f, rng);
   /* escaleras (rampas, descansillo, huecos) */
   buildStairs(plan, f, cd);
+  if (k === 0) fixExits(plan, f); /* Pulido 82: ninguna salida de emergencia da a peldaños o a un descansillo bajo */
+  fixStairDoors(f);
   /* ventanas */
   makeWindows(plan, f, rng);
   /* muros */
@@ -186,6 +188,39 @@ function addExits(plan, f, rng) {
     const r = cnd.r, s = cnd.s, ax2 = SIDE_AX[s], cc = s === 'x1' ? r.rect.x1 : s === 'x0' ? r.rect.x0 : s === 'z1' ? r.rect.z1 : r.rect.z0, lo = ax2 === 'x' ? r.rect.z0 : r.rect.x0, hi = ax2 === 'x' ? r.rect.z1 : r.rect.x1, mid = (lo + hi) / 2, ww = Math.min(1.1, hi - lo - .6);
     const x = ax2 === 'x' ? cc : mid, z = ax2 === 'x' ? mid : cc, nn = { x1: [1, 0], x0: [-1, 0], z1: [0, 1], z0: [0, -1] }[s];
     f.doors.push({ id: 'exit' + (++n), a: r.id, b: null, ax: ax2, c: cc, a0: sn(mid - ww / 2), a1: sn(mid + ww / 2), x, z, w: ww, h: 2.2, kind: 'exit', open: false, locked: null, nx: nn[0], nz: nn[1], exterior: true, emergency: true }); used.add(r.id); }
+}
+
+/* ---------------------------------------------------------------- salidas libres de escalera (Pulido 82)
+   Las salidas de emergencia se colocan antes de trazar las escaleras; si una cae donde el tramo ya ha subido >= 25 cm y aun no pasa de 2,4 m (peldaños o descansillo
+   bajo el que no cabe la puerta), se desliza a lo largo del muro hasta un hueco libre o, si no hay, se cambia por otra sala sin escalera. */
+const stairBlocks = (f, z) => f.surfaces.some((q) => q.stair && q.y - f.y > .25 && q.y - f.y < 2.4 && q.x0 < z.x1 && q.x1 > z.x0 && q.z0 < z.z1 && q.z1 > z.z0);
+const exitZone = (ax, c, a0, a1, nx, nz) => { const D = .95; return ax === 'x' ? { x0: Math.min(c, c - nx * D), x1: Math.max(c, c - nx * D), z0: a0, z1: a1 } : { z0: Math.min(c, c - nz * D), z1: Math.max(c, c - nz * D), x0: a0, x1: a1 }; };
+function fixExits(plan, f) {
+  const bad = f.doors.filter((d) => d.emergency && stairBlocks(f, exitZone(d.ax, d.c, d.a0, d.a1, d.nx, d.nz)));
+  if (!bad.length) return;
+  for (const d of bad) {
+    const r = f.byId.get(d.a), lo = d.ax === 'x' ? r.rect.z0 : r.rect.x0, hi = d.ax === 'x' ? r.rect.z1 : r.rect.x1, mid = (d.a0 + d.a1) / 2; let moved = false;
+    for (let off = .3; off <= (hi - lo) / 2 && !moved; off += .3) for (const sg of [1, -1]) { const m = mid + sg * off; if (m - d.w / 2 < lo + .3 || m + d.w / 2 > hi - .3) continue; const a0 = sn(m - d.w / 2), a1 = sn(m + d.w / 2); if (stairBlocks(f, exitZone(d.ax, d.c, a0, a1, d.nx, d.nz))) continue; d.a0 = a0; d.a1 = a1; if (d.ax === 'x') d.z = m; else d.x = m; moved = true; break; }
+    if (moved) continue;
+    f.doors.splice(f.doors.indexOf(d), 1); const fxx = plan.fx, fzz = plan.fz, mainSide = plan.main.nx > 0 ? 'x1' : plan.main.nx < 0 ? 'x0' : plan.main.nz > 0 ? 'z1' : 'z0';
+    const onB = (q) => { const o = []; if (Math.abs(q.rect.x1 - fxx) < EPS) o.push('x1'); if (Math.abs(q.rect.x0 + fxx) < EPS) o.push('x0'); if (Math.abs(q.rect.z1 - fzz) < EPS) o.push('z1'); if (Math.abs(q.rect.z0 + fzz) < EPS) o.push('z0'); return o; };
+    const have = new Set(f.doors.filter((q) => q.emergency).map((q) => q.a)); let placed = false;
+    for (const q of [...f.rooms].filter((x) => x.core === undefined && !have.has(x.id)).sort((a, b) => (a.hub ? 0 : 1) - (b.hub ? 0 : 1))) { if (placed) break; for (const sd of onB(q)) { if (sd === mainSide) continue; const ax2 = SIDE_AX[sd], L = ax2 === 'x' ? rd(q.rect) : rw(q.rect); if (L < 1.6) continue;
+      const cc = sd === 'x1' ? q.rect.x1 : sd === 'x0' ? q.rect.x0 : sd === 'z1' ? q.rect.z1 : q.rect.z0, lo2 = ax2 === 'x' ? q.rect.z0 : q.rect.x0, hi2 = ax2 === 'x' ? q.rect.z1 : q.rect.x1, m2 = (lo2 + hi2) / 2, ww = Math.min(1.1, hi2 - lo2 - .6), nn = { x1: [1, 0], x0: [-1, 0], z1: [0, 1], z0: [0, -1] }[sd];
+      f.doors.push({ id: d.id, a: q.id, b: null, ax: ax2, c: cc, a0: sn(m2 - ww / 2), a1: sn(m2 + ww / 2), x: ax2 === 'x' ? cc : m2, z: ax2 === 'x' ? m2 : cc, w: ww, h: 2.2, kind: 'exit', open: false, locked: null, nx: nn[0], nz: nn[1], exterior: true, emergency: true }); placed = true; break; } }
+  }
+}
+
+const bothZone = (d) => { const D = .95; return d.ax === 'x' ? { x0: d.c - D, x1: d.c + D, z0: d.a0, z1: d.a1 } : { z0: d.c - D, z1: d.c + D, x0: d.a0, x1: d.a1 }; };
+function fixStairDoors(f) {
+  const connectedWithout = (skip) => { const m = new Map(f.rooms.map((r) => [r.id, []])); for (const d of f.doors) { if (d === skip || !d.b) continue; m.get(d.a).push(d.b); m.get(d.b).push(d.a); } for (const e of f.openEdges) { m.get(e.room).push(e.other); m.get(e.other).push(e.room); }
+    const seen = new Set([f.rooms[0].id]), q = [f.rooms[0].id]; while (q.length) for (const n of m.get(q.pop())) if (!seen.has(n)) { seen.add(n); q.push(n); } return seen.size === f.rooms.length; };
+  for (const d of f.doors.filter((q) => q.kind === 'door' && q.b && !q.main && !q.emergency)) {
+    if (!stairBlocks(f, bothZone(d))) continue;
+    const ra = f.byId.get(d.a), rb = f.byId.get(d.b), lo = Math.max(d.ax === 'x' ? Math.max(ra.rect.z0, rb.rect.z0) : Math.max(ra.rect.x0, rb.rect.x0)), hi = d.ax === 'x' ? Math.min(ra.rect.z1, rb.rect.z1) : Math.min(ra.rect.x1, rb.rect.x1), mid = (d.a0 + d.a1) / 2; let moved = false;
+    for (let off = .25; off <= (hi - lo) / 2 && !moved; off += .25) for (const sg of [1, -1]) { const m = mid + sg * off; if (m - d.w / 2 < lo + .25 || m + d.w / 2 > hi - .25) continue; const t = { ...d, a0: sn(m - d.w / 2), a1: sn(m + d.w / 2) }; if (stairBlocks(f, bothZone(t))) continue; d.a0 = t.a0; d.a1 = t.a1; if (d.ax === 'x') d.z = m; else d.x = m; moved = true; break; }
+    if (!moved && connectedWithout(d)) f.doors.splice(f.doors.indexOf(d), 1);
+  }
 }
 
 /* ---------------------------------------------------------------- escaleras */

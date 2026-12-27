@@ -145,7 +145,7 @@ export function buildStorey(plan, k, mats, opt = {}) {
   for (const it of f.furniture) {
     const o = CAT[it.type](st), bt = it.wall ? y0 + (it.wallH || 1.2) : it.ceil ? y0 + fh : it.flat ? y0 + .01 : y0; P.begin(it.room); M.begin(it.room); E.begin(it.room);
     const cs = Math.cos(it.yaw), sn = Math.sin(it.yaw);
-    for (const [t, x, y, z, sx, sy, sz, role, kk] of o.P) { const wx = it.x + x * cs + z * sn, wz = it.z - x * sn + z * cs, tgt = t === 'e' ? E : METAL.has(role) ? M : P, rgb = hex(roleColor(st, role), kk || 1);
+    for (const [t, x, y, z, sx, sy, sz, role, kk] of o.P) { const wx = it.x + x * cs + z * sn, wz = it.z - x * sn + z * cs, tgt = t === 'e' && role !== 'glass' ? E : t === 'e' || METAL.has(role) ? M : P, /* Pulido 82: pantallas/monitores ('e' con rol glass) van con el mueble, no en el lote emisivo: en una sala a oscuras se veia el cristal brillando y el mueble negro (television flotando) */ rgb = hex(roleColor(st, role), kk || 1);
       if (t === 'c') tgt.cyl(wx, bt + y, wz, sx, sy, rgb, lite ? 6 : 8); else if (!lite && !it.flat && t === 'b' && SOFT.has(role) && sy > .1 && sx * sz > .2) tgt.pillow(wx, bt + y, wz, sx, sy, sz, it.yaw, rgb, Math.min(.05, sy * .35)); else tgt.boxR(wx, bt + y, wz, sx, sy, sz, it.yaw, rgb); }
     P.end(); M.end(); E.end(); }
   /* luces de techo */

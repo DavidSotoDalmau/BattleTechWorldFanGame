@@ -136,7 +136,7 @@ export function furnishRoom(plan, f, room, rng, ctx) {
   const add = (type, x, z, yaw, extra = {}) => { const o = CAT[type](style), [w, d] = rotDims(o, yaw), box = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 };
     const it = { id: 'f' + f.k + '_' + (f.furniture.length + out.length), type, x, z, y: f.y, yaw, w, d, h: o.h, room: room.id, box, solid: !o.flat && !o.wall && !o.ceil, flat: !!o.flat, wall: !!o.wall, ceil: !!o.ceil, tags: tagsOf(o), o: undefined, ...extra };
     out.push(it); if (!o.wall && !o.ceil && !o.flat) occ.push({ ...box, solid: true, id: it.id }); return it; };
-  const sidesOf = () => ['x0', 'x1', 'z0', 'z1'].filter((s) => !(room.openSide === s)).filter((s) => !f.openEdges.some((e) => e.room === room.id && e.side === s)); /* paredes utilizables */
+  const sidesOf = () => ['x0', 'x1', 'z0', 'z1'].filter((s) => !(room.openSide === s)).filter((s) => !f.openEdges.some((e) => (e.room === room.id && e.side === s) || (e.other === room.id && OPPSIDE[e.side] === s))); /* paredes utilizables (Pulido 82: tambien por el lado de la sala 'madre' de un borde abierto) */
   const wallLen = (s) => (s[0] === 'x' ? D : W);
   const yawIn = (s) => { const n = NIN[s]; return Math.atan2(n[0], n[1]); };
   const wallPos = (s, o, along) => { /* centro de la pieza pegada a la pared s, a lo largo `along` (coordenada absoluta) */
@@ -210,6 +210,7 @@ export function furnishRoom(plan, f, room, rng, ctx) {
   f.furniture.push(...out);
 }
 const isSmallRoom = (room, a) => a < 14;
+const OPPSIDE = { x0: 'x1', x1: 'x0', z0: 'z1', z1: 'z0' };
 const tagsOf = (o) => { const t = []; for (const k of ['drawer', 'computer', 'tv', 'radio', 'lore', 'book', 'doc', 'food', 'kitchen', 'bar', 'machine', 'altar', 'register', 'goods', 'loot', 'tool', 'map', 'desk', 'column', 'decor']) if (o[k]) t.push(k); if (o.sit) t.push('seat'); if (o.sleep) t.push('bed'); return t; };
 
 /* ====================================================================== conectividad (rejilla 0,25 m con obstáculos inflados 0,4 m) */
