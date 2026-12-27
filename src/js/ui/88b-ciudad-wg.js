@@ -10,7 +10,7 @@ const WG_ALL=['davion','liao','kurita','steiner','marik'];
 const wgPref=()=>{try{return localStorage.getItem('bt_wgcity');}catch(e){return null;}};
 function wgOk(){
   try{if(typeof BT_CITY_HTML!=='string'||BT_CITY_HTML.length<1e5)return false;if(wgPref()==='0')return false;if(typeof mdOff==='function'&&mdOff())return false;
-    if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||''))return false;const cv=document.createElement('canvas');return !!(cv.getContext('webgl2')||cv.getContext('webgl'));}catch(e){return false;}
+    const cv=document.createElement('canvas');return !!(cv.getContext('webgl2')||cv.getContext('webgl'));}catch(e){return false;}
 }
 /* ¿hay ciudad realista disponible (aunque el jugador la haya desactivado)? */
 function wgCan(){const v=wgPref();try{localStorage.removeItem('bt_wgcity');}catch(e){}const ok=wgOk();try{if(v!==null)localStorage.setItem('bt_wgcity',v);}catch(e){}return ok;}

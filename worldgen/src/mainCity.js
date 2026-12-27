@@ -7,13 +7,16 @@ import { FACTIONS } from './factions.js';
 import { planSites } from './sites.js';
 import { parseIn, requestOf, interiorAnchor } from './cityProtocol.js';
 import { CITY_PEOPLE, CITY_CARS } from './cityAssets.js';
+import { levelProfile } from './mobileProfile.js';
+import { cityTouch } from './cityTouch.js';
 import { CROWD_ASSETS } from './crowdAssets.js';
 import { CAR_ASSETS } from './carAssets.js';
 /* Pulido 79: gente y coches con modelo GLB tambien dentro del juego (objetos mutables que el visor lee al cargar el mundo) */
-Object.assign(CROWD_ASSETS, CITY_PEOPLE); Object.assign(CAR_ASSETS, CITY_CARS);
+const MOB = /Android|iPhone|iPad|Mobile/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || ''); /* Pulido 80: en el movil se usa el perfil movil (sin GLB, sin interiores) y controles tactiles */
+if (!MOB) { Object.assign(CROWD_ASSETS, CITY_PEOPLE); Object.assign(CAR_ASSETS, CITY_CARS); }
 
 const $ = (id) => document.getElementById(id), post = (m) => { try { parent.postMessage(Object.assign({ bt: m.bt, src: 'btcity' }, m), '*'); } catch (e) { /* sin madre */ } };
-const v = new Viewer($('c')); window.viewer = v; v.noCrowd = false;
+const PROF = MOB ? levelProfile(1) : null, v = new Viewer($('c'), PROF); window.viewer = v; v.noCrowd = MOB; if (MOB) { v.P = PROF; cityTouch(v); }
 const KC = { poi: '#2fd36a', lm: '#c9a227', job: '#2f6fe0', enc: '#ffd23f', esite: '#ff7a3c', jobsite: '#2f6fe0' }, KI = { job: '📄', enc: '!', esite: '🎯', jobsite: '🎯' };
 let world = null, marks = null, sites = [], objs = [], paused = false, near = null, wasIn = false, anchorObj = null, nameOf = new Map(), openOf = new Map();
 const prompt = document.createElement('div'); prompt.style.cssText = 'position:fixed;left:0;right:0;bottom:64px;text-align:center;font:600 17px system-ui,sans-serif;color:#fff;text-shadow:0 0 5px #000,0 0 10px #000;pointer-events:none'; document.body.appendChild(prompt);
@@ -48,8 +51,8 @@ function applyMarks(m, fresh) {
 async function init(d) {
   const f = FACTIONS[d.faction] ? d.faction : 'davion'; $('st').style.display = 'grid'; $('st').textContent = 'Generando ciudad…'; await new Promise((r) => setTimeout(r, 30));
   try {
-    world = generateWorld(d.seed, f, { citySize: d.size, airfield: false, sea: false, river: 'auto' }); window.world = world;
-    v.load(world, 'none'); v.setTod(d.tod); v.setQuality('high'); v.setCamera('walk', true); wrap(); applyMarks(d.marks, true); $('st').style.display = 'none'; $('c').requestPointerLock?.();
+    world = generateWorld(d.seed, f, MOB ? { citySize: 'small', airfield: false, sea: false, river: 'auto', profile: PROF } : { citySize: d.size, airfield: false, sea: false, river: 'auto' }); window.world = world;
+    v.load(world, 'none'); v.setTod(d.tod); v.setQuality(MOB ? 'low' : 'high'); v.setCamera('walk', true); wrap(); applyMarks(d.marks, true); $('st').style.display = 'none'; $('c').requestPointerLock?.();
   } catch (e) { post({ bt: 'error', msg: String(e && e.message || e) }); $('st').textContent = 'Error: ' + (e && e.message); }
 }
 let wrapped = false;
@@ -74,7 +77,7 @@ addEventListener('keydown', (e) => {
   if (e.code !== 'KeyE' || paused || !near) return; const s = near.s;
   if (near.inside) { activate(s); return; }
   if (near.o && !near.o.open) return;
-  if (s.enterId && s.enter && (s.kind === 'poi' || s.kind === 'lm' || s.kind === 'esite' || s.kind === 'jobsite')) { const ok = v.enterBuilding(s.enterId); if (ok !== false) post({ bt: 'entered', kind: s.kind, id: s.id }); else activate(s); return; }
+  if (v.enterBuilding && s.enterId && s.enter && (s.kind === 'poi' || s.kind === 'lm' || s.kind === 'esite' || s.kind === 'jobsite')) { const ok = v.enterBuilding(s.enterId); if (ok !== false) post({ bt: 'entered', kind: s.kind, id: s.id }); else activate(s); return; }
   activate(s);
 }, true);
 addEventListener('message', (e) => {
