@@ -53,7 +53,7 @@ export class InteriorController {
   update(dt) { /* llamado cada fotograma desde Viewer.frame */
     if (this.active) return;
     this.scan -= dt; if (this.scan > 0 || !this.world || this.v.mode !== 'walk') return; this.scan = .2;
-    const t = this.doorTarget(); this.nearest = t; this.hud.show(!!t); this.hud.prompt(t ? 'E: entrar' + (t.b.name && t.b.unit ? ' · ' + t.b.name : '') : '');
+    const t = this.doorTarget(); this.nearest = t; this.hud.show(!!t); this.hud.prompt(t ? 'E: entrar' + (t.b.name && t.b.unit ? ' · ' + t.b.name : (this.world.services && (this.world.services.find((q) => q.buildingId === t.b.id) || {}).name ? ' · ' + this.world.services.find((q) => q.buildingId === t.b.id).name : '')) : '');
   }
   async enter(id, opt = {}) {
     if (this.busy) return false; if (String(id).includes('#')) shopUnits(this.world); const b = findBuilding(this.world, id); if (!b) return false; const plan = getInterior(this.world, b); if (!plan.enterable) { this.hud.msg('No se puede entrar: ' + (plan.reason || 'edificio sin interior')); return false; }
@@ -72,7 +72,7 @@ export class InteriorController {
       const k = opt.floor === 'top' ? plan.nFloors - 1 : Math.max(0, Math.min(plan.nFloors - 1, opt.floor | 0)), f = plan.floor(k), hubId = f.hub && (f.hub.id || f.hub), room = f.rooms.find((r) => r.kind === 'stair') || f.rooms.find((r) => r.id === hubId) || f.rooms[0], R = room.rect;
       this.walker.place((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, f.y); this.curK = k; this.ensure(k); }
     const r = b.rotation; this.localYaw = Math.atan2(m.nx, m.nz); /* mirar hacia dentro: forward = (-sin, -cos) = -normal */ v.yaw = this.localYaw + r; v.pitch = 0;
-    v.sun.visible = false; v.sun.castShadow = false; v.mode = 'walk'; this.applyLight(); this.hud.show(true); this.hud.prompt(''); this.hud.inv(this.inv); this.hud.msg(plan.b?.name || ('Interior: ' + b.archetype)); this.syncCam(); this.sync();
+    v.sun.visible = false; v.sun.castShadow = false; v.mode = 'walk'; this.applyLight(); this.hud.show(true); this.hud.prompt(''); this.hud.inv(this.inv); this.hud.msg(plan.info?.svcName || plan.b?.name || ('Interior: ' + b.archetype)); this.syncCam(); this.sync();
   }
   tod() { return this.v.tod || { win: 0, hemi: 1 }; }
   isDay() { return this.tod().win < .3; }

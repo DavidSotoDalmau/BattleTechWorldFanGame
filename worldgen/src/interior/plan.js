@@ -41,7 +41,7 @@ const hashPlan = (plan) => { let s = plan.id + '|' + plan.nFloors + '|' + plan.f
 
 /* ================================================================== planInterior */
 export function planInterior(world, b, opt = {}) {
-  let info = archInfo(b.archetype); const svc = world.services && world.services.find((q) => q.buildingId === b.id); if (svc && info.lay === 'rows') info = { ...info, prog: svc.kind, svc: svc.kind, lobby: false }; /* Pulido 76: hospital / comisaria */
+  let info = archInfo(b.archetype); const svc = world.services && world.services.find((q) => q.buildingId === b.id); if (svc && info.lay === 'rows') info = { ...info, prog: svc.kind, svc: svc.kind, svcName: svc.name, lobby: false }; /* Pulido 76: hospital / comisaria */
   if (info.lay === 'none') return { enterable: false, id: b.id, archetype: b.archetype, reason: info.reason, fam: info.fam };
   const style = styleOf(b.faction || world.faction), seedKey = 'interior:' + b.id, rngBase = (n) => stream(world.seed >>> 0, seedKey + ':' + n);
   const { width: W0, height: H0, depth: D0 } = b.dimensions, inset = info.inset || 1, door = doorOf(world, b), side = door.side;

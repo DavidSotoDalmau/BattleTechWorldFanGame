@@ -35,6 +35,8 @@ describe('interiores de hospital y comisaria (Pulido 76)', () => {
       const b = w.buildings.find((q) => q.id === s.buildingId), plan = planInterior(w, b); expect(plan.enterable).toBe(true); expect(plan.prog).toBe(s.kind);
       expect(validatePlan(plan)).toEqual([]);
       const kinds = new Set(); let beds = 0, bunks = 0; for (let k = 0; k < plan.nFloors; k++) { const fl = plan.floor(k); for (const r of fl.rooms) kinds.add(r.kind); for (const it of fl.furniture || []) { if (it.type === 'hosp_bed') beds++; if (it.type === 'bunk') bunks++; } }
+      expect(plan.info.svcName).toBe(s.name); const roles = new Set(); for (let k = 0; k < plan.nFloors; k++) for (const o of plan.floor(k).occupants) roles.add(o.role);
+      if (s.kind === 'hospital') { expect(roles.has('paciente')).toBe(true); expect(roles.has('enfermero') || roles.has('cirujano') || roles.has('médico')).toBe(true); } else { expect(roles.has('agente')).toBe(true); }
       if (s.kind === 'hospital') { expect(kinds.has('ward')).toBe(true); expect(kinds.has('lobby')).toBe(true); expect(kinds.has('operating') || kinds.has('lab')).toBe(true); expect(beds).toBeGreaterThan(2); }
       else { expect(kinds.has('cell')).toBe(true); expect(kinds.has('hq_office') || kinds.has('meeting')).toBe(true); expect(bunks).toBeGreaterThan(0); }
     }
