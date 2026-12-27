@@ -52,10 +52,10 @@ export async function buildCrowd(V, items, group, assets, faction, opts = {}) {
     const mat = new THREE.MeshStandardMaterial({ map: b.map, roughness: .85, metalness: 0 }); mat.customProgramCacheKey = () => 'crowd'; mat.onBeforeCompile = (sh) => inject(sh, u);
     const dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dep.customProgramCacheKey = () => 'crowdD'; dep.onBeforeCompile = (sh) => inject(sh, u);
     const im = new THREE.InstancedMesh(geo, mat, by[n]); im.frustumCulled = false; im.castShadow = true; im.customDepthMaterial = dep; im.userData.k = sc; group.add(im); ims[n] = { im, ph, sc }; }
-  const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), p3 = new THREE.Vector3(), hT = V.world.terrain.heightAt, yawOff = opts.yawOffset || 0;
+  const qt = new THREE.Quaternion(), xAx = new THREE.Vector3(1, 0, 0), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), p3 = new THREE.Vector3(), hT = V.world.terrain.heightAt, yawOff = opts.yawOffset || 0;
   const phase = new Map(); items.forEach((it, i) => phase.set(it, hash(i + 31)));
   return { ims, items, update(dt) { for (const it of items) { const m = ims[it.gm]; if (!m) continue; if (it.hide) { m.im.setMatrixAt(it.gs, ZERO); continue; } const moving = it.mode !== 'wait', sp = moving ? (it.sp || 1.3) : 0, b = baked[it.gm];
         let ph = phase.get(it) + dt * sp / (WALK_CYCLE_M); ph -= Math.floor(ph); phase.set(it, ph); m.ph.array[it.gs] = moving ? ph : 0;
-        q.setFromAxisAngle(up, it.hd + yawOff); const k = m.sc * it.gsc * (it.hsc || 1); tmp.compose(p3.set(it.x, hT(it.x, it.z) + it.yo + (it.dy || 0), it.z), q, s.set(k, k, k)); m.im.setMatrixAt(it.gs, tmp); }
+        q.setFromAxisAngle(up, it.hd + yawOff); if (it.tilt) q.multiply(qt.setFromAxisAngle(xAx, it.tilt)); const k = m.sc * it.gsc * (it.hsc || 1); tmp.compose(p3.set(it.x, hT(it.x, it.z) + it.yo + (it.dy || 0), it.z), q, s.set(k, k, k)); m.im.setMatrixAt(it.gs, tmp); }
       for (const n in ims) { ims[n].im.instanceMatrix.needsUpdate = true; ims[n].ph.needsUpdate = true; } } };
 }

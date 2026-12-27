@@ -46,3 +46,11 @@ describe('enemigos', () => {
     const before = { x: e.x, z: e.z }; e.step(1, { x: 3, y: 0, z: 3, hp: 100 }, env()); expect(e.x).toBe(before.x);
   });
 });
+
+describe('mallas de armas (sin cajas)', () => {
+  it('las cinco se construyen con tamaño razonable y orientadas hacia +z', async () => {
+    const THREE = await import('three'); globalThis.document = { createElement: () => ({ style: {}, appendChild() {}, remove() {} }), body: { appendChild() {} } }; globalThis.addEventListener = () => {};
+    const { weaponMesh } = await import('../src/play/foot.js'); const L = { pistol: [.2, .62], rifle: [.7, 1.5], shotgun: [.7, 1.5], knife: [.2, .45], sword: [.8, 1.4] };
+    for (const [id, [lo, hi]] of Object.entries(L)) { const g = weaponMesh(id); g.traverse((o) => { if (o.isMesh) expect(o.geometry.type).not.toBe('BoxGeometry'); }); const b = new THREE.Box3().setFromObject(g, true); const len = b.max.z - b.min.z; expect(Number.isFinite(len)).toBe(true); expect(len).toBeGreaterThan(lo); expect(len).toBeLessThan(hi); expect(b.max.z).toBeGreaterThan(Math.abs(b.min.z) * .8); expect(b.max.x - b.min.x).toBeLessThan(.3); }
+  });
+});

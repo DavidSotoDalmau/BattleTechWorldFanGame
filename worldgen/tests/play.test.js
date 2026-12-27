@@ -151,3 +151,20 @@ describe('combate a pie en Play (Pulido 78)', () => {
     f.hurt(40); expect(f.hp).toBe(60); f.hurt(80); expect(f.dying).toBe(true); f.update(2.5); expect(f.dying).toBe(false); expect(f.hp).toBe(100);
   });
 });
+
+describe('enemigos con modelo GLB (reserva de instancias)', () => {
+  it('reparte instancias, las coloca, las tumba al morir y las devuelve a la reserva', async () => {
+    const THREE = await import('three'); const { generateWorld } = await import('../src/world.js');
+    const mk = () => ({ style: {}, appendChild() {}, remove() {}, querySelector: () => ({ textContent: '' }), set innerHTML(v) {}, get innerHTML() { return ''; } });
+    globalThis.document = { createElement: mk, body: { appendChild() {} }, pointerLockElement: null }; globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+    const { Play } = await import('../src/play/play.js'); const w = generateWorld(7, 'marik', { citySize: 'small', airfield: false, sea: false });
+    const v = { scene: new THREE.Scene(), world: w, cam: new THREE.PerspectiveCamera(), keys: {}, collide: () => {}, yaw: 0, pitch: 0, pos: new THREE.Vector3() };
+    const pl = new Play(v, { people: {}, cars: {}, carMeta: {} }); await pl.init(); const f = pl.foot; const items = Array.from({ length: 2 }, () => ({ x: 0, z: 0, hd: 0, mode: 'wait', sp: 0, yo: 0, dy: 0, tilt: 0, hide: true })); let ups = 0;
+    f.pools.thug = { crowd: { ims: {}, update() { ups++; } }, free: items.slice() };
+    const a = f.spawn('thug', pl.p.x + 6, pl.p.z, 'm'), b = f.spawn('thug', pl.p.x + 9, pl.p.z, 'm'), c = f.spawn('thug', pl.p.x + 12, pl.p.z, 'm');
+    expect(a.it && b.it).toBeTruthy(); expect(c.it).toBeFalsy(); expect(c.mesh).toBeTruthy(); expect(a.it.hide).toBe(false); expect(a.wm).toBeTruthy();
+    a.state = 'chase'; for (let i = 0; i < 3; i++) f.update(.1); expect(a.it.mode).toBe('walk'); for (let i = 0; i < 17; i++) f.update(.1); expect(a.it.x).toBeCloseTo(a.x, 5); expect(ups).toBeGreaterThan(0);
+    a.hit(1e4); f.onKill(a); for (let i = 0; i < 8; i++) f.update(.1); expect(a.it.tilt).toBeLessThan(-1.4); expect(a.it.mode).toBe('wait');
+    f.clear('m'); expect(f.pools.thug.free.length).toBe(2); expect(items.every((q) => q.hide)).toBe(true); expect(f.enemies.length).toBe(0);
+  });
+});

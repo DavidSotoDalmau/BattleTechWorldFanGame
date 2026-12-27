@@ -4,42 +4,65 @@ import * as THREE from 'three';
 import { WEAPONS, START_WEAPONS, ORDER, Gun, pelletDirs, rayCylinder, meleeTargets, backstab } from './weapons.js';
 import { Enemy, ENEMY_KINDS } from './enemies.js';
 import { easeYaw } from './physics.js';
+import { buildCrowd } from '../crowd.js';
+import { Sfx } from './sfx.js';
 
 const AMMO_DROP = { pistol: 8, rifle: 20, shotgun: 3 };
-const mats = (() => { let M = null; return () => M || (M = { dark: new THREE.MeshStandardMaterial({ color: '#25282d', roughness: .5, metalness: .6 }), steel: new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: .25, metalness: .9 }), skin: new THREE.MeshStandardMaterial({ color: '#c99a78', roughness: .8 }), flash: new THREE.MeshBasicMaterial({ color: '#ffd36a' }), glow: new THREE.MeshBasicMaterial({ color: '#7fe6ff' }), wood: new THREE.MeshStandardMaterial({ color: '#5a3b24', roughness: .8 }) }); })();
-const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); return q; };
+const mats = (() => { let M = null; return () => M || (M = { metal: new THREE.MeshStandardMaterial({ color: '#2a2d33', roughness: .38, metalness: .85 }), poly: new THREE.MeshStandardMaterial({ color: '#17191c', roughness: .7, metalness: .1 }), steel: new THREE.MeshStandardMaterial({ color: '#d4d9e0', roughness: .18, metalness: .95 }), wood: new THREE.MeshStandardMaterial({ color: '#6a452a', roughness: .65, metalness: .05 }), flash: new THREE.MeshBasicMaterial({ color: '#ffd36a' }), glow: new THREE.MeshBasicMaterial({ color: '#7fe6ff' }), skin: new THREE.MeshStandardMaterial({ color: '#c99a78', roughness: .8 }) }); })();
+/* perfil lateral (x = hacia delante, y = arriba) extruido a lo ancho (z) con bisel, orientado para que delante sea +z local */
+const prof = (pts, w, m, bev = .004) => { const sh = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); sh.closePath(); const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 1, curveSegments: 6 }); g.translate(0, 0, -w / 2); g.rotateY(-Math.PI / 2); return new THREE.Mesh(g, m); };
+const cyl = (r, len, m, x, y, z, seg = 14) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), m); q.rotation.x = Math.PI / 2; q.position.set(x, y, z); return q; }; /* eje a lo largo de z */
+const blob = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const q = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); q.position.set(x, y, z); q.scale.set(sx, sy, sz); return q; };
 
-/* arma en la mano (apunta a +z local) */
+/* arma en la mano (apunta a +z local; origen en la empuñadura). Siluetas extruidas, cañones cilíndricos: nada de cajas */
 export function weaponMesh(id) {
-  const M = mats(), g = new THREE.Group();
-  if (id === 'pistol') { g.add(box(.05, .09, .22, M.dark, 0, 0, .1), box(.045, .12, .06, M.dark, 0, -.08, 0)); }
-  else if (id === 'rifle') { g.add(box(.06, .1, .7, M.dark, 0, 0, .3), box(.04, .04, .35, M.dark, 0, .02, .8), box(.05, .2, .08, M.dark, 0, -.13, .25), box(.06, .12, .22, M.wood, 0, -.01, -.15)); }
-  else if (id === 'shotgun') { g.add(box(.06, .08, .75, M.dark, 0, 0, .32), box(.07, .07, .3, M.wood, 0, -.06, .2), box(.06, .1, .25, M.wood, 0, -.02, -.18)); }
-  else if (id === 'knife') { g.add(box(.025, .05, .22, M.steel, 0, 0, .2), box(.035, .04, .12, M.dark, 0, 0, .03)); }
-  else if (id === 'sword') { g.add(box(.03, .06, 1.05, M.steel, 0, 0, .62), box(.07, .035, .22, M.dark, 0, 0, .08), box(.16, .03, .03, M.dark, 0, 0, .2), box(.012, .07, 1.0, M.glow, 0, 0, .62)); }
-  const f = box(.14, .14, .08, M.flash); f.visible = false; f.name = 'flash'; f.position.z = id === 'rifle' ? 1.02 : id === 'shotgun' ? .76 : .26; g.add(f); return g;
+  const M = mats(), g = new THREE.Group(); let muz = .3;
+  if (id === 'pistol') {
+    g.add(prof([[-.06, .035], [.2, .035], [.215, .02], [.215, -.005], [.09, -.005], [.085, -.03], [.045, -.035], [.05, -.15], [.0, -.16], [-.045, -.15], [-.05, -.03], [-.07, .0]], .045, M.metal));
+    g.add(prof([[-.055, -.03], [.05, -.03], [.052, -.14], [.0, -.15], [-.04, -.14]], .052, M.poly, .006)); g.add(cyl(.011, .06, M.metal, 0, .028, .235, 10)); g.add(blob(.008, M.metal, 0, .045, .19)); muz = .27;
+  } else if (id === 'rifle') {
+    g.add(prof([[-.3, .05], [-.12, .06], [-.1, .09], [.0, .09], [.0, .07], [.34, .07], [.34, .0], [.1, -.01], [.08, -.075], [.03, -.09], [.02, -.01], [-.1, -.02], [-.12, -.05], [-.3, -.09]], .06, M.poly));
+    g.add(prof([[.1, -.01], [.2, -.01], [.2, -.2], [.15, -.21], [.095, -.07]], .045, M.metal, .005)); g.add(cyl(.016, .36, M.metal, 0, .045, .52, 12)); g.add(cyl(.026, .3, M.poly, 0, .035, .3, 12)); g.add(cyl(.02, .09, M.metal, 0, .045, .72, 10)); g.add(prof([[.0, .09], [.0, .13], [.07, .13], [.07, .09]], .02, M.metal, .003)); muz = .79;
+  } else if (id === 'shotgun') {
+    g.add(prof([[-.34, .03], [-.12, .045], [-.09, .02], [.0, .02], [.0, -.01], [-.05, -.06], [-.11, -.08], [-.34, -.1]], .05, M.wood)); g.add(prof([[-.09, .055], [.1, .055], [.1, -.02], [.0, -.03], [-.09, -.01]], .05, M.metal));
+    g.add(cyl(.017, .78, M.metal, 0, .04, .46, 12)); g.add(cyl(.017, .62, M.metal, 0, .0, .38, 12)); g.add(cyl(.026, .2, M.wood, 0, -.02, .24, 12)); g.add(blob(.012, M.steel, 0, .066, .84)); muz = .86;
+  } else if (id === 'knife') {
+    g.add(prof([[0, .014], [.19, .014], [.27, -.004], [.19, -.026], [.0, -.016]], .006, M.steel, .002)); g.add(cyl(.016, .12, M.poly, 0, 0, -.04, 10)); g.add(prof([[-.005, .03], [.01, .03], [.01, -.03], [-.005, -.03]], .03, M.metal, .002)); muz = 0;
+  } else if (id === 'sword') {
+    g.add(prof([[0, .016], [.82, .012], [.97, -.006], [.82, -.018], [0, -.014]], .008, M.steel, .0025)); const e = prof([[.02, -.012], [.82, -.016], [.9, -.012], [.02, -.009]], .003, M.glow, .0005); g.add(e);
+    g.add(cyl(.045, .016, M.metal, 0, 0, -.005, 20).rotateOnAxis(new THREE.Vector3(0, 0, 1), 0)); g.add(cyl(.018, .22, M.poly, 0, 0, -.12, 10)); g.add(blob(.026, M.metal, 0, 0, -.245)); muz = 0;
+  }
+  if (muz) { const f = new THREE.Mesh(new THREE.ConeGeometry(.06, .22, 8), M.flash); f.rotation.x = Math.PI / 2; f.visible = false; f.name = 'flash'; f.position.z = muz + .1; g.add(f); } return g;
 }
-/* humanoide procedural: piernas y brazos con pivote para andar */
+/* respaldo SIN modelos (tests, PC sin GLB): humanoide de capsulas y esferas */
 export function enemyMesh(kind) {
-  const k = ENEMY_KINDS[kind], M = mats(), body = new THREE.MeshStandardMaterial({ color: k.color, roughness: .8 }), pants = new THREE.MeshStandardMaterial({ color: '#2b2f36', roughness: .9 }), g = new THREE.Group(), flashMat = new THREE.MeshBasicMaterial({ color: '#fff' });
-  const mk = (w, h, d, m, x, y, z, piv) => { const p = new THREE.Group(); p.position.set(x, y, z); const q = box(w, h, d, m, 0, piv ? -h / 2 : 0, 0); p.add(q); g.add(p); return p; };
-  const legL = mk(.2, .85, .22, pants, -.13, .9, 0, true), legR = mk(.2, .85, .22, pants, .13, .9, 0, true), torso = mk(.52, .62, .3, body, 0, 1.2, 0), armL = mk(.14, .6, .16, body, -.34, 1.48, 0, true), armR = mk(.14, .6, .16, body, .34, 1.48, 0, true), head = mk(.24, .26, .24, M.skin, 0, 1.68, 0);
-  const hat = box(.27, .1, .27, M.dark, 0, .15, 0); head.add(hat); let wm = null;
-  if (k.ranged) { wm = weaponMesh(kind === 'trooper' ? 'rifle' : 'pistol'); wm.position.set(.3, 1.2, .35); g.add(wm); armR.rotation.x = -1.35; } else { const kn = weaponMesh('knife'); kn.position.set(.34, .85, .12); armR.add(kn); kn.position.set(0, -.55, .08); kn.rotation.x = 1.3; }
-  g.rotation.order = 'YXZ'; g.userData = { legL, legR, armL, armR, torso, body, flashMat, wm, mats: [body, pants] }; return g;
+  const k = ENEMY_KINDS[kind], M = mats(), body = new THREE.MeshStandardMaterial({ color: k.color, roughness: .8 }), pants = new THREE.MeshStandardMaterial({ color: '#2b2f36', roughness: .9 }), g = new THREE.Group();
+  const lim = (r, len, m, x, y, z) => { const p = new THREE.Group(); p.position.set(x, y, z); const q = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 8), m); q.position.y = -(len / 2 + r); p.add(q); g.add(p); return p; };
+  const legL = lim(.1, .62, pants, -.13, .92, 0), legR = lim(.1, .62, pants, .13, .92, 0), armL = lim(.07, .45, body, -.33, 1.5, 0), armR = lim(.07, .45, body, .33, 1.5, 0);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.23, .38, 4, 10), body); torso.position.y = 1.25; torso.scale.z = .75; g.add(torso); g.add(blob(.12, M.skin, 0, 1.75, 0, 1, 1.12, 1));
+  let wm = null; if (k.ranged) { wm = weaponMesh(kind === 'trooper' ? 'rifle' : 'pistol'); wm.position.set(.28, 1.22, .3); g.add(wm); armR.rotation.x = -1.35; }
+  g.rotation.order = 'YXZ'; g.userData = { legL, legR, armL, armR, torso, body, wm, mats: [body, pants] }; return g;
 }
+const PREF = { thug: ['man-in-t-shirt', 'cyberpunk-character', 'man-base-character'], gunner: ['mechanic', 'jungle-explorer', 'fisherman', 'hiker'], trooper: ['female-soldier', 'female-pilot', 'ninja', 'kunoichi'] };
+const TINT = { thug: '#ff9d8a', gunner: '#e6a0a0', trooper: '#b8c8a0' };
 
 export class FootCombat {
   constructor(play) {
     this.pl = play; this.owned = new Set(START_WEAPONS); this.guns = {}; for (const id of ORDER) this.guns[id] = new Gun(WEAPONS[id], id === 'pistol' ? 48 : id === 'rifle' ? 90 : 18); this.cur = 'pistol'; this.hp = 100; this.maxHp = 100; this.hurtT = 0; this.sinceHit = 99; this.btn = { l: false, r: false }; this.aiming = false;
-    this.enemies = []; this.nextId = 1; this.swing = 0; this.swingKind = 'knife'; this.kills = 0; this.deadT = 0; this.hitMarker = 0; this.fov = 70; this.rnd = Math.random; this.dying = false; this.env = null;
+    this.sfx = new Sfx(); this.pools = {}; this.enemies = []; this.nextId = 1; this.swing = 0; this.swingKind = 'knife'; this.kills = 0; this.deadT = 0; this.hitMarker = 0; this.fov = 70; this.rnd = Math.random; this.dying = false; this.env = null;
     this.grp = new THREE.Group(); play.grp.add(this.grp); this.hand = null; this.handId = ''; this.buildHud();
-    this._key = (e) => { if (!play.active || e.repeat || play.veh) return; if (e.code === 'KeyR') this.reload(); const m = /^Digit([1-5])$/.exec(e.code); if (m) { const id = ORDER.find((q) => WEAPONS[q].key === +m[1]); if (id) this.select(id); } }; addEventListener('keydown', this._key);
+    this._key = (e) => { if (play.active) this.sfx.unlock(); if (!play.active || e.repeat || play.veh) return; if (e.code === 'KeyR') this.reload(); const m = /^Digit([1-5])$/.exec(e.code); if (m) { const id = ORDER.find((q) => WEAPONS[q].key === +m[1]); if (id) this.select(id); } }; addEventListener('keydown', this._key);
+  }
+  /* modelos GLB animados para los enemigos: una reserva de instancias por tipo (se reparten al aparecer); sin modelos se usa el humanoide de respaldo */
+  async init() {
+    const pl = this.pl, names = Object.keys(pl.people || {}); for (const kind of Object.keys(ENEMY_KINDS)) { const nm = (PREF[kind] || []).find((n) => names.some((k) => k.endsWith('/' + n + '.glb'))); if (!nm) continue;
+      const items = Array.from({ length: 8 }, (_, i) => ({ x: 0, z: 0, hd: 0, mode: 'wait', sp: 0, yo: 0, dy: 0, tilt: 0, hide: true, hsc: .97 + (i % 3) * .035 }));
+      try { const crowd = await buildCrowd(pl.v, items, this.grp, pl.people, pl.faction, { only: nm }); if (crowd) { for (const m of Object.values(crowd.ims)) m.im.material.color.set(TINT[kind]); this.pools[kind] = { crowd, free: items.slice() }; } } catch (e) { console.warn('enemigos', kind, e); } }
   }
   get gun() { return this.guns[this.cur]; }
   select(id) { if (!this.owned.has(id)) { this.pl.say('Aún no tienes: ' + WEAPONS[id].name); return false; } this.cur = id; this.pl.say(WEAPONS[id].name); return true; }
   unlock(id, ammo = 0) { if (!id) return; if (!this.owned.has(id)) { this.owned.add(id); this.pl.say('Arma nueva: ' + WEAPONS[id].name + ' (tecla ' + WEAPONS[id].key + ')'); } if (ammo) this.guns[id].addAmmo(ammo); }
-  reload() { if (this.gun.reloadNow()) this.pl.say('Recargando…'); }
+  reload() { if (this.gun.reloadNow()) { this.pl.say('Recargando…'); this.sfx.reload(); } }
   /* ---- interfaz ---- */
   buildHud() {
     const mk = (css, html = '') => { const d = document.createElement('div'); d.style.cssText = css; d.innerHTML = html; document.body.appendChild(d); return d; };
@@ -50,12 +73,17 @@ export class FootCombat {
     this.mark = mk('position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;opacity:0;color:#fff;font:700 22px/22px system-ui;text-align:center;text-shadow:0 0 3px #000', '✕');
   }
   /* ---- enemigos ---- */
-  spawn(kind, x, z, tag) { const pl = this.pl, y = pl.ground(x, z), e = new Enemy(kind, x, y, z, 'e' + this.nextId++); e.tag = tag; e.mesh = enemyMesh(kind); this.grp.add(e.mesh); this.enemies.push(e); return e; }
-  clear(tag) { this.enemies = this.enemies.filter((e) => { if (tag && e.tag !== tag) return true; e.mesh?.removeFromParent(); return false; }); }
+  spawn(kind, x, z, tag) {
+    const pl = this.pl, y = pl.ground(x, z), e = new Enemy(kind, x, y, z, 'e' + this.nextId++), pool = this.pools[kind], it = pool && pool.free.pop(); e.tag = tag;
+    if (it) { e.it = it; e.pool = pool; Object.assign(it, { hide: false, tilt: 0, dy: 0, mode: 'wait', x, z, hd: e.hd }); const wm = weaponMesh(ENEMY_KINDS[kind].ranged ? (kind === 'trooper' ? 'rifle' : 'pistol') : 'knife'); this.grp.add(wm); e.wm = wm; }
+    else { e.mesh = enemyMesh(kind); this.grp.add(e.mesh); } this.enemies.push(e); return e;
+  }
+  release(e) { e.mesh?.removeFromParent(); e.wm?.removeFromParent(); if (e.it) { e.it.hide = true; e.it.tilt = 0; e.it.dy = 0; e.pool.free.push(e.it); e.it = null; } }
+  clear(tag) { this.enemies = this.enemies.filter((e) => { if (tag && e.tag !== tag) return true; this.release(e); return false; }); }
   alive(tag) { return this.enemies.filter((e) => !e.dead && (!tag || e.tag === tag)); }
   spawnMission(m) { this.clear(m.id); for (const s of m.spawns || []) { const q = { x: s.x, y: 0, z: s.z }; this.pl.v.collide(q, .6); this.spawn(s.kind, q.x, q.z, m.id).hd = s.hd || 0; } }
   /* ---- daño recibido ---- */
-  hurt(dmg, from) { if (this.hp <= 0) return; const k = this.pl.veh ? .35 : 1; this.hp = Math.max(0, this.hp - dmg * k); this.sinceHit = 0; this.vig.style.opacity = Math.min(.95, .35 + dmg / 25); setTimeout(() => { this.vig.style.opacity = this.hp < 30 ? .35 : 0; }, 180); if (this.hp <= 0) this.die(); void from; }
+  hurt(dmg, from) { if (this.hp <= 0) return; const k = this.pl.veh ? .35 : 1; this.hp = Math.max(0, this.hp - dmg * k); this.sinceHit = 0; this.sfx.hurt(); this.vig.style.opacity = Math.min(.95, .35 + dmg / 25); setTimeout(() => { this.vig.style.opacity = this.hp < 30 ? .35 : 0; }, 180); if (this.hp <= 0) this.die(); void from; }
   die() { this.dying = true; this.deadT = 2.2; this.btn.l = this.btn.r = false; this.pl.say('Has caído…'); }
   revive() { this.hp = this.maxHp; this.dying = false; this.sinceHit = 99; this.vig.style.opacity = 0; for (const e of this.enemies) if (!e.dead) { e.state = 'idle'; } this.pl.onFootDeath && this.pl.onFootDeath(); }
   /* ---- armas ---- */
@@ -73,11 +101,11 @@ export class FootCombat {
     for (const dir of dirs) { const r = this.castRay(o, dir, def.range); pl.fx.beam(m, r.point, def.tracer, .05);
       if (r.enemy) { const head = r.point.y > r.enemy.y + 1.45; const dead = r.enemy.hit(def.dmg * (head ? 2 : 1)); hitAny = true; pl.fx.spark(r.point.x, r.point.y, r.point.z, 2, .5); if (dead) this.onKill(r.enemy); }
       else { pl.fx.spark(r.point.x, r.point.y, r.point.z, 1, .4); if (r.entry) pl.destruct.damage(r.entry, def.dmg * .4, r.point); else pl.fx.smokeAt(r.point.x, r.point.y + .1, r.point.z, .35, 1.2); } }
-    if (hitAny) this.hitMarker = .18; this.flash = .05; this.recoil = def.id === 'shotgun' ? .06 : .03; pl.bump = Math.max(pl.bump || 0, def.id === 'shotgun' ? .25 : .08);
+    this.sfx.shot(def.id, 1); if (hitAny) { this.hitMarker = .18; this.sfx.hit(true); } this.flash = .05; this.recoil = def.id === 'shotgun' ? .06 : .03; pl.bump = Math.max(pl.bump || 0, def.id === 'shotgun' ? .25 : .08);
   }
   melee() {
-    const pl = this.pl, def = this.gun.def, p = pl.p; p.hd = pl.camYaw + Math.PI; this.swing = def.rate * .7; this.swingKind = def.id; const hits = meleeTargets(p, p.hd, this.enemies, def.reach, def.arc).slice(0, def.id === 'sword' ? 2 : 1);
-    for (const e of hits) { const back = backstab(p, e), dmg = def.dmg * (back ? (def.stab || 1) * 1.8 : 1); const dead = e.hit(dmg); this.hitMarker = .2; pl.fx.spark(e.x, e.y + 1.2, e.z, 3, .6); if (back && !dead) pl.say('¡Golpe por la espalda!'); if (dead) this.onKill(e); }
+    const pl = this.pl, def = this.gun.def, p = pl.p; p.hd = pl.camYaw + Math.PI; this.sfx.whoosh(def.id === 'sword'); this.swing = def.rate * .7; this.swingKind = def.id; const hits = meleeTargets(p, p.hd, this.enemies, def.reach, def.arc).slice(0, def.id === 'sword' ? 2 : 1);
+    for (const e of hits) { const back = backstab(p, e), dmg = def.dmg * (back ? (def.stab || 1) * 1.8 : 1); const dead = e.hit(dmg); this.hitMarker = .2; this.sfx.hit(true); pl.fx.spark(e.x, e.y + 1.2, e.z, 3, .6); if (back && !dead) pl.say('¡Golpe por la espalda!'); if (dead) this.onKill(e); }
     if (!hits.length) { /* golpe al aire: pequeña chispa si hay pared delante */ }
   }
   onKill(e) { this.kills++; const ids = [...this.owned].filter((q) => AMMO_DROP[q]); for (const id of ids) this.guns[id].addAmmo(Math.max(1, Math.round(AMMO_DROP[id] * (.5 + Math.random() * .5)))); this.pl.onEnemyKilled && this.pl.onEnemyKilled(e); }
@@ -89,28 +117,30 @@ export class FootCombat {
     if (this.dying) { this.deadT -= dt; if (this.deadT <= 0) { pl.respawn(); this.revive(); } }
     for (const k of Object.values(this.guns)) k.update(dt);
     const g = this.gun, def = g.def, ranged = !def.melee && !busy && !this.dying; this.aiming = ranged && this.btn.r;
-    if (!busy && !this.dying) { if (this.btn.l && (def.melee ? g.trigger() : (def.auto || !this._held) && g.trigger())) { if (def.melee) this.melee(); else this.shoot(); this._held = true; } if (!this.btn.l) this._held = false; if (this.btn.l && !def.melee && g.mag <= 0 && !g.reloading && g.reserve <= 0 && !this._dry) { this._dry = true; pl.say('Sin munición'); } if (!this.btn.l) this._dry = false; }
+    if (!busy && !this.dying) { if (this.btn.l && (def.melee ? g.trigger() : (def.auto || !this._held) && g.trigger())) { if (def.melee) this.melee(); else this.shoot(); this._held = true; } if (!this.btn.l) this._held = false; if (this.btn.l && !def.melee && g.mag <= 0 && !g.reloading && g.reserve <= 0 && !this._dry) { this._dry = true; pl.say('Sin munición'); this.sfx.empty(); } if (!this.btn.l) this._dry = false; }
     if (this.aiming || this.swing > 0 || (this.btn.l && !busy)) p.hd = easeYaw(p.hd, pl.camYaw + Math.PI, Math.min(1, 16 * dt));
     this.swing = Math.max(0, this.swing - dt); this.flash = Math.max(0, (this.flash || 0) - dt); this.recoil = Math.max(0, (this.recoil || 0) - dt * .4); this.hitMarker = Math.max(0, this.hitMarker - dt);
     /* camara: acerca y cierra el campo al apuntar */
     const tf = this.aiming ? (def.id === 'rifle' ? 46 : 56) : 70; this.fov += (tf - this.fov) * Math.min(1, 12 * dt); if (Math.abs(v.cam.fov - this.fov) > .05) { v.cam.fov = this.fov; v.cam.updateProjectionMatrix(); }
-    this.updateEnemies(dt); this.updateHand(); this.updateHud(busy);
+    this.updateEnemies(dt); for (const q of Object.values(this.pools)) q.crowd.update(dt); this.updateHand(); this.updateHud(busy);
   }
   updateEnemies(dt) {
     const pl = this.pl, p = pl.p, v = pl.v; if (!this.env) this.env = { ground: pl.ground, collide: (q, r) => { v.collide(q, r); const L = pl.half; q.x = Math.max(pl.cx - L + 1, Math.min(pl.cx + L - 1, q.x)); q.z = Math.max(pl.cz - L + 1, Math.min(pl.cz + L - 1, q.z)); }, rnd: () => this.rnd(),
       blocked: (a, b) => { const e = this.env.cur; if (e) { if (e._bk && e._bk.t > 0) return e._bk.v; } const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) || 1, h = pl.destruct.raycast(a, { x: dx / L, y: dy / L, z: dz / L }, L); const r = !!(h && h.t < L - 1); if (e) e._bk = { t: .25, v: r }; return r; },
-      onShoot: (e, ok, dmg) => { const a = e.head, tgt = { x: p.x + (ok ? 0 : (this.rnd() - .5) * 3), y: p.y + 1.2 + (ok ? 0 : (this.rnd() - .5) * 1.5), z: p.z + (ok ? 0 : (this.rnd() - .5) * 3) }; pl.fx.beam(a, tgt, '#ff7a5a', .06); if (ok) this.hurt(dmg, e); },
+      onShoot: (e, ok, dmg) => { const a = e.head, tgt = { x: p.x + (ok ? 0 : (this.rnd() - .5) * 3), y: p.y + 1.2 + (ok ? 0 : (this.rnd() - .5) * 1.5), z: p.z + (ok ? 0 : (this.rnd() - .5) * 3) }; pl.fx.beam(a, tgt, '#ff7a5a', .06); const dd = Math.hypot(e.x - p.x, e.z - p.z); this.sfx.shot(e.kind === 'trooper' ? 'rifle' : 'pistol', Math.max(.15, 1 - dd / 70)); if (ok) this.hurt(dmg, e); },
       onMelee: (e, dmg) => { this.hurt(dmg, e); } };
     const st = { x: p.x, y: p.y, z: p.z, hp: this.hp, sneak: false };
     for (const e of this.enemies) { if (e._bk) e._bk.t -= dt; this.env.cur = e; e.step(dt, st, this.env); this.poseEnemy(e, dt); }
-    for (let i = this.enemies.length - 1; i >= 0; i--) { const e = this.enemies[i]; if (e.dead && e.deadT > 9) { e.mesh.removeFromParent(); this.enemies.splice(i, 1); } }
+    for (let i = this.enemies.length - 1; i >= 0; i--) { const e = this.enemies[i]; if (e.dead && e.deadT > 9) { this.release(e); this.enemies.splice(i, 1); } }
   }
   poseEnemy(e, dt) {
+    const it = e.it, f = (c) => Math.sin(e.hd) * c, r = (c) => Math.cos(e.hd) * c;
+    if (it) { it.x = e.x; it.z = e.z; it.hd = e.hd; it.mode = e.dead || e.speed < .3 ? 'wait' : 'walk'; it.sp = Math.max(.9, e.speed * .9); const t = e.dead ? Math.min(1, e.deadT / .5) : 0; it.tilt = -Math.PI / 2 * t * t; it.dy = .1 * t;
+      const w = e.wm; if (w) { w.visible = !e.dead || e.deadT < .5; w.rotation.order = 'YXZ'; w.rotation.y = e.hd; w.rotation.x = e.k.ranged ? 0 : -.4 + (e.swing > 0 ? 1.4 * (e.swing / .25) : 0); w.position.set(e.x + f(.36) + r(.27), e.y + (e.k.ranged ? 1.12 : .95), e.z + r(.36) - f(.27)); const fl = w.getObjectByName('flash'); if (fl) fl.visible = e.shot > 0; if (e.dead) w.position.y = e.y + .2; } return; }
     const m = e.mesh, u = m.userData; m.position.set(e.x, e.y, e.z); m.rotation.y = e.hd;
-    if (e.dead) { const t = Math.min(1, e.deadT / .45); m.rotation.x = -Math.PI / 2 * t * t; m.position.y = e.y + .15 * t; return; }
+    if (e.dead) { const t = Math.min(1, e.deadT / .45); m.rotation.x = -Math.PI / 2 * t * t; m.position.y = e.y + .2 * t; return; }
     const w = Math.sin(e.t * 9) * Math.min(1, e.speed / 3) * .7; u.legL.rotation.x = w; u.legR.rotation.x = -w; u.armL.rotation.x = -w * .8; if (!e.k.ranged) u.armR.rotation.x = w * .8 + (e.swing > 0 ? -1.6 * (e.swing / .25) : 0);
-    if (u.wm) { const f = u.wm.getObjectByName('flash'); if (f) f.visible = e.shot > 0; }
-    u.body.emissive?.setHex(e.flash > 0 ? 0xaa3322 : 0); void dt;
+    if (u.wm) { const fl = u.wm.getObjectByName('flash'); if (fl) fl.visible = e.shot > 0; } u.body.emissive?.setHex(e.flash > 0 ? 0xaa3322 : 0); void dt;
   }
   updateHand() {
     const pl = this.pl, p = pl.p, busy = pl.veh || (pl.v.interior && pl.v.interior.active) || this.dying; if (this.handId !== this.cur) { this.hand?.removeFromParent(); this.hand = weaponMesh(this.cur); this.grp.add(this.hand); this.handId = this.cur; }
@@ -125,5 +155,5 @@ export class FootCombat {
     this.el.style.display = this.pl.active ? 'block' : 'none'; const show = !busy && !def.melee && this.pl.active; this.dot.style.display = show ? 'block' : 'none'; this.ring.style.display = show && !this.aiming ? 'block' : 'none'; this.ring.style.width = this.ring.style.height = (def.spread * 1200 + 14) + 'px'; this.ring.style.margin = `-${(def.spread * 1200 + 14) / 2 + 2}px 0 0 -${(def.spread * 1200 + 14) / 2 + 2}px`;
     this.mark.style.opacity = this.hitMarker > 0 ? 1 : 0;
   }
-  dispose() { removeEventListener('keydown', this._key); for (const e of [this.el, this.dot, this.ring, this.vig, this.mark]) e?.remove(); this.grp.removeFromParent(); }
+  dispose() { removeEventListener('keydown', this._key); for (const e of [this.el, this.dot, this.ring, this.vig, this.mark]) e?.remove(); for (const q of Object.values(this.pools)) q.crowd.ims && Object.values(q.crowd.ims).forEach((m) => m.im.removeFromParent()); this.grp.removeFromParent(); }
 }

@@ -24,7 +24,7 @@ export class Play {
     this.camYaw = 0; this.camPitch = -.25; this.msg = ''; this.msgT = 0; this.hud = null;
     this._key = (e) => { if (!this.active || e.repeat) return; if (e.code === 'KeyE') this.interact(); if (e.code === 'Backspace') { this.respawn(); this.foot && (this.foot.hp = this.foot.maxHp); } if (e.code === 'KeyM') this.missionKey(); if (e.code === 'KeyN') this.mini && this.mini.zoom(); if (e.code === 'KeyF') this.startVolley(); }; addEventListener('keydown', this._key);
     this.fire = { l: false }; this.missiles = []; this.volley = 0; this.volleyT = 0; this.cool = 0; this.used = [];
-    this._md = (e) => { if (!this.active || !document.pointerLockElement) return; if (this.foot && !this.veh) { if (e.button === 0) this.foot.btn.l = true; if (e.button === 2) this.foot.btn.r = true; } if (e.button === 0) this.fire.l = true; if (e.button === 2) this.startVolley(); }; this._mu = (e) => { if (e.button === 0) this.fire.l = false; if (this.foot) { if (e.button === 0) this.foot.btn.l = false; if (e.button === 2) this.foot.btn.r = false; } }; this._cm = (e) => { if (this.active) e.preventDefault(); };
+    this._md = (e) => { if (!this.active || !document.pointerLockElement) return; this.foot && this.foot.sfx.unlock(); if (this.foot && !this.veh) { if (e.button === 0) this.foot.btn.l = true; if (e.button === 2) this.foot.btn.r = true; } if (e.button === 0) this.fire.l = true; if (e.button === 2) this.startVolley(); }; this._mu = (e) => { if (e.button === 0) this.fire.l = false; if (this.foot) { if (e.button === 0) this.foot.btn.l = false; if (e.button === 2) this.foot.btn.r = false; } }; this._cm = (e) => { if (this.active) e.preventDefault(); };
     addEventListener('mousedown', this._md); addEventListener('mouseup', this._mu); addEventListener('contextmenu', this._cm);
   }
   async init() {
@@ -40,7 +40,7 @@ export class Play {
       this.vehicles.push({ id: c.id, L: c.L, half: Math.max(1.8, Math.min(3, (c.L || 4.2) / 2)), mesh, st: { x, z, hd: a + Math.PI / 2, v: 0, steer: 0 }, y: ground(x, z), pitch: 0, roll: 0 }); });
     this.vehicles.forEach((c) => this.placeVeh(c, 0));
     this.accent = FACTIONS[this.faction]?.palette?.accent || '#c9a227'; this.fx = new Fx(v.scene, ground); this.destruct = new Destruct(v, this.fx, { cx: this.cx, cz: this.cz, half: this.half });
-    this.buildVtolPad(); this.buildRoofPads(); this.buildMechPad(); this.respawn(); this.border(); this.makeHud(); this.buildMissions(); this.foot = new FootCombat(this); try { this.mini = new Minimap(this); } catch (e) { console.warn('minimapa', e); }
+    this.buildVtolPad(); this.buildRoofPads(); this.buildMechPad(); this.respawn(); this.border(); this.makeHud(); this.buildMissions(); this.foot = new FootCombat(this); await this.foot.init(); try { this.mini = new Minimap(this); } catch (e) { console.warn('minimapa', e); }
   }
     /* Pulido 76: helipuertos en azoteas. Edificios de techo plano y huella >= 19 m (torres, bloques, centros...) llevan una plataforma H con balizas y un haz ambar;
      el VTOL (y el jugador a pie) se apoyan en el tejado: gnd() devuelve la cota del techo si se esta por encima de el. */
