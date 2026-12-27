@@ -11,7 +11,7 @@ const decode = (url) => { const s = atob(url.slice(url.indexOf(',') + 1)), u = n
 export async function loadCarVariants(assets, meta, alive = () => true) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), out = {};
   for (const [id, m] of Object.entries(meta)) { const k = Object.keys(assets).find((q) => q.endsWith('/' + id + '.glb')); if (!k) continue; if (!alive()) return null; await new Promise((r) => setTimeout(r, 0));
-    try { const gl = await new Promise((res, rej) => loader.parse(decode(assets[k]), '', res, rej)); let mesh = null; gl.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) continue;
+    try { const gl = await new Promise((res, rej) => loader.parse(decode(assets[k]), '', res, rej)); gl.scene.updateMatrixWorld(true); let mesh = null; gl.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) continue;
       const geo = mesh.geometry.clone(); geo.applyMatrix4(mesh.matrixWorld); const sg = stylizeCar(geo, id); sg.computeBoundingSphere(); (out[m.cls] || (out[m.cls] = [])).push({ id, geo: sg, map: mesh.material.map, L: m.L, w: m.w }); } catch (e) { console.warn('car', id, e); } }
   return out;
 }
