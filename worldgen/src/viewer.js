@@ -18,7 +18,7 @@ import { buildCarModel, CAR_MODEL_COUNT, CAR_PALETTE, hash32, pickCarModel, pick
 import { createShoppers } from './shoppers.js';
 import { buildCrowd } from './crowd.js';
 import { CROWD_ASSETS } from './crowdAssets.js';
-import { CAR_ASSETS, CAR_META } from './carAssets.js';
+import { CAR_META, loadCarPack } from './carAssets.js';
 import { loadCarVariants, carMaterial, pickVariant } from './carsGlb.js';
 import { createCommercialLights } from './commercialLights.js';
 import { createVenues } from './venueMesh.js';
@@ -445,7 +445,7 @@ export class Viewer {
         const spots = []; for (let k = 0; k < (this.P ? 0 : 4); k++) { const sp = new THREE.SpotLight(0xfff0cc, 0, 38, .5, .6, 1.2); sp.visible = false; group.add(sp, sp.target); spots.push(sp); }
         this.traffic = { ims, CG, items, hl, tl, bm, spots }; this.updateTraffic(0); } }
     /* Pulido 72: coches GLB (solo PC); si la carga falla quedan los procedurales */
-    if (!this.P && !this.noCrowd && Object.keys(CAR_ASSETS).length && (this._parked.length || this.traffic)) { const tk = this._carTok = {}; loadCarVariants(CAR_ASSETS, CAR_META, () => this._carTok === tk).then((V) => { if (V && this._carTok === tk) this.applyCarVariants(V); }).catch((e) => console.warn('cars', e)); }
+    if (!this.P && !this.noCrowd && (this._parked.length || this.traffic)) { const tk = this._carTok = {}; loadCarPack().then((A) => (Object.keys(A).length && this._carTok === tk ? loadCarVariants(A, CAR_META, () => this._carTok === tk) : null)).then((V) => { if (V && this._carTok === tk) this.applyCarVariants(V); }).catch((e) => console.warn('cars', e)); }
     { this.peds = null; this.crowd = null; if (this.sim && this.sim.peds.length) { const items = this.sim.peds, N = items.length, g = mk({});
         for (const sx of [-.1, .1]) g.box(sx, 0, 0, .15, .85, .2, '#2a2d33', 'plain'); g.box(0, .85, 0, .46, .62, .26, '#ffffff', 'plain'); for (const sx of [-.3, .3]) g.box(sx, .87, 0, .12, .55, .16, '#ffffff', 'plain'); g.box(0, 1.47, 0, .2, .24, .2, '#d8b090', 'plain'); g.box(0, 1.69, 0, .22, .08, .22, '#2b2118', 'plain');
         const geo = mergeGeometries(g.parts.map((p) => p.geo), false), mat = new SM({ vertexColors: true, roughness: .9 }); this.extraMats.push(mat); const PC = ['#8a2f24', '#2f5a7a', '#3d6b4a', '#b0843a', '#6a3a6e', '#d9d4c8', '#33363c', '#c9a64a'];

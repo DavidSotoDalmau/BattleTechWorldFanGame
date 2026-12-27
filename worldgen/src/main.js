@@ -6,7 +6,7 @@ import { startPhone } from './mainPhone.js';
 import { resolveCitySize } from './citySize.js';
 import { Play } from './play/play.js';
 import { CROWD_ASSETS } from './crowdAssets.js';
-import { CAR_ASSETS, CAR_META } from './carAssets.js';
+import { CAR_ASSETS, CAR_META, loadCarPack } from './carAssets.js';
 
 /* Perfil movil solo con ?movil=1 (o desde indexphone.html). En pantallas tactiles estrechas solo se ofrece un aviso opcional: nada cambia sin que el usuario lo pida. */
 const det = detectMobile({ search: location.search, userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, width: innerWidth, height: innerHeight, coarse: matchMedia('(pointer:coarse)').matches });
@@ -28,7 +28,7 @@ const person = (f) => (f === 'kurita' || f === 'liao' ? ['ninja', 'kunoichi'][(+
 function stopPlay() { if (!play) return; play.active = false; play.dispose(); play = null; window.play = null; document.exitPointerLock?.(); pbtn.textContent = '▶ Jugar en este mapa'; v.setCamera('aerial', true); }
 async function startPlay() {
   if (play) { stopPlay(); return; } if (!v.world) return; pbtn.disabled = true; pbtn.textContent = 'Preparando…'; await new Promise((r) => setTimeout(r, 30));
-  try { v.setCamera('walk', true); v.mode = 'play'; const f = v.world.faction || fs.value; play = new Play(v, { people: CROWD_ASSETS, cars: CAR_ASSETS, carMeta: CAR_META, faction: f, person: person(f), whole: true }); window.play = play; await play.init();
+  try { v.setCamera('walk', true); v.mode = 'play'; const f = v.world.faction || fs.value; await loadCarPack(); play = new Play(v, { people: CROWD_ASSETS, cars: CAR_ASSETS, carMeta: CAR_META, faction: f, person: person(f), whole: true }); window.play = play; await play.init();
     if (!v._playWrapped) { v._playWrapped = true; const orig = v.step.bind(v); v.step = (dt) => (window.play && window.play.active ? window.play.step(dt) : orig(dt)); }
     play.active = true; pbtn.textContent = '✕ Salir del modo juego'; $('c').requestPointerLock?.(); } catch (e) { console.error('modo juego', e); play = null; pbtn.textContent = '▶ Jugar en este mapa'; v.setCamera('aerial', true); }
   pbtn.disabled = false;

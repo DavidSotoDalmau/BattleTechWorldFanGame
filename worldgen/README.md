@@ -901,3 +901,8 @@ Integración de la ciudad realista en «Salir a la ciudad» del juego BattleTech
 - `Play` acepta `whole:true` (toda la ciudad, no el trozo de 300 m); botón «▶ Jugar en este mapa» en `dev.html` (`main.js` `startPlay/stopPlay`).
 - Coches GLB: las texturas de los modelos recortados son un atlas de 384 px ilegible. `stylizeCar` (`carsGlb.js`) las descarta y pinta por vértice zonas limpias (pintura por modelo, cristales, neumáticos, bajos, faros/pilotos); material con `vertexColors`.
 - Compradores (`shoppers.js`) también usan los peatones GLB animados (VAT compartido con `crowd.js`, `BAKED`); los cubos solo quedan como reserva. Sin verificar visualmente.
+
+### Pulido 75 (coches, ronda 2)
+- Los GLB de coches se regeneran desde los originales con **40.000 triángulos** y el **color real horneado en `COLOR_0`** (se lee la textura original en cada vértice simplificado; ya no hay texturas ni pintura por zonas salvo como reserva). Orientación corregida de police, cullinan y boxtruck.
+- **Ya no van incrustados en `index.html`**: `scripts/carPack.mjs` (último paso de `npm run build`) los junta en `worldgen/cars.pack` y `src/carAssets.js` (`loadCarPack`, `parseCarPack`) lo descarga al arrancar (`./cars.pack`). Sin el fichero quedan los coches procedurales. **Al actualizar el artefacto de escritorio hay que subir `index.html` y `cars.pack` juntos.** El trozo jugable sigue incrustando sus 6 coches.
+- Si 40k triángulos pesan demasiado en GPU: regenerar con menos (`TRIS=24000`) y volver a empaquetar.
