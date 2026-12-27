@@ -12,7 +12,7 @@ export async function loadCarVariants(assets, meta, alive = () => true) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), out = {};
   for (const [id, m] of Object.entries(meta)) { const k = Object.keys(assets).find((q) => q.endsWith('/' + id + '.glb')); if (!k) continue; if (!alive()) return null; await new Promise((r) => setTimeout(r, 0));
     try { const gl = await new Promise((res, rej) => loader.parse(decode(assets[k]), '', res, rej)); gl.scene.updateMatrixWorld(true); let mesh = null; gl.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) continue;
-      const geo = mesh.geometry.clone(); geo.applyMatrix4(mesh.matrixWorld); const sg = stylizeCar(geo, id); sg.computeBoundingSphere(); (out[m.cls] || (out[m.cls] = [])).push({ id, geo: sg, map: mesh.material.map, L: m.L, w: m.w }); } catch (e) { console.warn('car', id, e); } }
+      const geo = mesh.geometry.clone(); { const P = geo.attributes.position, f = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { f[i * 3] = P.getX(i); f[i * 3 + 1] = P.getY(i); f[i * 3 + 2] = P.getZ(i); } geo.setAttribute('position', new THREE.BufferAttribute(f, 3)); } /* posiciones cuantizadas (int16 normalizado): a float antes de aplicar la matriz */ geo.applyMatrix4(mesh.matrixWorld); const sg = stylizeCar(geo, id); sg.computeBoundingSphere(); (out[m.cls] || (out[m.cls] = [])).push({ id, geo: sg, map: mesh.material.map, L: m.L, w: m.w }); } catch (e) { console.warn('car', id, e); } }
   return out;
 }
 
