@@ -1,11 +1,12 @@
 /* Pulido 74: protocolo entre el juego antiguo (ventana madre) y la ciudad de WorldGen (iframe). Funciones PURAS, probadas en Node.
    Madre -> ciudad:
-     { bt:'init',  seed, faction, tod, size?, marks }           genera la ciudad y coloca las marcas
+     { bt:'init',  seed, faction, tod, size?, skill?, marks }   (skill 0-10: habilidad de puenteo, Pulido 89) genera la ciudad y coloca las marcas
      { bt:'marks', marks }                                       sustituye las marcas (trabajos nuevos, lugares abiertos/cerrados...)
      { bt:'tod', key }  { bt:'pause', on }  { bt:'tp', x, z }
    marks = { poi:[{id,name,ic,open}], lm:[{id,name,ic,open}], jobs:[{id,k,name}], encs:[{id,op,name}], esites:[{id,op,name}] }
    Ciudad -> madre:
      { bt:'ready' }  { bt:'loaded', n, missing }  { bt:'activate', kind, id }  { bt:'entered', kind, id }  { bt:'exited' }  { bt:'leave' }  { bt:'error', msg }
+     { bt:'hijack', ok, skill }   (Pulido 89) intento de robar un coche aparcado
      { bt:'slept', kind:'hotel'|'inn'|'barracks', name, price, to }   (Pulido 81) el jugador ha dormido en un alojamiento; price = coste en C */
 export const MSG_IN = ['init', 'marks', 'tod', 'pause', 'tp'];
 export const MSG_OUT = ['ready', 'loaded', 'activate', 'entered', 'exited', 'leave', 'error', 'slept'];
@@ -25,7 +26,7 @@ export function cleanMarks(m) {
 export function parseIn(d) {
   if (!d || typeof d !== 'object' || !MSG_IN.includes(d.bt)) return null;
   switch (d.bt) {
-    case 'init': return { bt: 'init', seed: Math.max(1, Math.floor(num(d.seed, 1))) % 2147483647 || 1, faction: str(d.faction, 12), tod: str(d.tod || 'noon', 10), size: ['small', 'medium'].includes(d.size) ? d.size : 'small', marks: cleanMarks(d.marks) };
+    case 'init': return { bt: 'init', seed: Math.max(1, Math.floor(num(d.seed, 1))) % 2147483647 || 1, faction: str(d.faction, 12), tod: str(d.tod || 'noon', 10), size: ['small', 'medium', 'large'].includes(d.size) ? d.size : 'small', skill: Math.max(0, Math.min(10, num(d.skill, 3))), marks: cleanMarks(d.marks) };
     case 'marks': return { bt: 'marks', marks: cleanMarks(d.marks) };
     case 'tod': return { bt: 'tod', key: str(d.key, 10) };
     case 'pause': return { bt: 'pause', on: !!d.on };

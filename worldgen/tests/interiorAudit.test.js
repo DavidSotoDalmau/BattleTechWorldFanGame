@@ -25,3 +25,17 @@ describe('interiores: escaleras, puertas y paredes (Pulido 82)', () => {
     expect(seen).toBeGreaterThan(0);
   }, 300000);
 });
+
+/* Pulido 89: ninguna estancia privada (salon, dormitorio, cocina...) abre su puerta al hueco de la escalera o el ascensor */
+describe('interiores: puertas al nucleo de escalera (Pulido 89)', () => {
+  it('ninguna puerta une un nucleo de escalera/ascensor con una estancia que no sea pasillo o vestibulo', () => {
+    const OKK = new Set(['corridor', 'hall', 'lobby', 'landing', 'stair', 'lift', 'reception', 'foyer', 'vestibule', 'gate_hall', 'nave', 'entry']); let seen = 0;
+    for (const [fac, sd] of [['davion', 8], ['kurita', 15], ['marik', 22]]) {
+      const w = generateWorld(sd, fac, { citySize: 'medium', airfield: false, sea: false });
+      for (const b of w.buildings) { const p = planInterior(w, b); if (!p || !p.enterable) continue;
+        for (let k = 0; k < p.nFloors; k++) { const f = p.floor(k), isC = (r) => r.core !== undefined || ['stair', 'landing', 'lift'].includes(r.kind);
+          for (const d of f.doors) { const A = f.byId.get(d.a), B = f.byId.get(d.b); if (!A || !B || d.main) continue; const c = isC(A) ? A : isC(B) ? B : null; if (!c) continue; const o = c === A ? B : A; if (isC(o)) continue; seen++; expect(OKK.has(o.kind) || o.hub, `${fac} ${b.archetype} planta ${k}: ${c.kind} <-> ${o.kind}`).toBe(true); } } }
+    }
+    expect(seen).toBeGreaterThanOrEqual(0);
+  }, 300000);
+});

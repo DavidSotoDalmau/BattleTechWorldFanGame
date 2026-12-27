@@ -108,7 +108,7 @@ function buildFloor(plan, world, k, rngBase) {
   /* escaleras (rampas, descansillo, huecos) */
   buildStairs(plan, f, cd);
   if (k === 0) fixExits(plan, f); /* Pulido 82: ninguna salida de emergencia da a peldaños o a un descansillo bajo */
-  fixStairDoors(f);
+  fixStairDoors(f); fixCoreDoors(f);
   /* ventanas */
   makeWindows(plan, f, rng);
   /* muros */
@@ -220,6 +220,19 @@ function fixStairDoors(f) {
     const ra = f.byId.get(d.a), rb = f.byId.get(d.b), lo = Math.max(d.ax === 'x' ? Math.max(ra.rect.z0, rb.rect.z0) : Math.max(ra.rect.x0, rb.rect.x0)), hi = d.ax === 'x' ? Math.min(ra.rect.z1, rb.rect.z1) : Math.min(ra.rect.x1, rb.rect.x1), mid = (d.a0 + d.a1) / 2; let moved = false;
     for (let off = .25; off <= (hi - lo) / 2 && !moved; off += .25) for (const sg of [1, -1]) { const m = mid + sg * off; if (m - d.w / 2 < lo + .25 || m + d.w / 2 > hi - .25) continue; const t = { ...d, a0: sn(m - d.w / 2), a1: sn(m + d.w / 2) }; if (stairBlocks(f, bothZone(t))) continue; d.a0 = t.a0; d.a1 = t.a1; if (d.ax === 'x') d.z = m; else d.x = m; moved = true; break; }
     if (!moved && connectedWithout(d)) f.doors.splice(f.doors.indexOf(d), 1);
+  }
+}
+
+/* Pulido 89: una estancia privada (salon, dormitorio, cocina...) no abre su puerta al hueco de la escalera/ascensor: su acceso es el pasillo o el vestibulo.
+   Se quita esa puerta si la estancia sigue conectada por otra (es el caso de los pisos de los extremos, cuyo "padre" de layout era el nucleo). */
+const CORE_OK = new Set(['corridor', 'hall', 'lobby', 'hub', 'landing', 'stair', 'lift', 'reception', 'foyer', 'vestibule', 'gate_hall', 'nave', 'entry']);
+function fixCoreDoors(f) {
+  const isCore = (r) => r && (r.core !== undefined || r.kind === 'stair' || r.kind === 'landing' || r.kind === 'lift');
+  const connectedWithout = (skip) => { const m = new Map(f.rooms.map((r) => [r.id, []])); for (const d of f.doors) { if (d === skip || !d.b) continue; m.get(d.a).push(d.b); m.get(d.b).push(d.a); } for (const e of f.openEdges) { m.get(e.room).push(e.other); m.get(e.other).push(e.room); }
+    const seen = new Set([f.rooms[0].id]), q = [f.rooms[0].id]; while (q.length) for (const n of m.get(q.pop())) if (!seen.has(n)) { seen.add(n); q.push(n); } return seen.size === f.rooms.length; };
+  for (const d of f.doors.filter((q) => q.kind === 'door' && q.b && !q.main && !q.emergency)) {
+    const ra = f.byId.get(d.a), rb = f.byId.get(d.b); if (!ra || !rb) continue; const ca = isCore(ra), cb = isCore(rb); if (ca === cb) continue; const o = ca ? rb : ra; if (CORE_OK.has(o.kind) || o.hub) continue;
+    if (connectedWithout(d)) f.doors.splice(f.doors.indexOf(d), 1);
   }
 }
 

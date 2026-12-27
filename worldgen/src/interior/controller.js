@@ -71,13 +71,21 @@ export class InteriorController {
     this.walker = new Walker(plan); const m = plan.main, x = m.x - m.nx * 1.0, z = m.z - m.nz * 1.0; this.walker.place(x, z, 0); this.curK = 0; this.ensure(0);
     if (opt.at) this.walker.place(opt.at.x, opt.at.z, opt.at.y || 0);
     if (opt.floor != null && !opt.at) { /* Pulido 76: acceso por la azotea -> llegas a la escalera de esa planta ('top' = la ultima) */
-      const k = opt.floor === 'top' ? plan.nFloors - 1 : Math.max(0, Math.min(plan.nFloors - 1, opt.floor | 0)), f = plan.floor(k), hubId = f.hub && (f.hub.id || f.hub), room = f.rooms.find((r) => r.kind === 'stair') || f.rooms.find((r) => r.id === hubId) || f.rooms[0], R = room.rect;
-      const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2; let sx = cx, sz = cz, bd = 1e9; /* el hueco de la escalera no tiene suelo en plantas altas: se coloca en el suelo firme mas cercano (superficie con margen de 1 m) */
-      for (const sf of f.surfaces) { if (sf.room === room.id) continue; const m = Math.min(1, (sf.x1 - sf.x0) / 2 - .05, (sf.z1 - sf.z0) / 2 - .05), qx = Math.max(sf.x0 + m, Math.min(sf.x1 - m, cx)), qz = Math.max(sf.z0 + m, Math.min(sf.z1 - m, cz)), d = Math.hypot(qx - cx, qz - cz); if (d < bd) { bd = d; sx = qx; sz = qz; } }
-      this.walker.place(sx, sz, f.y); this.curK = k; this.ensure(k); }
+      const k = opt.floor === 'top' ? plan.nFloors - 1 : Math.max(0, Math.min(plan.nFloors - 1, opt.floor | 0)), sp = this.stairSpot(plan, k);
+      this.walker.place(sp.x, sp.z, sp.y); this.curK = k; this.ensure(k); }
     const r = b.rotation; this.localYaw = Math.atan2(m.nx, m.nz); /* mirar hacia dentro: forward = (-sin, -cos) = -normal */ v.yaw = this.localYaw + r; v.pitch = 0;
     v.sun.visible = false; v.sun.castShadow = false; v.mode = 'walk'; this.applyLight(); this.hud.show(true); this.hud.prompt(''); this.hud.inv(this.inv); this.hud.msg(plan.info?.svcName || plan.b?.name || ('Interior: ' + b.archetype)); this.syncCam(); this.sync();
   }
+  /* Pulido 89: punto firme junto al hueco de escalera (o al vestibulo si no hay escalera) de la planta k; sirve de llegada desde la azotea y de salida a ella */
+  stairSpot(plan, k) {
+    const f = plan.floor(k), hubId = f.hub && (f.hub.id || f.hub), room = f.rooms.find((r) => r.kind === 'stair') || f.rooms.find((r) => r.id === hubId) || f.rooms[0], R = room.rect;
+    const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2; let sx = cx, sz = cz, bd = 1e9; /* el hueco de la escalera no tiene suelo en plantas altas: se coloca en el suelo firme mas cercano (superficie con margen de 1 m) */
+    for (const sf of f.surfaces) { if (sf.room === room.id) continue; const m = Math.min(1, (sf.x1 - sf.x0) / 2 - .05, (sf.z1 - sf.z0) / 2 - .05), qx = Math.max(sf.x0 + m, Math.min(sf.x1 - m, cx)), qz = Math.max(sf.z0 + m, Math.min(sf.z1 - m, cz)), d = Math.hypot(qx - cx, qz - cz); if (d < bd) { bd = d; sx = qx; sz = qz; } }
+    return { x: sx, z: sz, y: f.y, k };
+  }
+  /* puerta de azotea de este edificio (la registra el anfitrion en viewer.roofDoors: id -> {x,y,z,yaw}) */
+  roofDoor() { const m = this.v.roofDoors; return (m && this.b && m.get(this.b.id)) || null; }
+  exitRoof() { const rd = this.roofDoor(); if (!rd || !this.active) return; const v = this.v; this.teardown(); v.pos.set(rd.x, rd.y + 1.7, rd.z); v.vel.set(0, 0, 0); v.yaw = rd.yaw; v.pitch = 0; v.onGround = false; v.mode = 'walk'; v.cam.position.copy(v.pos); v.cam.rotation.set(0, v.yaw, 0, 'YXZ'); }
   tod() { return this.v.tod || { win: 0, hemi: 1 }; }
   isDay() { return this.tod().win < .3; }
   lampOn(f, rid) { const s = this.roomOn.get(f.k + ':' + rid); if (s !== undefined) return s; const r = f.byId.get(rid); return !this.isDay() || !!(r && (noWindows(r.kind) || !f.windows.some((w) => w.room === rid))); }
@@ -128,8 +136,9 @@ export class InteriorController {
   }
   updatePrompt() {
     const w = this.walker, ly = this.localYaw, it = pickInteract(this.plan, this.curK, w.x, w.z, w.y, -Math.sin(ly), -Math.cos(ly)), item = this.itemNear(); this.cur = item ? { kind: 'item', item } : it; let t = '';
+    if (!this.cur && this.curK === this.plan.nFloors - 1 && this.roofDoor()) { const sp = this.stairSpot(this.plan, this.curK); if (Math.hypot(sp.x - w.x, sp.z - w.z) < 2.6) this.cur = { kind: 'roof' }; }
     const k = this.cur && this.cur.kind;
-    if (k === 'item') t = 'E: coger ' + item.label; else if (k === 'main' || k === 'exit') t = 'E: salir'; else if (k === 'door') t = this.cur.door.locked && !this.hasKey(this.cur.door.locked.keyId) ? 'E: abrir (cerrada con llave)' : this.cur.door.open ? 'E: cerrar puerta' : 'E: abrir puerta';
+    if (k === 'item') t = 'E: coger ' + item.label; else if (k === 'roof') t = 'E: salir a la azotea'; else if (k === 'main' || k === 'exit') t = 'E: salir'; else if (k === 'door') t = this.cur.door.locked && !this.hasKey(this.cur.door.locked.keyId) ? 'E: abrir (cerrada con llave)' : this.cur.door.open ? 'E: cerrar puerta' : 'E: abrir puerta';
     else if (k === 'switch') t = 'E: interruptor'; else if (k === 'lift') t = 'E: subir / Q: bajar'; else if (k === 'computer') t = 'E: usar ordenador'; else if (k === 'tv') t = 'E: encender/apagar'; else if (k === 'radio') t = 'E: gramola'; else if (k === 'lore') t = 'E: leer'; else if (k === 'bed' && this.cur.rest) t = 'E: dormir'; else if (k === 'drawer') t = this.cur.opened ? 'E: cajón abierto' : 'E: abrir cajón'; else if (k === 'window') t = 'E: mirar por la ventana'; else if (k === 'bed') t = 'E: examinar';
     this.hud.prompt(t);
   }
@@ -143,6 +152,7 @@ export class InteriorController {
     const c = this.cur; if (!c) return; const f = this.plan.floor(this.curK);
     if (c.kind === 'item') { c.item.taken = true; this.onItem?.(c.item); this.give({ type: c.item.type, keyId: c.item.keyId, label: c.item.label }); this.hud.msg('Has cogido: ' + c.item.label); this.rebuildFloor(this.curK); return; }
     switch (c.kind) {
+      case 'roof': this.exitRoof(); break;
       case 'main': this.exitNow(); break;
       case 'exit': this.exitNow(c.door); break;
       case 'door': { const d = c.door; if (d.locked && !this.hasKey(d.locked.keyId)) { this.hud.msg('Cerrada con llave: ' + d.locked.label); break; } if (d.locked && !d.unlocked) { d.unlocked = true; this.hud.msg('Abres con la ' + d.locked.label.toLowerCase()); } d.open = !d.open; this.doors.set(d.id, d.open); break; }
