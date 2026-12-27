@@ -31,7 +31,7 @@ import { validatePlan } from '../src/interior/validate.js';
 describe('interiores de hospital y comisaria (Pulido 76)', () => {
   for (const f of Object.keys(FACTIONS)) it(`${f}: el plano es valido, con las estancias propias y mobiliario clinico/policial`, () => {
     const w = generateWorld(13, f, { ...opt, citySize: 'large' });
-    for (const s of w.services) {
+    for (const s of w.services.filter((q) => q.kind === 'hospital' || q.kind === 'police')) {
       const b = w.buildings.find((q) => q.id === s.buildingId), plan = planInterior(w, b); expect(plan.enterable).toBe(true); expect(plan.prog).toBe(s.kind);
       expect(validatePlan(plan)).toEqual([]);
       const kinds = new Set(); let beds = 0, bunks = 0; for (let k = 0; k < plan.nFloors; k++) { const fl = plan.floor(k); for (const r of fl.rooms) kinds.add(r.kind); for (const it of fl.furniture || []) { if (it.type === 'hosp_bed') beds++; if (it.type === 'bunk') bunks++; } }

@@ -30,12 +30,42 @@ export function buildServices(V, world, group) {
       face(white, 8, .35, 4, 2, 0, 3.7); face(red, 8.05, .2, .2, 4, 0, 3.7); for (const s of [-3.7, 3.7]) face(std('#cfd3d6'), .25, 3.6, .25, 3.8, s, 1.8);
       for (const s of [-1, 1]) { const a = emergencyVehicle('ambulance'); a.position.set(...at(8.5, s * 5.2, 0)); a.rotation.y = yaw + (s > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI; g.add(a); }
       if (sv.helipad !== false && H >= 10) { const pad = makeRoofPad(b, { red: true }); pad.group.position.set(b.position.x, pad.data.top, b.position.z); root.add(pad.group); V.servicePads.push(pad.data); }
-    } else {
+    } else if (sv.kind === 'police') {
       const blue = std('#1b3f94', { emissive: '#0e2358', emissiveIntensity: .6 }), white = std('#f3f3f0');
       face(blue, 4.6, 1.0, .3, .2, 0, 4.4); face(white, 4.6, .16, .32, .2, 0, 4.4); face(std('#2a5aff', { emissive: '#2a5aff', emissiveIntensity: 1.6 }), .5, .5, .5, .3, -2.9, 4.4); face(std('#ff2a2a', { emissive: '#ff2a2a', emissiveIntensity: 1.6 }), .5, .5, .5, .3, 2.9, 4.4);
       face(blue, 5.4, .3, 2.6, 1.5, 0, 3.5); const pole = box(.14, 7, .14, std('#bfc4c9'), ...at(1.2, 4.6, 3.5), g); const flag = box(.04, 1.0, 1.7, std('#1b3f94'), ...at(1.2, 4.6 + .9, 6.4), g); flag.rotation.y = yaw; void pole;
       for (const s of [-1, 1]) { const c = emergencyVehicle('patrol'); c.position.set(...at(8, s * 5, 0)); c.rotation.y = yaw + (s > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI; g.add(c); }
+    } else {
+      lodgingFacade(sv, g, { b, main, nx, nz, tx, tz, yaw, at, face, H, faction: world.faction });
     }
   }
   return root;
+}
+
+/* Pulido 81: fachada de hotel (marquesina, rotulo vertical luminoso, banderas, macetas, farolas), pension (cartel colgante, linternas, banco) y cuartel
+   (mastil con bandera de la facción, garitas, sacos terreros, barrera). Solo geometria curva / planos finos (sin cajas macizas de adorno). */
+const FCOL = { davion: '#d4a017', kurita: '#b3202a', steiner: '#2a6a4a', marik: '#6a2a8a', liao: '#c02222' };
+const cyl = (r, h, m, x, y, z, parent, seg = 12) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), m); q.position.set(x, y, z); q.castShadow = true; parent.add(q); return q; };
+function lodgingFacade(sv, g, C) {
+  const { main, nx, nz, tx, tz, yaw, at, face, H } = C, col = FCOL[C.faction] || '#d4a017', glow = (c, i = 1.6) => std(c, { emissive: c, emissiveIntensity: i }), metal = std('#2b2e33', { metalness: .6, roughness: .4 }), gold = std('#c9a24a', { metalness: .7, roughness: .3 });
+  const lamp = (d, s, y = 0) => { const p = at(d, s, 0); cyl(.07, 3.6, metal, p[0], 1.8, p[2], g, 8); const l = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 8), glow('#ffd9a0', 1.8)); l.position.set(p[0], 3.75, p[2]); g.add(l); };
+  const flag = (d, s, h, c) => { const p = at(d, s, 0); cyl(.06, h, metal, p[0], h / 2, p[2], g, 8); const f = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.0), std(c, { side: THREE.DoubleSide })); f.position.set(p[0] + tx * .9 * 0 + nx * 0, h - .6, p[2]); f.rotation.y = yaw + Math.PI / 2; f.position.x += tx * .85; f.position.z += tz * .85; g.add(f); };
+  const planter = (d, s) => { const p = at(d, s, 0); cyl(.5, .6, std('#6a4a36'), p[0], .3, p[2], g, 14); const b = new THREE.Mesh(new THREE.SphereGeometry(.55, 12, 8), std('#3d7a3a', { roughness: .9 })); b.position.set(p[0], .95, p[2]); g.add(b); };
+  if (sv.kind === 'hotel') {
+    const top = Math.min(H - 3, 14);
+    face(std('#1d1a17'), 11, .3, 4.2, 2.2, 0, 4.2); face(gold, 11.1, .16, .16, 4.3, 0, 4.15); for (const s of [-4.8, 4.8]) { const p = at(4.1, s, 0); cyl(.1, 4.1, gold, p[0], 2.05, p[2], g, 10); }
+    face(glow('#ffcf7a', 1.4), 7, .8, .3, .25, 0, 5.3); face(glow(col, 1.2), .9, 5.6, .3, .3, 6.2, top - 2.6); face(std('#f2ead8'), .5, 5.2, .2, .45, 6.2, top - 2.6);
+    for (const s of [-1, 1]) { lamp(3.4, s * 6.4); planter(3.2, s * 3.2); flag(2.4, s * 8.4, 7, col); }
+  } else if (sv.kind === 'inn') {
+    face(std('#5a3b28'), 5.2, .25, 2.2, 1.2, 0, 3.2); face(glow('#ffbf66', 1.3), 3.4, .6, .25, .2, 0, 3.9);
+    const p = at(.6, 3.0, 0); cyl(.05, 1.6, metal, p[0], 3.0, p[2], g, 6); const sg = face(std('#7a5230'), .12, 1.0, 1.3, .6, 3.0, 2.4); sg.position.set(p[0] + nx * .6, 2.3, p[2] + nz * .6);
+    for (const s of [-1, 1]) { const q = at(1.2, s * 2.3, 0); const l = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), glow('#ffb347', 1.8)); l.position.set(q[0], 2.6, q[2]); g.add(l); }
+    const bn = face(std('#6a4a30'), 1.8, .12, .5, 1.4, -3.6, .5); planter(1.4, 3.8);
+  } else { /* barracks */
+    flag(4, 8.5, 11, col); { const p = at(7, 6.5, 0); cyl(.05, 2.6, metal, p[0], 1.3, p[2], g, 8); }
+    for (const s of [-1, 1]) { const q = at(3.2, s * 4.2, 0); const hut = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 2.4, 10), std('#4a5a3a', { roughness: .8 })); hut.position.set(q[0], 1.2, q[2]); hut.castShadow = true; g.add(hut); const cap = new THREE.Mesh(new THREE.ConeGeometry(1.25, .7, 10), std('#2d3a28')); cap.position.set(q[0], 2.75, q[2]); g.add(cap); lamp(2.4, s * 6.2); }
+    for (let i = -3; i <= 3; i++) { for (let r = 0; r < 2; r++) { const q = at(5.4 + r * .5, 9 + i * .62 + (r ? .3 : 0), 0); const bag = cyl(.3, .62, std('#8a7a56', { roughness: 1 }), q[0], .3 + r * .38, q[2], g, 8); bag.rotation.z = Math.PI / 2; bag.rotation.y = yaw; } }
+    const bp = at(6.5, 0, 0); const bar = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 6, 8), std('#e8e8e8')); bar.rotation.z = Math.PI / 2; bar.rotation.y = yaw; bar.position.set(bp[0], 1.0, bp[2]); g.add(bar);
+    for (let i = 0; i < 4; i++) { const stripe = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .55, 8), std('#c8202a')); stripe.rotation.z = Math.PI / 2; stripe.rotation.y = yaw; stripe.position.set(bp[0] + tx * (i * 1.5 - 2.2), 1.0, bp[2] + tz * (i * 1.5 - 2.2)); g.add(stripe); }
+  }
 }

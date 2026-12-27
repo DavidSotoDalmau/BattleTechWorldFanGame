@@ -73,8 +73,8 @@ const mk = (kind, rect, ex = {}) => ({ id: 'r' + (++RID), kind, rect, ...ex });
 /* ------------------------------------------------------------------ esqueleto */
 export function makeSkeleton(info, c) {
   const { frame: fr, nFloors, fh, dw } = c, lay = info.lay, Wf = fr.Wf, Df = fr.Df;
-  const fw = info.fam === 'vivienda' ? .9 : info.fam === 'infraestructura' || info.fam === 'palacio' ? 1.2 : 1.1, cd = coreDims(fh, fw), needCore = nFloors > 1, fit = dw <= 2.7 || lay === 'mall' || lay === 'shop' || lay === 'hall';
-  if (dw <= 2.7) cd.Wc = sn(Math.max(cd.Wc, dw + .35)); /* el eje y el núcleo tienen la misma anchura: la puerta cabe en el eje */
+  const fw = info.fam === 'vivienda' ? .9 : info.fam === 'infraestructura' || info.fam === 'palacio' ? 1.2 : 1.1, cd = coreDims(fh, fw), needCore = nFloors > 1, fit = dw <= 2.7 || !!c.forceFit || lay === 'mall' || lay === 'shop' || lay === 'hall';
+  if (dw <= 2.7 || c.forceFit) cd.Wc = sn(Math.max(cd.Wc, dw + .35)); /* el eje y el núcleo tienen la misma anchura: la puerta cabe en el eje */
   const sk = { lay, nFloors, fh, fr, cd, dw, fit, orient: 'depth', S: Df, T: Wf, caps: [], M: null };
   sk.ST = (s0, t0, s1, t1) => (sk.orient === 'depth' ? fr.rect(t0 - Wf / 2, s0, t1 - Wf / 2, s1) : fr.rect(s0 - Wf / 2, t0, s1 - Wf / 2, t1));
   sk.pt = (s, t) => (sk.orient === 'depth' ? fr.pt(t - Wf / 2, s) : fr.pt(s - Wf / 2, t));

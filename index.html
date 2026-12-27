@@ -18464,6 +18464,7 @@ window.addEventListener('message',e=>{
   const d=e.data;if(!WG.on||!WG.fr||e.source!==WG.fr.contentWindow||!d||d.src!=='btcity')return;
   if(d.bt==='ready'){WG.ready=true;wgSend({bt:'init',seed:wgSeed(),faction:wgFaction(),tod:WG.tod,size:'small',marks:wgMarks()});}
   else if(d.bt==='activate'){WG.paused=true;try{wgUse(String(d.kind),String(d.id));}catch(x){console.warn(x);}}
+  else if(d.bt==='slept'){const pr=Math.max(0,Math.min(+d.price||0,S.cb|0));if(pr){S.cb-=pr;save();}WG.tod=String(d.to||WG.tod);try{toast(String(d.name||'Alojamiento')+(pr?' · '+fmt(pr)+' C':' · gratis'));}catch(x){}}
   else if(d.bt==='leave'){wgStop();ACT.cityx();}
   else if(d.bt==='error'){console.warn('ciudad WorldGen:',d.msg);wgStop();try{localStorage.setItem('bt_wgcity','0');}catch(x){}cfStart();}
 });

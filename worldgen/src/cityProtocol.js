@@ -5,9 +5,10 @@
      { bt:'tod', key }  { bt:'pause', on }  { bt:'tp', x, z }
    marks = { poi:[{id,name,ic,open}], lm:[{id,name,ic,open}], jobs:[{id,k,name}], encs:[{id,op,name}], esites:[{id,op,name}] }
    Ciudad -> madre:
-     { bt:'ready' }  { bt:'loaded', n, missing }  { bt:'activate', kind, id }  { bt:'entered', kind, id }  { bt:'exited' }  { bt:'leave' }  { bt:'error', msg } */
+     { bt:'ready' }  { bt:'loaded', n, missing }  { bt:'activate', kind, id }  { bt:'entered', kind, id }  { bt:'exited' }  { bt:'leave' }  { bt:'error', msg }
+     { bt:'slept', kind:'hotel'|'inn'|'barracks', name, price, to }   (Pulido 81) el jugador ha dormido en un alojamiento; price = coste en C */
 export const MSG_IN = ['init', 'marks', 'tod', 'pause', 'tp'];
-export const MSG_OUT = ['ready', 'loaded', 'activate', 'entered', 'exited', 'leave', 'error'];
+export const MSG_OUT = ['ready', 'loaded', 'activate', 'entered', 'exited', 'leave', 'error', 'slept'];
 export const FACTION_OF_THEME = { FS: 'davion', CC: 'liao', DC: 'kurita', LA: 'steiner', FWL: 'marik' };
 const num = (v, d) => (Number.isFinite(+v) ? +v : d);
 const arr = (a) => (Array.isArray(a) ? a : []);

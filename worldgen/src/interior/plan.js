@@ -41,7 +41,7 @@ const hashPlan = (plan) => { let s = plan.id + '|' + plan.nFloors + '|' + plan.f
 
 /* ================================================================== planInterior */
 export function planInterior(world, b, opt = {}) {
-  let info = archInfo(b.archetype); const svc = world.services && world.services.find((q) => q.buildingId === b.id); if (svc && info.lay === 'rows') info = { ...info, prog: svc.kind, svc: svc.kind, svcName: svc.name, lobby: false }; /* Pulido 76: hospital / comisaria */
+  let info = archInfo(b.archetype); const svc = world.services && world.services.find((q) => q.buildingId === b.id); if (svc && info.lay === 'rows') info = { ...info, prog: svc.kind === 'barracks' ? 'garrison' : svc.kind, svc: svc.kind, svcPrice: svc.price, svcName: svc.name, lobby: false }; /* Pulido 76: hospital / comisaria */
   if (info.lay === 'none') return { enterable: false, id: b.id, archetype: b.archetype, reason: info.reason, fam: info.fam };
   const style = styleOf(b.faction || world.faction), seedKey = 'interior:' + b.id, rngBase = (n) => stream(world.seed >>> 0, seedKey + ':' + n);
   const { width: W0, height: H0, depth: D0 } = b.dimensions, inset = info.inset || 1, door = doorOf(world, b), side = door.side;
@@ -52,8 +52,9 @@ export function planInterior(world, b, opt = {}) {
   else { nFloors = Math.max(1, Math.min(90, Math.round(Hb / fhNom))); fh = Hb / nFloors; if (fh < fhNom * .8 && nFloors > 1) { nFloors--; fh = Hb / nFloors; } }
   if (info.lay === 'hall' || info.lay === 'nave' || info.lay === 'court' || info.lay === 'single') { nFloors = 1; fh = Math.max(2.6, Math.min(Hb - .4, info.lay === 'hall' ? Math.min(Hb - .6, Math.max(fhNom * .8, Hb * .85)) : fhNom > Hb ? Hb - .4 : fhNom)); }
   /* ocho del pasillo de núcleos: casas pequeñas de 1 planta no llevan */
-  const dw = mainDoorWidth(b, side), rng0 = rngBase('layout'), ta = info.lay === 'hall' ? (['barn', 'stable'].includes(info.prog) ? 0 : undefined) : undefined;
-  const sk = makeSkeleton(info, { frame, nFloors, fh, dw, rng: rng0, ta, unit: !!b.unit });
+  const dw = mainDoorWidth(b, side), forceFit = ['hotel', 'inn', 'barracks'].includes(info.svc), /* planta baja de tiras (recepcion, comedor...) y no un vestibulo diafano */ rng0 = rngBase('layout'), ta = info.lay === 'hall' ? (['barn', 'stable'].includes(info.prog) ? 0 : undefined) : undefined;
+  let sk = makeSkeleton(info, { frame, nFloors, fh, dw, forceFit, rng: rng0, ta, unit: !!b.unit });
+  if (forceFit && sk.orient !== 'depth') sk = makeSkeleton(info, { frame, nFloors, fh, dw, rng: rng0, ta, unit: !!b.unit }); /* solo hay recepcion en tiras si la puerta da al pasillo (eje en profundidad) */
   const cores = coreRects(sk);
   const plan = { enterable: true, id: b.id, archetype: b.archetype, faction: b.faction || world.faction, fam: info.fam, lay: info.lay, prog: info.prog, style, info, seed: world.seed, W: W0, D: D0, H: H0, inset, side, drop: door.drop, frame, fx, fz, nFloors, fh, sk, cores, dw, b, big: false };
   plan.big = (W0 * D0 > 500) || nFloors >= 3 || info.lay === 'court';
@@ -73,7 +74,8 @@ function layoutFloorRooms(plan, k, rngBase) {
   const { sk, info, nFloors } = plan, key = k === 0 ? 'g' : k === nFloors - 1 ? 't' : 'm', rng = rngBase('layout:' + key + (key === 'm' ? '' : ''));
   const spec0 = specOf(info.prog, k, nFloors), mK = k === 0 ? mainKindFor(plan.b) : null, spec = mK ? { ...spec0, M: mK } : spec0, prog = progOf(info.prog), hasCore = sk.caps.length > 0;
   resetIds(); let res;
-  const lobbyOpen = (k === 0 && hasCore && (info.lobby || sk.orient === 'mid' || !sk.fit)) || (k === 0 && info.lay === 'rows' && !sk.fit);
+  const stripsGround = ['hotel', 'inn', 'barracks'].includes(info.svc) && sk.fit; /* Pulido 81: el alojamiento lleva recepcion/comedor/literas en planta baja, no un vestibulo diafano */
+  const lobbyOpen = !stripsGround && ((k === 0 && hasCore && (info.lobby || sk.orient === 'mid' || !sk.fit)) || (k === 0 && info.lay === 'rows' && !sk.fit));
   switch (info.lay) {
     case 'nave': res = floorNave(sk, { ...prog.ground, cellW: [4, 7] }, rng); break;
     case 'court': res = floorCourt(sk, prog, rng); break;

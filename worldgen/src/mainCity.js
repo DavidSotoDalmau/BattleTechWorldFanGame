@@ -52,7 +52,7 @@ async function init(d) {
   const f = FACTIONS[d.faction] ? d.faction : 'davion'; $('st').style.display = 'grid'; $('st').textContent = 'Generando ciudad…'; await new Promise((r) => setTimeout(r, 30));
   try {
     world = generateWorld(d.seed, f, MOB ? { citySize: 'small', airfield: false, sea: false, river: 'auto', profile: PROF } : { citySize: d.size, airfield: false, sea: false, river: 'auto' }); window.world = world;
-    v.load(world, 'none'); v.setTod(d.tod); v.setQuality(MOB ? 'low' : 'high'); v.setCamera('walk', true); wrap(); applyMarks(d.marks, true); $('st').style.display = 'none'; $('c').requestPointerLock?.();
+    v.load(world, 'none'); if (v.interior) v.interior.onSleep = (q) => { post({ bt: 'slept', kind: String(q.kind), name: String(q.name || ''), price: Math.max(0, +q.price || 0), to: String(q.to) }); }; v.setTod(d.tod); v.setQuality(MOB ? 'low' : 'high'); v.setCamera('walk', true); wrap(); applyMarks(d.marks, true); $('st').style.display = 'none'; $('c').requestPointerLock?.();
   } catch (e) { post({ bt: 'error', msg: String(e && e.message || e) }); $('st').textContent = 'Error: ' + (e && e.message); }
 }
 let wrapped = false;

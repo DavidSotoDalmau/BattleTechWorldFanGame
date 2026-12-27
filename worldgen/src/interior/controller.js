@@ -128,7 +128,7 @@ export class InteriorController {
     const w = this.walker, ly = this.localYaw, it = pickInteract(this.plan, this.curK, w.x, w.z, w.y, -Math.sin(ly), -Math.cos(ly)), item = this.itemNear(); this.cur = item ? { kind: 'item', item } : it; let t = '';
     const k = this.cur && this.cur.kind;
     if (k === 'item') t = 'E: coger ' + item.label; else if (k === 'main' || k === 'exit') t = 'E: salir'; else if (k === 'door') t = this.cur.door.locked && !this.hasKey(this.cur.door.locked.keyId) ? 'E: abrir (cerrada con llave)' : this.cur.door.open ? 'E: cerrar puerta' : 'E: abrir puerta';
-    else if (k === 'switch') t = 'E: interruptor'; else if (k === 'lift') t = 'E: subir / Q: bajar'; else if (k === 'computer') t = 'E: usar ordenador'; else if (k === 'tv') t = 'E: encender/apagar'; else if (k === 'radio') t = 'E: gramola'; else if (k === 'lore') t = 'E: leer'; else if (k === 'drawer') t = this.cur.opened ? 'E: cajón abierto' : 'E: abrir cajón'; else if (k === 'window') t = 'E: mirar por la ventana'; else if (k === 'bed') t = 'E: examinar';
+    else if (k === 'switch') t = 'E: interruptor'; else if (k === 'lift') t = 'E: subir / Q: bajar'; else if (k === 'computer') t = 'E: usar ordenador'; else if (k === 'tv') t = 'E: encender/apagar'; else if (k === 'radio') t = 'E: gramola'; else if (k === 'lore') t = 'E: leer'; else if (k === 'bed' && this.cur.rest) t = 'E: dormir'; else if (k === 'drawer') t = this.cur.opened ? 'E: cajón abierto' : 'E: abrir cajón'; else if (k === 'window') t = 'E: mirar por la ventana'; else if (k === 'bed') t = 'E: examinar';
     this.hud.prompt(t);
   }
   itemNear() { const w = this.walker, f = this.plan.floor(this.curK), ly = this.localYaw; for (const it of f.items) { if (it.taken) continue; const dx = it.x - w.x, dz = it.z - w.z, d = Math.hypot(dx, dz); if (d < 1.4 && (d < .6 || (dx * -Math.sin(ly) + dz * -Math.cos(ly)) / d > .3)) return it; } return null; }
@@ -148,10 +148,21 @@ export class InteriorController {
       case 'lift': { const to = down ? this.curK - 1 : this.curK + 1; if (to < 0 || to >= this.plan.nFloors) { this.hud.msg(down ? 'Ya estás en la planta baja' : 'Última planta'); break; } this.liftTo(c, to); break; }
       case 'drawer': { if (c.opened) { this.hud.msg('El cajón está abierto.'); break; } c.opened = true; const o = c.content; if (!o) this.hud.msg('Está vacío.'); else if (o.type === 'doc') this.hud.msg(o.label + ': ' + o.text); else { this.give(o); this.hud.msg('Encuentras: ' + o.label); } break; }
       case 'tv': case 'radio': c.on = !c.on; this.hud.msg(c.on ? c.text : 'Apagado.'); break;
-      case 'computer': case 'lore': case 'bed': this.hud.msg(c.text); break;
+      case 'bed': if (c.rest) { this.sleep(c); break; } this.hud.msg(c.text); break;
+      case 'computer': case 'lore': this.hud.msg(c.text); break;
       case 'window': this.hud.msg(c.text || 'Fuera se ve la calle.'); break;
       default: break;
     }
+  }
+  /* Pulido 81: dormir en una cama de hotel, pension o cuartel. De dia (mañana/mediodia) se echa una siesta hasta el atardecer; al atardecer o de noche se
+     duerme hasta la mañana. onSleep({kind, name, price, from, to}) permite al anfitrion (el juego) cobrar o vetar: devuelve false para impedirlo. */
+  sleep(c) {
+    const v = this.v, info = this.plan.info || {}, from = v.todKey || 'noon', to = from === 'morning' || from === 'noon' ? 'sunset' : 'morning';
+    if (this.busy) return; if (this.onSleep && this.onSleep({ kind: info.svc, name: info.svcName, price: info.svcPrice || 0, from, to }) === false) return;
+    this.busy = true; this.hud.fade(true);
+    const done = () => { v.setTod?.(to); v.sun.visible = false; v.sun.castShadow = false; this.applyLight(); this.occ.setHour(HOURS[to] ?? 12); this.hud.fade(false); this.busy = false;
+      this.hud.msg(to === 'morning' ? 'Duermes toda la noche en ' + info.svcName + '. Amanece.' : 'Echas una siesta en ' + info.svcName + '. Se hace de tarde.'); };
+    if (typeof setTimeout !== 'undefined' && !this.noWait) setTimeout(done, 700); else done();
   }
   liftTo(c, to) {
     const f2 = this.plan.floor(to), l2 = f2.interact.filter((i) => i.kind === 'lift').sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0]; if (!l2) { this.hud.msg('El ascensor no llega a esa planta.'); return; }

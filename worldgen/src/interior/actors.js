@@ -47,6 +47,7 @@ export function buildInteractives(plan, f, rng) {
     I.push({ id: 'i_' + d.id, kind: d.main ? 'main' : d.emergency ? 'exit' : 'door', ref: d.id, x: d.x, z: d.z, y: f.y + 1.1, r: 1.9, room: d.a, door: d });
   }
   for (const w of f.windows) I.push({ id: 'i_' + w.id, kind: 'window', ref: w.id, x: w.ax === 'x' ? w.c + (w.side === 'x1' ? -.45 : .45) : w.a, z: w.ax === 'x' ? w.a : w.c + (w.side === 'z1' ? -.45 : .45), y: f.y + w.y0 + w.h / 2, r: 1.3, room: w.room, win: w });
+  const lodging = ['hotel', 'inn', 'barracks'].includes(plan.info && plan.info.svc);
   for (const it of f.furniture) {
     const room = f.byId.get(it.room), t = it.tags || [];
     const base = { ref: it.id, x: it.x, z: it.z, y: f.y + Math.min(1.2, it.h * .7), r: Math.max(1.7, Math.max(it.w, it.d) / 2 + 1.3), room: it.room, item: it };
@@ -57,6 +58,7 @@ export function buildInteractives(plan, f, rng) {
     else if (it.type === 'jukebox') I.push({ id: 'i_' + it.id, kind: 'radio', ...base, on: false, text: `La gramola suena una balada antigua.` });
     else if (t.includes('lore')) I.push({ id: 'i_' + it.id, kind: 'lore', ...base, text: loreText(plan, it, room, rng) });
     else if (t.includes('drawer')) I.push({ id: 'i_' + it.id, kind: 'drawer', ...base, opened: false, content: null });
+    else if (lodging && (it.type === 'bed' || it.type === 'bed_single' || t.includes('bed'))) I.push({ id: 'i_' + it.id, kind: 'bed', ...base, rest: true, svc: plan.info.svc, text: 'Dormir en ' + plan.info.svcName });
     else if (it.type === 'bed' || it.type === 'bed_single') I.push({ id: 'i_' + it.id, kind: 'bed', ...base, text: 'Una cama bien hecha. No es momento de dormir.' });
   }
   /* interruptores junto a cada puerta de acceso a una estancia (lado interior) */
