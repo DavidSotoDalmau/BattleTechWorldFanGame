@@ -932,3 +932,11 @@ Auditor `node scripts/interiorAudit.mjs [semillas] [facciones] [--verbose]`: rec
 - **Escalera delante de una puerta**: las salidas de emergencia se colocaban antes de trazar las escaleras y caían en el tramo que ya ha subido 1-2 m (695 casos en 2 ciudades). `fixExits` (tras `buildStairs`) las desliza por el muro hasta un hueco libre o las cambia a otra sala; `fixStairDoors` hace lo mismo con puertas interiores (o las quita si la planta sigue conexa).
 - **Cuadros/estandartes colgando en el vacío**: `sidesOf` solo excluía el borde abierto por el lado de la sala "hija"; ahora también por el de la sala "madre" (15 k casos en 5 ciudades).
 - **Televisión flotando**: pantallas y monitores (partes `e` con rol `glass`) iban al lote emisivo, que no depende de la luz de la sala; en una sala a oscuras se veía el cristal brillando sin el mueble. Ahora van con el mueble (lote metálico). Los datos no tenían ninguna tele suelta; confirmar a ojo. Tests `tests/interiorAudit.test.js`.
+
+## Pulido 83 — descenso suave de la órbita a la ciudad
+
+La ciudad incrustada se genera (`generateWorldAsync`) y se monta (`host.loadSteps`, 10 ms por fotograma) mientras la nave desciende; cualquier paso atómico largo congelaba el fotograma. Se parten los pasos pesados **sin cambiar el resultado** (mismo orden de RNG; `desktopUnchanged`/`viewerMetrics`/`airfieldScene` sin regenerar):
+- `generateBuildingsGen` (`buildings.js`, cede por calle y por edificio) y `generateWorldAsync` solo cede el hilo cada ~6 ms de trabajo.
+- `viewer.js`: `buildingMeshes`, `propMeshes`, `index`, `curbMesh`, `bridgeMesh` pasan a generadores; `serviceMesh.buildServicesGen`, `commercialLights.createCommercialLightsGen`, `roundaboutMesh.roundaboutMeshGen` (las versiones síncronas siguen existiendo).
+- Medido con `npx vite-node scripts/embedStalls.mjs large davion`: peor paso del mundo 2,8 s → 0,47 s; peor paso del montaje 3,5 s → 0,47 s (quedan: atlas de flores, texturas de parques, malla de aceras).
+- Pendiente: `finishBuild` sigue siendo síncrono y la primera subida a GPU no se reparte; sin revisión visual.

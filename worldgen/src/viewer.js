@@ -11,17 +11,17 @@ import { FACTIONS } from './factions.js';
 import { addDetail, logoUrl } from './materials.js';
 import { facadeParts, FACADE_ARCHETYPES } from './facadeDetail.js';
 import { roadSdf } from './roadSdf.js';
-import { roundaboutMesh } from './roundaboutMesh.js';
+import { roundaboutMeshGen } from './roundaboutMesh.js';
 import { createTraffic, sigPhase } from './traffic.js';
 import { FlowerLayer } from './flowers.js';
 import { buildCarModel, CAR_MODEL_COUNT, CAR_PALETTE, hash32, pickCarModel, pickCarColor } from './carModels.js';
 import { createShoppers } from './shoppers.js';
-import { buildServices } from './serviceMesh.js';
+import { buildServicesGen } from './serviceMesh.js';
 import { buildCrowd } from './crowd.js';
 import { CROWD_ASSETS } from './crowdAssets.js';
 import { CAR_META, loadCarPack } from './carAssets.js';
 import { loadCarVariants, carMaterial, pickVariant } from './carsGlb.js';
-import { createCommercialLights } from './commercialLights.js';
+import { createCommercialLightsGen } from './commercialLights.js';
 import { createVenues } from './venueMesh.js';
 import { InteriorController } from './interior/controller.js';
 import { buildFarmland } from './farmlandMesh.js';
@@ -210,18 +210,18 @@ export class Viewer {
     this.rad = this.P ? { x: world.core.x, z: world.core.z, r: this.P.radius + 40 } : null;
     this.world = world; const F = FACTIONS[world.faction], g = new THREE.Group(); this.worldGroup = g; this.scene.add(g);
     yield ['Preparando materiales', .02]; this.setupMaterials(F); yield ['Modelando terreno', .08]; g.add(this.terrainMesh(world, F, dbgMode)); g.add(this.waterMesh(world));
-    yield ['Pintando calles', .2]; g.add(this.roadMesh(world), this.padAccessMesh(world)); yield ['Aceras y rotondas', .3]; g.add(this.curbMesh(world), this.sidewalkMesh(world), roundaboutMesh(world, this.sdf, world.faction));
-    g.add(this.bridgeMesh(world, F)); yield ['Construyendo edificios', .45]; this.buildingMeshes(world, F, g); yield ['Árboles, coches y farolas', .75]; this.propMeshes(world, F, g); g.add(this.pathMesh(world)); this.farm = this.P ? null : buildFarmland(this, world, g);
-    if (!this.P && !/[?&]flores=0/.test(location.search)) { this.flowers = new FlowerLayer(this, world); g.add(this.flowers.group); }
+    yield ['Pintando calles', .2]; g.add(this.roadMesh(world), this.padAccessMesh(world)); yield ['Aceras y rotondas', .3]; g.add(yield* this.curbMesh(world)); yield ['Aceras y rotondas', .33]; g.add(this.sidewalkMesh(world)); yield ['Aceras y rotondas', .37]; g.add(yield* roundaboutMeshGen(world, this.sdf, world.faction)); yield ['Puentes', .41];
+    g.add(yield* this.bridgeMesh(world, F)); yield ['Construyendo edificios', .45]; yield* this.buildingMeshes(world, F, g); yield ['Árboles, coches y farolas', .75]; yield* this.propMeshes(world, F, g); yield ['Caminos y campos', .8]; g.add(this.pathMesh(world)); yield ['Caminos y campos', .82]; this.farm = this.P ? null : buildFarmland(this, world, g); yield ['Flores y parques', .85];
+    if (!this.P && !/[?&]flores=0/.test(location.search)) { this.flowers = new FlowerLayer(this, world); g.add(this.flowers.group); } yield ['Flores y parques', .87];
     /* Pulido 52: parques, plazas y fuentes (world.parks; vacio con config.parks=false o en movil nivel 1+) */
-    if (world.parks && world.parks.length) { const pk = buildParksGroup(this, world, makeParkMaterials); g.add(pk.group); this.parkApi = pk; }
+    if (world.parks && world.parks.length) { const pk = buildParksGroup(this, world, makeParkMaterials); g.add(pk.group); this.parkApi = pk; yield ['Flores y parques', .89]; }
     /* Pulido 50: periferia y aerodromos (solo escritorio; world.airfields vacio en movil) */
     this.airfieldApi = null; if (!this.P && world.airfields && world.airfields.length) { yield ['Aerodromos', .9]; g.add(buildExtTerrain(this, world)); const ar = buildAirfieldGroup(this, world); g.add(ar.group); this.airfieldApi = ar.api; ar.api.set(this.tod ? this.tod.win : 0); }
-    this.palaceApi = null; { const pl = this.P ? null : buildPalaceLights(this, world); if (pl) { g.add(pl.group); this.palaceApi = pl.api; pl.api.set(this.tod ? this.tod.win : 0); } } /* Pulido 56: farolillos del palacio de Liao */
+    yield ['Palacio y puerto', .91]; this.palaceApi = null; { const pl = this.P ? null : buildPalaceLights(this, world); if (pl) { g.add(pl.group); this.palaceApi = pl.api; pl.api.set(this.tod ? this.tod.win : 0); } } /* Pulido 56: farolillos del palacio de Liao */
     /* Pulido 55: puerto maritimo (solo escritorio; world.port es null sin mar y en movil) */
     this.portApi = null; if (!this.P && world.port) { yield ['Puerto', .92]; const pr = buildPortGroup(this, world); g.add(pr.group); this.portApi = pr; pr.set(this.tod ? this.tod.win : 0); }
     if (dbgMode === 'parcels') g.add(this.parcelDebug(world));
-    yield ['Colisiones', .95]; this.index(world); this.setCamera(this.mode, true); this.updateNearVis();
+    yield ['Colisiones', .95]; yield* this.index(world); this.setCamera(this.mode, true); this.updateNearVis();
   }
   terrainMesh(w, F, dbg) {
     const T = w.terrain, st = this.P ? this.P.terrainStride : 1, n = Math.floor((T.n - 1) / st) + 1, pos = new Float32Array(n * n * 3), colr = new Float32Array(n * n * 3), idx = [], c = new THREE.Color(), half = T.size / 2;
@@ -304,9 +304,9 @@ export class Viewer {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     { const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); }
     const m = new THREE.Mesh(this.safeIdx(g), addDetail(new SM({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { a: 'asphalt_02', b: 'concrete_pavement', selB: true, scaleA: .22, scaleB: .3, str: .95, nk: 1, fade: 260, wet: this.wet, neon: this.neon })); m.receiveShadow = true; return m; }
-  bridgeMesh(w, F) { /* Pulido 44: estructura por faccion y longitud (src/bridgeGeo.js); la cubierta conserva su cota */
+  *bridgeMesh(w, F) { /* Pulido 44: estructura por faccion y longitud (src/bridgeGeo.js); la cubierta conserva su cota */
     const nodes = w.roads.nodes, T = w.terrain, grp = new THREE.Group(); this.bridgeMeta = [];
-    for (const e of w.roads.edges) { if (!e.bridge || !this.edgeIn(e, nodes)) continue;
+    for (const e of w.roads.edges) { yield ['Puentes', .42]; if (!e.bridge || !this.edgeIn(e, nodes)) continue;
       const r = buildBridge({ A: nodes[e.a], B: nodes[e.b], width: e.width, length: e.length, faction: F.id, seed: w.seed, id: e.id, heightAt: (x, z) => T.heightAt(x, z), waterLevel: T.waterLevel || 0 }); this.bridgeMeta.push({ id: e.id, ...r.meta, parts: undefined });
       for (const p of r.parts) { const m = new THREE.Mesh(p.geo, this.mats[p.kind] || this.mats.plain); m.castShadow = true; m.receiveShadow = true; grp.add(m); } }
     return grp; }
@@ -344,42 +344,52 @@ export class Viewer {
       ribbon(pts, A.width + 1.2, '#9a978e', .1); ribbon(pts, A.width, '#6f6e69', .13); ribbon(pts, .25, '#d8c24a', .16, -.3); ribbon(pts, .25, '#d8c24a', .16, .3); }
     if (!idx.length) return grp; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); { const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0); }
     const m = new THREE.Mesh(g, new SM({ vertexColors: true, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.receiveShadow = true; grp.add(m); return grp; }
-  curbMesh(w) {
+  *curbMesh(w) { /* Pulido 83: generador (cede por calle) */
+    const YC = ['Aceras y rotondas', .31];
     if (this.P && !this.P.curbs) return new THREE.Group(); /* movil: sin bordillos sueltos (la acera ya va elevada) */
     const T = w.terrain, S = this.sdf, nodes = w.roads.nodes, geos = [], c = new THREE.Color('#a8a396');
-    for (const e of w.roads.edges) { if (e.bridge || e.type === 'pedestrian' || (this.rad && !this.edgeIn(e, nodes))) continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, hw = e.width / 2;
+    for (const e of w.roads.edges) { yield YC; if (e.bridge || e.type === 'pedestrian' || (this.rad && !this.edgeIn(e, nodes))) continue; const A = nodes[e.a], B = nodes[e.b], L = e.length, ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, hw = e.width / 2;
       for (let t = 1; t < L; t += 2) for (const side of [1, -1]) { const nx = -uz * side, nz = ux * side, x = A.x + ux * t + nx * (hw + .12), z = A.z + uz * t + nz * (hw + .12);
         if (Math.abs(S.at(x - nx * .12, z - nz * .12)) > .3 || S.at(x - nx * 1.2, z - nz * 1.2) > -.6 || S.at(x + nx * 1.2, z + nz * 1.2) < .6) continue; const y = T.heightAt(x, z);
         const g = new THREE.BoxGeometry(.28, .34, 2.05).toNonIndexed(), dy = (T.heightAt(x + ux, z + uz) - T.heightAt(x - ux, z - uz)) / 2, fw = new THREE.Vector3(ux, dy, uz).normalize(), rg = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), fw).normalize(), up2 = new THREE.Vector3().crossVectors(fw, rg); g.applyMatrix4(new THREE.Matrix4().makeBasis(rg, up2, fw)); g.translate(x, y, z); const col = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < col.length; k += 3) { col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(g); } }
     if (!geos.length) return new THREE.Group(); const m = new THREE.Mesh(mergeGeometries(geos, false), addDetail(new SM({ vertexColors: true, roughness: .9 }), { a: 'concrete_pavement', scaleA: .6, str: .7, nk: 1, fade: 150 })); m.receiveShadow = true; m.castShadow = false; return m; }
-  buildingMeshes(w, F, group) {
+  *buildingMeshes(w, F, group) {
+    const BM = ['Construyendo edificios', .45]; /* Pulido 83: generador; cede el control entre edificios y chunks para no congelar el descenso al planeta */
     const pal = F.palette, chunks = new Map(), CH = this.P ? this.P.chunk : 200, normG = (g0) => { let g = g0.index ? g0.toNonIndexed() : g0; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color', 'bid'].includes(k)) g.deleteAttribute(k); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; };
     const toNI = (fa, color) => { const cl = new THREE.Color(color), ar = new Float32Array(fa.attributes.position.count * 3); for (let i = 0; i < ar.length; i += 3) { ar[i] = cl.r; ar[i + 1] = cl.g; ar[i + 2] = cl.b; } fa.setAttribute('color', new THREE.BufferAttribute(ar, 3)); return fa; };
-    let bi_ = 0; for (const b of w.buildings) { const bh_ = (Math.imul(++bi_, 2654435761) >>> 8) % 9973, tagB = (g) => { g.setAttribute('bid', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(bh_), 1)); if (!this.P) { const ps = g.attributes.position, hb = new Float32Array(ps.count); for (let q = 0; q < ps.count; q++) hb[q] = ps.getY(q) - b.position.y; g.setAttribute('hb', new THREE.BufferAttribute(hb, 1)); } }; if (!['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda', ...IDENTITY_NODOOR].includes(b.archetype)) { const hw = b.dimensions.width / 2, hd = b.dimensions.depth / 2, cr = Math.cos(b.rotation), sr = Math.sin(b.rotation), jp = b.archetype === 'jp_house' ? .41 / .5 : 1; const gAt = (lx, lz) => w.terrain.heightAt(b.position.x + lx * cr + lz * sr, b.position.z - lx * sr + lz * cr); const dps = [0, 1, 3].map((sd) => { const sg = sd === 1 ? 1 : -1; return { side: sd, drop: -((sd ? gAt(sg * (hw * jp + 2.2), 0) : gAt(0, hd * jp + 2.2)) + .15 - b.position.y) }; }); let best = dps[0]; if (best.drop > 1 || best.drop < -.25) { const ok = dps.filter((q) => q.drop >= -.25).sort((a, q) => a.drop - q.drop); best = ok[0] || dps.sort((a, q) => q.drop - a.drop)[0]; } b.door = { side: best.side, drop: Math.max(0, best.drop) }; } let parts = buildParts(b, pal, F).filter((q) => this.P ? !q.pc : !q.mob); if (!this.P && !b.lite && FACADE_ARCHETYPES.has(b.archetype)) parts = parts.concat(facadeParts(b)); /* Pulido 67: detalle a escala humana (solo PC) */ const isId = !!b.landmark || IDENTITY_ARCHETYPES.includes(b.archetype), M = new THREE.Matrix4().makeTranslation(b.position.x, b.position.y, b.position.z).multiply(new THREE.Matrix4().makeRotationY(b.rotation));
+    let bi_ = 0; for (const b of w.buildings) { yield BM; const bh_ = (Math.imul(++bi_, 2654435761) >>> 8) % 9973, tagB = (g) => { g.setAttribute('bid', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(bh_), 1)); if (!this.P) { const ps = g.attributes.position, hb = new Float32Array(ps.count); for (let q = 0; q < ps.count; q++) hb[q] = ps.getY(q) - b.position.y; g.setAttribute('hb', new THREE.BufferAttribute(hb, 1)); } }; if (!['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda', ...IDENTITY_NODOOR].includes(b.archetype)) { const hw = b.dimensions.width / 2, hd = b.dimensions.depth / 2, cr = Math.cos(b.rotation), sr = Math.sin(b.rotation), jp = b.archetype === 'jp_house' ? .41 / .5 : 1; const gAt = (lx, lz) => w.terrain.heightAt(b.position.x + lx * cr + lz * sr, b.position.z - lx * sr + lz * cr); const dps = [0, 1, 3].map((sd) => { const sg = sd === 1 ? 1 : -1; return { side: sd, drop: -((sd ? gAt(sg * (hw * jp + 2.2), 0) : gAt(0, hd * jp + 2.2)) + .15 - b.position.y) }; }); let best = dps[0]; if (best.drop > 1 || best.drop < -.25) { const ok = dps.filter((q) => q.drop >= -.25).sort((a, q) => a.drop - q.drop); best = ok[0] || dps.sort((a, q) => q.drop - a.drop)[0]; } b.door = { side: best.side, drop: Math.max(0, best.drop) }; } let parts = buildParts(b, pal, F).filter((q) => this.P ? !q.pc : !q.mob); if (!this.P && !b.lite && FACADE_ARCHETYPES.has(b.archetype)) parts = parts.concat(facadeParts(b)); /* Pulido 67: detalle a escala humana (solo PC) */ const isId = !!b.landmark || IDENTITY_ARCHETYPES.includes(b.archetype), M = new THREE.Matrix4().makeTranslation(b.position.x, b.position.y, b.position.z).multiply(new THREE.Matrix4().makeRotationY(b.rotation));
       const key = Math.floor(b.position.x / CH) + ',' + Math.floor(b.position.z / CH); let c = chunks.get(key); if (!c) chunks.set(key, c = { x: (Math.floor(b.position.x / CH) + .5) * CH, z: (Math.floor(b.position.z / CH) + .5) * CH, lod0: { win: [], glass: [], pane: [], plain: [], roof: [], wood: [], metal: [], floor: [], plank: [] }, lod1: { win: [], glass: [], pane: [], plain: [], roof: [], wood: [], metal: [], floor: [], plank: [] } });
       if (b.foundation.depth > .3) { const fg = new THREE.BoxGeometry(b.dimensions.width, b.foundation.depth + .6, b.dimensions.depth); fg.translate(0, -b.foundation.depth / 2 + .3, 0); const fa = toNI(fg.toNonIndexed(), '#77736a'); fa.applyMatrix4(M); tagB(fa); const fb = this.P ? normG(fa) : fa; c.lod0.plain.push(fb); c.lod1.plain.push(fb.clone()); }
       parts.forEach((p, i) => { const gg = p.geo.clone(); { const ps = gg.attributes.position, cl = gg.attributes.color; if (cl && ps) for (let q = 0; q < ps.count; q++) { const ao = .6 + .4 * Math.min(1, Math.max(0, ps.getY(q) / 7)); cl.setXYZ(q, cl.getX(q) * ao, cl.getY(q) * ao, cl.getZ(q) * ao); } } gg.applyMatrix4(M); tagB(gg); const kd = this.P ? (this.P.kindMap[p.kind] || p.kind) : p.kind, g2 = this.P ? normG(gg) : gg; c.lod0[kd].push(g2); let inL1 = i < 2 || p.l1; if (!inL1 && isId) { /* Pulido 49: los hitos de identidad (castillo, catedral, recintos...) tienen la losa y el foso como primeras piezas; sin esto en LOD1 desaparecian al alejarse del centro del chunk */ const bb = (p.geo.boundingBox || (p.geo.computeBoundingBox(), p.geo.boundingBox)); inL1 = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) > 5.5; } if (p.noL1 && i >= 2) inL1 = false; /* Pulido 56: detalle fino (balaustres, mensulas, columnas) fuera del LOD1 */ if (inL1) c.lod1[kd].push(g2.clone()); }); }
     this.chunks = [];
-    for (const c of chunks.values()) { const rec = { x: c.x, z: c.z, lod0: [], lod1: [] };
+    for (const c of chunks.values()) { yield BM; const rec = { x: c.x, z: c.z, lod0: [], lod1: [] };
       for (const lod of ['lod0', 'lod1']) for (const kind of ['win', 'glass', 'pane', 'plain', 'roof', 'wood', 'metal', 'floor', 'plank']) { const arr = c[lod][kind]; if (!arr.length) continue; const geo = mergeGeometries(arr, false); if (!geo) continue; const m = new THREE.Mesh(geo, this.mats[kind]); m.castShadow = lod === 'lod0' && !this.P && kind !== 'pane'; m.receiveShadow = kind !== 'pane'; if (kind === 'pane') m.renderOrder = 2; m.visible = lod === 'lod0'; group.add(m); rec[lod].push(m); }
       this.chunks.push(rec); }
     if (!this.P) group.add(this.contactShadows(w)); /* Pulido 67: sombras de contacto al pie de los edificios */
   }
-  propMeshes(w, F, group) {
+  *propMeshes(w, F, group) {
+    const PM = ['Árboles, coches y farolas', .75];
     const rnd = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+    yield PM;
     const blob = (x, y, z, r, c0, c1, seed, sy = .85) => { const g = new THREE.IcosahedronGeometry(r, 1).toNonIndexed(), p = g.attributes.position, col = new Float32Array(p.count * 3), A = new THREE.Color(c0), B = new THREE.Color(c1), t = new THREE.Color();
       for (let k = 0; k < p.count; k++) { const px = p.getX(k), py = p.getY(k), pz = p.getZ(k), n = 1 + (rnd(Math.round(px * 7 + seed) + Math.round(py * 11) * 3 + Math.round(pz * 13) * 5) - .5) * .5; p.setXYZ(k, px * n, py * n * sy, pz * n); const hgt = (py / r + 1) / 2; t.copy(A).lerp(B, hgt); col[k * 3] = t.r * (.55 + .45 * hgt); col[k * 3 + 1] = t.g * (.55 + .45 * hgt); col[k * 3 + 2] = t.b * (.55 + .45 * hgt); }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.translate(x, y, z); g.computeVertexNormals(); return g; };
+    yield PM;
     const trunk = (h, r0, r1, c) => { const g = new THREE.CylinderGeometry(r1, r0, h, 6).toNonIndexed(); g.translate(0, h / 2, 0); const col = new Float32Array(g.attributes.position.count * 3), cc = new THREE.Color(c); for (let k = 0; k < col.length; k += 3) { col[k] = cc.r; col[k + 1] = cc.g; col[k + 2] = cc.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
+    yield PM;
     const cone = (y, r, h, c0, c1) => { const g = new THREE.ConeGeometry(r, h, 9, 1, true).toNonIndexed(), p = g.attributes.position, col = new Float32Array(p.count * 3), A = new THREE.Color(c0), B = new THREE.Color(c1), t = new THREE.Color(); for (let k = 0; k < p.count; k++) { const f = p.getY(k) / h + .5, a = Math.atan2(p.getZ(k), p.getX(k)); const n = 1 + (rnd(Math.round(a * 4) + y * 3) - .5) * .25; p.setXYZ(k, p.getX(k) * n, p.getY(k) - (1 - f) * .25, p.getZ(k) * n); t.copy(A).lerp(B, f); col[k * 3] = t.r * (.5 + .5 * f); col[k * 3 + 1] = t.g * (.5 + .5 * f); col[k * 3 + 2] = t.b * (.5 + .5 * f); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.translate(0, y + h / 2, 0); g.computeVertexNormals(); return g; };
+    yield PM;
     const leafTex = (pal, shape) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < (this.P ? 150 : 190); i++) { const x = R() * 256, y = R() * 256, r = shape === 'petal' ? 6 + R() * 9 : 5 + R() * 8; g.fillStyle = pal[Math.floor(R() * pal.length)]; g.save(); g.translate(x, y); g.rotate(R() * 6.28); g.beginPath(); if (shape === 'petal') g.ellipse(0, 0, r, r * .75, 0, 0, 6.28); else g.ellipse(0, 0, r * 1.5, r * .6, 0, 0, 6.28); g.fill(); if (shape !== 'petal' && !this.P) { g.lineWidth = .7; g.strokeStyle = 'rgba(0,0,0,.28)'; g.stroke(); g.strokeStyle = 'rgba(255,255,225,.38)'; g.beginPath(); g.moveTo(-r * 1.4, 0); g.lineTo(r * 1.4, 0); g.stroke(); } g.restore(); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANI(4); return t; };
+    yield PM;
     const LK = this.P && this.P.leafK || 1, cards = (list, n0, size, seed, c0, c1, stretch = 1) => { const n = LK === 1 ? n0 : Math.max(6, Math.round(n0 * LK)), geos = [], A = new THREE.Color(c0), B = new THREE.Color(c1), t = new THREE.Color();
       for (const [cx, cy, cz, R] of list) for (let i = 0; i < n; i++) { const r1 = rnd(seed + i * 3.1 + cx), r2 = rnd(seed + i * 5.7 + cy), r3 = rnd(seed + i * 7.3 + cz), th = r1 * 6.283, ph = Math.acos(2 * r2 - 1), rr = R * (.35 + .65 * Math.cbrt(r3)), x = cx + rr * Math.sin(ph) * Math.cos(th), y = cy + rr * Math.cos(ph) * .8, z = cz + rr * Math.sin(ph) * Math.sin(th);
         const g = new THREE.PlaneGeometry(size, size * stretch).toNonIndexed(); g.rotateX((r1 - .5) * 2.6); g.rotateY(r2 * 6.28); g.rotateZ((r3 - .5) * 1.6); g.translate(x, y, z); const hgt = (rr * Math.cos(ph) / R + 1) / 2, ao = .5 + .5 * (rr / R) * .6 + .3 * hgt; t.copy(A).lerp(B, hgt); const col = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < col.length; k += 3) { col[k] = t.r * ao; col[k + 1] = t.g * ao; col[k + 2] = t.b * ao; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(g); }
       return geos; };
+    yield PM;
     const PET = ['#f6c4d4', '#fbd9e4', '#f2a9c0', '#fde9f0', '#ee98b6'], LEAF = ['#4f8a34', '#6aa142', '#3f7a2c', '#7db04a', '#5c9638'], MAPL = ['#c4491f', '#e1802a', '#a3321a', '#ecab3a'], WILL = ['#8fb35a', '#a7c46e', '#7aa04a'];
+    yield PM;
     const CARDS = { conifer: { tex: ['leaf', ['#1f4a30', '#2c5e3a', '#17391f', '#3a7048']], g: () => cards([[0, 2.0, 0, 1.9], [0, 3.4, 0, 1.6], [0, 4.8, 0, 1.2], [0, 6.1, 0, .8]], 30, 1.5, 21, '#1f4a30', '#5f9c68') }, cherry: { tex: ['petal', PET], g: () => cards([[0, 4.6, 0, 1.9], [1.8, 4.1, .4, 1.5], [-1.7, 4.3, -.5, 1.5], [.5, 4.2, 1.8, 1.4], [-.4, 4.3, -1.8, 1.4], [1.2, 5.4, -.8, 1.3], [-1.2, 5.3, .9, 1.3], [2.3, 3.5, -.9, 1.1], [-2.2, 3.6, .8, 1.1]], 22, 1.7, 3, '#f0a8c0', '#ffffff') },
       broadleaf: { tex: ['leaf', LEAF], g: () => cards([[0, 4.4, 0, 2.3], [1.5, 3.9, .6, 1.7], [-1.4, 4.1, -.7, 1.7], [.2, 5.6, .3, 1.5]], 26, 1.6, 5, '#5f9a3c', '#c8e69a') },
       maple: { tex: ['leaf', MAPL], g: () => cards([[0, 4.2, 0, 2.2], [1.4, 3.7, .5, 1.6], [-1.3, 3.9, -.6, 1.6]], 26, 1.5, 9, '#b8501f', '#ffd08a') },
@@ -387,14 +397,17 @@ export class Viewer {
       palm: { map: () => frondTex(), tex: [null, null], g: () => palmFronds(7.2, .9, 13, 3.6, 31) },
       cypress: { tex: ['leaf', ['#2c5a39', '#3b6b45', '#244a31']], g: () => cards([[0, 2.1, 0, 1.05], [0, 3.5, 0, 1.0], [0, 4.9, 0, .9], [0, 6.2, 0, .7], [0, 7.3, 0, .45]], 16, 1.2, 17, '#3a7046', '#7aaa7e', 1.6) } };
     /* Pulido 70: palmera. Tronco curvo con anillos de cicatrices y frondas plumosas arqueadas (tarjetas con alfa, nervio central y foliolos). */
+    yield PM;
     const frondTex = () => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d'); g.clearRect(0, 0, 128, 256); g.lineCap = 'round';
       g.strokeStyle = '#d9e8b0'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(64, 256); g.lineTo(64, 4); g.stroke();
       for (let y = 250; y > 6; y -= 5.2) { const t = 1 - y / 256, len = 62 * Math.sin(Math.PI * Math.min(1, .12 + t * .9)) ** .7 + 3, dy = 16 + 10 * (1 - t); for (const sd of [-1, 1]) { g.strokeStyle = (Math.round(y) % 2 ? '#cfe3a4' : '#ffffff'); g.lineWidth = 2.1 * (1 - t * .5) + .6; g.beginPath(); g.moveTo(64, y); g.quadraticCurveTo(64 + sd * len * .55, y - dy * .25, 64 + sd * len, y - dy); g.stroke(); } }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANI(4); return t; };
+    yield PM;
     const palmTrunk = (h, r0, r1, lean) => { const NS = 12, NR = 8, pos = [], col = [], idx = [], A = new THREE.Color('#8a7556'), B = new THREE.Color('#5a4a38');
       for (let i = 0; i <= NS; i++) { const t = i / NS, cx = lean * t * t * h * .16, r = r0 + (r1 - r0) * t + (i === 0 ? .08 : 0), ring = (i % 2 ? A : B).clone().lerp(new THREE.Color('#3d3226'), t * .25); for (let j = 0; j <= NR; j++) { const a = j / NR * Math.PI * 2; pos.push(cx + Math.cos(a) * r, t * h, Math.sin(a) * r); col.push(ring.r, ring.g, ring.b); } }
       for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) { const a = i * (NR + 1) + j, b = a + NR + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); const ng = g.toNonIndexed(); ng.computeVertexNormals(); return ng; };
+    yield PM;
     const palmFronds = (h, lean, n, L, seed) => { const geos = [], top = lean * h * .16, SEG = 8; for (let f = 0; f < n; f++) { const a = f / n * Math.PI * 2 + rnd(seed + f) * .5, ca = Math.cos(a), sa = Math.sin(a), pitch = .55 + rnd(seed + f * 2.3) * .5, len = L * (.8 + rnd(seed + f * 4.1) * .4), wd = 1.15 + rnd(seed + f * 5.9) * .35, droop = 1.1 + rnd(seed + f * 7.7) * .5;
         const pos = [], uv = [], col = [], idx = [], c0 = new THREE.Color('#3f6b2a'), c1 = new THREE.Color('#7fae47'), tmpC = new THREE.Color();
         for (let j = 0; j <= SEG; j++) { const s = j / SEG, ox = ca * s * len * .88, oz = sa * s * len * .88, oy = len * (Math.sin(pitch) * s - droop * s * s * .55), w = wd * (.35 + .65 * Math.sin(Math.PI * Math.min(1, .1 + s * .9))) * .5; tmpC.copy(c0).lerp(c1, s * .8 + rnd(seed + f) * .15);
@@ -402,7 +415,9 @@ export class Viewer {
         for (let j = 0; j < SEG; j++) { const a0 = j * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); const ng = g.toNonIndexed(); ng.computeVertexNormals(); geos.push(ng); }
       return geos; };
+    yield PM;
     const brn = (ax, az, len, r, y0, c = '#3a2a22') => { const g = new THREE.CylinderGeometry(r * .55, r, len, 5).toNonIndexed(); g.translate(0, len / 2, 0); g.rotateX(az); g.rotateZ(ax); g.translate(0, y0, 0); const col = new Float32Array(g.attributes.position.count * 3), cc2 = new THREE.Color(c); for (let k = 0; k < col.length; k += 3) { col[k] = cc2.r; col[k + 1] = cc2.g; col[k + 2] = cc2.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
+    yield PM;
     const KINDS = {
       conifer: () => [trunk(1.8, .3, .2, '#4a3426'), cone(1.2, 1.7, 3, '#17391f', '#27522f'), cone(2.8, 1.4, 2.8, '#17391f', '#2a5833'), cone(4.4, 1.05, 2.6, '#1a4024', '#2d5e37'), cone(5.9, .7, 2.4, '#1a4024', '#306440')],
       broadleaf: () => [trunk(3.2, .34, .2, '#4a3a2c'), brn(.7, 0, 2, .14, 2.8, '#4a3a2c'), brn(-.8, .3, 2, .14, 2.7, '#4a3a2c'), brn(0, -.8, 1.8, .12, 2.9, '#4a3a2c')],
@@ -413,24 +428,32 @@ export class Viewer {
       cypress: () => [trunk(1.2, .2, .15, '#4a3426')],
       palm: () => [palmTrunk(7.2, .3, .17, .9)],
     };
+    yield PM;
     const by = {}, PALMF = !this.P && (w.faction === 'marik' || w.faction === 'davion') ? (w.faction === 'marik' ? .3 : .12) : 0; for (const p of w.props) if (p.type === 'tree') { const kk = PALMF && p.kind === 'broadleaf' && rnd(p.x * 3.17 + p.z * 1.91) < PALMF ? 'palm' : p.kind; (by[kk] || (by[kk] = [])).push(p); } /* Pulido 70: palmeras (solo visual) */
+    yield PM;
     const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), pos = new THREE.Vector3(), cc = new THREE.Color();
     this.mats.foliage = this.mats.foliage || new SM({ vertexColors: true, roughness: .92, side: THREE.DoubleSide }); (this.extraMats || (this.extraMats = [])).push(this.mats.foliage);
     this.leafMats = this.leafMats || {};
+    yield PM;
     const addIM = (geo, mat, list, shadow, jit) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((p, i) => { q.setFromAxisAngle(up, p.rot); const s = p.s * (p.kind === 'cypress' ? .9 : 1); sc.set(s * (.9 + (i % 5) * .05), s * (.92 + (i % 7) * .035), s * (.9 + (i % 3) * .06)); tmp.compose(pos.set(p.x, p.y - .1, p.z), q, sc); im.setMatrixAt(i, tmp); cc.setHSL(0, 0, .85 + (i * 37 % 23) / 23 * (jit || .25)); im.setColorAt(i, cc); }); im.castShadow = shadow; im.frustumCulled = false; group.add(im); return im; };
-    for (const [k, list] of Object.entries(by)) { let r = KINDS[k](); const solid = Array.isArray(r) ? r : r.solid, petals = Array.isArray(r) ? null : r.petals;
+    yield PM;
+    for (const [k, list] of Object.entries(by)) { yield PM; let r = KINDS[k](); const solid = Array.isArray(r) ? r : r.solid, petals = Array.isArray(r) ? null : r.petals;
       addIM(mergeGeometries(solid.map((g) => (g.index ? g.toNonIndexed() : g)), false), this.mats.foliage, list, this.quality !== 'low');
       const cd = CARDS[k]; if (cd) { const key = k; if (!this.leafMats[key]) { this.leafMats[key] = new SM({ vertexColors: true, map: cd.map ? cd.map() : leafTex(cd.tex[1], cd.tex[0]), alphaTest: .5, side: THREE.DoubleSide, roughness: .85 }); this.extraMats.push(this.leafMats[key]); }
         addIM(mergeGeometries(cd.g(), false), this.leafMats[key], list, this.quality !== 'low', .3); if (petals) addIM(mergeGeometries(petals, false), this.leafMats[key], list, false, .2); } }
     /* coches aparcados */
+    yield PM;
     let matCar; const PALC = CAR_PALETTE, CG = []; this._parked = []; this._carGroup = group;
+    yield PM;
     const cars = w.props.filter((p) => p.type === 'car');
+    yield PM;
     if (cars.length) { matCar = new SM({ vertexColors: true, roughness: .32, metalness: .65 }); this.extraMats.push(matCar);
       for (let m = 0; m < (this.P ? Math.min(CAR_MODEL_COUNT, this.P.carModels) : CAR_MODEL_COUNT); m++) CG.push(buildCarModel(m));
       /* coches aparcados: modelo y color deterministas por posición y color base; escala acotada para no pasar de ~5,2 m */
       const buckets = CG.map(() => []); cars.forEach((p) => { const h = hash32(Math.round(p.x * 4), Math.round(p.z * 4), p.c), m = this.P ? pickCarModel(h) % CG.length : pickCarModel(h); buckets[m].push([p, pickCarColor(m, p.c, h)]); });
       buckets.forEach((list, m) => { if (!list.length) return; const im = new THREE.InstancedMesh(CG[m].geo, matCar, list.length);
         list.forEach(([p, ci], i) => { const sk = Math.min(p.s, 5.2 / CG[m].L); this.carBasis(p.x, p.z, Math.sin(p.rot), Math.cos(p.rot), tmp); tmp.scale(sc.set(sk, sk, sk)); im.setMatrixAt(i, tmp); im.setColorAt(i, cc.set(PALC[ci])); }); im.castShadow = true; im.frustumCulled = false; group.add(im); this._parked.push({ im, list, m }); }); }
+    yield PM;
     { this.traffic = null; this.sim = null; const nodes = w.roads.nodes;
       if (CG.length && w.roads.edges.length) { this.sim = createTraffic({ edges: this.P ? w.roads.edges.filter((e) => this.edgeIn(e, nodes)) : w.roads.edges, nodes, hT: w.terrain.heightAt, statics: cars, nCars: this.P ? this.P.maxCars : 180, nPeds: this.P ? this.P.maxPeds : 260, drive: w.drive }); const items = this.sim.cars, N = items.length;
         /* un InstancedMesh por modelo; it.model/it.ci deterministas por índice y color base (traffic.js no se toca) */
@@ -446,24 +469,31 @@ export class Viewer {
         const spots = []; for (let k = 0; k < (this.P ? 0 : 4); k++) { const sp = new THREE.SpotLight(0xfff0cc, 0, 38, .5, .6, 1.2); sp.visible = false; group.add(sp, sp.target); spots.push(sp); }
         this.traffic = { ims, CG, items, hl, tl, bm, spots }; this.updateTraffic(0); } }
     /* Pulido 72: coches GLB (solo PC); si la carga falla quedan los procedurales */
+    yield PM;
     if (!this.P && !this.noCrowd && (this._parked.length || this.traffic)) { const tk = this._carTok = {}; loadCarPack().then((A) => (Object.keys(A).length && this._carTok === tk ? loadCarVariants(A, CAR_META, () => this._carTok === tk) : null)).then((V) => { if (V && this._carTok === tk) this.applyCarVariants(V); }).catch((e) => console.warn('cars', e)); }
+    yield PM;
     { this.peds = null; this.crowd = null; if (this.sim && this.sim.peds.length) { const items = this.sim.peds, N = items.length, g = mk({});
         for (const sx of [-.1, .1]) g.box(sx, 0, 0, .15, .85, .2, '#2a2d33', 'plain'); g.box(0, .85, 0, .46, .62, .26, '#ffffff', 'plain'); for (const sx of [-.3, .3]) g.box(sx, .87, 0, .12, .55, .16, '#ffffff', 'plain'); g.box(0, 1.47, 0, .2, .24, .2, '#d8b090', 'plain'); g.box(0, 1.69, 0, .22, .08, .22, '#2b2118', 'plain');
         const geo = mergeGeometries(g.parts.map((p) => p.geo), false), mat = new SM({ vertexColors: true, roughness: .9 }); this.extraMats.push(mat); const PC = ['#8a2f24', '#2f5a7a', '#3d6b4a', '#b0843a', '#6a3a6e', '#d9d4c8', '#33363c', '#c9a64a'];
         const im = new THREE.InstancedMesh(geo, mat, N); items.forEach((it, i) => im.setColorAt(i, cc.set(PC[i % 8]))); im.frustumCulled = false; im.castShadow = true; group.add(im); this.peds = { im, items }; this.updatePeds(0);
         /* Pulido 72: peatones GLB riggeados (solo PC); si la carga falla quedan los procedurales */
         if (!this.P && !this.noCrowd && Object.keys(CROWD_ASSETS).length) { const tok = this._crowdTok = {}; buildCrowd(this, items, group, CROWD_ASSETS, w.faction, { alive: () => this._crowdTok === tok }).then((c) => { if (c && this._crowdTok === tok) { this.crowd = c; im.visible = false; c.update(0); } }).catch((e) => console.warn('crowd', e)); } } }
+    yield PM;
     const gar = w.props.filter((p) => p.type === 'garage');
+    yield PM;
     if (gar.length) { const g = mk({}); g.box(0, 0, .1, 6, 4.2, .25, '#07080a', 'plain'); for (const sx of [-3.25, 3.25]) g.box(sx, 0, .18, .5, 4.9, .5, '#6b6a66', 'plain'); g.box(0, 4.2, .18, 7, .8, .55, '#6b6a66', 'plain'); g.box(0, 3.1, .22, 6, 1.1, .08, '#8a8d92', 'plain'); g.box(0, 4.3, .48, 1.3, .55, .05, '#1f4fa8', 'plain');
       for (let k = -3; k <= 3; k++) g.box(k * .8, 4.0, .5, .4, .18, .05, k % 2 ? '#e8c020' : '#1c1c1e', 'plain');
       const geo = mergeGeometries(g.parts.map((p) => p.geo), false), im = new THREE.InstancedMesh(geo, this.mats.plain, gar.length), sg = new THREE.BoxGeometry(5.4, .12, .12), sm = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), gar.length);
       gar.forEach((p, i) => { q.setFromAxisAngle(up, p.rot); tmp.compose(pos.set(p.x, p.y, p.z), q, sc.set(p.w / 6, 1, 1)); im.setMatrixAt(i, tmp); const lp = new THREE.Vector3(0, 3.9, .3).applyQuaternion(q).add(new THREE.Vector3(p.x, p.y, p.z)); tmp.compose(lp, q, sc.set(p.w / 6, 1, 1)); sm.setMatrixAt(i, tmp); });
       im.frustumCulled = sm.frustumCulled = false; im.castShadow = true; group.add(im, sm); }
+    yield PM;
     const fences = w.props.filter((p) => p.type === 'fence' && !p.wood), wfences = w.props.filter((p) => p.type === 'fence' && p.wood);
+    yield PM;
     if (fences.length) { const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, .5, 0); const fm = addDetail(new SM({ roughness: 1 }), { a: fences[0].hedge ? 'grass_path_2' : 'rock_boulder_cracked', scaleA: fences[0].hedge ? .9 : .35, str: 1, nk: 1, fade: 120 }); this.extraMats.push(fm); const im = new THREE.InstancedMesh(bg, fm, fences.length), col = new THREE.Color();
       fences.forEach((p, i) => { q.setFromAxisAngle(up, p.rot); tmp.compose(pos.set(p.x, p.y - .1, p.z), q, sc.set(p.len, p.hedge ? .95 : .9, p.hedge ? .7 : .3)); im.setMatrixAt(i, tmp); col.set(p.hedge ? ['#3f6b34', '#4a7a3a', '#35602f'][p.v] : ['#8a8478', '#6e6a62', '#a39a88'][p.v]); im.setColorAt(i, col); });
       im.instanceColor.needsUpdate = true; im.castShadow = true; im.frustumCulled = false; group.add(im); }
     /* vallas de madera (casas jp/cn): tablero de listones verticales (UV en metros, ~.2 m por tablon), postes cada ~2.4 m y travesanos */
+    yield PM;
     if (wfences.length) { const parts = [], cl = new THREE.Color(), mkBox = (w_, h_, d_, ox, oy, oz, hex, f, uvm) => { const g = new THREE.BoxGeometry(w_, h_, d_), dims = [[d_, h_], [d_, h_], [w_, d_], [w_, d_], [w_, h_], [w_, h_]], uv = g.attributes.uv;
         for (let k = 0; k < 6; k++) for (let m = 0; m < 4; m++) { const i = k * 4 + m; uv.setXY(i, uv.getX(i) * dims[k][0] / uvm, uv.getY(i) * dims[k][1] / uvm); }
         g.translate(ox, oy, oz); g.applyMatrix4(f); const ng = g.toNonIndexed(), n = ng.attributes.position.count, ca = new Float32Array(n * 3); cl.set(hex); for (let i = 0; i < n; i++) { ca[i * 3] = cl.r; ca[i * 3 + 1] = cl.g; ca[i * 3 + 2] = cl.b; } ng.setAttribute('color', new THREE.BufferAttribute(ca, 3)); parts.push(ng); };
@@ -473,20 +503,23 @@ export class Viewer {
         for (let k = 0; k < np; k++) mkBox(.13, 1.28, .13, -p.len / 2 + p.len * k / (np - 1), .64, 0, DK[p.v], f, 1.2); }
       const m = new THREE.Mesh(mergeGeometries(parts, false), this.mats.plank); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; group.add(m); }
     this.sigs = null; this.simT = 0; const sigs = w.props.filter((p) => p.type === 'signal');
+    yield PM;
     if (sigs.length) { const g = mk({}); g.cyl(0, 0, 0, .1, 5.2, '#2f3136', 'plain', 6); g.box(0, 5.0, 1.6, .12, .12, 3.2, '#2f3136', 'plain'); g.box(0, 4.55, 3.1, .42, 1.15, .36, '#1c1d21', 'plain'); g.box(0, 2.5, .25, .36, .75, .24, '#1c1d21', 'plain'); g.box(0, 3.27, .25, .42, .06, .3, '#2f3136', 'plain');
       const geo = mergeGeometries(g.parts.map((p) => p.geo), false), im = new THREE.InstancedMesh(geo, this.mats.plain, sigs.length), lg = new THREE.SphereGeometry(.12, 8, 6), cols = [0xff3b2f, 0xffb52e, 0x39e06b], lights = cols.map((c) => new THREE.InstancedMesh(lg, new THREE.MeshBasicMaterial({ color: c }), sigs.length * 2)); lights.forEach((l) => { l.count = 0; }); const pg_ = new THREE.BoxGeometry(.2, .2, .04), pl = [0xff3b2f, 0x39e06b].map((c) => new THREE.InstancedMesh(pg_, new THREE.MeshBasicMaterial({ color: c }), sigs.length)); pl.forEach((l) => { l.count = 0; l.frustumCulled = false; group.add(l); }); this._pl = pl;
       sigs.forEach((p, i) => { q.setFromAxisAngle(up, p.rot); tmp.compose(pos.set(p.x, p.y, p.z), q, sc.set(1, 1, 1)); im.setMatrixAt(i, tmp); });
       this.sigs = { list: sigs, lights, last: -1 };
       im.castShadow = true; im.frustumCulled = false; group.add(im); lights.forEach((l) => { l.frustumCulled = false; group.add(l); }); }
+    yield PM;
     const lamps = w.props.filter((p) => p.type === 'lamp'); this.lampNight = null;
+    yield PM;
     if (lamps.length) { const g = mk({}), D = '#2b2d31';
       g.cyl(0, 0, 0, .24, .4, D, 'plain', 8); g.cyl(0, .4, 0, .14, 5.8, '#34373c', 'plain', 8, .08); g.cyl(0, 1.6, 0, .17, .14, D, 'plain', 8); g.cyl(0, 4.4, 0, .15, .1, D, 'plain', 8);
       g.box(0, 6.0, .25, .11, .1, .7, '#34373c', 'plain'); g.box(0, 6.12, .85, .1, .1, .7, '#34373c', 'plain'); g.box(0, 6.24, 1.35, .09, .09, .6, '#34373c', 'plain');
       g.box(0, 6.2, 1.55, .5, .14, 1.0, D, 'plain'); g.box(0, 6.34, 1.55, .38, .07, .84, '#3d4046', 'plain'); g.box(0, 5.45, .6, .06, .08, 1.0, D, 'plain'); g.box(0, 2.65, .6, .05, .06, 1.0, D, 'plain');
-      const geo = mergeGeometries(g.parts.map((p) => p.geo), false), im = new THREE.InstancedMesh(geo, this.mats.plain, lamps.length);
+      yield PM; const geo = mergeGeometries(g.parts.map((p) => p.geo), false), im = new THREE.InstancedMesh(geo, this.mats.plain, lamps.length);
       const hm = new THREE.InstancedMesh(new THREE.SphereGeometry(.22, 10, 6), new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), lamps.length); this.lampMat = hm.material; const hq = new THREE.Vector3();
       /* banderas: tela con tejido, emblema de la faccion y cola en V */
-      const bn = lamps.filter((p) => p.banner), tex = bannerTex(F), bgm = new THREE.PlaneGeometry(.9, 2.7, 6, 18); { const ps = bgm.attributes.position; for (let k = 0; k < ps.count; k++) { const u = ps.getX(k) / .9 + .5, vv = ps.getY(k) / 2.7 + .5; ps.setZ(k, .07 * Math.sin(vv * 7 + u * 3) * (1 - vv * .5) * (.4 + u)); } bgm.computeVertexNormals(); }
+      const bn = lamps.filter((p) => p.banner), tex = bannerTex(F), bgm = new THREE.PlaneGeometry(.9, 2.7, 6, 18); { const ps = bgm.attributes.position; for (let k = 0; k < ps.count; k++) { const u = ps.getX(k) / .9 + .5, vv = ps.getY(k) / 2.7 + .5; ps.setZ(k, .07 * Math.sin(vv * 7 + u * 3) * (1 - vv * .5) * (.4 + u)); } bgm.computeVertexNormals(); } yield PM;
       const bm = new THREE.InstancedMesh(bgm, new SM({ map: tex.map, bumpMap: tex.bump, bumpScale: .3, alphaTest: .5, side: THREE.DoubleSide, roughness: .92 }), bn.length || 1); bm.count = bn.length; let bi = 0;
       /* luz nocturna: piscina de luz en el suelo, cono tenue y focos reales para las farolas cercanas */
       const pc = document.createElement('canvas'); pc.width = pc.height = 128; { const c2 = pc.getContext('2d'), gr = c2.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,214,150,1)'); gr.addColorStop(.25, 'rgba(255,200,130,.62)'); gr.addColorStop(.6, 'rgba(255,190,110,.2)'); gr.addColorStop(1, 'rgba(255,180,100,0)'); c2.fillStyle = gr; c2.fillRect(0, 0, 128, 128); }
@@ -494,23 +527,23 @@ export class Viewer {
       const cc2 = document.createElement('canvas'); cc2.width = 8; cc2.height = 64; { const c2 = cc2.getContext('2d'), gr = c2.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000'); c2.fillStyle = gr; c2.fillRect(0, 0, 8, 64); }
       const cg = new THREE.ConeGeometry(3.6, 6, 20, 1, true); cg.translate(0, -3, 0); const cone = this.P ? new THREE.Object3D() : new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ color: 0xffd9a0, alphaMap: new THREE.CanvasTexture(cc2), transparent: true, opacity: .055, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), lamps.length);
       const heads = [];
-      lamps.forEach((p, i) => { q.setFromAxisAngle(up, p.rot); const P0 = new THREE.Vector3(p.x, p.y, p.z); tmp.compose(pos.set(p.x, p.y, p.z), q, sc.set(1, 1, 1)); im.setMatrixAt(i, tmp);
+      for (let i = 0; i < lamps.length; i++) { const p = lamps[i]; if (i % 300 === 0) yield PM; q.setFromAxisAngle(up, p.rot); const P0 = new THREE.Vector3(p.x, p.y, p.z); tmp.compose(pos.set(p.x, p.y, p.z), q, sc.set(1, 1, 1)); im.setMatrixAt(i, tmp);
         const hp = new THREE.Vector3(0, 6.14, 1.55).applyQuaternion(q).add(P0); tmp.compose(hp, q, sc.set(1.1, .3, 2.1)); hm.setMatrixAt(i, tmp); heads.push(hp); hm.setColorAt(i, p.red ? LAMP_RED : LAMP_WHITE);
         tmp.compose(hq.set(hp.x, p.y + .14, hp.z), new THREE.Quaternion(), sc.set(1, 1, 1)); pool.setMatrixAt(i, tmp); tmp.compose(hp, new THREE.Quaternion(), sc.set(1, 1, 1)); if (!this.P) cone.setMatrixAt(i, tmp);
-        if (p.banner) { const bp = new THREE.Vector3(0, 4.05, .6).applyQuaternion(q).add(P0); const qq = q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.PI / 2)); tmp.compose(bp, qq, sc.set(1, 1, 1)); bm.setMatrixAt(bi++, tmp); } });
+        if (p.banner) { const bp = new THREE.Vector3(0, 4.05, .6).applyQuaternion(q).add(P0); const qq = q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.PI / 2)); tmp.compose(bp, qq, sc.set(1, 1, 1)); bm.setMatrixAt(bi++, tmp); } }
       const spots = []; for (let k = 0; k < (this.P ? 0 : 6); k++) { const sp = new THREE.SpotLight(0xffd7a0, 0, 24, 1.0, 1, 1.3); sp.visible = false; group.add(sp, sp.target); spots.push(sp); }
       im.castShadow = true; for (const o of [im, hm, bm, pool, cone]) o.frustumCulled = false; pool.visible = cone.visible = false; group.add(im, hm, bm, pool, cone); this.lampNight = { pool, cone, spots, heads, on: false, k: 0 }; }
-    this.shoppers = createShoppers(this, w, group); this.servicePads = []; if (!this.P && w.services && w.services.length) { try { buildServices(this, w, group); } catch (e) { console.warn('services', e); } } if (this.shoppers && !this.P && !this.noCrowd && Object.keys(CROWD_ASSETS).length) { const sh = this.shoppers, px = sh.sim.people.map((p) => ({ x: 0, z: 0, hd: 0, yo: 0, dy: 0, mode: 'walk', sp: 1.2, hide: true, hsc: 1 })), tk = this._crowdTok; buildCrowd(this, px, group, CROWD_ASSETS, w.faction, { alive: () => this._crowdTok === tk }).then((c) => { if (c && this._crowdTok === tk) { sh.glb = { c, px }; sh.body.visible = false; } }).catch((e) => console.warn('shoppers glb', e)); } this.commercial = this.P && !this.P.commercial ? null : createCommercialLights(this, w, group, this.P ? this.P.commercial : null); this.blob = this.P && this.P.blob ? createBlobShadows(this, w, group) : null; /* Pulido 33: distrito comercial */
-    this.venues = this.P && !this.P.venues ? null : createVenues(this, w, group, this.P ? this.P.venues : null); /* Pulido 54: locales de ocio */
+    yield PM; this.shoppers = createShoppers(this, w, group); yield PM; this.servicePads = []; if (!this.P && w.services && w.services.length) { try { yield* buildServicesGen(this, w, group); } catch (e) { console.warn('services', e); } } if (this.shoppers && !this.P && !this.noCrowd && Object.keys(CROWD_ASSETS).length) { const sh = this.shoppers, px = sh.sim.people.map((p) => ({ x: 0, z: 0, hd: 0, yo: 0, dy: 0, mode: 'walk', sp: 1.2, hide: true, hsc: 1 })), tk = this._crowdTok; buildCrowd(this, px, group, CROWD_ASSETS, w.faction, { alive: () => this._crowdTok === tk }).then((c) => { if (c && this._crowdTok === tk) { sh.glb = { c, px }; sh.body.visible = false; } }).catch((e) => console.warn('shoppers glb', e)); } yield PM; this.commercial = this.P && !this.P.commercial ? null : yield* createCommercialLightsGen(this, w, group, this.P ? this.P.commercial : null); yield PM; this.blob = this.P && this.P.blob ? createBlobShadows(this, w, group) : null; /* Pulido 33: distrito comercial */
+    yield PM; this.venues = this.P && !this.P.venues ? null : createVenues(this, w, group, this.P ? this.P.venues : null); /* Pulido 54: locales de ocio */
   }
   parcelDebug(w) { const pts = []; for (const b of w.buildings) { const { width: a, depth: d } = b.dimensions, c = Math.cos(b.rotation), s = Math.sin(b.rotation), p = b.position, cn = [[-a / 2, -d / 2], [a / 2, -d / 2], [a / 2, d / 2], [-a / 2, d / 2]].map(([x, z]) => [p.x + x * c + z * s, p.y + .6, p.z - x * s + z * c]); for (let i = 0; i < 4; i++) pts.push(...cn[i], ...cn[(i + 1) % 4]); }
     for (const p of w.parks || []) { const c = Math.cos(p.rotation), s = Math.sin(p.rotation), cn = [[-p.w / 2, -p.d / 2], [p.w / 2, -p.d / 2], [p.w / 2, p.d / 2], [-p.w / 2, p.d / 2]].map(([x, z]) => [p.x + x * c + z * s, (p.y || 0) + 1.2, p.z - x * s + z * c]); for (let i = 0; i < 4; i++) pts.push(...cn[i], ...cn[(i + 1) % 4]); } /* Pulido 52: contorno de los parques en la depuracion */
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffe14a })); }
   /* indice espacial para colisiones del jugador */
-  index(w) { this.grid = new Map(); const K = 40; this.K = K; const afB = []; if (w.port) for (const q of w.port.structures) afB.push({ position: { x: q.x, y: q.y, z: q.z }, rotation: q.rot, dimensions: { width: q.w, height: q.h, depth: q.d }, tactical: { traversable: false } }); if (w.port) for (const q of w.port.tanks.concat(w.port.silos)) afB.push({ position: { x: q.x, y: q.y, z: q.z }, rotation: 0, dimensions: { width: q.r * 2, height: q.h, depth: q.r * 2 }, tactical: { traversable: false } }); /* Pulido 55: estructuras del puerto */
+  *index(w) { const IX = ['Colisiones', .95]; this.grid = new Map(); const K = 40; this.K = K; const afB = []; if (w.port) for (const q of w.port.structures) afB.push({ position: { x: q.x, y: q.y, z: q.z }, rotation: q.rot, dimensions: { width: q.w, height: q.h, depth: q.d }, tactical: { traversable: false } }); if (w.port) for (const q of w.port.tanks.concat(w.port.silos)) afB.push({ position: { x: q.x, y: q.y, z: q.z }, rotation: 0, dimensions: { width: q.r * 2, height: q.h, depth: q.r * 2 }, tactical: { traversable: false } }); /* Pulido 55: estructuras del puerto */
     for (const af of w.airfields || []) { afB.push(...af.buildings); for (const pc of fencePieces(af)) afB.push({ position: { x: pc.x, y: af.level, z: pc.z }, rotation: pc.rot, dimensions: { width: pc.len, height: 2.4, depth: .5 }, tactical: { traversable: false } }); } /* Pulido 50: aerodromos */
     for (const b of w.buildings) if (b.archetype === 'imperial_palace' && b.landmark && b.dimensions.depth >= 100) afB.push(...palaceColliders(b)); /* Pulido 56: muros con vanos y salas en lugar de un bloque macizo */
-    for (const b of w.buildings.concat(w.farmland ? w.farmland.buildings : [], afB)) { if (b.tactical.traversable || (b.archetype === 'imperial_palace' && b.dimensions.depth >= 100)) continue; const R = Math.hypot(b.dimensions.width, b.dimensions.depth) / 2 + 2; for (let i = Math.floor((b.position.x - R) / K); i <= Math.floor((b.position.x + R) / K); i++) for (let j = Math.floor((b.position.z - R) / K); j <= Math.floor((b.position.z + R) / K); j++) { const k = i + ',' + j; (this.grid.get(k) || this.grid.set(k, []).get(k)).push(b); } } }
+    for (const b of w.buildings.concat(w.farmland ? w.farmland.buildings : [], afB)) { yield IX; if (b.tactical.traversable || (b.archetype === 'imperial_palace' && b.dimensions.depth >= 100)) continue; const R = Math.hypot(b.dimensions.width, b.dimensions.depth) / 2 + 2; for (let i = Math.floor((b.position.x - R) / K); i <= Math.floor((b.position.x + R) / K); i++) for (let j = Math.floor((b.position.z - R) / K); j <= Math.floor((b.position.z + R) / K); j++) { const k = i + ',' + j; (this.grid.get(k) || this.grid.set(k, []).get(k)).push(b); } } }
   collide(p, r) { const K = this.K, l = this.grid.get(Math.floor(p.x / K) + ',' + Math.floor(p.z / K)); if (!l) return; for (const b of l) { const c = Math.cos(b.rotation), s = Math.sin(b.rotation), dx = p.x - b.position.x, dz = p.z - b.position.z, lx = dx * c - dz * s, lz = dx * s + dz * c, hw = b.dimensions.width / 2 + r, hd = b.dimensions.depth / 2 + r;
       if (Math.abs(lx) < hw && Math.abs(lz) < hd && p.y < b.position.y + b.dimensions.height) { const px = hw - Math.abs(lx), pz = hd - Math.abs(lz); let nx = 0, nz = 0; if (px < pz) nx = Math.sign(lx) * px; else nz = Math.sign(lz) * pz; p.x += nx * c + nz * s; p.z += -nx * s + nz * c; } } }
 

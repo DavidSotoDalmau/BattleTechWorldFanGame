@@ -50,19 +50,22 @@ const WARM = '#ffd9a0', BULBS = ['#ffd9a0', '#ff8fb0', '#8fd4ff', '#ffe27a', '#b
 
 /* opt = null en escritorio (comportamiento de siempre). En movil nivel 0 (Pulido 48) opt = { maxHalos, maxPools, chunk }: material Lambert, chunks grandes (menos draw calls),
    y los halos/charcos se recortan de forma determinista (los mas cercanos al nucleo; las bombillas de guirnalda al final). Siguen siendo 1 draw call por tipo, sin luces reales. */
-export function createCommercialLights(V, w, group, opt = null) {
+/* Pulido 83: version por pasos (cede el control cada ~12 tiendas); createCommercialLights es la sync de siempre */
+export function createCommercialLights(...a) { const it = createCommercialLightsGen(...a); let r; while (!(r = it.next()).done); return r.value; }
+export function* createCommercialLightsGen(V, w, group, opt = null) {
+  let _n = 0; const YC = ['Árboles, coches y farolas', .76];
   const F = FACTIONS[w.faction], hT = w.terrain.heightAt, CH = opt ? opt.chunk : 150, chunks = new Map(), halos = [], pools = [], U = { glow: { value: 0 }, t: { value: 0 } };
   let shops = w.buildings.filter((b) => b.archetype === 'shop_row' || b.archetype === 'shopping_mall');
   if (opt && opt.maxShops && shops.length > opt.maxShops) { const c0 = w.core, d2 = (b) => (b.position.x - c0.x) ** 2 + (b.position.z - c0.z) ** 2; shops = shops.map((b, i) => [b, i]).sort((A, B) => d2(A[0]) - d2(B[0]) || A[1] - B[1]).slice(0, opt.maxShops).map((q) => q[0]); } /* movil: solo las tiendas mas cercanas al nucleo */
   const wp = (b, x, z) => { const c = Math.cos(b.rotation), s = Math.sin(b.rotation); return [b.position.x + x * c + z * s, b.position.z - x * s + z * c]; };
-  for (const b of shops) { const key = Math.floor(b.position.x / CH) + ',' + Math.floor(b.position.z / CH); let S = chunks.get(key); if (!S) chunks.set(key, S = newSink());
+  for (const b of shops) { if (++_n % 12 === 0) yield YC; const key = Math.floor(b.position.x / CH) + ',' + Math.floor(b.position.z / CH); let S = chunks.get(key); if (!S) chunks.set(key, S = newSink());
     const out = { glow: [], halo: [], pool: [] }; shopfrontPrims(makeP(S, b.position.x, b.position.y, b.position.z, b.rotation), b, F.palette, out);
     for (const g of out.glow) { const [x, z] = wp(b, g.x, g.z); pools.push({ x, z, sx: g.w * 1.15, sz: g.d, rot: b.rotation, col: g.col, k: .38 }); }
     for (const q of out.pool) { const [x, z] = wp(b, q.x, q.z); pools.push({ x, z, sx: q.r * 1.6, sz: q.r * 1.6, rot: b.rotation, col: q.col, k: q.k }); }
     for (const q of out.halo) { const [x, z] = wp(b, q[0], q[2]); halos.push({ x, y: b.position.y + q[1], z, s: q[3] * 2.2, col: q[4] || WARM, k: .8 }); } }
   /* Pulido 54: locales de ocio (fachadas, neones, linternas): mismos chunks, mismo material y mismos halos/charcos; en movil solo los mas cercanos al nucleo */
   let venues = w.venues || []; if (opt && opt.maxVenues !== undefined && venues.length > opt.maxVenues) { const c0 = w.core, d2 = (q) => (q.x - c0.x) ** 2 + (q.z - c0.z) ** 2; venues = venues.map((q, i) => [q, i]).sort((A, B) => d2(A[0]) - d2(B[0]) || A[1] - B[1]).slice(0, opt.maxVenues).map((q) => q[0]); }
-  for (const v of venues) { const key = Math.floor(v.x / CH) + ',' + Math.floor(v.z / CH); let S = chunks.get(key); if (!S) chunks.set(key, S = newSink());
+  for (const v of venues) { if (++_n % 12 === 0) yield YC; const key = Math.floor(v.x / CH) + ',' + Math.floor(v.z / CH); let S = chunks.get(key); if (!S) chunks.set(key, S = newSink());
     const out = { glow: [], halo: [], pool: [] }, cv = Math.cos(v.rot), sv = Math.sin(v.rot), wq = (x, z) => [v.x + x * cv + z * sv, v.z - x * sv + z * cv]; venuePrims(makeP(S, v.x, v.y, v.z, v.rot), v, out);
     for (const q of out.pool) { const [x, z] = wq(q.x, q.z); pools.push({ x, z, sx: q.r * 1.6, sz: q.r * 1.6, rot: v.rot, col: q.col, k: q.k }); }
     for (const q of out.halo) { const [x, z] = wq(q[0], q[2]); halos.push({ x, y: v.y + q[1], z, s: q[3] * 2.2, col: q[4] || WARM, k: .8 }); } }

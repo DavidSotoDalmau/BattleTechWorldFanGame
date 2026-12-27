@@ -32,13 +32,15 @@ class Soup {
 }
 
 const shade = (hex, f) => '#' + new THREE.Color(hex).multiplyScalar(f).getHexString();
-export function roundaboutMesh(w, sdf, faction) {
+export function roundaboutMesh(...a) { const it = roundaboutMeshGen(...a); let r; while (!(r = it.next()).done); return r.value; }
+/* Pulido 83: version por pasos (cede el control entre rotondas) */
+export function* roundaboutMeshGen(w, sdf, faction) {
   const grp = new THREE.Group(); if (!(w.roundabouts || []).length) return grp;
   const LSm = w.drive === 'left' ? 1 : -1, /* +1: el carril de entrada queda en +tn (conduccion por la izquierda); -1: en -tn (derecha) */ T = w.terrain, S = new Soup(), M = new Soup(), byId = new Map(w.roads.edges.map((e) => [e.id, e]));
   const accent = faction === 'kurita' ? '#a3262a' : faction === 'liao' ? '#8a2f24' : '#8d8a82', GRASS = ['#5f8a46', '#6b9650', '#557d3f'], PET = ['#e8505b', '#f4d35e', '#b57edc', '#f4f1ea', '#ff9f1c', '#ee98b6'], CURB = '#b4ae9f';
   const flat = (x, z, y) => [x, y, z];
   const lite = !!w.mobile; /* Pulido 51: con mas rotondas (hubs, R hasta 22 m) el perfil movil recorta isla y bordillo; el de PC no cambia */
-  for (const r of w.roundabouts) {
+  for (const r of w.roundabouts) { yield ['Aceras y rotondas', .39];
     const { x: cx, z: cz, radius: R, islandRadius: rI } = r, Y = (x, z) => T.heightAt(x, z), CT = .3, GT = .24, yc = Y(cx, cz);
     /* --- isla central: cesped con ligera cupula y bordillo elevado --- */
     const rg = rI - .35, NS = lite ? Math.max(14, Math.round(rg * 2.2)) : Math.max(20, Math.round(rg * 4.5)), NR = lite ? 2 : 4, dome = (rr) => .1 * (1 - (rr / rg) ** 2);

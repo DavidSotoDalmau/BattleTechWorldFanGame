@@ -15,11 +15,13 @@ export function emergencyVehicle(kind) {
   return g;
 }
 
-export function buildServices(V, world, group) {
+export function buildServices(V, world, group) { const it = buildServicesGen(V, world, group); let r; while (!(r = it.next()).done); return r.value; }
+/* Pulido 83: version por pasos (una estancia de servicio por paso) para que el montaje de la ciudad incrustada no congele el descenso */
+export function* buildServicesGen(V, world, group) {
   V.servicePads = []; if (!world.services || !world.services.length) return null;
   const root = new THREE.Group(); root.name = 'services'; group.add(root); const byId = new Map(world.buildings.map((b) => [b.id, b]));
   for (const sv of world.services) {
-    const b = byId.get(sv.buildingId); if (!b) continue; let main = { x: 0, z: b.dimensions.depth / 2, nx: 0, nz: 1 };
+    yield ['Servicios', .75]; const b = byId.get(sv.buildingId); if (!b) continue; let main = { x: 0, z: b.dimensions.depth / 2, nx: 0, nz: 1 };
     try { const pl = planInterior(world, b); if (pl && pl.enterable && pl.main) main = pl.main; } catch (e) { /* sin plano: puerta por defecto */ }
     const g = new THREE.Group(); g.position.set(b.position.x, b.position.y, b.position.z); g.rotation.y = b.rotation; root.add(g);
     const nx = main.nx, nz = main.nz, tx = nz, tz = -nx, yaw = Math.atan2(nx, nz), at = (d, s, y) => [main.x + nx * d + tx * s, y, main.z + nz * d + tz * s], H = b.dimensions.height;

@@ -4,7 +4,7 @@ import { generateTerrain } from './terrain.js';
 import { findCore, generateDistricts } from './districts.js';
 import { placeLandmarks } from './landmarks.js';
 import { generateRoads, planarize, roadGraph, roadMask } from './roads.js';
-import { generateBuildings } from './buildings.js';
+import { generateBuildingsGen } from './buildings.js';
 import { generateProps } from './props.js';
 import { computePadAccess } from './padAccess.js';
 import { commercialLampProps } from './commercialLights.js';
@@ -27,7 +27,7 @@ export const GENERATOR_VERSION = '0.1.0';
 export function generateWorld(seed = 1, factionId = 'kurita', config = {}) { const it = worldSteps(seed, factionId, config); let r; while (!(r = it.next()).done); return r.value; }
 /* Version no bloqueante: cede al navegador entre fases (misma logica y mismo consumo de RNG que generateWorld) */
 export async function generateWorldAsync(seed = 1, factionId = 'kurita', config = {}, onProgress = null, tick = () => new Promise((r) => setTimeout(r, 0))) {
-  const it = worldSteps(seed, factionId, config); let r; while (!(r = it.next()).done) { if (onProgress) onProgress(r.value[0], r.value[1]); await tick(); } return r.value; }
+  const it = worldSteps(seed, factionId, config); let r, t0 = performance.now(); while (!(r = it.next()).done) { if (onProgress) onProgress(r.value[0], r.value[1]); if (performance.now() - t0 >= 6) { await tick(); t0 = performance.now(); } } return r.value; } /* Pulido 83: solo cede el hilo cada ~6 ms de trabajo (los pasos finos no pagan un setTimeout cada uno) */
 /* Generador por fases: cada yield es [mensaje, fraccion]. Solo el perfil movil (config.profile.mobile) recorta; sin perfil el resultado es el de siempre. */
 function* worldSteps(seed, factionId, config) {
   const F0 = FACTIONS[factionId]; if (!F0) throw new Error('Facción desconocida: ' + factionId);
@@ -56,7 +56,7 @@ function* worldSteps(seed, factionId, config) {
   const mask = roadMask(graph, terrain.size);
   if (ident && ident.gate) { lm.zones.push({ x: ident.gate.x, z: ident.gate.z, r: 32 }); for (const p of ident.pailou) lm.zones.push({ x: p.x, z: p.z, r: 20 }); } /* Pulido 39: reserva de sitio para la puerta y los pailou */
   yield ['Levantando edificios', .46];
-  const buildings = generateBuildings(terrain, F, districts, graph, mask, lm.zones, lm.landmarks, core, S('buildings'), seed, P ? { maxD: P.radius + 40, cx: core.x, cz: core.z } : undefined, SP.build);
+  const buildings = yield* generateBuildingsGen(terrain, F, districts, graph, mask, lm.zones, lm.landmarks, core, S('buildings'), seed, P ? { maxD: P.radius + 40, cx: core.x, cz: core.z } : undefined, SP.build);
   /* torii kurita sobre vias principales */
   if (factionId === 'kurita') { const r = S('decor'), mains = graph.edges.filter((e) => e.type === 'main' && e.length > 60 && !e.bridge); for (let k = 0; k < ((F.identity && F.identity.torii) || 3) && mains.length; k++) { const e = mains.splice(Math.floor(r.next() * mains.length), 1)[0], A = graph.nodes[e.a], B = graph.nodes[e.b], x = (A.x + B.x) / 2, z = (A.z + B.z) / 2;
       buildings.push({ id: 'building_t' + k, faction: F.id, district: 'infrastructure', archetype: 'torii', landmark: true, position: { x, y: terrain.heightAt(x, z), z }, rotation: Math.atan2(B.x - A.x, B.z - A.z), dimensions: { width: e.width + 8, height: 11, depth: 3 }, structure: { material: 'wood', integrity: 600, maxIntegrity: 600, armor: 40 }, tactical: { blocksLineOfSight: false, coverValue: .1, traversable: true }, destructionState: 'intact', foundation: { level: terrain.heightAt(x, z), depth: 0 } }); } }
