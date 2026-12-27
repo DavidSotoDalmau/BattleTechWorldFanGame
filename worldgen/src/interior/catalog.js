@@ -6,6 +6,9 @@ const b = (x, y, z, sx, sy, sz, r, k) => ['b', x, y, z, sx, sy, sz, r, k], c = (
 /* patas de mesa/silla: 4 esquinas */
 const legs = (w, d, h, t, r, inset = .04) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => b(sx * (w / 2 - inset - t / 2), 0, sz * (d / 2 - inset - t / 2), t, h, t, r));
 
+/* servicio de mesa: plato + mantel + vaso (copa roja opcional) sobre un tablero a y=.77 */
+const place = (x, z, red) => [c(x, .77, z, .24, .014, 'white'), c(x + .02, .784, z, .15, .006, 'fabric2'), c(x + .17, .77, z - .07, .065, .1, red ? 'red' : 'glass')];
+const vase = (x, z) => [c(x, .77, z, .1, .17, 'green'), c(x, .94, z, .2, .08, 'red'), c(x + .05, .98, z + .03, .1, .06, 'gold')];
 export const CAT = {
   /* ---- dormitorio ---- */
   bed: (s) => { const st = s.bed || 'iron'; const P = [b(0, .25, 0, 1.5, .3, 2.0, 'wood'), b(0, .55, .05, 1.42, .22, 1.84, 'fabric2'), b(0, .72, -.6, 1.1, .12, .4, 'white'), b(0, .6, .55, 1.4, .12, .8, 'fabric')];
@@ -24,9 +27,10 @@ export const CAT = {
   /* ---- salón / comedor ---- */
   sofa: (s) => ({ w: 2.0, d: .9, h: .85, P: [b(0, .2, 0, 2.0, .3, .9, s.seat === 'bench' ? 'wood' : 'fabric'), b(0, .5, -.35, 2.0, .45, .2, 'fabric'), b(-.9, .35, 0, .2, .3, .85, 'fabric'), b(.9, .35, 0, .2, .3, .85, 'fabric'), b(0, 0, 0, 1.9, .2, .8, 'wood2')], sit: [[-.5, .45, .05], [.5, .45, .05]] }),
   armchair: () => ({ w: .85, d: .85, h: .85, P: [b(0, .18, 0, .85, .3, .85, 'fabric'), b(0, .45, -.33, .85, .4, .18, 'fabric'), b(-.37, .3, 0, .12, .25, .8, 'fabric'), b(.37, .3, 0, .12, .25, .8, 'fabric'), b(0, 0, 0, .75, .18, .75, 'wood2')], sit: [[0, .45, .05]] }),
-  table: () => ({ w: 1.6, d: .9, h: .76, P: [b(0, .72, 0, 1.6, .05, .9, 'wood'), ...legs(1.6, .9, .72, .07, 'wood2')] }),
-  table_long: () => ({ w: 3.2, d: .9, h: .76, P: [b(0, .72, 0, 3.2, .05, .9, 'wood'), ...legs(3.2, .9, .72, .08, 'wood2')] }),
-  table_round: () => ({ w: 1.1, d: 1.1, h: .76, P: [c(0, .72, 0, 1.1, .05, 'wood'), c(0, 0, 0, .12, .72, 'wood2'), c(0, 0, 0, .5, .04, 'wood2')] }),
+  /* Pulido 88: menaje sobre las mesas (platos, vasos, florero) */
+  table: () => ({ w: 1.6, d: .9, h: .76, P: [b(0, .72, 0, 1.6, .05, .9, 'wood'), ...legs(1.6, .9, .72, .07, 'wood2'), ...place(.42, .22), ...place(.42, -.22, true), ...place(-.42, .22), ...place(-.42, -.22, true), ...vase(0, 0)] }),
+  table_long: () => ({ w: 3.2, d: .9, h: .76, P: [b(0, .72, 0, 3.2, .05, .9, 'wood'), ...legs(3.2, .9, .72, .08, 'wood2'), b(0, .77, 0, 3.1, .006, .34, 'fabric2'), ...[-1.15, 0, 1.15].flatMap((x) => [...place(x, .26), ...place(x, -.26, true)]), ...vase(-.6, 0), ...vase(.6, 0)] }),
+  table_round: () => ({ w: 1.1, d: 1.1, h: .76, P: [c(0, .72, 0, 1.1, .05, 'wood'), c(0, 0, 0, .12, .72, 'wood2'), c(0, 0, 0, .5, .04, 'wood2'), c(0, .77, 0, .85, .006, 'fabric2'), ...[0, 1, 2].flatMap((i) => place(Math.cos(i * 2.094 + .5) * .33, Math.sin(i * 2.094 + .5) * .33)), ...vase(0, 0)] }),
   table_low: () => ({ w: 1.2, d: .8, h: .38, P: [b(0, .33, 0, 1.2, .05, .8, 'wood'), ...legs(1.2, .8, .33, .06, 'wood2')] }),
   kotatsu: () => ({ w: 1.1, d: 1.1, h: .42, P: [b(0, .36, 0, 1.1, .05, 1.1, 'wood'), b(0, .08, 0, 1.0, .28, 1.0, 'fabric'), b(0, 0, 0, .9, .08, .9, 'wood2')] }),
   chair: (s) => ({ w: .45, d: .45, h: .9, P: [b(0, .44, 0, .44, .05, .44, s.seat === 'chair' ? 'fabric' : 'wood'), ...legs(.44, .44, .44, .045, 'wood2', 0), b(0, .49, -.2, .42, .42, .04, 'wood')], sit: [[0, .5, 0]] }),

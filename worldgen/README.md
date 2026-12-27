@@ -955,3 +955,11 @@ La caseta de escalera y el helipuerto se colocaban en la esquina de la **huella*
 - **Sentados sobre el respaldo**: la raíz del ocupante está en el suelo y la cadera a +0,46 m, pero se le sumaba además la altura del asiento (~1 m de cadera). `planOccupants` resta 0,36 m al sentar/trabajar.
 - **Estanterías de tienda** (`shelf_shop`): eran un bloque macizo con los productos dentro (solo cubos grises); ahora fondo, montantes, baldas y productos de varios tamaños.
 - **Ocupantes con GLB** (`interior/glbOcc.js`, `GlbOcc`): los modelos de la multitud (VAT) con clips horneados `sit`, `work`, `pray`, `sleep` (`poseBake.CLIPS_INT`, `bakeVAT(..., {interior:true})`); de pie = fotograma 0 del andar; andando = ciclo. Solo PC; si no hay GLB (móvil, planeta) queda la figura procedural. Test `interiorPoses.test.js` (geometría de las poses con tres modelos). Sin revisión visual: el modelo de cada casilla es por hash, no por rol/uniforme (guardias y soldados no llevan uniforme GLB).
+
+## Pulido 88 — calidad de los interiores (materiales, detalle, gente)
+- **Relieve**: el shader `interiorDetail` (PC) saca ahora una altura procedural `gH` en metros y perturba la normal con derivadas de pantalla (se apaga entre 5 y 14 m): ranuras entre tablas y baldosas, juntas de piedra, trama de tatami, moqueta con grano, enlucido con poro.
+- **Revestimientos de pared** (kinds 7 y 8 del shader; capas finas sobre el muro, solo PC y no en estilo tatami): papel pintado a rayas con rombos (estar, dormitorios, hotel, estudio...) y zócalo de madera panelado con moldura de remate (comedor, vestíbulo, estudio, estar; ~2/3 de las estancias aptas). Color a partir de `wall`/`accent`/`fabric2` del estilo.
+- **Cortinas** (4 pliegues por lado + barra dorada) en ventanas de estancias de estar/dormir/comedor.
+- **Menaje** en `table`, `table_long` y `table_round`: platos, copas/vasos, mantel/camino y florero.
+- **Ocupantes GLB por oficio** (`glbOcc.js` `PREF`): guardias/soldados con el modelo de soldado, obreros y técnicos con mecánico, oficinistas con el de negocios, etc. (elige la casilla libre cuyo modelo encaja).
+- Validación: compilación de shaders con headless-gl (0 errores) y `interiorQuality.test.js`. Sin revisión visual: pendiente ajustar intensidades (relieve, contraste del papel) viéndolo.
