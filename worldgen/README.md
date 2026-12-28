@@ -971,3 +971,7 @@ La caseta de escalera y el helipuerto se colocaban en la esquina de la **huella*
 - **Robar coches aparcados** (`Play.parkedNear/startHijack/hijackTick/stealCar`): mantener E 2,6 s sobre cualquier coche aparcado (props `car` y tráfico aparcado); éxito = `.4 + .06·habilidad` (0-10, `init.skill`, 3 por defecto), si falla suena la alarma y hay 4 s de espera. El coche robado desaparece de su plaza (`Viewer.hideParkedProp`, `it.stolen`). El juego recibe `{bt:'hijack', ok, skill}`.
 - **VTOL en espaciopuerto y aeródromos** (`Play.buildExtraVtols`): uno junto a cada círculo de aterrizaje del `landing_pad` y hasta dos en el apron de cada aeródromo; la zona jugable se amplía para incluir los aeródromos. Con `size:'large'` el juego genera aeródromos (en small/medium no existen).
 - Sin verificar visualmente. Tests: `tests/playHijack.test.js`.
+
+## Pulido 90 — puerta de hangares sin flotar y sin coches alrededor del personaje
+- **Hangares/almacenes/fábricas** (`buildingGeo.js` `indRamp`): si el terreno delante de la puerta queda más bajo (`door.drop`, hasta ~6 m en Marik), el patio de maniobras flotaba. Ahora se apoya en un macizo con muros laterales y baja por una rampa de hasta 26 peldaños; los caminos arrancan tras la rampa (`viewer.js`). `tests/hangarDoor.test.js`; líneas base de escena regeneradas.
+- **Juego integrado** (`Play` opción `spawnVehicles:false`): no aparecen los 6 coches, el VTOL ni el mech junto al personaje; solo hay coches aparcados (robables) y los VTOL del espaciopuerto/aeródromos.

@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { describe, it, expect } from 'vitest';
 
 const mk = () => ({ style: {}, appendChild() {}, remove() {}, querySelector: () => ({ textContent: '' }), set innerHTML(v) {}, get innerHTML() { return ''; } });
-async function setup(size, airfield) {
+async function setup(size, airfield, extra = {}) {
   const { generateWorld } = await import('../src/world.js');
   globalThis.document = { createElement: mk, body: { appendChild() {} }, pointerLockElement: null }; globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
   const { Play } = await import('../src/play/play.js'); const w = generateWorld(7, 'davion', { citySize: size, airfield, sea: false });
   const hidden = []; const v = { scene: new THREE.Scene(), world: w, cam: new THREE.PerspectiveCamera(), keys: {}, collide: () => {}, yaw: Math.PI, pitch: -.25, pos: new THREE.Vector3(), traffic: null, _parked: [], hideParkedProp: (p) => hidden.push(p) };
-  const pl = new Play(v, { people: {}, cars: {}, carMeta: {}, whole: true, missions: false, skill: 10 }); await pl.init(); pl.active = true;
+  const pl = new Play(v, { people: {}, cars: {}, carMeta: {}, whole: true, missions: false, skill: 10, ...extra }); await pl.init(); pl.active = true;
   return { THREE, w, v, pl, hidden };
 }
 
@@ -36,6 +36,13 @@ describe('modo jugable integrado (Pulido 89)', () => {
     const { THREE, v, pl } = await setup('small', false); pl.vehicles.length = 0; v._parked = [{ list: [[{ x: pl.p.x + 2, z: pl.p.z, rot: 0, s: 1 }, 0]], m: 0 }];
     pl.interact(); expect(pl.hj).toBeTruthy(); v.keys.KeyE = false; pl.hijackTick(.1); expect(pl.hj).toBeNull();
     v._parked = []; pl.interact(); expect(pl.hj).toBeNull();
+  });
+  it('sin spawnVehicles no aparecen coches, VTOL ni mech alrededor del personaje; los VTOL quedan en el espaciopuerto', async () => {
+    const { w, pl } = await setup('medium', false, { spawnVehicles: false }); const s = w.spawns.player;
+    expect(pl.vehicles.length).toBe(0); expect(pl.mech).toBeFalsy(); expect(pl.nearVeh()).toBeNull();
+    expect(pl.vtols.length).toBeGreaterThan(0); for (const q of pl.vtols) expect(q.id).toContain('espaciopuerto');
+    expect(pl.vtols.every((q) => Math.hypot(q.home.x - s.x, q.home.z - s.z) > 12)).toBe(true);
+    pl.step(1 / 60);
   });
   it('la probabilidad de puenteo crece con la habilidad', async () => {
     const { pl } = await setup('small', false); pl.skill = 0; const a = pl.hijackChance(); pl.skill = 10; expect(pl.hijackChance()).toBeGreaterThan(a); expect(a).toBeGreaterThanOrEqual(.2);

@@ -5,7 +5,7 @@ import { createBlobShadows } from './blobShadow.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildParts, mk } from './buildingGeo.js';
+import { buildParts, mk, indRamp } from './buildingGeo.js';
 import { IDENTITY_NODOOR, IDENTITY_ARCHETYPES } from './identityGeo.js';
 import { FACTIONS } from './factions.js';
 import { addDetail, logoUrl } from './materials.js';
@@ -327,7 +327,7 @@ export class Viewer {
     if (this.P) return new THREE.Group();
     const T = w.terrain, S = this.sdf, geos = [], c = new THREE.Color(), EX = new Set(['torii', 'garden', 'civic_plaza', 'historic_monument', 'pagoda', 'cn_pagoda', 'landing_pad', 'cn_gate', ...IDENTITY_NODOOR]);
     for (const b of w.buildings) { if (EX.has(b.archetype) || (b.door && b.door.side)) continue; const cr = Math.cos(b.rotation), sr = Math.sin(b.rotation), IND = ['hangar', 'warehouse', 'factory', 'mech_factory', 'heavy_industrial_complex', 'port_crane_shed'].includes(b.archetype), crt = b.archetype === 'cn_courtyard', big = b.dimensions.height > 30 || b.dimensions.width > 22;
-      const zf = b.archetype === 'jp_house' ? b.dimensions.depth * .41 : b.dimensions.depth / 2, wd = crt ? 3.4 : IND ? 4.5 : big ? 3 : 1.5, z0 = zf + (crt ? 0 : IND ? 5.4 : (b.door && b.door.drop > .12 ? 1.8 + Math.min(9, Math.ceil(b.door.drop / .2)) * .3 : 1.2));
+      const zf = b.archetype === 'jp_house' ? b.dimensions.depth * .41 : b.dimensions.depth / 2, wd = crt ? 3.4 : IND ? 4.5 : big ? 3 : 1.5, z0 = zf + (crt ? 0 : IND ? (b.door && b.door.drop > .12 ? 6.2 + indRamp(b.door.drop).L : 5.4) : (b.door && b.door.drop > .12 ? 1.8 + Math.min(9, Math.ceil(b.door.drop / .2)) * .3 : 1.2));
       const P = (lz, lx = 0) => [b.position.x + lx * cr + lz * sr, b.position.z - lx * sr + lz * cr]; let end = -1;
       for (let lz = z0; lz < z0 + 30; lz += .5) { const [x, z] = P(lz); if (S.at(x, z) < 3.1) { end = lz + .6; break; } }
       if (end < 0 || end - z0 < .8) continue; const n = Math.ceil((end - z0) / (crt ? .9 : IND ? 1.6 : .8)), dz = (end - z0) / n, stone = !IND && !big;

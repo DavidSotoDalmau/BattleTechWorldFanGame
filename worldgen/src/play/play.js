@@ -19,7 +19,8 @@ import { loadCarVariants, carMaterial } from '../carsGlb.js';
 export const SLICE_HALF = 150;
 
 export class Play {
-  constructor(viewer, { people, cars, carMeta, faction = 'marik', person = 'hiker', whole = false, skill = 3, gateE = null, onHijack = null, missions = true }) {
+  constructor(viewer, { people, cars, carMeta, faction = 'marik', person = 'hiker', whole = false, skill = 3, gateE = null, onHijack = null, missions = true, spawnVehicles = true }) {
+    this.spawnVehicles = spawnVehicles;
     this.useMissions = missions;
     this.skill = Math.max(0, Math.min(10, +skill || 0)); this.gateE = gateE; this.onHijack = onHijack; this.hj = null; this.stolen = [];
     this.whole = whole; this.v = viewer; this.people = people; this.cars = cars; this.carMeta = carMeta; this.faction = faction; this.person = person; this.active = false;
@@ -38,12 +39,12 @@ export class Play {
     if (!this.crowd) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.3, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: '#d9a441' })); m.position.y = .85; this.fallback = new THREE.Group(); this.fallback.add(m); grp.add(this.fallback); }
     /* coches */
     const V = await loadCarVariants(this.cars, this.carMeta); const list = Object.values(V).flat(); this.carList = list;
-    list.forEach((c, i) => { const mesh = new THREE.Mesh(c.geo, carMaterial(c.map)); mesh.castShadow = true; mesh.receiveShadow = false; grp.add(mesh);
+    if (this.spawnVehicles) list.forEach((c, i) => { const mesh = new THREE.Mesh(c.geo, carMaterial(c.map)); mesh.castShadow = true; mesh.receiveShadow = false; grp.add(mesh);
       const a = (i / list.length) * Math.PI * 2 + .6, d = 9 + (i % 2) * 5; let x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d; const q = { x, y: ground(x, z), z }; v.collide(q, 2.6); x = q.x; z = q.z;
       this.vehicles.push({ id: c.id, L: c.L, half: Math.max(1.8, Math.min(3, (c.L || 4.2) / 2)), mesh, st: { x, z, hd: a + Math.PI / 2, v: 0, steer: 0 }, y: ground(x, z), pitch: 0, roll: 0 }); });
     this.vehicles.forEach((c) => this.placeVeh(c, 0));
     this.accent = FACTIONS[this.faction]?.palette?.accent || '#c9a227'; this.fx = new Fx(v.scene, ground); this.destruct = new Destruct(v, this.fx, { cx: this.cx, cz: this.cz, half: this.half });
-    this.buildVtolPad(); this.buildRoofPads(); this.buildMechPad(); this.respawn(); this.border(); this.makeHud(); if (this.useMissions) this.buildMissions(); this.foot = new FootCombat(this); await this.foot.init(); try { this.mini = new Minimap(this); } catch (e) { console.warn('minimapa', e); }
+    if (this.spawnVehicles) this.buildVtolPad(); else { this.vtols = []; this.buildExtraVtols(); this.vtol = this.vtols[0] || null; } this.buildRoofPads(); if (this.spawnVehicles) this.buildMechPad(); this.respawn(); this.border(); this.makeHud(); if (this.useMissions) this.buildMissions(); this.foot = new FootCombat(this); await this.foot.init(); try { this.mini = new Minimap(this); } catch (e) { console.warn('minimapa', e); }
   }
     /* Pulido 76: helipuertos en azoteas. Edificios de techo plano y huella >= 19 m (torres, bloques, centros...) llevan una plataforma H con balizas y un haz ambar;
      el VTOL (y el jugador a pie) se apoyan en el tejado: gnd() devuelve la cota del techo si se esta por encima de el. */

@@ -62,7 +62,7 @@ const JP = ['ninja', 'kunoichi'], pickPerson = (f, seed) => (f === 'kurita' || f
 async function startPlay(d, f) {
   try {
     $('st').textContent = 'Preparando vehículos y personaje…'; v.noCrowd = false; v.mode = 'play';
-    play = new Play(v, { people: CITY_PLAY_PEOPLE, cars: CITY_CARS, carMeta: CITY_CAR_META, faction: f, person: pickPerson(f, d.seed | 0), whole: true, skill: d.skill, missions: false, gateE: () => paused || !!near, onHijack: (r) => post({ bt: 'hijack', ok: !!r.ok, skill: r.skill }) });
+    play = new Play(v, { people: CITY_PLAY_PEOPLE, cars: CITY_CARS, carMeta: CITY_CAR_META, faction: f, person: pickPerson(f, d.seed | 0), whole: true, skill: d.skill, missions: false, spawnVehicles: false, gateE: () => paused || !!near, onHijack: (r) => post({ bt: 'hijack', ok: !!r.ok, skill: r.skill }) });
     window.play = play; await play.init(); play.active = true;
   } catch (e) { console.warn('modo jugable', e); try { play && play.dispose(); } catch (e2) { /* */ } play = null; window.play = null; v.mode = 'walk'; }
 }

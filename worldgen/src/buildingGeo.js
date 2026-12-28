@@ -56,6 +56,8 @@ export function mk(P) {
 
 /* --- familias --- */
 const tiers = (A, P, pal, roofCol, bodyCol, n, w, d, hh, curve) => { let y = 0; for (let i = 0; i < n; i++) { const k = 1 - i * .13, ww = w * k, dd = d * k; A.box(0, y, 0, ww * .86, hh, dd * .86, bodyCol, 'plain'); A.hip(0, y + hh, 0, ww * 1.25, hh * .55, dd * 1.25, roofCol); y += hh * 1.45; } return y; };
+/* rampa de los edificios industriales cuando el terreno queda mas bajo que la puerta: n escalones de huella tr */
+export const indRamp = (drop) => { const n = Math.min(26, Math.max(2, Math.ceil(drop / .2))), tr = .9; return { n, tr, rise: drop / n, L: n * tr }; };
 export function buildParts(b, pal, F) {
   const { width: w, height: h, depth: d } = b.dimensions, r = stream(b.seed || 1, 'geo'), r2 = stream(b.seed || 1, 'det'), A = mk(b), W = () => r.pick(pal.wall), R = () => r.pick(pal.roof), arc = b.archetype;
   const cont = (n) => Math.max(1, Math.round(n));
@@ -344,7 +346,11 @@ export function buildParts(b, pal, F) {
         for (let i = 1; i < 9; i++) A.box(sx * (gap / 2 + .15 + lw * i / 9), .1, zf + .45, .07, dh - .35, .06, '#4a555c', 'metal');
         A.box(sx * (gap / 2 + lw / 2 + .15), dh * .45, zf + .46, lw, .08, .06, '#4a555c', 'metal'); A.box(sx * (gap / 2 + lw / 2 + .15), .1, zf + .43, lw, .4, .08, Y, 'plain'); A.box(sx * (gap / 2 + .3), dh * .4, zf + .5, .08, .9, .08, '#d8dce0', 'metal'); }
       A.box(0, dh - .3, zf + .7, dw + 1, .12, .08, '#d8dce0', 'metal'); for (const sx of [-1, 1]) { A.box(sx * (dw / 2 + 1.8), dh * .72, zf + .3, .5, .35, .3, '#2a2d33', 'plain'); A.box(sx * (dw / 2 + 1.8), dh * .72 - .06, zf + .46, .36, .2, .04, '#ffe8b0', 'plain'); }
-      A.box(0, 0, zf + 3, dw + 2.6, .12, 5.6, '#8d8a82', 'plain'); for (const sx of [-1, 1]) A.box(sx * (gap / 2), .12, zf + 3, .18, .02, 5.2, Y, 'plain'); A.box(0, .12, zf + 4.5, dw * .8, .02, .3, Y, 'plain'); }
+      A.box(0, 0, zf + 3, dw + 2.6, .12, 5.6, '#8d8a82', 'plain'); for (const sx of [-1, 1]) A.box(sx * (gap / 2), .12, zf + 3, .18, .02, 5.2, Y, 'plain'); A.box(0, .12, zf + 4.5, dw * .8, .02, .3, Y, 'plain');
+      /* Pulido 90: si el terreno delante de la puerta queda mas bajo (hasta ~6 m), el patio de maniobras se apoya en un macizo y baja por una rampa con muros laterales (antes flotaba en el aire) */
+      if (dr.drop > .12) { const R = indRamp(dr.drop), sw = dw + 2.6, z1 = zf + 5.8; A.box(0, -dr.drop - .3, zf + 3, sw, dr.drop + .3, 5.6, '#7d7a73', 'plain');
+        for (let k = 1; k <= R.n; k++) A.box(0, -dr.drop - .3, z1 + (k - .5) * R.tr, sw, -k * R.rise + dr.drop + .3, R.tr, k % 2 ? '#8d8a82' : '#85827a', 'plain');
+        for (const sx of [-1, 1]) { A.box(sx * (sw / 2 + .15), -dr.drop - .3, zf + 3, .3, dr.drop + .9, 5.6, '#6f6c66', 'plain'); A.box(sx * (sw / 2 + .15), -dr.drop - .3, z1 + R.L / 2, .3, dr.drop + .9, R.L, '#6f6c66', 'plain'); } } }
     else {
     /* embocadura: placa de yeso, pilastras, dintel, hueco oscuro y escalones */
     A.box(0, 0, zf + .06, dw + .9, dh + .55, .2, '#8f8a7f', 'plain'); A.box(-(dw / 2 + .32), 0, zf + .14, .3, dh + .28, .3, ST, 'plain'); A.box(dw / 2 + .32, 0, zf + .14, .3, dh + .28, .3, ST, 'plain'); A.box(0, dh + .02, zf + .14, dw + 1.2, .28, .34, ST, 'plain');
