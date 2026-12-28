@@ -31,7 +31,7 @@ function showCap(a, b) { $('capt').textContent = a; $('caps').textContent = b ||
 
 /* ---------- carga ---------- */
 function start(init) {
-  cfg = init; $('loadt').textContent = cfg.jump ? 'Calculando las coordenadas de salto…' : 'Estableciendo órbita…'; mkStars(); fitJump();
+  cfg = init; $('loadt').textContent = (cfg.jump ? 'Calculando las coordenadas de salto…' : 'Estableciendo órbita…') + (cfg.planet.radio >= 240 ? ' (planeta grande, puede tardar unos segundos)' : ''); mkStars(); fitJump();
   setTimeout(() => {
     const t0g = performance.now(); model = generatePlanet(cfg.planet);
     /* campo marcado en todos los sitios: la ciudad de verdad la monta el juego despues de aterrizar */
