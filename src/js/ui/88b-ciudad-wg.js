@@ -18,7 +18,9 @@ function wgFaction(){
   const cap=(typeof CAPS!=='undefined')&&CAPS[S.loc];if(cap&&WG_FAC[cap.th])return WG_FAC[cap.th];
   let o=null;try{o=OWN(S.loc);}catch(e){}return WG_FAC[o]||WG_ALL[cfPlaceSeed('f'+S.loc)%WG_ALL.length];
 }
-const wgSeed=()=>1+cfPlaceSeed('wg'+S.loc)%2000000000;
+const wgSite=()=>(S.site&&S.site.sys===S.loc)?S.site:null; /* Pulido 94: sitio elegido en órbita (88c-orbita-wg.js) */
+const wgSeed=()=>{const t=wgSite();return t&&t.seed>0?t.seed:1+cfPlaceSeed('wg'+S.loc)%2000000000;};
+const wgSize=()=>{const t=wgSite();return t&&['small','medium','large'].includes(t.size)?t.size:'small';};
 const wgTod=t=>{const h=6+t/60;return h<11?'morning':h<17?'noon':h<20?'sunset':'night';};
 const wgName=n=>typeof n==='string'?n:LT(n);
 /* marcas que el juego ofrece ahora en esta ciudad (mismas fuentes que cfBuildMarks) */
@@ -75,7 +77,7 @@ function wgUse(kind,id){
 }
 window.addEventListener('message',e=>{
   const d=e.data;if(!WG.on||!WG.fr||e.source!==WG.fr.contentWindow||!d||d.src!=='btcity')return;
-  if(d.bt==='ready'){WG.ready=true;wgSend({bt:'init',seed:wgSeed(),faction:wgFaction(),tod:WG.tod,size:'small',marks:wgMarks()});}
+  if(d.bt==='ready'){WG.ready=true;wgSend({bt:'init',seed:wgSeed(),faction:wgFaction(),tod:WG.tod,size:wgSize(),marks:wgMarks()});}
   else if(d.bt==='activate'){WG.paused=true;try{wgUse(String(d.kind),String(d.id));}catch(x){console.warn(x);}}
   else if(d.bt==='slept'){const pr=Math.max(0,Math.min(+d.price||0,S.cb|0));if(pr){S.cb-=pr;save();}WG.tod=String(d.to||WG.tod);try{toast(String(d.name||'Alojamiento')+(pr?' · '+fmt(pr)+' C':' · gratis'));}catch(x){}}
   else if(d.bt==='leave'){wgStop();ACT.cityx();}

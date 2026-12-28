@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BattleTech · Órbita</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#dfe6ee;font:13px system-ui,sans-serif;overflow:hidden}
+#c,#jump{position:fixed;inset:0;width:100%;height:100%;display:block}
+#jump{z-index:20;pointer-events:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:21}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity .9s}
+#cap{position:fixed;left:0;right:0;top:16%;text-align:center;z-index:22;pointer-events:none;text-shadow:0 0 12px #000;opacity:0;transition:opacity .8s}
+#cap b{display:block;font:700 30px system-ui;letter-spacing:.06em;color:#ffd36a}#cap span{display:block;font-size:15px;margin-top:6px;color:#cfe0f5}
+#info{position:fixed;left:12px;top:12px;background:rgba(8,12,20,.8);border:1px solid #2a3442;border-radius:8px;padding:8px 12px;display:none;z-index:10}
+#info b{color:#ffd36a;font-size:15px}#info div{opacity:.85;margin-top:2px}
+#side{position:fixed;right:12px;top:12px;bottom:12px;width:290px;background:rgba(8,12,20,.86);border:1px solid #2a3442;border-radius:8px;display:none;flex-direction:column;z-index:10}
+#side h3{margin:0;padding:10px 12px 6px;font-size:14px;color:#e0a33a}
+#list{overflow:auto;flex:1;padding:0 6px 6px}
+.it{display:grid;grid-template-columns:12px 1fr auto;gap:6px;align-items:center;padding:6px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.it:hover{background:#18212e}.it.on{background:#1d2a3b;border-color:#e0a33a}
+.it i{width:9px;height:9px;border-radius:50%;background:#ffd36a;border:1px solid #000}.it.c1 i{background:#ffb84a}.it.c2 i{background:#9fd3ff}.it.c3 i{background:#c7d3b0}
+.it small{opacity:.7}.it em{font-style:normal;font-size:11px;opacity:.7}
+#go{margin:8px;padding:10px;background:#e0a33a;color:#111;border:0;border-radius:6px;font:700 14px system-ui;cursor:pointer}#go:disabled{opacity:.4;cursor:default}
+#leave{position:fixed;left:12px;bottom:12px;z-index:10;display:none;background:rgba(8,12,20,.85);color:#dfe6ee;border:1px solid #3a4a60;border-radius:6px;padding:7px 12px;cursor:pointer;font:13px system-ui}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.lb{position:absolute;transform:translate(-50%,-100%);font-size:12px;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;pointer-events:auto;cursor:pointer;padding:1px 3px}
+.lb i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;background:#ffd36a;border:1px solid #000}
+.lb.c1 i{background:#ffb84a}.lb.c2 i{background:#9fd3ff}.lb.c3 i{background:#c7d3b0}
+#hud{position:fixed;left:12px;bottom:56px;background:rgba(8,12,20,.82);border:1px solid #3a4a60;border-radius:8px;padding:8px 10px;font:12px ui-monospace,monospace;white-space:pre;display:none;z-index:10}
+#hud b{color:#ffd36a}#hud .warn{color:#ff8a6a}
+#lmsg{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(8,12,20,.9);border:1px solid #e0a33a;border-radius:8px;padding:8px 16px;font-size:15px;display:none;z-index:12}
+#lbtn{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:none;gap:8px;z-index:12;flex-wrap:wrap;justify-content:center}
+#lbtn button{background:rgba(8,12,20,.92);color:#e0a33a;border:1px solid #4a5a70;border-radius:6px;padding:7px 12px;font:13px system-ui;cursor:pointer}
+#load{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#02040a;font-size:17px}
+#load i{display:block;width:240px;height:5px;background:#1b2433;border-radius:3px;overflow:hidden}#load u{display:block;height:100%;width:30%;background:#e0a33a;animation:ld 1.2s infinite ease-in-out}
+@keyframes ld{0%{margin-left:-30%}100%{margin-left:100%}}
+</style></head><body><canvas id="c"></canvas><canvas id="jump"></canvas><div id="flash"></div><div id="labels"></div>
+<div id="cap"><b id="capt"></b><span id="caps"></span></div>
+<div id="info"><b id="iname"></b><div id="idet"></div></div>
+<div id="side"><h3>Elige dónde aterrizar</h3><div id="list"></div><button id="go" disabled>Aterrizar</button></div>
+<button id="leave">✕ Volver a la nave</button>
+<div id="hud"></div><div id="lmsg"></div><div id="lbtn"><button id="bman">Manual (M)</button><button id="bcam">Cámara (C)</button><button id="bskip">Saltar descenso</button><button id="btake">Reintentar</button><button id="bcancel">Abortar</button></div>
+<div id="load"><span id="loadt">Preparando el salto…</span><i><u></u></i></div><div id="fade"></div>
+<script type="module" src="/src/mainOrbit.js"></script></body></html>

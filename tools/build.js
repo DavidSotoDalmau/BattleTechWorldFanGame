@@ -43,12 +43,15 @@ const modelsTag=()=>{const js=models();if(!js)return '';
    Por defecto va en un fichero aparte (city-embed.js, como los modelos); con --embed, dentro del HTML. Sin ese fichero el juego usa solo su ciudad clásica. */
 const cityTag=()=>{const f=path.join(__dirname,'..','worldgen','indexcity.html');if(!fs.existsSync(f))return '';const js='const BT_CITY_HTML='+JSON.stringify(fs.readFileSync(f,'utf8')).replace(/<\/(script)/gi,'<\\/$1')+';';
   if(EMBED)return '<script>\n'+js+'\n</script>\n';const g=path.join(path.dirname(outPath),'city-embed.js');fs.writeFileSync(g,js);console.log('OK',g,(js.length/1024).toFixed(0)+' KB');return '<script src="city-embed.js"></script>\n';};
+/* órbita del juego (Pulido 94): worldgen/indexorbit.html -> BT_ORBIT_HTML (orbit-embed.js); salto al hiperespacio y elección del sitio de aterrizaje */
+const orbitTag=()=>{const f=path.join(__dirname,'..','worldgen','indexorbit.html');if(!fs.existsSync(f))return '';const js='const BT_ORBIT_HTML='+JSON.stringify(fs.readFileSync(f,'utf8')).replace(/<\/(script)/gi,'<\\/$1')+';';
+  if(EMBED)return '<script>\n'+js+'\n</script>\n';const g=path.join(path.dirname(outPath),'orbit-embed.js');fs.writeFileSync(g,js);console.log('OK',g,(js.length/1024).toFixed(0)+' KB');return '<script src="orbit-embed.js"></script>\n';};
 const html=rd('index.template.html')
   .replace('{{CSS}}',()=>rd('css/main.css')+rd('css/cockpit.css'))
   .replace('{{I18N}}',()=>jsonTag('i18n','data/i18n.json'))
   .replace('{{SYSDATA}}',()=>jsonTag('sysdata','data/sysdata.json'))
   .replace('{{THREE}}',()=>rd('vendor/three.min.js'))
-  .replace('{{MODELS}}',()=>modelsTag()+cityTag())
+  .replace('{{MODELS}}',()=>modelsTag()+cityTag()+orbitTag())
   .replace('{{JS_CORE}}',()=>join(man.core))
   .replace('{{JS_UI}}',()=>join(man.ui));
 const out=outPath;

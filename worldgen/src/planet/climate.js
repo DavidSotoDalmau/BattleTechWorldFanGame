@@ -30,7 +30,8 @@ export function planetParams(o = {}) {
   const clima = CLIMAS[o.clima] ? o.clima : 'templado', edad = EDADES[o.edad] ? o.edad : 'normal', mar = MARES[o.mar] !== undefined ? o.mar : 'medio';
   const radio = clamp(+o.radio || 120, 20, 400), R = radio * 1000, S = R / 120000;
   const N = o.gridN || Math.max(48, 8 * Math.round(R / 8000));
-  return { seed, clima, edad, mar, radio, R, S, N, C: CLIMAS[clima], A: EDADES[edad], key: `${seed}|${clima}|${edad}|${mar}|${radio}|${N}` };
+  const faction = ['davion', 'kurita', 'steiner', 'marik', 'liao'].includes(o.faction) ? o.faction : null; /* Pulido 94: planeta de una sola facción (el juego la hereda del mapa estelar) */
+  return { seed, clima, edad, mar, radio, R, S, N, C: CLIMAS[clima], A: EDADES[edad], faction, key: `${seed}|${clima}|${edad}|${mar}|${radio}|${N}` + (faction ? '|' + faction : '') };
 }
 
 /* Pesos regionales: el seleccionado pesa ~72-78 %, los demas comparten el resto modulados por ruido de baja frecuencia (nx(i) en [-1,1]).

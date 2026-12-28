@@ -4,6 +4,7 @@
 //   dist-planet/planet.html -> indexplanet.html (planeta, Pulido 62)
 //   dist-play/play.html -> indexplay.html (trozo jugable, Pulido 73)
 //   dist-city/city.html -> indexcity.html (ciudad anfitriona del juego, Pulido 74)
+//   dist-orbit/orbit.html -> indexorbit.html (órbita del juego, Pulido 94)
 import { readFileSync, writeFileSync } from 'node:fs';
 export function bundle(dir, entry, out) {
   const d = new URL('../' + dir + '/', import.meta.url);
@@ -20,3 +21,4 @@ bundle('dist-phone', 'phone.html', 'indexphone.html');
 bundle('dist-planet', 'planet.html', 'indexplanet.html');
 bundle('dist-play', 'play.html', 'indexplay.html');
 bundle('dist-city', 'city.html', 'indexcity.html');
+bundle('dist-orbit', 'orbit.html', 'indexorbit.html');

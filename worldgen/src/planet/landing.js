@@ -17,7 +17,7 @@ export const RING = PAD.RING; /* 55 m: anillo de aterrizaje */
 export const TOUCH_VV = 3; /* m/s: velocidad vertical maxima para un aterrizaje correcto */
 export const LOAD_DIST = 3000, DROP_DIST = 6000; /* m: genera la ciudad a < 3 km; la elimina a > 6 km (histeresis) */
 export const SHIP = { len: 65.5, wid: 51.6, hull: 14, gear: 7.5, contact: 8.2 }; /* Leopard: contorno de padLayout; contact = altura del casco sobre el suelo con el tren extendido */
-export const embeds = (city) => !!city && city.cat <= 1; /* solo ciudad y mediana incrustan; pueblos/aldeas: campo marcado */
+export const embeds = (city) => !!city && city.cat <= 1 && !city.noEmbed; /* solo ciudad y mediana incrustan; pueblos/aldeas: campo marcado */
 
 const V = {
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k],

@@ -40,7 +40,7 @@ export function planSettlements(ctx) {
   // reinos (faccion por region)
   const rnd = stream(seed, 'realms'), realms = []; const nRealm = 5 + Math.floor(rnd.next() * 4);
   for (let i = 0; i < nRealm; i++) { const u = rnd.range(-1, 1), th = rnd.range(0, Math.PI * 2), r = Math.sqrt(1 - u * u); realms.push({ x: Math.cos(th) * r, y: u, z: Math.sin(th) * r, f: FACCIONES[i % 5] }); }
-  const facAt = (x, y, z, c) => { if (hash3(seed, c, 5, 3) < .12) return FACCIONES[Math.floor(hash3(seed, c, 6, 4) * 5)]; let b = -2, f = 'davion'; for (const r of realms) { const d = x * r.x + y * r.y + z * r.z; if (d > b) { b = d; f = r.f; } } return f; };
+  const facAt = (x, y, z, c) => { if (P.faction) return P.faction; if (hash3(seed, c, 5, 3) < .12) return FACCIONES[Math.floor(hash3(seed, c, 6, 4) * 5)]; let b = -2, f = 'davion'; for (const r of realms) { const d = x * r.x + y * r.y + z * r.z; if (d > b) { b = d; f = r.f; } } return f; };
   const placed = [], used = new Set(), nameRnd = stream(seed, 'names'), sizeRnd = stream(seed, 'sizes');
   const o = { h: 0, W: 0 }, dirTmp = [0, 0, 0];
   const offsetDir = (c, ox, oy) => { // desplaza el centro de celda en el plano tangente (ox,oy en celdas)
