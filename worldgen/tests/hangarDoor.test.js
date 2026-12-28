@@ -14,3 +14,11 @@ describe('puerta de hangar con desnivel', () => {
   });
   it('rampa acotada', () => { expect(indRamp(.3).n).toBeGreaterThanOrEqual(2); expect(indRamp(6).n).toBeLessThanOrEqual(26); expect(indRamp(6).L).toBeLessThan(25); });
 });
+
+describe('azotea apta para helipuerto (Pulido 90)', () => {
+  it('un hangar con cubierta en arco no admite caseta/helipuerto, una nave plana si', async () => {
+    const { roofOk } = await import('../src/play/roofPad.js'), F = FACTIONS.davion;
+    const mk = (arch) => ({ archetype: arch, seed: 5, dimensions: { width: 40, depth: 30, height: 14 }, rotation: 0, position: { x: 0, y: 0, z: 0 }, door: { side: 0, drop: 0 } });
+    expect(roofOk(mk('hangar'), F)).toBe(false); expect(roofOk(mk('factory'), F)).toBe(true);
+  });
+});

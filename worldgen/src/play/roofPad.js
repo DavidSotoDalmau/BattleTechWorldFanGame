@@ -6,10 +6,17 @@ import { buildParts } from '../buildingGeo.js';
 const MAT = (() => { let m = null; return () => m || (m = { disc: new THREE.MeshStandardMaterial({ color: '#2f343b', roughness: .85 }), amber: new THREE.MeshBasicMaterial({ color: '#e0a33a' }), lamp: new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), hut: new THREE.MeshStandardMaterial({ color: '#8d9096', roughness: .9 }), door: new THREE.MeshStandardMaterial({ color: '#2d4a3a', roughness: .6 }), ok: new THREE.MeshBasicMaterial({ color: '#7dff9a' }), beam: new THREE.MeshBasicMaterial({ color: '#e0a33a', transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }) }); })();
 /* Pulido 86: rectangulo REAL de la azotea (local al edificio): las torres con zocalo/retranqueo o gemelas no llenan su huella, y la caseta
    (esquina de la huella) quedaba volando. Se toma la mayor pieza cuya cima llega a la altura del edificio. null si no se puede medir. */
+/* area de caras horizontales a menos de 70 cm de la cima (parapetos) de la pieza */
+function flatTop(g, ymax) {
+  const P = g.attributes.position, ix = g.index, n = ix ? ix.count : P.count; let A = 0; const v = [0, 0, 0].map(() => [0, 0, 0]);
+  for (let i = 0; i < n; i += 3) { for (let k = 0; k < 3; k++) { const j = ix ? ix.getX(i + k) : i + k; v[k][0] = P.getX(j); v[k][1] = P.getY(j); v[k][2] = P.getZ(j); }
+    if (v[0][1] < ymax - .7 || v[1][1] < ymax - .7 || v[2][1] < ymax - .7) continue; A += Math.abs((v[1][0] - v[0][0]) * (v[2][2] - v[0][2]) - (v[2][0] - v[0][0]) * (v[1][2] - v[0][2])) / 2; }
+  return A;
+}
 export function roofRect(b, F) {
   if (!F) return null; let parts; try { parts = buildParts(b, F.palette, F); } catch (e) { return null; } const h = b.dimensions.height; let best = null;
   for (const p of parts) { const g = p.geo; if (!g || !g.attributes || !g.attributes.position) continue; g.computeBoundingBox(); const bb = g.boundingBox; if (bb.max.y < h - 1.6 || bb.max.y > h + 1.2) continue;
-    const W = bb.max.x - bb.min.x, D = bb.max.z - bb.min.z, A = W * D; if (W < 6 || D < 6) continue; if (!best || A > best.A) best = { A, x: (bb.max.x + bb.min.x) / 2, z: (bb.max.z + bb.min.z) / 2, W, D }; }
+    const W = bb.max.x - bb.min.x, D = bb.max.z - bb.min.z, A = W * D; if (W < 6 || D < 6) continue; if (flatTop(g, bb.max.y) < .45 * A) continue; /* Pulido 90: cubiertas curvas (hangares) o inclinadas: la caseta flotaba */ if (!best || A > best.A) best = { A, x: (bb.max.x + bb.min.x) / 2, z: (bb.max.z + bb.min.z) / 2, W, D }; }
   return best;
 }
 /* azotea apta para helipuerto: se midio y mide >= 13 m por lado */
