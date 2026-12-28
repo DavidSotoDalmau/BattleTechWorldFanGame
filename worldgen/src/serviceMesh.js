@@ -42,7 +42,10 @@ export function* buildServicesGen(V, world, group) {
       face(blue, 5.4, .3, 2.6, 1.5, 0, 3.5); const pole = box(.14, 7, .14, std('#bfc4c9'), ...at(1.2, 4.6, 3.5), g); const flag = box(.04, 1.0, 1.7, std('#1b3f94'), ...at(1.2, 4.6 + .9, 6.4), g); flag.rotation.y = yaw; void pole;
       for (const s of [-1, 1]) { park(emergencyVehicle('patrol'), at(8, s * 5, 0), yaw + (s > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI); }
     } else {
-      lodgingFacade(sv, g, { b, main, nx, nz, tx, tz, yaw, at, face, H, faction: world.faction });
+      const n0 = g.children.length; lodgingFacade(sv, g, { b, main, nx, nz, tx, tz, yaw, at, face, H, faction: world.faction });
+      /* Pulido 92: el mobiliario exterior (farolas, macetas, banderas, sacos, garitas, barrera) se apoya en el terreno, no en el suelo del edificio; la marquesina y el cartel (userData.keep) se quedan en la puerta y sus columnas se alargan hasta el suelo */
+      for (let i = n0; i < g.children.length; i++) { const q = g.children[i], wx = b.position.x + q.position.x * crb + q.position.z * srb, wz = b.position.z - q.position.x * srb + q.position.z * crb, o = Math.max(-6, Math.min(1, world.terrain.heightAt(wx, wz) - b.position.y));
+        if (q.userData.keep) { if (q.userData.pillar && o < -.05) { q.scale.y = (4.1 - o) / 4.1; q.position.y += o / 2; } continue; } q.position.y += o; }
     }
   }
   return root;
@@ -59,12 +62,14 @@ function lodgingFacade(sv, g, C) {
   const planter = (d, s) => { const p = at(d, s, 0); cyl(.5, .6, std('#6a4a36'), p[0], .3, p[2], g, 14); const b = new THREE.Mesh(new THREE.SphereGeometry(.55, 12, 8), std('#3d7a3a', { roughness: .9 })); b.position.set(p[0], .95, p[2]); g.add(b); };
   if (sv.kind === 'hotel') {
     const top = Math.min(H - 3, 14);
-    face(std('#1d1a17'), 11, .3, 4.2, 2.2, 0, 4.2); face(gold, 11.1, .16, .16, 4.3, 0, 4.15); for (const s of [-4.8, 4.8]) { const p = at(4.1, s, 0); cyl(.1, 4.1, gold, p[0], 2.05, p[2], g, 10); }
-    face(glow('#ffcf7a', 1.4), 7, .8, .3, .25, 0, 5.3); face(glow(col, 1.2), .9, 5.6, .3, .3, 6.2, top - 2.6); face(std('#f2ead8'), .5, 5.2, .2, .45, 6.2, top - 2.6);
+    const K = (q, pil) => { q.userData.keep = true; if (pil) q.userData.pillar = true; return q; };
+    K(face(std('#1d1a17'), 11, .3, 4.2, 2.2, 0, 4.2)); K(face(gold, 11.1, .16, .16, 4.3, 0, 4.15)); for (const s of [-4.8, 4.8]) { const p = at(4.1, s, 0); K(cyl(.1, 4.1, gold, p[0], 2.05, p[2], g, 10), true); }
+    K(face(glow('#ffcf7a', 1.4), 7, .8, .3, .25, 0, 5.3)); K(face(glow(col, 1.2), .9, 5.6, .3, .3, 6.2, top - 2.6)); K(face(std('#f2ead8'), .5, 5.2, .2, .45, 6.2, top - 2.6));
     for (const s of [-1, 1]) { lamp(3.4, s * 6.4); planter(3.2, s * 3.2); flag(2.4, s * 8.4, 7, col); }
   } else if (sv.kind === 'inn') {
-    face(std('#5a3b28'), 5.2, .25, 2.2, 1.2, 0, 3.2); face(glow('#ffbf66', 1.3), 3.4, .6, .25, .2, 0, 3.9);
-    const p = at(.6, 3.0, 0); cyl(.05, 1.6, metal, p[0], 3.0, p[2], g, 6); const sg = face(std('#7a5230'), .12, 1.0, 1.3, .6, 3.0, 2.4); sg.position.set(p[0] + nx * .6, 2.3, p[2] + nz * .6);
+    const K = (q) => { q.userData.keep = true; return q; };
+    K(face(std('#5a3b28'), 5.2, .25, 2.2, 1.2, 0, 3.2)); K(face(glow('#ffbf66', 1.3), 3.4, .6, .25, .2, 0, 3.9));
+    const p = at(.6, 3.0, 0); K(cyl(.05, 1.6, metal, p[0], 3.0, p[2], g, 6)); const sg = K(face(std('#7a5230'), .12, 1.0, 1.3, .6, 3.0, 2.4)); sg.position.set(p[0] + nx * .6, 2.3, p[2] + nz * .6);
     for (const s of [-1, 1]) { const q = at(1.2, s * 2.3, 0); const l = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), glow('#ffb347', 1.8)); l.position.set(q[0], 2.6, q[2]); g.add(l); }
     const bn = face(std('#6a4a30'), 1.8, .12, .5, 1.4, -3.6, .5); planter(1.4, 3.8);
   } else { /* barracks */

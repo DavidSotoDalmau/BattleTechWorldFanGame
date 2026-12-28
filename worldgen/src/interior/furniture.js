@@ -177,6 +177,46 @@ export function furnishRoom(plan, f, room, rng, ctx) {
   const lightsFor = () => { if (isOpenSky(room.kind)) return; const sp = room.kind === 'corridor' || room.kind === 'hall' ? 4.2 : f.fh > 5 ? 7 : 4.2, nx = Math.max(1, Math.round(W / sp)), nz = Math.max(1, Math.round(D / sp)); let n = 0;
     for (let i = 0; i < nx && n < 40; i++) for (let j = 0; j < nz && n < 40; j++) { f.lights.push({ room: room.id, x: inner.x0 + W * (i + .5) / nx, z: inner.z0 + D * (j + .5) / nz, y: f.y + Math.min(f.fh, 12) - .12, k: room.kind, big: f.fh > 5 }); n++; } };
   const isOpenSky = (k) => k === 'patio';
+  const shopLayout = (rls) => {
+    const ed = doors.find((d) => d.main) || doors.find((d) => !d.b || !f.byId.get(d.a === room.id ? d.b : d.a)) || doors[0]; if (!ed) return null;
+    const inw = ed.a === room.id ? (ed.ax === 'x' ? (ed.nx > 0 ? -1 : 1) : (ed.nz > 0 ? -1 : 1)) : (ed.ax === 'x' ? (ed.nx > 0 ? 1 : -1) : (ed.nz > 0 ? 1 : -1)), axis = ed.ax === 'x' ? 'x' : 'z';
+    const L = axis === 'z' ? D : W, Wd = axis === 'z' ? W : D, c0 = axis === 'z' ? inner.x0 : inner.z0, c1 = axis === 'z' ? inner.x1 : inner.z1, dc = axis === 'z' ? ed.x : ed.z;
+    const xz = (u, c) => (axis === 'z' ? [c, inw > 0 ? inner.z0 + u : inner.z1 - u] : [inw > 0 ? inner.x0 + u : inner.x1 - u, c]);
+    const sideLo = axis === 'z' ? 'x0' : 'z0', sideHi = axis === 'z' ? 'x1' : 'z1', back = axis === 'z' ? (inw > 0 ? 'z1' : 'z0') : (inw > 0 ? 'x1' : 'x0');
+    const co = CAT.counter(style), GAP = 1.3, svc = GAP + co.d / 2; /* hueco de servicio detras del mostrador */
+    /* pasillo de entrada libre */
+    { const [ex0, ez0] = xz(0, dc - 1.0), [ex1, ez1] = xz(2.3, dc + 1.0); occ.push({ x0: Math.min(ex0, ex1), x1: Math.max(ex0, ex1), z0: Math.min(ez0, ez1), z1: Math.max(ez0, ez1), zone: true }); }
+    const put = (s, uAlong) => { /* mostrador pegado (con hueco de servicio) a la pared s, centrado a `uAlong` de la entrada */
+      const yaw = yawIn(s), [w, d] = rotDims(co, yaw), nrm = NIN[s]; let x, z; const [ax, az] = xz(uAlong, (c0 + c1) / 2);
+      if (s[0] === 'x') { x = s === 'x0' ? inner.x0 + svc : inner.x1 - svc; z = axis === 'x' ? ax * 0 + xz(uAlong, 0)[1] * 0 + az : az; if (axis === 'x') z = (inner.z0 + inner.z1) / 2; else z = xz(uAlong, 0)[1]; }
+      else { z = s === 'z0' ? inner.z0 + svc : inner.z1 - svc; if (axis === 'z') x = (inner.x0 + inner.x1) / 2; else x = xz(uAlong, 0)[0]; }
+      void nrm; const box = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; return { x, z, yaw, box, s }; };
+    const clear = (c, h) => inside(c.box) && !hit(c.box, .3) && !winBlock(c.box, h);
+    let cnt = null; const tries = [], mid = (c0 + c1) / 2, bk = (cc) => { const t = put(back, 0), [x, z] = xz(L - svc, cc); t.x = x; t.z = z; t.yaw = yawIn(back); const [w, d] = rotDims(co, t.yaw); t.box = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; return t; };
+    if (Wd >= 3.4) { const far = Math.abs(dc - c0) > Math.abs(c1 - dc) ? sideLo : sideHi, near = far === sideLo ? sideHi : sideLo; for (const sd of [far, near]) for (let u = 2.1 + co.w / 2; u <= L - 1.2 - co.w / 2; u += .3) tries.push(put(sd, u)); }
+    for (let k = 0; k <= Math.ceil(Wd / .3); k++) for (const sg of k ? [-1, 1] : [1]) { const cc = mid + sg * k * .3; if (cc > c0 + co.w / 2 + .2 && cc < c1 - co.w / 2 - .2) tries.push(bk(cc)); }
+    for (const t of tries) if (clear(t, co.h)) { cnt = t; break; }
+    if (!cnt && L >= 5) { /* mostrador exento en el tercio del fondo, de cara a la entrada, con el dependiente detras */
+      const yawI = Math.atan2(-(axis === 'x' ? inw : 0), -(axis === 'z' ? inw : 0)), [w, d] = rotDims(co, yawI);
+      for (let u = L - svc - .4; u >= Math.max(3.2, L * .45) && !cnt; u -= .35) for (let k = 0; k <= Math.ceil(Wd / .4) && !cnt; k++) for (const sg of k ? [-1, 1] : [1]) { const [x, z] = xz(u, mid + sg * k * .4), t = { x, z, yaw: yawI, s: back, box: { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 } }; const bx = axis === 'x' ? inw : 0, bz = axis === 'z' ? inw : 0, ex = 1.2, bb = { x0: Math.min(t.box.x0, t.box.x0 + bx * ex), x1: Math.max(t.box.x1, t.box.x1 + bx * ex), z0: Math.min(t.box.z0, t.box.z0 + bz * ex), z1: Math.max(t.box.z1, t.box.z1 + bz * ex) }; if (clear(t, co.h) && inside(bb) && !hit(bb, .1)) { cnt = t; break; } } }
+    if (!cnt) return null;
+    const it = add('counter', cnt.x, cnt.z, cnt.yaw, { side: cnt.s, shopCounter: true }), fx = Math.sin(cnt.yaw), fz = Math.cos(cnt.yaw), lx = Math.cos(cnt.yaw), lz = -Math.sin(cnt.yaw);
+    /* caja registradora: el elemento oscuro de la encimera (+.5 en x local del mostrador) */
+    const till = { x: it.x + lx * .5, z: it.z + lz * .5, y: f.y + 1.05 }, clerk = { x: it.x - fx * (co.d / 2 + .5), z: it.z - fz * (co.d / 2 + .5), yaw: cnt.yaw }, front = { x: it.x + fx * (co.d / 2 + .8), z: it.z + fz * (co.d / 2 + .8) };
+    (f.shops || (f.shops = [])).push({ room: room.id, kind: room.kind, counter: it.id, till, clerk, front, entrance: { x: ed.x, z: ed.z } });
+    /* mobiliario de pared por detras del dependiente (estanteria de mercancia) */
+    { const so = CAT.shelf_shop(style); const yw = yawIn(cnt.s), [w, d] = rotDims(so, yw); const wall = cnt.s; const along = wall[0] === 'x' ? it.z : it.x; const [wx, wz] = wallPos(wall, so, along), box = { x0: wx - w / 2, x1: wx + w / 2, z0: wz - d / 2, z1: wz + d / 2 }; if (inside(box) && !hit(box, .02) && !winBlock(box, so.h)) add('shelf_shop', wx, wz, yw, { side: wall, behindClerk: true }); }
+    /* hileras de estanterias del frente al fondo */
+    const rule = rls.find((r) => r[2] === 'grid'); let gridType = null;
+    if (rule) { gridType = rule[0]; const o = CAT[gridType](style), N = ARRAY(rule[1], rng), cnt0 = typeof rule[1] === 'object' && !Array.isArray(rule[1]) ? Math.max(rule[1].min, Math.min(rule[1].max, Math.round(areaM / rule[1].per))) : N;
+      const rowYaw = axis === 'z' ? Math.PI / 2 : 0, [rw, rd] = rotDims(o, rowYaw), pitch = rd + 1.25, along = rw + .06; /* la pieza se gira para que su lado largo vaya del frente al fondo */
+      const rows = []; for (let c = c0 + .6 + rd / 2 + .55; c <= c1 - .6 - rd / 2 - .55 + 1e-6; c += pitch) rows.push(c);
+      const order = rows.map((c, i) => [Math.abs(c - (c0 + c1) / 2), c]).sort((a, b) => a[0] - b[0]).map((q) => q[1]); let placed = 0;
+      for (const c of order) { for (let u = 2.7 + rw / 2; u <= L - 1.5 - rw / 2 && placed < cnt0; u += along) { const [x, z] = xz(u, c), yw = rowYaw + (rows.indexOf(c) % 2 ? Math.PI : 0), box = { x0: x - rw / 2, x1: x + rw / 2, z0: z - rd / 2, z1: z + rd / 2 };
+          if (!inside(box) || hit(box, .5) || winBlock(box, o.h)) continue; add(gridType, x, z, yw, { shopRow: true }); placed++; } }
+      if (placed === 0) for (let i = 0; i < Math.min(3, cnt0); i++) tryWall(gridType); }
+    return { gridType };
+  };
   /* Pulido 66: ascensor = cabina empotrada de suelo a techo, pegada a la pared mas larga del vestibulo, en el mismo sitio en cada planta (geometria determinista) */
   const isHub = f.hub && f.hub.id === room.id, liftRoom = isHub || (f._hubDone && !f._lift && ['lobby', 'corridor', 'hall', 'landing', 'foyer'].includes(room.kind));
   if (plan.nFloors >= 4 && liftRoom && room.kind !== 'stair' && !f._lift && !NOLIFT.test((plan.b && plan.b.archetype) || plan.archetype || '')) {
@@ -187,7 +227,11 @@ export function furnishRoom(plan, f, room, rng, ctx) {
   if (isHub) f._hubDone = true;
   if (!rules && !['fill', 'stair'].includes(room.kind)) { lightsFor(); f.furniture.push(...out); return; }
   let base = null, baseTable = null;
+  /* Pulido 93: ordenacion de las tiendas. Entrada libre (pasillo de 2 m), mostrador con caja en una pared lateral junto a la entrada (o al fondo si la tienda es estrecha)
+     con un hueco de servicio detras para el dependiente, estanterias en hileras que van de la entrada al fondo con pasillos de 1,2 m y mobiliario de pared por detras. */
+  const shop = SHOP_KINDS.has(room.kind) && rules ? shopLayout(rules) : null;
   for (const [type, cnt, mode, op = {}] of rules || []) {
+    if (shop && (type === 'counter' || type === shop.gridType)) continue;
     if (op.minW && Math.min(W, D) < op.minW) continue; if (op.opt && rng.next() < .35) continue;
     if (op.small === undefined && isSmallRoom(room, areaM) && ['sofa', 'tv', 'bookshelf', 'armchair'].includes(type) && areaM < 11) continue;
     let n = typeof cnt === 'object' && !Array.isArray(cnt) ? Math.max(cnt.min, Math.min(cnt.max, Math.round(areaM / cnt.per))) : ARRAY(cnt, rng);
@@ -210,6 +254,7 @@ export function furnishRoom(plan, f, room, rng, ctx) {
   f.furniture.push(...out);
 }
 const isSmallRoom = (room, a) => a < 14;
+const SHOP_KINDS = new Set(['shop', 'sales', 'shop_grocery', 'shop_clothes', 'shop_tech', 'shop_pharmacy', 'shop_bakery', 'shop_flower', 'shop_books', 'shop_hardware']);
 const OPPSIDE = { x0: 'x1', x1: 'x0', z0: 'z1', z1: 'z0' };
 const tagsOf = (o) => { const t = []; for (const k of ['drawer', 'computer', 'tv', 'radio', 'lore', 'book', 'doc', 'food', 'kitchen', 'bar', 'machine', 'altar', 'register', 'goods', 'loot', 'tool', 'map', 'desk', 'column', 'decor']) if (o[k]) t.push(k); if (o.sit) t.push('seat'); if (o.sleep) t.push('bed'); return t; };
 
