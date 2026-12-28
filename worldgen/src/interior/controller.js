@@ -42,18 +42,19 @@ export class InteriorController {
   /* ---------------- entrada ---------------- */
   /* edificio entrable con la puerta principal a < ENTER_DIST de la posición y mirando hacia ella; devuelve {b, d} */
   doorTarget() {
-    const w = this.world, p = this.v.pos, yaw = this.v.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw); let best = null, bd = 1e9;
+    const w = this.world, foc = this.v.focus || null, p = foc || this.v.pos, yaw = this.v.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw); let best = null, bd = 1e9; /* Pulido 91: en tercera persona (modo jugable) la referencia es el personaje, no la camara */
     const cand = this._cand || (this._cand = w.buildings.filter((q) => q.archetype !== 'shop_row').concat(shopUnits(w)));
     for (const b of cand) { const dx = p.x - b.position.x, dz = p.z - b.position.z, R = Math.max(b.dimensions.width, b.dimensions.depth); if (dx * dx + dz * dz > (R * .75 + 6) ** 2) continue; if (archInfo(b.archetype).lay === 'none') continue;
       const dd = doorOf(w, b), cr = Math.cos(b.rotation), sr = Math.sin(b.rotation), hw = b.dimensions.width / 2 * (b.archetype === 'jp_house' ? .82 : 1), hd = b.dimensions.depth / 2 * (b.archetype === 'jp_house' ? .82 : 1);
       const lx = [0, hw, 0, -hw][dd.side], lz = [hd, 0, -hd, 0][dd.side], nx = [0, 1, 0, -1][dd.side], nz = [1, 0, -1, 0][dd.side];
       const wx = b.position.x + lx * cr + lz * sr, wz = b.position.z - lx * sr + lz * cr, wnx = nx * cr + nz * sr, wnz = -nx * sr + nz * cr, d = Math.hypot(wx - p.x, wz - p.z);
-      if (d > ENTER_DIST || d >= bd) continue; if ((wx - p.x) * fx + (wz - p.z) * fz < d * .3) continue; if (Math.abs(p.y - 1.7 - (b.position.y - (dd.drop || 0))) > 3) continue; void wnx; void wnz; bd = d; best = { b, d }; }
+      if (d > ENTER_DIST || d >= bd) continue; if (!foc && (wx - p.x) * fx + (wz - p.z) * fz < d * .3) continue; if (Math.abs(p.y - 1.7 - (b.position.y - (dd.drop || 0))) > 3) continue; void wnx; void wnz; bd = d; best = { b, d }; }
     return best;
   }
   update(dt) { /* llamado cada fotograma desde Viewer.frame */
     if (this.active) return;
-    this.scan -= dt; if (this.scan > 0 || !this.world || this.v.mode !== 'walk') return; this.scan = .2;
+    this.scan -= dt; if (this.scan > 0 || !this.world || (this.v.mode !== 'walk' && this.v.mode !== 'play')) return; this.scan = .2;
+    if (this.v.focus === false) { this.nearest = null; this.hud.show(false); return; } /* conduciendo: no se entra a edificios */
     const t = this.doorTarget(); this.nearest = t; this.hud.show(!!t); this.hud.prompt(t ? 'E: entrar' + (t.b.name && t.b.unit ? ' · ' + t.b.name : (this.world.services && (this.world.services.find((q) => q.buildingId === t.b.id) || {}).name ? ' · ' + this.world.services.find((q) => q.buildingId === t.b.id).name : '')) : '');
   }
   async enter(id, opt = {}) {

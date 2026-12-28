@@ -976,3 +976,6 @@ La caseta de escalera y el helipuerto se colocaban en la esquina de la **huella*
 - **Hangares/almacenes/fábricas** (`buildingGeo.js` `indRamp`): si el terreno delante de la puerta queda más bajo (`door.drop`, hasta ~6 m en Marik), el patio de maniobras flotaba. Ahora se apoya en un macizo con muros laterales y baja por una rampa de hasta 26 peldaños; los caminos arrancan tras la rampa (`viewer.js`). `tests/hangarDoor.test.js`; líneas base de escena regeneradas.
 - **Juego integrado** (`Play` opción `spawnVehicles:false`): no aparecen los 6 coches, el VTOL ni el mech junto al personaje; solo hay coches aparcados (robables) y los VTOL del espaciopuerto/aeródromos.
 - **Azotea de hangares** (`roofPad.js` `flatTop`): la caseta y el helipuerto se medían sobre la cima del arco del hangar y quedaban flotando en los bordes. Solo se aceptan cubiertas planas (caras horizontales ≥ 45 % de la pieza a menos de 70 cm de la cima): hangares 0/34, naves y fábricas planas siguen.
+
+## Pulido 91 — entrar en edificios en tercera persona
+- Con el modo jugable (`v.mode='play'`) el controlador de interiores no escaneaba puertas (solo en `walk`) y medía desde la cámara, a ~4 m del personaje. Ahora escanea en `walk` y `play`, usa `v.focus` (el personaje; `false` = conduciendo, sin entrada) y `Play` no coge E si hay una puerta cerca. `tests/playHijack.test.js`.

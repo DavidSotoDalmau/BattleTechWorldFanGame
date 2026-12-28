@@ -60,3 +60,15 @@ describe('azotea <-> interior (Pulido 89)', () => {
     expect(I.active).toBe(false); expect(v.pos.x).toBeCloseTo(b.position.x + 5, 3); expect(v.pos.y).toBeCloseTo(b.position.y + 31.7, 3); expect(v.yaw).toBe(1);
   });
 });
+
+describe('entrar en edificios en tercera persona (Pulido 91)', () => {
+  it('con v.focus (el personaje) se detecta la puerta aunque la camara este lejos; conduciendo (focus=false) no', async () => {
+    delete globalThis.document; const { generateWorld } = await import('../src/world.js'), { InteriorController } = await import('../src/interior/controller.js'), { doorOf } = await import('../src/interior/plan.js');
+    const w = generateWorld(7, 'davion', { citySize: 'medium', airfield: false, sea: false }), b = w.buildings.find((q) => q.archetype === 'euro_block' || q.archetype === 'modern_residential'); expect(b).toBeTruthy();
+    const dd = doorOf(w, b), cr = Math.cos(b.rotation), sr = Math.sin(b.rotation), hw = b.dimensions.width / 2, hd = b.dimensions.depth / 2, lx = [0, hw, 0, -hw][dd.side], lz = [hd, 0, -hd, 0][dd.side], nx = [0, 1, 0, -1][dd.side], nz = [1, 0, -1, 0][dd.side];
+    const wx = b.position.x + lx * cr + lz * sr + 1.2 * (nx * cr + nz * sr), wz = b.position.z - lx * sr + lz * cr + 1.2 * (-nx * sr + nz * cr), y = b.position.y - (dd.drop || 0);
+    const v = { world: w, scene: new THREE.Scene(), pos: new THREE.Vector3(wx + 9, y + 3, wz + 9), vel: new THREE.Vector3(), cam: new THREE.PerspectiveCamera(), keys: {}, yaw: 0, pitch: 0, mode: 'play', focus: { x: wx, y: y + 1.7, z: wz } };
+    const I = new InteriorController(v); expect(I.doorTarget()).toBeTruthy(); expect(I.doorTarget().b.id).toBe(b.id);
+    v.focus = null; expect(I.doorTarget()).toBeNull(); I.scan = 0; v.focus = false; I.nearest = { x: 1 }; I.update(.3); expect(I.nearest).toBeNull();
+  });
+});

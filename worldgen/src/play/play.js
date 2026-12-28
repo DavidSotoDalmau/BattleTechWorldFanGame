@@ -26,7 +26,7 @@ export class Play {
     this.whole = whole; this.v = viewer; this.people = people; this.cars = cars; this.carMeta = carMeta; this.faction = faction; this.person = person; this.active = false;
     this.p = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, hd: 0, onGround: true }; this.veh = null; this.vehicles = []; this.item = null;
     this.camYaw = 0; this.camPitch = -.25; this.msg = ''; this.msgT = 0; this.hud = null;
-    this._key = (e) => { if (!this.active || e.repeat) return; if (e.code === 'KeyE' && !(this.gateE && this.gateE())) this.interact(); if (e.code === 'Backspace') { this.respawn(); this.foot && (this.foot.hp = this.foot.maxHp); } if (e.code === 'KeyM') this.missionKey(); if (e.code === 'KeyN') this.mini && this.mini.zoom(); if (e.code === 'KeyF') this.startVolley(); }; addEventListener('keydown', this._key);
+    this._key = (e) => { if (!this.active || e.repeat) return; if (e.code === 'KeyE' && !(this.gateE && this.gateE()) && !(this.v.interior && (this.v.interior.active || this.v.interior.nearest))) this.interact(); if (e.code === 'Backspace') { this.respawn(); this.foot && (this.foot.hp = this.foot.maxHp); } if (e.code === 'KeyM') this.missionKey(); if (e.code === 'KeyN') this.mini && this.mini.zoom(); if (e.code === 'KeyF') this.startVolley(); }; addEventListener('keydown', this._key);
     this.fire = { l: false }; this.missiles = []; this.volley = 0; this.volleyT = 0; this.cool = 0; this.used = [];
     this._md = (e) => { if (!this.active || !document.pointerLockElement) return; this.foot && this.foot.sfx.unlock(); if (this.foot && !this.veh) { if (e.button === 0) this.foot.btn.l = true; if (e.button === 2) this.foot.btn.r = true; } if (e.button === 0) this.fire.l = true; if (e.button === 2) this.startVolley(); }; this._mu = (e) => { if (e.button === 0) this.fire.l = false; if (this.foot) { if (e.button === 0) this.foot.btn.l = false; if (e.button === 2) this.foot.btn.r = false; } }; this._cm = (e) => { if (this.active) e.preventDefault(); };
     addEventListener('mousedown', this._md); addEventListener('mouseup', this._mu); addEventListener('contextmenu', this._cm);
@@ -213,6 +213,7 @@ export class Play {
     else { this._ly = undefined; const mv = walkStep(p, { f: (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), s: (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), sprint: k.ShiftLeft || k.ShiftRight, jump: k.Space, yaw: this.camYaw }, dt, (x, z) => this.gnd(x, z, p.y), (q, r) => v.collide(q, r)); this.roofPush(p); if (clampSlice(p, this.cx, this.cz, this.half - 1)) this.say('Límite del mapa jugable'); { const rd = this.roofDoorNear(p); if (rd && !this._rdHint) { this._rdHint = true; this.say('E: entrar al edificio por la azotea'); } else if (!rd) this._rdHint = false; }
       Object.assign(this.item, { x: p.x, z: p.z, hd: p.hd, dy: p.y - this.gnd(p.x, p.z, p.y), mode: mv.speed > .4 ? 'walk' : 'wait', sp: Math.max(.8, mv.speed) }); }
     this.hijackTick(dt);
+    { const f = this._focus || (this._focus = { x: 0, y: 0, z: 0 }); f.x = this.p.x; f.y = this.p.y + 1.7; f.z = this.p.z; this.v.focus = this.veh ? false : f; }
     for (const c of this.vehicles) if (c !== this.veh) { if (Math.abs(c.st.v) > .1) carStep(c.st, {}, dt, (q, r) => v.collide(q, r)); this.placeVeh(c, dt); }
     for (const q of this.vtols || []) if (this.veh !== q) this.placeVtol(dt, q);
     if (this.mech && this.veh !== this.mech) this.placeMech(dt);
