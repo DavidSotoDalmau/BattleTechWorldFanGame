@@ -1,6 +1,7 @@
 /* Plano de interior (Pulido 64). PURO (sin three): planInterior(world, b) -> plan determinista por semilla de mundo + id de edificio.
    Marco local del edificio (origen en el centro de la base, +z fachada). Las plantas se construyen bajo demanda (plan.floor(k)).
    Muros exteriores a 0,25 m por dentro de la fachada; la puerta principal está donde la dibuja el exterior (centro del lado b.door.side). */
+import { pickDoor } from '../doorSide.js';
 import { stream, hashStr } from '../rng.js';
 import { R, sn, rw, rd, area, cx, cz, shared, sideNear, EPS, makeFrame, inRect } from './geom.js';
 import { archInfo } from './archetypes.js';
@@ -24,11 +25,7 @@ export const findBuilding = (world, id) => buildingIndex(world).get(id) || null;
 export function doorOf(world, b) {
   if (b.door) return { side: b.door.side || 0, drop: b.door.drop || 0 };
   if (b.farm || b.airfield || !world.terrain) return { side: 0, drop: 0 };
-  const hw = b.dimensions.width / 2, hd = b.dimensions.depth / 2, cr = Math.cos(b.rotation), sr = Math.sin(b.rotation), jp = b.archetype === 'jp_house' ? .41 / .5 : 1;
-  const gAt = (lx, lz) => world.terrain.heightAt(b.position.x + lx * cr + lz * sr, b.position.z - lx * sr + lz * cr);
-  const dps = [0, 1, 3].map((sd) => { const sg = sd === 1 ? 1 : -1; return { side: sd, drop: -((sd ? gAt(sg * (hw * jp + 2.2), 0) : gAt(0, hd * jp + 2.2)) + .15 - b.position.y) }; });
-  let best = dps[0]; if (best.drop > 1 || best.drop < -.25) { const ok = dps.filter((q) => q.drop >= -.25).sort((a, q) => a.drop - q.drop); best = ok[0] || dps.sort((a, q) => q.drop - a.drop)[0]; }
-  return { side: best.side, drop: Math.max(0, best.drop) };
+  return pickDoor(world, b);
 }
 /* ancho de la puerta exterior (misma fórmula que buildingGeo.js) */
 export function mainDoorWidth(b, side) {

@@ -114,7 +114,7 @@
   "davion:12": {
    "digest": {
     "stats": "fd8a8c827cee",
-    "buildings": "3e547ec5fd05",
+    "buildings": "4e723562e860",
     "nodes": "05563c05944a",
     "edges": "32a68e8834df",
     "props": "84eac5db4b17",
@@ -124,7 +124,7 @@
     "lm": "9f8727768768",
     "t0": "d3f83155ecfd",
     "t1": "490280885485",
-    "all": "049168c5b6af9b59"
+    "all": "aad6fe2f057e2bf1"
    },
    "budget": {
     "buildings": 69,
@@ -181,7 +181,7 @@
   "kurita:11": {
    "digest": {
     "stats": "509dff66d218",
-    "buildings": "961c280001d0",
+    "buildings": "3e5b898b9890",
     "nodes": "d92e8cd3aaac",
     "edges": "91bb848bc272",
     "props": "e2ef4d81e9c6",
@@ -191,7 +191,7 @@
     "lm": "3ef72ec5f822",
     "t0": "0ba7dec7a16a",
     "t1": "7e003eecb09c",
-    "all": "10041e6e27795433"
+    "all": "72c84c13309956e0"
    },
    "budget": {
     "buildings": 306,
@@ -205,7 +205,7 @@
    },
    "aerial": {
     "draws": 58,
-    "tris": 423552,
+    "tris": 423624,
     "shadowDraws": 19,
     "shadowTris": 240948,
     "geoMB": 16.9,
@@ -449,7 +449,7 @@
   "liao:11": {
    "digest": {
     "stats": "ffb46722ca94",
-    "buildings": "7d7a9b3ee552",
+    "buildings": "30ee0e2fd1af",
     "nodes": "9418c9d81b36",
     "edges": "5edb5694738a",
     "props": "6178ed447433",
@@ -459,7 +459,7 @@
     "lm": "6fb883c120d7",
     "t0": "839be139e4a3",
     "t1": "8bee2c7878cd",
-    "all": "42f27cfada972784"
+    "all": "74dc9d2c7a187fd5"
    },
    "budget": {
     "buildings": 131,

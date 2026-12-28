@@ -979,3 +979,7 @@ La caseta de escalera y el helipuerto se colocaban en la esquina de la **huella*
 
 ## Pulido 91 — entrar en edificios en tercera persona
 - Con el modo jugable (`v.mode='play'`) el controlador de interiores no escaneaba puertas (solo en `walk`) y medía desde la cámara, a ~4 m del personaje. Ahora escanea en `walk` y `play`, usa `v.focus` (el personaje; `false` = conduciendo, sin entrada) y `Play` no coge E si hay una puerta cerca. `tests/playHijack.test.js`.
+
+## Pulido 92 — puertas que no dan a un muro
+- `src/doorSide.js` (`pickDoor`, `doorBlocked`, `pointBlocked`): una sola fuente para el lado de la puerta (viewer + `doorOf` de interiores + marquesinas de servicios). Si el lado 0 sirve (desnivel y nada delante) se conserva; si hay otro edificio en los 4,2 m de delante (9 puntos de prueba) o el desnivel es malo, se puntúa cada lado (muro = +1000, desnivel, calle `frontSides` preferida, trasera última). Medido en 5 facciones: 56 de 1.800 puertas daban a un muro, ahora 0.
+- Comisarías/hospitales: las ambulancias y coches patrulla se apoyan en el terreno (flotaban si bajaba) y no se aparcan dentro de otro edificio. Pendiente: lo mismo en mobiliario de hoteles/cuarteles (Pulido 81). Líneas base de escena PC y móvil nivel 1 regeneradas (cambian los lados de puerta).

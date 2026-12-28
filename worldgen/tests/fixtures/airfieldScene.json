@@ -6,10 +6,10 @@
   },
   "runwayView": {
    "draws": 98,
-   "tris": 4362073,
+   "tris": 4355197,
    "shadowDraws": 106,
-   "shadowTris": 2825622,
-   "geoMB": 260.5,
+   "shadowTris": 2818430,
+   "geoMB": 258.5,
    "texMB": 35,
    "byMat": {
     "MeshBasicMaterial": 8,
@@ -26,10 +26,10 @@
   },
   "runwayView": {
    "draws": 132,
-   "tris": 3882239,
+   "tris": 3873803,
    "shadowDraws": 145,
-   "shadowTris": 2418458,
-   "geoMB": 204.3,
+   "shadowTris": 2417086,
+   "geoMB": 203,
    "texMB": 31.9,
    "byMat": {
     "MeshBasicMaterial": 8,

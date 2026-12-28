@@ -1,6 +1,7 @@
 /* Pulido 76: aspecto de hospitales y comisarias (world.services, ver services.js). Se anade ENCIMA del edificio ya existente: cruz y marquesina,
    rotulo azul con luces, banderas, ambulancias / coches patrulla aparcados delante y, en hospitales, helipuerto en la azotea con caseta de acceso. Solo PC. */
 import * as THREE from 'three';
+import { pointBlocked } from './doorSide.js';
 import { planInterior } from './interior/decorate.js';
 import { makeRoofPad, roofOk } from './play/roofPad.js';
 import { FACTIONS } from './factions.js';
@@ -25,19 +26,21 @@ export function* buildServicesGen(V, world, group) {
     yield ['Servicios', .75]; const b = byId.get(sv.buildingId); if (!b) continue; let main = { x: 0, z: b.dimensions.depth / 2, nx: 0, nz: 1 };
     try { const pl = planInterior(world, b); if (pl && pl.enterable && pl.main) main = pl.main; } catch (e) { /* sin plano: puerta por defecto */ }
     const g = new THREE.Group(); g.position.set(b.position.x, b.position.y, b.position.z); g.rotation.y = b.rotation; root.add(g);
+    /* Pulido 92: los vehiculos de emergencia se apoyan en el terreno (antes flotaban si bajaba) y no se aparcan contra un muro */
+    const crb = Math.cos(b.rotation), srb = Math.sin(b.rotation), wpos = (p) => [b.position.x + p[0] * crb + p[2] * srb, b.position.z - p[0] * srb + p[2] * crb], park = (veh, p, yaw2) => { const [wx, wz] = wpos(p); if (pointBlocked(world, b, wx, wz)) return; veh.position.set(p[0], Math.max(-8, Math.min(2, world.terrain.heightAt(wx, wz) - b.position.y)), p[2]); veh.rotation.y = yaw2; g.add(veh); };
     const nx = main.nx, nz = main.nz, tx = nz, tz = -nx, yaw = Math.atan2(nx, nz), at = (d, s, y) => [main.x + nx * d + tx * s, y, main.z + nz * d + tz * s], H = b.dimensions.height;
     const face = (m, w, h, d, dd, ss, y) => { const q = box(w, h, d, m, ...at(dd, ss, y), g); q.rotation.y = yaw; return q; };
     if (sv.kind === 'hospital') {
       const white = std('#f3f3f0'), red = std('#d4202c', { emissive: '#8a0f18', emissiveIntensity: .5 }), top = Math.min(H - 2.4, 9.5);
       face(white, 6.4, 6.4, .35, .2, 0, top); face(red, 4.4, 1.3, .4, .25, 0, top); face(red, 1.3, 4.4, .4, .25, 0, top);
       face(white, 8, .35, 4, 2, 0, 3.7); face(red, 8.05, .2, .2, 4, 0, 3.7); for (const s of [-3.7, 3.7]) face(std('#cfd3d6'), .25, 3.6, .25, 3.8, s, 1.8);
-      for (const s of [-1, 1]) { const a = emergencyVehicle('ambulance'); a.position.set(...at(8.5, s * 5.2, 0)); a.rotation.y = yaw + (s > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI; g.add(a); }
+      for (const s of [-1, 1]) { park(emergencyVehicle('ambulance'), at(8.5, s * 5.2, 0), yaw + (s > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI); }
       if (sv.helipad !== false && H >= 10 && roofOk(b, FACTIONS[world.faction])) { const pad = makeRoofPad(b, { red: true, F: FACTIONS[world.faction] }); root.add(pad.group); V.servicePads.push(pad.data); }
     } else if (sv.kind === 'police') {
       const blue = std('#1b3f94', { emissive: '#0e2358', emissiveIntensity: .6 }), white = std('#f3f3f0');
       face(blue, 4.6, 1.0, .3, .2, 0, 4.4); face(white, 4.6, .16, .32, .2, 0, 4.4); face(std('#2a5aff', { emissive: '#2a5aff', emissiveIntensity: 1.6 }), .5, .5, .5, .3, -2.9, 4.4); face(std('#ff2a2a', { emissive: '#ff2a2a', emissiveIntensity: 1.6 }), .5, .5, .5, .3, 2.9, 4.4);
       face(blue, 5.4, .3, 2.6, 1.5, 0, 3.5); const pole = box(.14, 7, .14, std('#bfc4c9'), ...at(1.2, 4.6, 3.5), g); const flag = box(.04, 1.0, 1.7, std('#1b3f94'), ...at(1.2, 4.6 + .9, 6.4), g); flag.rotation.y = yaw; void pole;
-      for (const s of [-1, 1]) { const c = emergencyVehicle('patrol'); c.position.set(...at(8, s * 5, 0)); c.rotation.y = yaw + (s > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI; g.add(c); }
+      for (const s of [-1, 1]) { park(emergencyVehicle('patrol'), at(8, s * 5, 0), yaw + (s > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI); }
     } else {
       lodgingFacade(sv, g, { b, main, nx, nz, tx, tz, yaw, at, face, H, faction: world.faction });
     }
