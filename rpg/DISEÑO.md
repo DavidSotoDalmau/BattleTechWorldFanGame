@@ -66,5 +66,11 @@ Implementado y probado (`rpg/tests`, 23 tests):
 - **Mecánica** ligada al robo de coches (`play.skill`).
 - XP, subida de nivel, curación y sincronización de vida.
 
+## 8b. Botín, tienda y combate interior (v0.2)
+- **Botín (`loot.js`):** cada enemigo lleva su botín (C-bills por nivel, botiquines, munición, chalecos, armas, decks, trajes, ganzúas; lo raro exige nivel). El cadáver **se queda hasta registrarlo** (E). **Registrar a fondo** = tirada de Percepción (CD 9 + 0,6·nivel): +50 % de C-bills y una segunda tirada de objetos. Un arma repetida se convierte en dinero.
+- **Armero (`items.js`):** puesto junto al punto de partida (E). Compra/venta (venta al 40 %), nivel mínimo por objeto, **descuento por Persuasión** (2 % por punto sobre 4, tope 30 %).
+- **Equipo:** chalecos (−15/−30/−45 % de daño), decks de intrusión (+2/+4 Informática), trajes de sigilo (+2/+4 Sigilo), ganzúas (+2 Cerrajería). Armas de la tienda: escopeta, fusil, katana. **Q = botiquín** (40 de vida +8 % por rango de Medicina).
+- **Combate en interiores (`interiorPlay.js`):** al entrar en un edificio *hostil* (almacén, fábrica, búnker, hangar, centro de investigación, terminal…) aparecen 1-5 guardias (1 por ~150 m² de planta) en salas lejos de la entrada, con nivel de zona +1. Paredes y muebles altos tapan vista y tiros; IA de worldgen con colisión de muros, sigilo igual que fuera (ruido de disparo a 30 m) y botín. Clic = disparo/golpe, R recarga, 1-5 arma. Morir dentro te saca del edificio y reaparece como fuera.
+
 ## 9. Pendiente
-Misiones de varias vías con tablón, diálogos (Persuasión), cerrajería/interiores, equipo (chalecos, decks), reputación, guardado, PNJ amistosos, persecución entre distritos, dificultad de zonas por facción. **Sin verificar visualmente** (regla del proyecto: sin capturas).
+Misiones de varias vías con tablón, diálogos (Persuasión), cerrajería en interiores, equipo en las tiendas de los edificios (dependientes de worldgen), guardias que patrullan dentro, reputación, guardado, PNJ amistosos, persecución entre distritos, dificultad de zonas por facción. **Sin verificar visualmente** (regla del proyecto: sin capturas).

@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { Enemy } from '../../worldgen/src/play/enemies.js';
 import { RpgSession } from '../src/rpgPlay.js';
+import { buy } from '../src/items.js';
 import { fromBuild } from '../src/character.js';
+import { Gun, WEAPONS } from '../../worldgen/src/play/weapons.js';
+import { InteriorFight } from '../src/interiorPlay.js';
 import { ENEMY_BASE } from '../src/combat.js';
 
 const el = () => ({ style: {}, innerHTML: '', textContent: '', className: '', appendChild() {}, remove() {}, querySelector: () => el(), querySelectorAll: () => [], children: [] });
@@ -46,4 +49,27 @@ describe('RpgSession (con worldgen simulado)', () => {
     for (const e of play.foot.enemies) { e.guard.meter = 0; e.guard.state = 'unaware'; } play.p.x = 0; play.p.z = 0; const e0 = play.foot.enemies[0]; e0.x = 5; e0.z = 0; play.foot.sfx.shot('pistol', 1); expect(e0.guard.state).toBe('suspicious');
   });
   it('dispose restaura los ganchos', () => { const h = play.foot.hurt; rpg.dispose(); expect(play.foot.hurt).not.toBe(h); play.foot.hurt(5); });
+});
+
+describe('botin, armero y combate interior', () => {
+  it('el cadaver se queda hasta registrarlo y da el botin (E)', () => {
+    const e = play.foot.spawn('gunner', 3, 0, 'x'); rpg.level(e, 6); e.loot = { cb: 77, items: { botiquin: 1 }, taken: false, searched: false }; e.x = 1; e.z = 0; e.hit(1e6); expect(e.dead).toBe(true);
+    for (let i = 0; i < 40; i++) e.step(1, play.p, {}); expect(e.deadT).toBeLessThanOrEqual(8); expect(rpg.nearCorpse()).toBe(e);
+    const cb = rpg.ch.cb, kits = rpg.ch.inv.botiquin; expect(play.gateE()).toBe(true); expect(rpg.ch.cb).toBeGreaterThanOrEqual(cb + 77); expect(rpg.ch.inv.botiquin).toBeGreaterThan(kits); expect(e.loot.taken).toBe(true);
+    e.deadT = 8; e.step(5, play.p, {}); expect(e.deadT).toBeGreaterThan(9);
+  });
+  it('el armero abre la tienda con E y el chaleco comprado reduce el dano', () => {
+    play.p.x = rpg.vendor.x - 2; play.p.z = rpg.vendor.z; for (const e of play.foot.enemies) e.loot = { taken: true }; expect(rpg.vendorNear()).toBe(true); expect(play.gateE()).toBe(true); expect(rpg.open).toBe('shop'); rpg.close();
+    const a = play.foot.hp; play.foot.hurt(10, { level: 3 }); const d0 = a - play.foot.hp; rpg.ch.cb = 9999; buy(rpg.ch, 'chaleco1'); rpg.vestSync(); const b = play.foot.hp; play.foot.hurt(10, { level: 3 }); expect(b - play.foot.hp).toBeLessThan(d0);
+  });
+  it('Q usa un botiquin y cura', () => { play.foot.hp = 20; rpg.ch.hp = 20; rpg.ch.inv.botiquin = 1; rpg.medkit(); expect(play.foot.hp).toBeGreaterThan(50); });
+  it('dentro de un edificio: el tiro mata al guardia, un muro lo protege y matar da botin', () => {
+    const ic = { active: true, walker: { x: 0, y: 0, z: 0, k: 0 }, b: { rotation: 0 }, group: { add() {} }, storeys: new Map([[0, 1]]), exitNow() {} }; play.v.interior = ic; play.v.yaw = 0; play.v.pitch = 0;
+    const fight = new InteriorFight(rpg); const wall = { x0: -2, x1: 2, z0: -4.3, z1: -4 }; fight.gw = { boxes: () => [], groundAt: () => 0 };
+    play.foot.guns = { pistol: new Gun({ ...WEAPONS.pistol, spread: 0, aimSpread: 0 }, 99) }; Object.defineProperty(play.foot, 'gun', { get: () => play.foot.guns.pistol, configurable: true }); play.foot.owned = new Set(['pistol']); play.foot.onKill = (e) => rpg.kill(e);
+    play.foot.sfx.shot = () => {}; const e = rpg.makeEnemy('thug', 0, 0, -6, 1); e.floorK = 0; fight.list.push(e); e.hp = e.maxHp = 10;
+    fight.gw.boxes = () => [wall]; fight.fire(); expect(e.hp).toBe(10); /* muro */ play.foot.guns.pistol.cd = 0;
+    fight.gw.boxes = () => []; const xp0 = rpg.ch.xp; fight.fire(); expect(e.dead).toBe(true); expect(rpg.ch.xp).toBeGreaterThan(xp0); expect(fight.nearCorpse()).toBe(null); e.x = 0; e.z = -1; expect(fight.nearCorpse()).toBe(e); expect(fight.lootNear()).toBe(true);
+    fight.dispose(); play.v.interior = undefined;
+  });
 });

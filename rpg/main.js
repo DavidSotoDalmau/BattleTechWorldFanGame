@@ -18,7 +18,7 @@ async function start() {
   v.load(w, 'none'); v.setTod('noon'); v.setQuality('high'); v.setCamera('walk', true); v.mode = 'play';
   play = new Play(v, { people: PLAY_PEOPLE, cars: PLAY_CARS, carMeta: PLAY_CAR_META, faction: fs.value, person: 'mechanic', missions: false }); window.play = play; await play.init();
   rpg = new RpgSession(play, fromBuild($('build').value, $('name').value || 'Mercenario'), { seed }); window.rpg = rpg;
-  if (!v._rpgWrapped) { v._rpgWrapped = true; const orig = v.step.bind(v); v.step = (dt) => { if (play && play.active && !(v.interior && v.interior.active)) { play.resumeFromInterior && play.resumeFromInterior(); if (!rpg.open) play.step(dt); rpg.update(dt); } else orig(dt); }; }
+  if (!v._rpgWrapped) { v._rpgWrapped = true; const orig = v.step.bind(v); v.step = (dt) => { if (play && play.active && !(v.interior && v.interior.active)) { play.resumeFromInterior && play.resumeFromInterior(); if (!rpg.open) play.step(dt); rpg.update(dt); } else { orig(dt); rpg.update(dt); } }; }
   play.active = true; $('gen').style.display = 'none'; $('c').requestPointerLock?.();
 }
 $('go').onclick = start; if (qs.get('auto')) start();
