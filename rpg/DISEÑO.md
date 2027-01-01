@@ -1,0 +1,70 @@
+# RPG · Diseño (v0)
+
+Juego 3D en primera persona, centrado en **el personaje**. Sin unidades, sin campaña táctica: ciudades enteras jugables (generadas por `worldgen`), con misiones y encuentros hostiles y amistosos. **Las habilidades sirven para interactuar con el mundo**, no son solo números de combate.
+
+## 1. Pilares
+1. **Personaje primero**: atributos + habilidades + nivel deciden qué puertas se abren (literal). Todo encuentro debe tener al menos dos soluciones (pelear, sigilo, informática, persuasión...).
+2. **Vida propia para todos**: el jugador y cada enemigo tienen su vida, armadura y daño. **A más nivel, más cuesta matarlo** (y más pega).
+3. **El mundo existe sin ti**: guardias con rutinas, alarmas que los movilizan, civiles que huyen, facciones con identidad (worldgen).
+4. **Se reutiliza worldgen** (ciudad, interiores, modo FPS `Play`, combate a pie, tiendas/dependientes, órbita y viaje por el planeta). Este proyecto añade solo la capa RPG (`rpg/src`).
+
+## 2. Personaje
+- **Atributos (1-10, base 4):** Fuerza, Destreza, Constitución, Intelecto, Percepción, Carisma.
+- **Habilidades (rango 0-10):** Informática (INT), Sigilo (DES), Cerrajería (DES), Armas de fuego (DES), Cuerpo a cuerpo (FUE), Persuasión (CAR), Mecánica (INT), Medicina (INT).
+- **Tirada:** `d20 + atributo + rango (+ bonos)` contra una **dificultad (CD)**. 20 natural = éxito, 1 = fallo (doble penalización en terminales). El juego muestra el **% de éxito** antes de intentarlo.
+- **Vida:** `40 + 6·CON + 8·(nivel-1)`. Regenera despacio fuera de combate; botiquines (Medicina los mejora).
+- **Nivel (1-30):** XP para pasar del nivel L al L+1 = `100·L^1.6`. Cada nivel: +2 puntos de habilidad; cada nivel par: +1 de atributo. Subir de nivel cura.
+- **Clases iniciales** (solo reparten puntos, no limitan): Hacker, Infiltrado, Soldado, Negociador.
+
+## 3. Habilidad = verbo del mundo
+| Habilidad | Qué hace en el mundo |
+|---|---|
+| Informática | **Terminales**: abrir puertas, leer correos y pistas, apagar cámaras y torretas, vaciar cuentas. |
+| Sigilo | **Medidor de detección** de cada guardia; ataque por la espalda (×3 + rango/2). |
+| Cerrajería | Puertas y cajas con llave en interiores. |
+| Armas de fuego | +6 % de daño por rango, menos dispersión. |
+| Cuerpo a cuerpo | +6 % de daño en melé; derribar puertas débiles. |
+| Persuasión | Diálogos con PNJ: evitar un combate, rebajar precios, sacar información. |
+| Mecánica | Arrancar coches sin llave (ya enlazado con `play.skill`) y reparar. |
+| Medicina | Botiquines más potentes; curar aliados. |
+
+## 4. Combate y escalado por nivel
+- Enemigo nivel L: **vida** `base·(1+0,35·(L-1))`; **armadura** 2,5 % por nivel (tope 60 %); **daño** `base·(1+0,10·(L-1))`; puntería `+3 %` por nivel de ventaja sobre el jugador.
+- Daño del jugador: `arma · (1+0,06·rango) · (1-armadura) · penalización` donde la penalización es hasta −25 % contra enemigos mucho más fuertes. Cabeza ×2, crítico ×1,5.
+- Ejemplo (fusil 18 de daño, sin habilidad): soldado nv 1 = 7 disparos; nv 10 = 44; nv 20 = 132 → **un nv 20 no se mata a tiros con un personaje bajo: hay que esquivarlo, hackearlo o dejarlo en paz**.
+- Daño recibido: `base·(1+0,10·(L-1))`, reducido por chaleco (hasta 50 %) y Constitución (hasta 30 %).
+- **XP** por muerte: base×(1+0,25·L) con bonus si el enemigo es más fuerte y casi nada si es mucho más débil (no se farmea basura). Hackear y completar misiones también da XP.
+- **Etiqueta de amenaza** sobre cada enemigo: nivel, barra de vida y color (trivial / fácil / igual / peligroso / mortal).
+- **Nivel de zona:** `1 + distancia al punto de partida / 28 m`, ±1,5 de ruido. Núcleos de facción y complejos militares suben el nivel.
+
+## 5. Sigilo y detección
+- Cada guardia tiene un **medidor 0-1** (inocente → sospecha → alerta). Se llena a `visibilidad × cono × cercanía`; baja solo si no te ve.
+- **Visibilidad:** quieto 0,35 / andando 0,7 / corriendo 1,2; agachado ×0,5; luz (noche hasta ×0,35); cubierto ×0,4; cada punto de DES+rango por encima de 4 resta 5 % (tope 55 %).
+- **Cono:** frontal 100 %, periferia 45 %, lateral trasero 12 %, espalda 3 %. Las paredes bloquean la vista (raycast de worldgen).
+- **Ruido:** un disparo sin silenciador deja en sospecha (medidor .65) a todos en 38 m. Cámaras apagadas → la vista del guardia baja un 40 %.
+- Alerta = el guardia entra en su IA de combate (`enemies.js`).
+
+## 6. Terminales
+- Tipos: **Control de acceso** (puerta), **Correo** (pistas), **Consola de seguridad** (cámaras, torretas, puertas), **Cuenta corporativa** (dinero). Nivel de seguridad 1-10: **CD = 7 + 1,5·seguridad**.
+- 3 intentos; cada fallo cuenta, una pifia (1 natural) cuenta doble. **Tres fallos = ALARMA** (todos los guardias en alerta) y bloqueo de 30 s.
+- Éxito da XP (15 + 5·seguridad). Un hacker de nivel bajo abre seguridad 1-3; para seguridad 8+ hace falta rango alto, equipo o suerte.
+
+## 7. Misiones y encuentros (diseño; siguiente fase)
+- **Hilos de misión** con dos o tres vías: ejemplo *"Copiar datos del edificio X"*: (a) hackear la puerta, (b) pasar en sigilo por la azotea (ya existe la infiltración aérea de `missions.js`), (c) entrar a tiros, (d) persuadir al recepcionista.
+- **Encuentros hostiles:** patrullas de pandilleros/pistoleros/soldados por distrito (nivel de zona), emboscadas en callejones, control militar en puentes.
+- **Encuentros amistosos:** comerciantes y dependientes (los `shops` con mostrador de worldgen), informantes que piden Persuasión, heridos que piden Medicina, mecánicos que pagan por chatarra.
+- **Reputación por facción** (ciudad del planeta): matar a su policía baja la reputación y sube el nivel de las patrullas.
+- **Bucle:** ciudad → encargo (tablón / PNJ) → vía elegida por habilidades → XP y C-bills → mejor equipo / más puntos → ciudades más peligrosas (órbita y viaje por el planeta ya existen).
+
+## 8. Esqueleto jugable de esta fase (v0)
+Implementado y probado (`rpg/tests`, 23 tests):
+- Ficha (Tab): atributos, habilidades (con su `uso`), puntos por gastar, XP y nivel.
+- Vida del jugador enlazada al motor FPS (`foot.hp/maxHp`), daño recibido escalado.
+- 8 guardias con **nivel** (vida/armadura/daño escalados, etiqueta de amenaza).
+- **Sigilo:** los guardias empiezan sin verte; medidor visible (❓/❗); agacharse (Ctrl/C), luz y Sigilo cuentan; los disparos hacen ruido.
+- **Informática:** 3 terminales en la calle (correo, seguridad, banco) con %, intentos, bloqueo y alarma.
+- **Mecánica** ligada al robo de coches (`play.skill`).
+- XP, subida de nivel, curación y sincronización de vida.
+
+## 9. Pendiente
+Misiones de varias vías con tablón, diálogos (Persuasión), cerrajería/interiores, equipo (chalecos, decks), reputación, guardado, PNJ amistosos, persecución entre distritos, dificultad de zonas por facción. **Sin verificar visualmente** (regla del proyecto: sin capturas).

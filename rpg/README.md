@@ -1,0 +1,8 @@
+# RPG · ciudades jugables (en primera persona)
+
+Proyecto independiente dentro del repo; reutiliza `../worldgen/src` (ciudad, interiores, modo `Play`, combate a pie). Diseño completo: [DISEÑO.md](DISEÑO.md).
+
+- `src/character.js` atributos, habilidades, XP/nivel, tiradas · `src/combat.js` escalado por nivel · `src/terminal.js` informática · `src/stealth.js` detección · `src/rpgPlay.js` enlace con `Play` (HUD, ficha, terminales).
+- Tests: `cd rpg && npx vitest run` (usa `node_modules` de worldgen vía enlace simbólico: `ln -s ../worldgen/node_modules rpg/node_modules`).
+- Ejecutar: `cd rpg && npx vite` → `/index.html` (o `?auto=1&clase=hacker&semilla=7`). Compilar: `npx vite build` (`dist/`, no se commitea).
+- Controles: WASD/ratón, **Tab** ficha, **E** terminal/coches, **Ctrl/C** agacharse, **V** vista.

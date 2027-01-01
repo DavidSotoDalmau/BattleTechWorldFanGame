@@ -1,0 +1,124 @@
+/* RPG · sesion jugable: engancha el personaje al modo Play de worldgen (primera persona, combate a pie, enemigos) SIN tocar worldgen.
+   Pone nivel a los enemigos (vida/armadura/dano escalados), deteccion por sigilo en los guardias, terminales que se abren con Informatica,
+   ficha de personaje (Tab), XP y HUD con nivel y amenaza. Todo el DOM vive aqui; la logica esta en los modulos puros. */
+import * as THREE from 'three';
+import { Character, ATTRS, SKILLS, xpTotalFor, xpForLevel } from './character.js';
+import { enemyStats, enemyDamage, playerDamage, damageToPlayer, xpReward, threat, zoneLevel } from './combat.js';
+import { makeTerminal, hack, runAction, TERMINAL_KINDS } from './terminal.js';
+import { newGuard, detectStep, visibility, noise, STATE } from './stealth.js';
+
+const css = `.rp{position:fixed;font:13px system-ui,sans-serif;color:#dfe6ee;z-index:20;pointer-events:none}
+#rpHud{left:14px;top:14px;background:rgba(8,12,18,.72);border:1px solid #2a3442;border-radius:8px;padding:8px 10px;min-width:190px}
+#rpHud b{color:#e0a33a}#rpXp{height:5px;background:#1d2633;border-radius:3px;margin:5px 0 3px}#rpXp i{display:block;height:100%;background:#e0a33a;border-radius:3px}
+#rpMsg{left:50%;bottom:110px;transform:translateX(-50%);text-align:center;background:rgba(8,12,18,.8);padding:6px 12px;border-radius:6px;display:none}
+.rpTag{position:fixed;transform:translate(-50%,-100%);font:11px system-ui;white-space:nowrap;text-shadow:0 1px 2px #000;pointer-events:none;z-index:19;display:none}
+.rpTag u{display:block;height:3px;background:#222;margin-top:2px;border-radius:2px}.rpTag u i{display:block;height:100%}
+#rpSheet,#rpTerm{left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,14,20,.96);border:1px solid #2f3b4c;border-radius:10px;padding:16px 18px;display:none;pointer-events:auto;max-height:86vh;overflow:auto}
+#rpSheet{width:560px}#rpTerm{width:380px}#rpSheet h3,#rpTerm h3{margin:0 0 8px;color:#e0a33a}
+.rpRow{display:grid;grid-template-columns:1fr 34px 26px;gap:6px;align-items:center;padding:2px 0}.rpRow small{color:#8fa1b5;grid-column:1}
+.rpBtn{background:#151c26;color:#dfe6ee;border:1px solid #2f3b4c;border-radius:5px;padding:5px 9px;cursor:pointer;font:inherit;margin:2px 3px 2px 0}.rpBtn:disabled{opacity:.35;cursor:default}.rpBtn:hover:not(:disabled){border-color:#e0a33a}
+.rpCols{display:grid;grid-template-columns:1fr 1fr;gap:18px}`;
+
+export class RpgSession {
+  constructor(play, ch = new Character(), { levelPerMeters = 28, seed = 1 } = {}) {
+    this.play = play; this.ch = ch; this.foot = play.foot; this.v = play.v; this.now = 0; this.terms = []; this.tags = []; this.alarm = 0; this.seed = seed; this.lpm = levelPerMeters; this.open = null; this.t = 0;
+    let s = seed >>> 0 || 1; this.rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+    this.buildDom(); this.patch(); this.syncHp(true); this.populate(); this.hud();
+    this._k = (e) => { if (!play.active) return; if (e.code === 'Tab') { e.preventDefault(); this.toggleSheet(); } if (e.code === 'Escape' && this.open) this.close(); };
+    addEventListener('keydown', this._k);
+  }
+  /* ---------- enganche con worldgen ---------- */
+  patch() {
+    const f = this.foot, pl = this.play, ch = this.ch, me = this;
+    const spawn0 = f.spawn.bind(f); f.spawn = (kind, x, z, tag) => { const e = spawn0(kind, x, z, tag); me.level(e, tag === 'rpg' ? zoneLevel(1 + Math.hypot(x - me.cx, z - me.cz) / me.lpm, me.rnd) : 1); return e; };
+    const hurt0 = f.hurt.bind(f); f.hurt = (dmg, from) => { const L = (from && from.level) || 1; hurt0(damageToPlayer(dmg, L, { con: ch.attrs.con, vest: me.vest || 0 }), from); ch.hp = f.hp; };
+    const onKill0 = pl.onEnemyKilled; pl.onEnemyKilled = (e) => { onKill0 && onKill0.call(pl, e); me.kill(e); };
+    const shot0 = f.sfx.shot.bind(f.sfx); f.sfx.shot = (id, ...r) => { shot0(id, ...r); if (id !== 'knife' && id !== 'melee') noise(me.guards(), pl.p, 38); };
+    pl.skill = Math.min(10, ch.ranks.mecanica + 2);
+    const gate0 = pl.gateE; pl.gateE = () => (gate0 && gate0()) || me.interact();
+    this._un = () => { f.spawn = spawn0; f.hurt = hurt0; pl.onEnemyKilled = onKill0; f.sfx.shot = shot0; pl.gateE = gate0; };
+  }
+  /* nivel + escalado de un enemigo: vida, armadura y dano propios; el golpe del jugador pasa por playerDamage */
+  level(e, L) {
+    const k0 = e.k0 || (e.k0 = e.k), st = enemyStats(e.kind, L), ch = this.ch, f = this.foot; e.level = L; e.hp = e.maxHp = st.maxHp; e.armor = st.armor; e.guard = newGuard({ x: e.x, z: e.z, hd: e.hd, sight: k0.aggro * .55 });
+    e.k = { ...k0, aggro: 0 }; /* la deteccion la decide el sigilo, no el radio fijo */
+    const hit0 = e.hit0 || (e.hit0 = e.hit.bind(e)); e.hit = (raw) => { const melee = !!(f.gun && f.gun.def && f.gun.def.melee), rank = melee ? ch.ranks.cuerpo : ch.ranks.pistoleo;
+      e.guard.state = STATE.ALERT;
+      return hit0(playerDamage(raw, { rank, plLevel: ch.level, enLevel: L, armor: e.armor })); };
+    const step0 = e.step0 || (e.step0 = e.step.bind(e)); e.step = (dt, p, env) => { if (e.k.aggro === 0 && e.guard.state === STATE.ALERT && e.state === 'idle') e.state = 'chase'; step0(dt, p, env); };
+  }
+  guards() { return this.foot.enemies.filter((e) => !e.dead && e.guard).map((e) => { e.guard.x = e.x; e.guard.z = e.z; e.guard.hd = e.hd; return e.guard; }); }
+  kill(e) {
+    const xp = xpReward(e.kind, e.level || 1, this.ch.level); this.gainXp(xp); if (!this.levelUp) this.toast(`+${xp} XP · ${e.k.label} nv ${e.level || 1}`);
+  }
+  /* unica puerta de entrada de XP: al subir de nivel sincroniza la vida del jugador (curada del todo) con el motor de combate */
+  gainXp(n) { const ch = this.ch, ups = ch.addXp(n); this.levelUp = ups.length > 0; if (ups.length) { this.foot.maxHp = ch.maxHp; this.foot.hp = ch.hp; this.toast(`¡Nivel ${ch.level}! Pulsa Tab: tienes puntos por gastar`); } this.hud(); return ups; }
+  syncHp(init) { const f = this.foot; if (init) { f.maxHp = this.ch.maxHp; f.hp = this.ch.hp; } else this.ch.hp = f.hp; }
+  /* ---------- mundo: guardias con nivel de zona y terminales ---------- */
+  populate() {
+    const pl = this.play, w = this.v.world, s = w.spawns.player; this.cx = s.x; this.cz = s.z;
+    const kinds = ['thug', 'gunner', 'gunner', 'trooper', 'thug', 'trooper', 'gunner', 'trooper']; let n = 0;
+    for (let i = 0; i < kinds.length; i++) { const a = this.rnd() * 6.283, r = 30 + i * 13 + this.rnd() * 10, q = { x: s.x + Math.cos(a) * r, y: 0, z: s.z + Math.sin(a) * r }; this.v.collide(q, .6); const e = this.foot.spawn(kinds[i], q.x, q.z, 'rpg'); e.hd = this.rnd() * 6.28; n++; }
+    const tk = ['correo', 'seguridad', 'banco'];
+    tk.forEach((k, i) => { const site = pl.findSite(3, 8 + i * 9) || { x: s.x + 8 + i * 6, z: s.z + 6 }, t = makeTerminal('t' + i, k, 1 + i * 2, this.rnd); t.x = site.x; t.z = site.z; t.y = pl.ground(site.x, site.z); t.mesh = this.termMesh(t); this.terms.push(t); });
+    this.guardCount = n;
+  }
+  termMesh(t) {
+    const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.5, .5), new THREE.MeshStandardMaterial({ color: 0x2b3340, roughness: .6 })), scr = new THREE.Mesh(new THREE.PlaneGeometry(.7, .5), new THREE.MeshBasicMaterial({ color: 0x4dffb0 }));
+    body.position.y = .75; scr.position.set(0, 1.1, .26); g.add(body, scr); g.position.set(t.x, t.y, t.z); t.scr = scr; this.v.scene.add(g); return g;
+  }
+  near() { const p = this.play.p; let best = null, bd = 3; for (const t of this.terms) { const d = Math.hypot(t.x - p.x, t.z - p.z); if (d < bd) { bd = d; best = t; } } return best; }
+  interact() { if (this.open) { this.close(); return true; } const t = this.near(); if (!t) return false; this.showTerm(t); return true; }
+  /* ---------- por fotograma ---------- */
+  update(dt) {
+    this.t += dt; this.now += dt; const pl = this.play, p = pl.p, f = this.foot, ch = this.ch; this.syncHp(false);
+    const k = pl.v.keys || {}, mov = Math.hypot(p.vx || 0, p.vz || 0), night = this.v.todKey === 'night' ? .3 : this.v.todKey === 'sunset' ? .7 : 1;
+    const vis = visibility({ crouch: !!(k.ControlLeft || k.KeyC), mov: mov < .3 ? 0 : mov > 5 ? 2 : 1, light: night, rank: ch.ranks.sigilo, attr: ch.attrs.des });
+    for (const e of f.enemies) { if (e.dead || !e.guard || e.guard.state === STATE.ALERT) continue; const g = e.guard; g.x = e.x; g.z = e.z; g.hd = e.hd; const blocked = f.env && f.env.los ? f.env.los({ x: e.x, y: e.y + 1.5, z: e.z }, { x: p.x, y: p.y + 1.4, z: p.z }) : false; detectStep(g, p, vis, dt, blocked); if (g.state === STATE.ALERT) this.toast('¡Te han visto!'); }
+    if (this.alarmNow) { this.alarmNow = false; for (const e of f.enemies) if (!e.dead && e.guard) { e.guard.state = STATE.ALERT; e.guard.meter = 1; } }
+    this.hud(); this.tagsUpdate();
+    for (const t of this.terms) if (t.scr) t.scr.material.color.set(t.state === 'open' ? 0x5aa0ff : t.lockUntil > this.now ? 0xff4d4d : 0x4dffb0);
+    if (this.msgT > 0 && (this.msgT -= dt) <= 0) this.el.msg.style.display = 'none';
+    const nt = this.near(); if (nt && !this.open) this.hint(`E · ${nt.label} (seg. ${nt.sec})`);
+  }
+  /* ---------- interfaz ---------- */
+  buildDom() {
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); const mk = (id) => { const d = document.createElement('div'); d.id = id; d.className = 'rp'; document.body.appendChild(d); return d; };
+    this.el = { hud: mk('rpHud'), msg: mk('rpMsg'), sheet: mk('rpSheet'), term: mk('rpTerm'), st };
+  }
+  hint(t) { this.el.msg.textContent = t; this.el.msg.style.display = 'block'; this.msgT = .25; }
+  toast(t) { this.el.msg.textContent = t; this.el.msg.style.display = 'block'; this.msgT = 3; }
+  hud() {
+    const c = this.ch, lo = xpTotalFor(c.level), hi = xpTotalFor(c.level + 1), pct = Math.max(0, Math.min(100, ((c.xp - lo) / Math.max(1, hi - lo)) * 100)), pts = c.points.attr + c.points.skill;
+    this.el.hud.innerHTML = `<b>${c.name}</b> · nivel ${c.level}<div id="rpXp"><i style="width:${pct}%"></i></div>XP ${c.xp - lo}/${hi - lo} · ${c.cb} C-bills${pts ? `<br><b>Tab: ${pts} puntos</b>` : ''}`;
+  }
+  tagsUpdate() {
+    const v = this.v, cam = v.cam, f = this.foot, vec = new THREE.Vector3(), list = f.enemies.filter((e) => !e.dead && Math.hypot(e.x - this.play.p.x, e.z - this.play.p.z) < 55); const W = innerWidth, H = innerHeight;
+    while (this.tags.length < list.length) { const d = document.createElement('div'); d.className = 'rpTag'; document.body.appendChild(d); this.tags.push(d); }
+    this.tags.forEach((d, i) => { const e = list[i]; if (!e) { d.style.display = 'none'; return; } vec.set(e.x, e.y + 2.15, e.z).project(cam); if (vec.z > 1 || Math.abs(vec.x) > 1.1) { d.style.display = 'none'; return; }
+      const th = threat(e.level || 1, this.ch.level), g = e.guard, eye = g ? (g.state === STATE.ALERT ? '❗' : g.state === STATE.SUSPICIOUS ? '❓' : '') : '';
+      d.style.display = 'block'; d.style.left = (vec.x * .5 + .5) * W + 'px'; d.style.top = (-vec.y * .5 + .5) * H + 'px'; d.style.color = th.color;
+      d.innerHTML = `${eye} Nv ${e.level || 1} ${e.k.label}<u><i style="width:${Math.max(0, e.hp / e.maxHp) * 100}%;background:${th.color}"></i></u>${g && g.state !== STATE.ALERT && g.meter > .05 ? `<u><i style="width:${g.meter * 100}%;background:#fff"></i></u>` : ''}`; });
+  }
+  toggleSheet() { if (this.open === 'sheet') return this.close(); this.showSheet(); }
+  freeze(on) { this.open = on; if (on) document.exitPointerLock && document.exitPointerLock(); else this.v.canvas && this.v.canvas.requestPointerLock && this.v.canvas.requestPointerLock(); }
+  close() { this.el.sheet.style.display = this.el.term.style.display = 'none'; this.freeze(null); }
+  showSheet() {
+    const c = this.ch, S = this.el.sheet; this.freeze('sheet'); S.style.display = 'block';
+    const row = (kind, id, name, val, desc, extra = '') => `<div class="rpRow"><span>${name}${extra}</span><b>${val}</b><button class="rpBtn" data-k="${kind}" data-id="${id}" ${(c.points[kind] && (kind === 'attr' ? c.attrs[id] < 10 : c.ranks[id] < 10)) ? '' : 'disabled'}>+</button><small>${desc}</small></div>`;
+    S.innerHTML = `<h3>${c.name} · nivel ${c.level}</h3>Vida ${Math.round(c.hp)}/${c.maxHp} · XP ${c.xp} · Puntos: ${c.points.attr} atributo, ${c.points.skill} habilidad<div class="rpCols"><div><h4>Atributos</h4>${Object.entries(ATTRS).map(([k, a]) => row('attr', k, a.name, c.attrs[k], a.desc)).join('')}</div><div><h4>Habilidades</h4>${Object.entries(SKILLS).map(([k, s]) => row('skill', k, s.name, `${c.skill(k)}`, s.uso, ` <i style="color:#8fa1b5">(rango ${c.ranks[k]})</i>`)).join('')}</div></div><p><button class="rpBtn" id="rpX">Cerrar (Tab)</button></p>`;
+    S.querySelectorAll('button[data-k]').forEach((b) => (b.onclick = () => { c.spend(b.dataset.k, b.dataset.id); this.foot.maxHp = c.maxHp; this.foot.hp = Math.max(this.foot.hp, Math.min(c.hp, c.maxHp)); this.play.skill = Math.min(10, c.ranks.mecanica + 2); this.showSheet(); this.hud(); }));
+    S.querySelector('#rpX').onclick = () => this.close();
+  }
+  showTerm(t) {
+    const c = this.ch, T = this.el.term; this.freeze('term'); T.style.display = 'block'; const locked = t.lockUntil > this.now;
+    const acts = { abrir_puerta: 'Abrir puerta', apagar_torretas: 'Apagar torretas', apagar_camaras: 'Apagar cámaras', transferir: `Transferir fondos (${t.loot})`, leer_correo: 'Leer correo', pista: 'Buscar pistas' };
+    T.innerHTML = `<h3>${t.label}</h3>Seguridad ${t.sec} · Informática ${c.skill('informatica')} · éxito ${Math.round(c.chance('informatica', t.dc) * 100)}%<br>Estado: ${t.state === 'open' ? 'abierto' : locked ? 'BLOQUEADO' : `cerrado (${t.tries} intentos)`}<p id="rpLog" style="color:#9fb0c3;min-height:3em"></p>
+      ${t.state === 'open' ? t.actions.map((a) => `<button class="rpBtn" data-a="${a}">${acts[a]}</button>`).join('') : `<button class="rpBtn" id="rpHack" ${locked ? 'disabled' : ''}>Hackear</button>`}<button class="rpBtn" id="rpX">Salir (E)</button>`;
+    const log = (s) => (T.querySelector('#rpLog').textContent = s);
+    const hb = T.querySelector('#rpHack'); if (hb) hb.onclick = () => { const r = hack(t, c, this.now, Math.random); if (r.alarm) { this.alarmNow = true; } if (r.ok) this.gainXp(15 + t.sec * 5); this.showTerm(t); T.querySelector('#rpLog').textContent = r.log.join(' · '); };
+    T.querySelectorAll('button[data-a]').forEach((b) => (b.onclick = () => { const fx = { cameras: () => this.foot.enemies.forEach((e) => e.guard && (e.guard.cameraOff = true)), turrets: () => {}, openDoor: () => {} }; log(runAction(t, b.dataset.a, c, fx)); this.hud(); }));
+    T.querySelector('#rpX').onclick = () => this.close();
+  }
+  dispose() { removeEventListener('keydown', this._k); this._un && this._un(); for (const t of this.terms) t.mesh && t.mesh.removeFromParent(); for (const d of this.tags) d.remove(); for (const e of Object.values(this.el)) e.remove && e.remove(); }
+}
