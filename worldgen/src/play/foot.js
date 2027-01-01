@@ -88,7 +88,7 @@ export class FootCombat {
   die() { this.dying = true; this.deadT = 2.2; this.btn.l = this.btn.r = false; this.pl.say('Has caído…'); }
   revive() { this.hp = this.maxHp; this.dying = false; this.sinceHit = 99; this.vig.style.opacity = 0; for (const e of this.enemies) if (!e.dead) { e.state = 'idle'; } this.pl.onFootDeath && this.pl.onFootDeath(); }
   /* ---- armas ---- */
-  muzzle() { const p = this.pl.p, hd = p.hd; return { x: p.x + Math.sin(hd) * .55 + Math.cos(hd) * .22, y: p.y + 1.35, z: p.z + Math.cos(hd) * .55 - Math.sin(hd) * .22 }; }
+  muzzle() { const pl = this.pl; if (pl.fp && !pl.veh) { const c = pl.v.cam, r = new THREE.Vector3(1, 0, 0).applyQuaternion(c.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion), f = new THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion), m = c.position.clone().addScaledVector(f, .75).addScaledVector(r, .16 * (this.aiming ? 0 : 1)).addScaledVector(u, -.11); return { x: m.x, y: m.y, z: m.z }; } const p = this.pl.p, hd = p.hd; return { x: p.x + Math.sin(hd) * .55 + Math.cos(hd) * .22, y: p.y + 1.35, z: p.z + Math.cos(hd) * .55 - Math.sin(hd) * .22 }; }
   aimRay() { const pl = this.pl, c = pl.v.cam.position, yaw = pl.camYaw, pt = pl.camPitch, cp = Math.cos(pt); return { o: { x: c.x, y: c.y, z: c.z }, d: { x: -Math.sin(yaw) * cp, y: Math.sin(pt), z: -Math.cos(yaw) * cp } }; }
   /* primer impacto a lo largo de (o,d): enemigo, edificio/terreno; devuelve { t, enemy?, point } */
   castRay(o, d, range) {
@@ -156,6 +156,17 @@ export class FootCombat {
     const pl = this.pl, it = pl.item; if (!it || !pl.crowd) return; const def = this.gun.def, busy = pl.veh || (pl.v.interior && pl.v.interior.active); this.hitAnim = Math.max(0, (this.hitAnim || 0) - dt);
     if (this.dying) { it.clip = 'die'; it.ct = Math.min(1, (2.2 - Math.max(0, this.deadT)) / .9); } else if (busy) it.clip = null;
     else if (this.swing > 0 && def.melee) { it.clip = 'swing'; it.ct = 1 - this.swing / (def.rate * .7); } else if (this.hitAnim > 0) { it.clip = 'hit'; it.ct = 1 - this.hitAnim / .3; } else if (!def.melee) { it.clip = def.id === 'pistol' ? 'aim1' : 'aim2'; it.ct = 0; } else it.clip = null;
+  }
+  /* Pulido 96: arma en primera persona: colgada de la camara (derecha-abajo-delante), centrada al apuntar, con retroceso, vaiven al andar y golpe del cuerpo a cuerpo */
+  fpHand(dt) {
+    const pl = this.pl, h = this.hand; if (!h || this.dying || pl.veh) return; const cam = pl.v.cam, def = WEAPONS[this.cur], V = THREE.Vector3;
+    const r = new V(1, 0, 0).applyQuaternion(cam.quaternion), u = new V(0, 1, 0).applyQuaternion(cam.quaternion), f = new V(0, 0, -1).applyQuaternion(cam.quaternion);
+    const ads = this.aiming && !def.melee ? 1 : 0; this._ads = (this._ads || 0) + (ads - (this._ads || 0)) * Math.min(1, dt * 14); const a = this._ads, walk = pl.item && pl.item.mode === 'walk' ? Math.min(1, (pl.item.sp || 0) / 4) : 0, bt = pl.bobT;
+    let ox = .21 * (1 - a), oy = -.2 + .075 * a, oz = def.id === 'pistol' ? .5 : def.id === 'knife' ? .44 : def.id === 'sword' ? .5 : .38, rx = 0, rz = 0, ry = 0; const rec = this.recoil || 0;
+    ox += Math.sin(bt * .5) * .012 * walk * (1 - a); oy += Math.abs(Math.cos(bt * .5)) * .012 * walk * (1 - a) - rec * .9; oz -= rec * 2.4; rx = rec * 5;
+    if (def.melee) { ox = .24; oy = -.24; if (this.swing > 0) { const t = 1 - this.swing / (def.rate * .7), s = Math.sin(t * Math.PI); if (def.id === 'sword') { ox = .35 - t * .75; oy = -.18 - s * .05; oz = .5 + s * .15; rz = .9 - t * 1.8; rx = -.3; } else { oz += s * .55; oy += s * .04; ox -= s * .12; } } else { rx = .12; ry = -.15; } }
+    h.position.copy(cam.position).addScaledVector(r, ox).addScaledVector(u, oy).addScaledVector(f, oz); h.quaternion.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, Math.PI + ry, rz, 'YXZ'))); h.visible = true;
+    const fl = h.getObjectByName('flash'); if (fl) fl.visible = this.flash > 0;
   }
   updateHand() {
     const pl = this.pl, p = pl.p, busy = pl.veh || (pl.v.interior && pl.v.interior.active) || this.dying; if (this.handId !== this.cur) { this.hand?.removeFromParent(); this.hand = weaponMesh(this.cur); this.grp.add(this.hand); this.handId = this.cur; }

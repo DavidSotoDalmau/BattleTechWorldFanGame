@@ -94,9 +94,12 @@ describe('trozo jugable: Play sobre un mundo real (sin WebGL)', () => {
     const pl = new Play(v, { people: {}, cars: {}, carMeta: {} }); await pl.init(); pl.active = true; const s = w.spawns.player;
     v.keys.KeyW = true; for (let i = 0; i < 600; i++) pl.step(1 / 60);
     expect(Math.hypot(pl.p.x - s.x, pl.p.z - s.z)).toBeGreaterThan(20); expect(Math.abs(pl.p.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.p.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF);
-    expect(Math.hypot(v.cam.position.x - pl.p.x, v.cam.position.z - pl.p.z)).toBeGreaterThan(2); expect(Number.isFinite(v.cam.position.y)).toBe(true);
+    /* Pulido 96: primera persona por defecto: la camara esta en los ojos */
+    expect(pl.fp).toBe(true); expect(Math.hypot(v.cam.position.x - pl.p.x, v.cam.position.z - pl.p.z)).toBeLessThan(.3); expect(v.cam.position.y - pl.p.y).toBeGreaterThan(1.4); expect(v.cam.position.y - pl.p.y).toBeLessThan(1.8); expect(v.cam.near).toBeLessThan(.2);
+    pl.toggleView(); expect(pl.fp).toBe(false); pl.step(1 / 60); expect(Math.hypot(v.cam.position.x - pl.p.x, v.cam.position.z - pl.p.z)).toBeGreaterThan(2); expect(Number.isFinite(v.cam.position.y)).toBe(true);
+    pl.toggleView(); /* vuelve a primera persona */
     /* coche: subir con E, conducir hasta el limite, bajar */
-    pl.vehicles.push({ id: 'prueba', L: 4.5, mesh: new THREE.Mesh(), st: { x: pl.p.x + 2, z: pl.p.z, hd: 0, v: 0, steer: 0 }, y: pl.p.y, pitch: 0, roll: 0 }); expect(pl.nearVeh()).toBeTruthy(); pl.interact(); expect(pl.veh).toBeTruthy();
+    pl.vehicles.push({ id: 'prueba', L: 4.5, mesh: new THREE.Mesh(), st: { x: pl.p.x + 2, z: pl.p.z, hd: 0, v: 0, steer: 0 }, y: pl.p.y, pitch: 0, roll: 0 }); expect(pl.nearVeh()).toBeTruthy(); pl.interact(); expect(pl.veh).toBeTruthy(); pl.step(1 / 60); { const c = pl.veh, d = Math.hypot(v.cam.position.x - c.st.x, v.cam.position.z - c.st.z); expect(d).toBeLessThan(1.2); expect(v.cam.position.y - c.y).toBeGreaterThan(.9); expect(v.cam.position.y - c.y).toBeLessThan(1.8); } /* cabina */
     v.keys.KeyW = true; for (let i = 0; i < 3000; i++) pl.step(1 / 60); expect(Math.abs(pl.veh.st.x - pl.cx)).toBeLessThanOrEqual(SLICE_HALF); expect(Math.abs(pl.veh.st.z - pl.cz)).toBeLessThanOrEqual(SLICE_HALF);
     v.keys.KeyW = false; for (let i = 0; i < 600; i++) { v.keys.KeyS = pl.veh.st.v > .5; pl.step(1 / 60); } pl.interact(); expect(pl.veh).toBeNull(); expect(Math.hypot(pl.p.x - pl.vehicles.at(-1).st.x, pl.p.z - pl.vehicles.at(-1).st.z)).toBeGreaterThan(1.5);
     /* VTOL: subir, volar por el trozo (limitado), no poder bajar en el aire, aterrizar y bajar */
