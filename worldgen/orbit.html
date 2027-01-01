@@ -17,6 +17,7 @@ html,body{margin:0;height:100%;background:#000;color:#dfe6ee;font:13px system-ui
 .it:hover{background:#18212e}.it.on{background:#1d2a3b;border-color:#e0a33a}
 .it i{width:9px;height:9px;border-radius:50%;background:#ffd36a;border:1px solid #000}.it.c1 i{background:#ffb84a}.it.c2 i{background:#9fd3ff}.it.c3 i{background:#c7d3b0}
 .it small{opacity:.7}.it em{font-style:normal;font-size:11px;opacity:.7}
+#opts{display:none;padding:6px 10px 2px;border-top:1px solid #2a3442;max-height:48%;overflow:auto}#opts b{color:#ffd36a}.op{display:grid;grid-template-columns:62px 1fr;gap:2px 6px;padding:5px 0;border-bottom:1px solid #1d2632;font-size:12px}.op.no{opacity:.45}.op span{grid-column:2;opacity:.75}.op .bt{grid-column:1/3;display:flex;gap:5px;flex-wrap:wrap}.op button{background:#1d2a3b;color:#e0a33a;border:1px solid #4a5a70;border-radius:5px;padding:3px 8px;font:12px system-ui;cursor:pointer}.op button:disabled{opacity:.35;cursor:default}
 #go{margin:8px;padding:10px;background:#e0a33a;color:#111;border:0;border-radius:6px;font:700 14px system-ui;cursor:pointer}#go:disabled{opacity:.4;cursor:default}
 #leave{position:fixed;left:12px;bottom:12px;z-index:10;display:none;background:rgba(8,12,20,.85);color:#dfe6ee;border:1px solid #3a4a60;border-radius:6px;padding:7px 12px;cursor:pointer;font:13px system-ui}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
@@ -25,6 +26,7 @@ html,body{margin:0;height:100%;background:#000;color:#dfe6ee;font:13px system-ui
 .lb.c1 i{background:#ffb84a}.lb.c2 i{background:#9fd3ff}.lb.c3 i{background:#c7d3b0}
 #hud{position:fixed;left:12px;bottom:56px;background:rgba(8,12,20,.82);border:1px solid #3a4a60;border-radius:8px;padding:8px 10px;font:12px ui-monospace,monospace;white-space:pre;display:none;z-index:10}
 #hud b{color:#ffd36a}#hud .warn{color:#ff8a6a}
+#thud{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:rgba(8,12,20,.82);border:1px solid #3a4a60;border-radius:8px;padding:8px 14px;font:13px ui-monospace,monospace;text-align:center;display:none;z-index:12;min-width:320px}#thud .pb{height:5px;background:#1b2433;border-radius:3px;margin-top:6px}#thud .pb u{display:block;height:100%;background:#e0a33a;border-radius:3px}#thud .w{color:#ff8a6a}#thud .ar{display:inline-block;color:#ffd36a;font-size:17px;margin-right:6px}
 #lmsg{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(8,12,20,.9);border:1px solid #e0a33a;border-radius:8px;padding:8px 16px;font-size:15px;display:none;z-index:12}
 #lbtn{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:none;gap:8px;z-index:12;flex-wrap:wrap;justify-content:center}
 #lbtn button{background:rgba(8,12,20,.92);color:#e0a33a;border:1px solid #4a5a70;border-radius:6px;padding:7px 12px;font:13px system-ui;cursor:pointer}
@@ -34,8 +36,8 @@ html,body{margin:0;height:100%;background:#000;color:#dfe6ee;font:13px system-ui
 </style></head><body><canvas id="c"></canvas><canvas id="jump"></canvas><div id="flash"></div><div id="labels"></div>
 <div id="cap"><b id="capt"></b><span id="caps"></span></div>
 <div id="info"><b id="iname"></b><div id="idet"></div></div>
-<div id="side"><h3>Elige dónde aterrizar</h3><div id="list"></div><button id="go" disabled>Aterrizar</button></div>
+<div id="side"><h3 id="sideh">Elige dónde aterrizar</h3><div id="list"></div><div id="opts"></div><button id="go" disabled>Aterrizar</button></div>
 <button id="leave">✕ Volver a la nave</button>
-<div id="hud"></div><div id="lmsg"></div><div id="lbtn"><button id="bman">Manual (M)</button><button id="bcam">Cámara (C)</button><button id="bskip">Saltar descenso</button><button id="btake">Reintentar</button><button id="bcancel">Abortar</button></div>
+<div id="hud"></div><div id="thud"></div><div id="lmsg"></div><div id="lbtn"><button id="bman">Manual (M)</button><button id="bcam">Cámara (C)</button><button id="bskip">Saltar descenso</button><button id="btake">Reintentar</button><button id="bcancel">Abortar</button></div>
 <div id="load"><span id="loadt">Preparando el salto…</span><i><u></u></i></div><div id="fade"></div>
 <script type="module" src="/src/mainOrbit.js"></script></body></html>

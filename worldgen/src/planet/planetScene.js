@@ -11,6 +11,7 @@ import { CATS } from './settlements.js';
 import { dirToFace } from './cubesphere.js';
 import { CityEmbed } from './cityEmbed.js';
 import { LandingSession } from './landingView.js';
+import { TravelSession } from './travelView.js';
 
 export const QUALITY = {
   bajo: { K: 1.7, minL: 2, budget: 6, pr: 1, trees: 0, ripple: 0, shadow: false, roads: 3000 },
@@ -46,12 +47,13 @@ export class PlanetViewer {
     // luces de ciudades vistas desde lejos
     { const L = model.settle.list, pos = new Float32Array(L.length * 3), sz = new Float32Array(L.length), SZ = [3000, 1600, 700, 300]; L.forEach((s, i) => { pos[3 * i] = s.dir[0] * (R + s.hc); pos[3 * i + 1] = s.dir[1] * (R + s.hc); pos[3 * i + 2] = s.dir[2] * (R + s.hc); sz[i] = SZ[s.cat] * (s.size === 'metropolis' ? 1.5 : 1); });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1)); g.boundingSphere = new THREE.Sphere(new V3(), R * 2); this.cityLights = new THREE.Points(g, makeCityLightMaterial()); this.cityLights.frustumCulled = false; this.cityLights.renderOrder = 4; this.root.add(this.cityLights); }
-    this.embed = new CityEmbed(this); this.landing = new LandingSession(this); /* Pulido 63 */
+    this.embed = new CityEmbed(this); this.landing = new LandingSession(this); this.travel = new TravelSession(this); /* Pulido 63 / 95 */
     this.setQuality(quality || this.quality); this.camMode('orbit', true); this.setHour(this.hour);
     // niveles bajos de forma sincrona (la esfera completa siempre existe)
     for (let L = 0; L <= 2; L++) { const n = 1 << L; for (let f = 0; f < 6; f++) for (let ix = 0; ix < n; ix++) for (let iy = 0; iy < n; iy++) this.generate(f, L, ix, iy); }
   }
   clear() {
+    if (this.travel) { this.travel.dispose(); this.travel = null; }
     if (this.landing) { this.landing.abort(true); if (this.landing.ship) { this.landing.ship.dispose(); this.landing.smoke.dispose(); this.landing.fire.dispose(); this.landing.root.parent && this.landing.root.parent.remove(this.landing.root); } this.landing = null; } if (this.embed) { this.embed.dispose(); this.embed = null; }
     for (const e of this.entries.values()) this.freeEntry(e); this.entries.clear(); this.reqs.clear(); this.active = [];
     for (const o of ['atmo', 'cityLights']) if (this[o]) { this[o].parent && this[o].parent.remove(this[o]); this[o].geometry.dispose(); this[o].material.dispose(); this[o] = null; }
@@ -79,6 +81,7 @@ export class PlanetViewer {
   /* ---------- camara ---------- */
   camMode(mode, reset) {
     if (mode !== 'landing' && this.landing && this.landing.active) this.landing.abort(true);
+    if (mode !== 'travel' && this.travel && this.travel.active) this.travel.stop(true);
     if (this.mode === 'landing') this.mode = 'fly'; /* la camara parte de donde estaba la nave */
     if (!this.model) { this.mode = mode; return; } const R = this.R;
     if (mode === 'orbit') { if (this.mode === 'fly' || reset) { const p = this.pos, l = p.length() || 1; if (reset) { this.lon = .6; this.lat = .35; this.dist = R * 3.3; } else { this.lon = Math.atan2(p.z, p.x); this.lat = Math.asin(Math.max(-1, Math.min(1, p.y / l))); this.dist = Math.max(l * 1.0, R * 1.3); } } this.mode = 'orbit'; }
@@ -96,6 +99,7 @@ export class PlanetViewer {
   stepCamera(dt) {
     const R = this.R, k = this.keys;
     if (this.mode === 'landing') { this.landing.stepCamera(dt); return; }
+    if (this.mode === 'travel' && this.travel) { this.travel.stepCamera(dt); return; }
     if (this.mode === 'walk') { this.stepWalk(dt); return; }
     if (this.mode === 'orbit') { const p = this.orbitPos(this.pos); const g = this.groundAt(p.clone().normalize()); this.dist = Math.max(this.dist, R + g + 250); this.orbitPos(this.pos); this.alt = this.dist - R - g; this.ground = g;
       const fx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), fy = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0), sp = dt * Math.min(2, Math.max(.05, (this.dist - R) / R)) * .6; this.lon += fx * sp; this.lat = Math.max(-1.45, Math.min(1.45, this.lat + fy * sp)); this.cam.position.set(0, 0, 0);
@@ -113,7 +117,7 @@ export class PlanetViewer {
   wheel(dy) { if (this.mode === 'orbit') { const alt = this.dist - this.R; this.dist = this.R + alt * Math.exp(dy * .0015); this.dist = Math.min(this.dist, this.R * 12); } else this.speedK = Math.max(.05, Math.min(20, this.speedK * Math.exp(-dy * .001))); }
   bind() {
     const cv = this.canvas; let drag = false;
-    addEventListener('keydown', (e) => { if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; this.keys[e.code] = true; if (this.mode === 'walk') { if (e.code === 'KeyT' && !(this.embed.host && this.embed.host.interior && this.embed.host.interior.active)) this.stopWalk(); return; } if (e.code === 'KeyG' && this.mode === 'fly' && this.alt < 900) { this.startWalk(); return; } if (this.landing && this.landing.onKey(e.code)) return; if (e.code === 'KeyF') this.camMode(this.mode === 'orbit' ? 'fly' : 'orbit'); }); addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    addEventListener('keydown', (e) => { if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; this.keys[e.code] = true; if (this.mode === 'walk') { if (e.code === 'KeyT' && !(this.embed.host && this.embed.host.interior && this.embed.host.interior.active)) this.stopWalk(); return; } if (e.code === 'KeyG' && this.mode === 'fly' && this.alt < 900) { this.startWalk(); return; } if (this.travel && this.travel.active) { this.travel.onKey(e.code); return; } if (this.landing && this.landing.onKey(e.code)) return; if (e.code === 'KeyF') this.camMode(this.mode === 'orbit' ? 'fly' : 'orbit'); }); addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     cv.addEventListener('mousedown', (e) => { drag = true; this.dragMoved = 0; }); addEventListener('mouseup', () => { drag = false; });
     addEventListener('mousemove', (e) => { if (document.pointerLockElement === cv) this.look(e.movementX, e.movementY); else if (drag) { this.dragMoved += Math.abs(e.movementX) + Math.abs(e.movementY); this.look(e.movementX, e.movementY); } });
     cv.addEventListener('click', () => { if ((this.mode === 'fly' || this.mode === 'walk') && !this.dragMoved) cv.requestPointerLock && cv.requestPointerLock(); }); cv.addEventListener('wheel', (e) => { e.preventDefault(); this.wheel(e.deltaY); }, { passive: false });

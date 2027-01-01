@@ -77,6 +77,7 @@ function wgUse(kind,id){
 }
 window.addEventListener('message',e=>{
   const d=e.data;if(!WG.on||!WG.fr||e.source!==WG.fr.contentWindow||!d||d.src!=='btcity')return;
+  if(d.bt==='hijack'){if(d.ok&&typeof obAddVeh==='function')obAddVeh('car','robado');return;}
   if(d.bt==='ready'){WG.ready=true;wgSend({bt:'init',seed:wgSeed(),faction:wgFaction(),tod:WG.tod,size:wgSize(),marks:wgMarks()});}
   else if(d.bt==='activate'){WG.paused=true;try{wgUse(String(d.kind),String(d.id));}catch(x){console.warn(x);}}
   else if(d.bt==='slept'){const pr=Math.max(0,Math.min(+d.price||0,S.cb|0));if(pr){S.cb-=pr;save();}WG.tod=String(d.to||WG.tod);try{toast(String(d.name||'Alojamiento')+(pr?' · '+fmt(pr)+' C':' · gratis'));}catch(x){}}

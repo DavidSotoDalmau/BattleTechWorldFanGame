@@ -31,3 +31,17 @@ describe('órbita: planeta de una facción', () => {
   }, 120000);
   it('noEmbed desactiva la ciudad incrustada', () => { expect(embeds({ cat: 0 })).toBe(true); expect(embeds({ cat: 0, noEmbed: true })).toBe(false); });
 });
+
+import { travelOptions, RENT_MIN } from '../src/orbitProtocol.js';
+describe('órbita: opciones de viaje', () => {
+  const A = { dir: [1, 0, 0], cont: 1, coastal: true, cat: 0 }, B = { dir: [Math.cos(.05), Math.sin(.05), 0], cont: 1, coastal: true, cat: 2 }, C = { dir: [0, 1, 0], cont: 2, coastal: false, cat: 1 };
+  const by = (o) => Object.fromEntries(o.map((x) => [x.mode, x]));
+  it('mismo continente: a pie siempre, mech solo con mechs, coche alquilable/comprable, barco costero', () => {
+    const o = by(travelOptions(A, B, { vehicles: [], funds: 1000, R: 120000 })); expect(o.walk.ok).toBe(true); expect(o.mech.ok).toBe(false); expect(o.car.choices.map((c) => c.src)).toEqual(['rent', 'buy']); expect(o.car.choices[0].cost).toBeGreaterThanOrEqual(RENT_MIN); expect(o.car.choices[1].afford).toBe(false); expect(o.boat.ok).toBe(true); expect(o.vtol.ok).toBe(true); expect(by(travelOptions(B, A, { funds: 1e6, R: 120000 })).vtol.ok).toBe(false);
+    const p = by(travelOptions(A, B, { vehicles: [{ type: 'mech' }, { type: 'car' }, { type: 'vtol' }], R: 120000 })); expect(p.mech.ok && p.car.choices[0]).toMatchObject({ src: 'own', cost: 0 }); expect(p.vtol.choices[0].src).toBe('own'); expect(p.walk.days).toBeGreaterThan(p.car.days - 1);
+  });
+  it('otro continente: solo VTOL (y barco si ambos son costeros)', () => {
+    const o = by(travelOptions(A, C, { funds: 1e6, R: 120000 })); expect(o.walk.ok || o.mech.ok || o.car.ok).toBe(false); expect(o.walk.reason).toBe('otro continente'); expect(o.vtol.ok).toBe(true); expect(o.boat.ok).toBe(false);
+  });
+  it('parseIn travel', () => { const t = parseIn({ bt: 'travel', sys: 's', from: 4, vehicles: [{ type: 'car', src: 'robado' }, { type: 'moto' }], funds: 500.7 }); expect(t.bt).toBe('travel'); expect(t.from).toBe(4); expect(t.vehicles).toEqual([{ type: 'car', src: 'robado' }]); expect(t.funds).toBe(500); expect(t.jump).toBe(false); });
+});
