@@ -8,6 +8,7 @@ import { enemyStats, enemyDamage, playerDamage, damageToPlayer, xpReward, threat
 import { makeTerminal, hack, runAction, TERMINAL_KINDS } from './terminal.js';
 import { ITEMS, SHOP_STOCK, price, sellPrice, canBuy, buy, sell, equip, give, useMedkit, discount } from './items.js';
 import { rollLoot, search, take } from './loot.js';
+import { saveGame } from './save.js';
 import { InteriorFight } from './interiorPlay.js';
 import { newGuard, detectStep, visibility, noise, STATE } from './stealth.js';
 
@@ -25,10 +26,11 @@ const css = `.rp{position:fixed;font:13px system-ui,sans-serif;color:#dfe6ee;z-i
 
 const SHOP_GEAR = (id) => ['armor', 'tool', 'suit', 'tool2'].includes(ITEMS[id].kind);
 export class RpgSession {
-  constructor(play, ch = new Character(), { levelPerMeters = 28, seed = 1 } = {}) {
+  constructor(play, ch = new Character(), { levelPerMeters = 28, seed = 1, faction = 'marik', opened = [], storage = null } = {}) {
+    this.faction = faction; this.storage = storage; this.saveT = 0;
     this.play = play; this.ch = ch; this.foot = play.foot; this.v = play.v; this.now = 0; this.terms = []; this.tags = []; this.alarm = 0; this.seed = seed; this.lpm = levelPerMeters; this.open = null; this.t = 0;
     let s = seed >>> 0 || 1; this.rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-    this.buildDom(); this.patch(); this.syncHp(true); this.populate(); this.ifight = new InteriorFight(this); this.hud();
+    this.buildDom(); this.patch(); this.syncHp(true); this.populate(); this.ifight = new InteriorFight(this); this.restore(opened); this.hud();
     this._k = (e) => { if (!play.active) return; if (e.code === 'Tab') { e.preventDefault(); this.toggleSheet(); } if (e.code === 'Escape' && this.open) this.close(); if (e.code === 'KeyQ' && !this.open && !(this.v.interior && this.v.interior.active)) this.medkit(); };
     addEventListener('keydown', this._k);
   }
@@ -64,14 +66,20 @@ export class RpgSession {
   nearCorpse() { const p = this.play.p; let best = null, bd = 2.3; for (const e of this.foot.enemies) if (e.dead && e.loot && !e.loot.taken) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; best = e; } } return best; }
   /* efectos de objetos sobre el motor FPS */
   fx() { const f = this.foot; return { unlockWeapon: (id) => { f.unlock ? f.unlock(id, 60) : f.owned.add(id); this.toast(ITEMS[id] ? ITEMS[id].name : id); }, ammo: (n) => { for (const id of f.owned) if (f.guns[id] && !f.guns[id].def.melee) f.guns[id].addAmmo(f.guns[id].def.mag * 2 * n); } }; }
-  vestSync() { this.vest = this.ch.vest; }
+  /* guardado: al cambiar algo importante y cada 20 s */
+  save() { if (this.storage) saveGame(this.storage, { ch: this.ch, faction: this.faction, seed: this.seed, terms: this.terms }); }
+  restore(opened) {
+    for (const f of this.ch.flags) if (typeof f === 'string' && f.startsWith('w:')) this.fx().unlockWeapon(f.slice(2)); this.foot.maxHp = this.ch.maxHp; this.foot.hp = Math.max(1, this.ch.hp);
+    for (const t of this.terms) if (opened.includes(t.id)) { t.state = 'open'; t.loot = 0; } this.vestSync();
+  }
+  vestSync() { this.save(); this.vest = this.ch.vest; }
   medkit() { const n = useMedkit(this.ch); if (!n) { this.toast(this.ch.inv.botiquin ? 'Ya tienes la vida al máximo' : 'No te quedan botiquines'); return; } this.foot.hp = this.ch.hp; this.toast(`+${n} de vida (botiquín)`); this.hud(); }
   guards() { return this.foot.enemies.filter((e) => !e.dead && e.guard).map((e) => { e.guard.x = e.x; e.guard.z = e.z; e.guard.hd = e.hd; return e.guard; }); }
   kill(e) {
     const xp = xpReward(e.kind, e.level || 1, this.ch.level); this.gainXp(xp); if (!this.levelUp) this.toast(`+${xp} XP · ${e.k.label} nv ${e.level || 1}`);
   }
   /* unica puerta de entrada de XP: al subir de nivel sincroniza la vida del jugador (curada del todo) con el motor de combate */
-  gainXp(n) { const ch = this.ch, ups = ch.addXp(n); this.levelUp = ups.length > 0; if (ups.length) { this.foot.maxHp = ch.maxHp; this.foot.hp = ch.hp; this.toast(`¡Nivel ${ch.level}! Pulsa Tab: tienes puntos por gastar`); } this.hud(); return ups; }
+  gainXp(n) { const ch = this.ch, ups = ch.addXp(n); this.save(); this.levelUp = ups.length > 0; if (ups.length) { this.foot.maxHp = ch.maxHp; this.foot.hp = ch.hp; this.toast(`¡Nivel ${ch.level}! Pulsa Tab: tienes puntos por gastar`); } this.hud(); return ups; }
   syncHp(init) { const f = this.foot; if (init) { f.maxHp = this.ch.maxHp; f.hp = this.ch.hp; } else this.ch.hp = f.hp; }
   /* ---------- mundo: guardias con nivel de zona y terminales ---------- */
   populate() {
@@ -99,7 +107,7 @@ export class RpgSession {
   interact() { if (this.open) { this.close(); return true; } const t = this.near(); if (t) { this.showTerm(t); return true; } const c = this.nearCorpse(); if (c) return this.lootBody(c); if (this.vendorNear()) { this.showShop(); return true; } return false; }
   /* ---------- por fotograma ---------- */
   update(dt) {
-    this.t += dt; this.now += dt; const icx = this.v.interior;
+    this.t += dt; this.now += dt; if ((this.saveT += dt) > 20) { this.saveT = 0; this.save(); } const icx = this.v.interior;
     if (icx && icx.active) { this.ifight.update(dt); this.syncHp(false); this.interiorHud(); this.hud(); this.tagsUpdate(); const nc = this.ifight.nearCorpse(); if (nc && !this.open) this.hint(`E · Registrar cadáver de ${nc.k.label} nv ${nc.level || 1}`); if (this.msgT > 0 && (this.msgT -= dt) <= 0) this.el.msg.style.display = 'none'; return; }
     const pl = this.play, p = pl.p, f = this.foot, ch = this.ch; this.syncHp(false);
     const k = pl.v.keys || {}, mov = Math.hypot(p.vx || 0, p.vz || 0), night = this.v.todKey === 'night' ? .3 : this.v.todKey === 'sunset' ? .7 : 1;

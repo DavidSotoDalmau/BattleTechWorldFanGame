@@ -48,7 +48,8 @@ export class InteriorFight {
     for (const e of this.list) { this._cur = e; const near = Math.abs(e.floorK - w.k) <= 1;
       if (!e.dead && near) { const g = e.guard; if (g && g.state !== STATE.ALERT) { g.x = e.x; g.z = e.z; g.hd = e.hd; rpg.detect(e, pl, vis, dt, blockedSeg({ x: e.x, z: e.z }, { x: w.x, z: w.z }, this.boxesAt(e.floorK))); }
         e.step(dt, pl, env); } else if (e.dead) e.step(dt, pl, env);
-      const m = e.mesh; if (!m) continue; m.visible = ic.storeys.has(e.floorK) && (!e.dead || e.deadT < 9); m.position.set(e.x, e.y, e.z); m.rotation.y = e.hd; if (e.dead) { const t = Math.min(1, e.deadT / .45); m.rotation.x = -Math.PI / 2 * t * t; m.position.y = e.y + .2 * t; } }
+      const m = e.mesh; if (!m) continue; m.visible = ic.storeys.has(e.floorK) && (!e.dead || e.deadT < 9); m.position.set(e.x, e.y, e.z); m.rotation.y = e.hd; const ud = m.userData; if (ud && ud.legL && !e.dead) { const sw = Math.sin(this.rpg.t * 9 + e.x) * (e.speed > .3 ? .7 : 0); ud.legL.rotation.x = sw; ud.legR.rotation.x = -sw; if (!e.k.ranged) { ud.armL.rotation.x = -sw; ud.armR.rotation.x = sw; } else ud.armL.rotation.x = -sw * .4; }
+      if (e.dead) { const t = Math.min(1, e.deadT / .45); m.rotation.x = -Math.PI / 2 * t * t; m.position.y = e.y + .2 * t; } }
     if (f.hp <= 0) { this.clear(); ic.exitNow(); }
   }
   /* disparo o golpe desde la camara. Rayos en el marco local del edificio */

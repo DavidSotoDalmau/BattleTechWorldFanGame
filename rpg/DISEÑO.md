@@ -72,5 +72,7 @@ Implementado y probado (`rpg/tests`, 23 tests):
 - **Equipo:** chalecos (−15/−30/−45 % de daño), decks de intrusión (+2/+4 Informática), trajes de sigilo (+2/+4 Sigilo), ganzúas (+2 Cerrajería). Armas de la tienda: escopeta, fusil, katana. **Q = botiquín** (40 de vida +8 % por rango de Medicina).
 - **Combate en interiores (`interiorPlay.js`):** al entrar en un edificio *hostil* (almacén, fábrica, búnker, hangar, centro de investigación, terminal…) aparecen 1-5 guardias (1 por ~150 m² de planta) en salas lejos de la entrada, con nivel de zona +1. Paredes y muebles altos tapan vista y tiros; IA de worldgen con colisión de muros, sigilo igual que fuera (ruido de disparo a 30 m) y botín. Clic = disparo/golpe, R recarga, 1-5 arma. Morir dentro te saca del edificio y reaparece como fuera.
 
+- **Guardado (`save.js`):** personaje, equipo, armas, terminales abiertos, facción y semilla en `localStorage` (al cambiar algo y cada 20 s). "Continuar" en el menú; "Borrar partida guardada". Los guardias de interior mueven piernas y brazos al andar.
+
 ## 9. Pendiente
-Misiones de varias vías con tablón, diálogos (Persuasión), cerrajería en interiores, equipo en las tiendas de los edificios (dependientes de worldgen), guardias que patrullan dentro, reputación, guardado, PNJ amistosos, persecución entre distritos, dificultad de zonas por facción. **Sin verificar visualmente** (regla del proyecto: sin capturas).
+Misiones de varias vías con tablón, diálogos (Persuasión), cerrajería en interiores, equipo en las tiendas de los edificios (dependientes de worldgen), guardias que patrullan dentro, reputación, PNJ amistosos, persecución entre distritos, dificultad de zonas por facción. **Sin verificar visualmente** (regla del proyecto: sin capturas).
