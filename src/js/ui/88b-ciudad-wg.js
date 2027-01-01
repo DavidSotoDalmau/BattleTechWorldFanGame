@@ -15,6 +15,7 @@ function wgOk(){
 /* ¿hay ciudad realista disponible (aunque el jugador la haya desactivado)? */
 function wgCan(){const v=wgPref();try{localStorage.removeItem('bt_wgcity');}catch(e){}const ok=wgOk();try{if(v!==null)localStorage.setItem('bt_wgcity',v);}catch(e){}return ok;}
 function wgFaction(){
+  const st=(S.site&&S.site.sys===S.loc)?S.site:null;if(st&&WG_ALL.indexOf(st.faction)>=0)return st.faction; /* la ciudad elegida en órbita hereda la facción de su planeta */
   const cap=(typeof CAPS!=='undefined')&&CAPS[S.loc];if(cap&&WG_FAC[cap.th])return WG_FAC[cap.th];
   let o=null;try{o=OWN(S.loc);}catch(e){}return WG_FAC[o]||WG_ALL[cfPlaceSeed('f'+S.loc)%WG_ALL.length];
 }

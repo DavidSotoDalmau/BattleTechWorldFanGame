@@ -1254,6 +1254,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   E("window.dispatchEvent(new MessageEvent('message',{data:{bt:'landed',src:'btorbit',site:{id:7,name:'Puerto Prueba',cat:1,catLabel:'Ciudad mediana',size:'medium',seed:4242,faction:'davion'}},source:OB.fr.contentWindow}))");
   ok(E("!OB.on&&__obcb===1&&S.site.sys==='newavalon'&&S.site.size==='medium'&&S.site.seed===4242&&obHasSite()"),'órbita: al aterrizar guarda el sitio y continúa');
   ok(E("wgSize()")==='medium'&&E("wgSeed()")===4242,'órbita: la ciudad usa el tamaño y la semilla del sitio');
+  E("S.site.faction='kurita'");ok(E("wgFaction()")==='kurita','órbita: la ciudad hereda la facción del sitio elegido');E("S.site.faction='davion'");
   E("S.loc='luthien'");ok(E("obHasSite()")===false&&E("wgSize()")==='small'&&E("wgSeed()")!==4242,'órbita: otro sistema = otro sitio (por defecto como antes)');
   E("S.loc='newavalon';obStart(false);window.dispatchEvent(new MessageEvent('message',{data:{bt:'leave',src:'btorbit'},source:OB.fr.contentWindow}))");ok(E("!OB.on"),'órbita: «volver a la nave» la cierra');
   E("window.BT_ORBIT_HTML='x'.repeat(200000);S.loc='newavalon';S.site=null;S.out=null;S.cityDay=-1;window.__d0=S.day;ACT.city()");
