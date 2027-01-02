@@ -17,11 +17,11 @@ const sv = loadGame(localStorage); if (sv) { $('cont').style.display = 'block'; 
 async function start(resume) {
   $('start').style.display = 'none'; $('gen').style.display = 'grid'; await new Promise((r) => setTimeout(r, 30));
   rpg?.dispose(); play?.dispose(); v.noCrowd = true;
-  if (resume && resume.faction) { fs.value = resume.faction; $('seed').value = resume.seed; }
-  const seed = Math.floor(+$('seed').value) || 1, w = generateWorld(seed, fs.value, { citySize: 'small', airfield: false, sea: false, river: 'auto' }); window.world = w;
+  if (resume && resume.faction) { fs.value = resume.faction; $('seed').value = resume.seed; if (resume.size) $('size').value = resume.size; }
+  const seed = Math.floor(+$('seed').value) || 1, w = generateWorld(seed, fs.value, { citySize: $('size').value, airfield: false, sea: false, river: 'auto' }); window.world = w;
   v.load(w, 'none'); v.setTod('noon'); v.setQuality('high'); v.setCamera('walk', true); v.mode = 'play';
-  play = new Play(v, { people: PLAY_PEOPLE, cars: PLAY_CARS, carMeta: PLAY_CAR_META, faction: fs.value, person: 'mechanic', missions: false }); window.play = play; await play.init();
-  const ch = resume ? Character.from(resume.ch) : fromBuild($('build').value, $('name').value || 'Mercenario'); rpg = new RpgSession(play, ch, { seed, faction: fs.value, opened: resume ? resume.open : [], storage: localStorage }); rpg.save(); window.rpg = rpg;
+  play = new Play(v, { people: PLAY_PEOPLE, cars: PLAY_CARS, carMeta: PLAY_CAR_META, faction: fs.value, person: 'mechanic', missions: false, whole: true }); window.play = play; await play.init();
+  const ch = resume ? Character.from(resume.ch) : fromBuild($('build').value, $('name').value || 'Mercenario'); rpg = new RpgSession(play, ch, { seed, faction: fs.value, size: $('size').value, opened: resume ? resume.open : [], storage: localStorage }); rpg.save(); window.rpg = rpg;
   if (!v._rpgWrapped) { v._rpgWrapped = true; const orig = v.step.bind(v); v.step = (dt) => { if (play && play.active && !(v.interior && v.interior.active)) { play.resumeFromInterior && play.resumeFromInterior(); if (!rpg.open) play.step(dt); rpg.update(dt); } else { orig(dt); rpg.update(dt); } }; }
   play.active = true; $('gen').style.display = 'none'; $('c').requestPointerLock?.();
 }

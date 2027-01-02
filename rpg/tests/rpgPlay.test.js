@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import * as THREE from 'three';
+import { generateWorld } from '../../worldgen/src/world.js';
 import { Enemy } from '../../worldgen/src/play/enemies.js';
 import { RpgSession } from '../src/rpgPlay.js';
 import { buy } from '../src/items.js';
@@ -11,23 +12,27 @@ import { ENEMY_BASE } from '../src/combat.js';
 const el = () => ({ style: {}, innerHTML: '', textContent: '', className: '', appendChild() {}, remove() {}, querySelector: () => el(), querySelectorAll: () => [], children: [] });
 globalThis.document = { createElement: el, head: el(), body: el(), exitPointerLock() {} }; globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {}; globalThis.innerWidth = 800; globalThis.innerHeight = 600;
 
+const WORLD = generateWorld(7, 'davion', { citySize: 'small', airfield: false, sea: false });
 function fake() {
-  const foot = { enemies: [], hp: 100, maxHp: 100, nextId: 1, sfx: { shot() { foot.shots++; } }, shots: 0, gun: { def: { melee: false } }, env: { los: () => false },
+  const foot = { enemies: [], owned: new Set(['pistol']), guns: {}, release() {}, hp: 100, maxHp: 100, nextId: 1, sfx: { shot() { foot.shots++; } }, shots: 0, gun: { def: { melee: false } }, env: { los: () => false },
     spawn(kind, x, z, tag) { const e = new Enemy(kind, x, 0, z, 'e' + foot.nextId++); e.tag = tag; foot.enemies.push(e); return e; },
     hurt(d) { foot.hp = Math.max(0, foot.hp - d); } };
-  const play = { foot, p: { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, active: true, skill: 3, gateE: null, v: { world: { spawns: { player: { x: 0, z: 0 } } }, collide() {}, scene: { add() {} }, cam: new THREE.PerspectiveCamera(), keys: {}, todKey: 'noon' }, findSite: (c, from) => ({ x: from, z: 5 }), ground: () => 0, say() {} };
+  const play = { foot, p: { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, active: true, skill: 3, gateE: null, v: { world: WORLD, collide() {}, scene: { add() {} }, cam: new THREE.PerspectiveCamera(), keys: {}, todKey: 'noon' }, findSite: (c, from) => ({ x: from, z: 5 }), ground: () => 0, say() {} };
   play.onEnemyKilled = null; return play;
 }
 let play, rpg;
 beforeEach(() => { play = fake(); rpg = new RpgSession(play, fromBuild('hacker', 'T'), { seed: 3 }); });
 
 describe('RpgSession (con worldgen simulado)', () => {
-  it('puebla guardias con nivel creciente con la distancia y 3 terminales', () => {
-    const es = play.foot.enemies; expect(es.length).toBe(8); expect(rpg.terms.length).toBe(3);
-    const far = es.filter((e) => Math.hypot(e.x, e.z) > 90), near = es.filter((e) => Math.hypot(e.x, e.z) < 55);
-    expect(Math.min(...far.map((e) => e.level))).toBeGreaterThanOrEqual(Math.max(...near.map((e) => e.level)) - 1);
-    for (const e of es) { expect(e.level).toBeGreaterThanOrEqual(1); expect(e.maxHp).toBeGreaterThanOrEqual(ENEMY_BASE[e.kind]); }
+  it('toda la ciudad: puestos por todos los distritos, aparecen por cercanía y se retiran al alejarte', () => {
+    expect(rpg.posts.length).toBeGreaterThan(20); expect(rpg.terms.length).toBeGreaterThan(5); expect(rpg.vendors.length).toBeGreaterThan(1);
+    const live = () => play.foot.enemies.filter((e) => e.post && !e.dead); const n0 = live().length; expect(n0).toBeGreaterThan(0); expect(n0).toBeLessThan(rpg.posts.length);
+    for (const e of live()) { expect(e.level).toBeGreaterThanOrEqual(1); expect(e.level).toBeLessThanOrEqual(25); expect(e.maxHp).toBeGreaterThanOrEqual(ENEMY_BASE[e.kind]); }
+    const far = rpg.posts.find((q) => !q.e && Math.hypot(q.x, q.z) > 150); play.p.x = far.x; play.p.z = far.z; rpg.stream(1); expect(far.e).toBeTruthy();
+    play.p.x = far.x + 400; rpg.stream(1); expect(far.e).toBe(null); expect(far.killed).toBe(false);
+    play.p.x = far.x; rpg.stream(1); const e = far.e; expect(e).toBeTruthy(); e.hit(1e9); rpg.kill(e); expect(far.killed).toBe(true); play.p.x = far.x + 400; rpg.stream(1); play.p.x = far.x; rpg.stream(1); expect(far.e).toBe(e);
   });
+  it('la zona actual y el mapa funcionan', () => { rpg.zone = rpg.zoneHere(0, 0); expect(rpg.zone && rpg.zone.level).toBeGreaterThan(0); expect(rpg.levelAt(0, 0)).toBe(rpg.zone.level); expect(() => rpg.drawMap()).not.toThrow(); });
   it('un enemigo de nivel alto aguanta mas disparos que uno de nivel 1', () => {
     const lo = play.foot.spawn('trooper', 50, 0, 'x'), hi = play.foot.spawn('trooper', 50, 0, 'x'); rpg.level(lo, 1); rpg.level(hi, 12);
     const shots = (e) => { let n = 0; while (!e.dead && n < 500) { e.hit(18); n++; } return n; };
@@ -59,7 +64,7 @@ describe('botin, armero y combate interior', () => {
     e.deadT = 8; e.step(5, play.p, {}); expect(e.deadT).toBeGreaterThan(9);
   });
   it('el armero abre la tienda con E y el chaleco comprado reduce el dano', () => {
-    play.p.x = rpg.vendor.x - 2; play.p.z = rpg.vendor.z; for (const e of play.foot.enemies) e.loot = { taken: true }; expect(rpg.vendorNear()).toBe(true); expect(play.gateE()).toBe(true); expect(rpg.open).toBe('shop'); rpg.close();
+    play.p.x = rpg.vendors[0].x - 2; play.p.z = rpg.vendors[0].z; for (const e of play.foot.enemies) e.loot = { taken: true }; expect(rpg.vendorNear()).toBeTruthy(); expect(play.gateE()).toBe(true); expect(rpg.open).toBe('shop'); rpg.close();
     const a = play.foot.hp; play.foot.hurt(10, { level: 3 }); const d0 = a - play.foot.hp; rpg.ch.cb = 9999; buy(rpg.ch, 'chaleco1'); rpg.vestSync(); const b = play.foot.hp; play.foot.hurt(10, { level: 3 }); expect(b - play.foot.hp).toBeLessThan(d0);
   });
   it('Q usa un botiquin y cura', () => { play.foot.hp = 20; rpg.ch.hp = 20; rpg.ch.inv.botiquin = 1; rpg.medkit(); expect(play.foot.hp).toBeGreaterThan(50); });

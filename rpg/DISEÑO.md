@@ -74,5 +74,12 @@ Implementado y probado (`rpg/tests`, 23 tests):
 
 - **Guardado (`save.js`):** personaje, equipo, armas, terminales abiertos, facción y semilla en `localStorage` (al cambiar algo y cada 20 s). "Continuar" en el menú; "Borrar partida guardada". Los guardias de interior mueven piernas y brazos al andar.
 
+## 8c. Toda la ciudad (v0.3)
+- El modo jugable ya no es el trozo de 300×300 m: se juega en **toda la ciudad** (pequeña 900 m, mediana 1300 m o grande 1800 m).
+- **Niveles por distrito (`cityPlan.js`):** base del tipo (residencial bajo 1, residencial alto 2, comercial/cultural 2, histórico 3, industrial 4, espaciopuerto 5, gobierno 6, militar 8) **+ hasta 4 con la distancia al punto de partida**. Los distritos más duros tienen más guardias, más soldados y grupos de 2.
+- **Puestos de guardia** repartidos por todos los distritos (decenas); aparecen al acercarte (< 130 m) y se retiran si siguen tranquilos a > 210 m; los muertos no vuelven. Máximo 45 vivos a la vez.
+- **Terminales** por distrito según su tipo (gobierno: seguridad/correo/banco; industrial: puerta/seguridad; comercial: banco; militar: seguridad) con seguridad según el nivel de la zona; **armeros** en comercial y espaciopuerto (+ uno junto al inicio).
+- **Mapa (M):** distritos coloreados por amenaza respecto a tu nivel, armeros ($), terminales y tu posición. El HUD muestra la zona y su nivel. Los guardias de los interiores heredan el nivel de su distrito (+1).
+
 ## 9. Pendiente
 Misiones de varias vías con tablón, diálogos (Persuasión), cerrajería en interiores, equipo en las tiendas de los edificios (dependientes de worldgen), guardias que patrullan dentro, reputación, PNJ amistosos, persecución entre distritos, dificultad de zonas por facción. **Sin verificar visualmente** (regla del proyecto: sin capturas).

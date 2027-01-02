@@ -6,8 +6,8 @@
 #box select,#box input,#box button{background:#151c26;color:#dfe6ee;border:1px solid #2f3b4c;border-radius:5px;padding:6px 8px;font:inherit}#box button{cursor:pointer;background:#e0a33a;color:#111;font-weight:700}
 #gen{position:fixed;inset:0;display:none;place-items:center;background:rgba(5,8,12,.8);font-size:18px;color:#ffd36a;z-index:31}</style></head><body>
 <canvas id="c"></canvas>
-<div id="start"><div id="box"><h2>RPG · ciudad jugable</h2><p>Primera persona. Tus habilidades abren el mundo: <b>Informática</b> abre terminales, <b>Sigilo</b> te deja pasar ante los guardias. Los enemigos tienen nivel: cuanto más alto, más cuesta matarlos. <b>Tab</b> ficha · <b>E</b> usar · <b>Ctrl/C</b> agacharse.</p>
+<div id="start"><div id="box"><h2>RPG · ciudad jugable</h2><p>Primera persona. Tus habilidades abren el mundo: <b>Informática</b> abre terminales, <b>Sigilo</b> te deja pasar ante los guardias. Los enemigos tienen nivel: cuanto más alto, más cuesta matarlos. <b>Tab</b> ficha · <b>E</b> usar · <b>Ctrl/C</b> agacharse · <b>M</b> mapa · <b>Q</b> botiquín. Toda la ciudad es jugable.</p>
 <label>Clase<select id="build"><option value="hacker">Hacker</option><option value="infiltrado">Infiltrado</option><option value="soldado">Soldado</option><option value="negociador">Negociador</option></select></label>
-<label>Nombre<input id="name" value="Mercenario"></label><label>Facción<select id="faction"></select></label><label>Semilla<input id="seed" type="number" value="7"></label>
+<label>Nombre<input id="name" value="Mercenario"></label><label>Facción<select id="faction"></select></label><label>Tamaño<select id="size"><option value="small">Pequeña (900 m)</option><option value="medium" selected>Mediana (1300 m)</option><option value="large">Grande (1800 m)</option></select></label><label>Semilla<input id="seed" type="number" value="7"></label>
 <button id="go">Partida nueva</button><button id="cont" style="display:none"></button><button id="wipe" style="display:none;background:#2a1717;color:#f0a0a0">Borrar partida guardada</button></div></div><div id="gen">Generando ciudad…</div>
 <script type="module" src="./main.js"></script></body></html>

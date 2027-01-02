@@ -8,6 +8,7 @@ import { enemyStats, enemyDamage, playerDamage, damageToPlayer, xpReward, threat
 import { makeTerminal, hack, runAction, TERMINAL_KINDS } from './terminal.js';
 import { ITEMS, SHOP_STOCK, price, sellPrice, canBuy, buy, sell, equip, give, useMedkit, discount } from './items.js';
 import { rollLoot, search, take } from './loot.js';
+import { planCity, zoneAt } from './cityPlan.js';
 import { saveGame } from './save.js';
 import { InteriorFight } from './interiorPlay.js';
 import { newGuard, detectStep, visibility, noise, STATE } from './stealth.js';
@@ -22,16 +23,17 @@ const css = `.rp{position:fixed;font:13px system-ui,sans-serif;color:#dfe6ee;z-i
 #rpSheet{width:560px}#rpTerm{width:380px}#rpShop{width:520px}#rpSheet h3,#rpTerm h3{margin:0 0 8px;color:#e0a33a}
 .rpRow{display:grid;grid-template-columns:1fr 34px 26px;gap:6px;align-items:center;padding:2px 0}.rpRow small{color:#8fa1b5;grid-column:1}
 .rpBtn{background:#151c26;color:#dfe6ee;border:1px solid #2f3b4c;border-radius:5px;padding:5px 9px;cursor:pointer;font:inherit;margin:2px 3px 2px 0}.rpBtn:disabled{opacity:.35;cursor:default}.rpBtn:hover:not(:disabled){border-color:#e0a33a}
+.rpMap{}#rpMap{right:14px;top:14px;display:none;background:rgba(8,12,18,.85);border:1px solid #2a3442;border-radius:8px;padding:6px}#rpMap canvas{display:block}#rpMap small{color:#8fa1b5}
 .rpCols{display:grid;grid-template-columns:1fr 1fr;gap:18px}`;
 
 const SHOP_GEAR = (id) => ['armor', 'tool', 'suit', 'tool2'].includes(ITEMS[id].kind);
 export class RpgSession {
-  constructor(play, ch = new Character(), { levelPerMeters = 28, seed = 1, faction = 'marik', opened = [], storage = null } = {}) {
-    this.faction = faction; this.storage = storage; this.saveT = 0;
+  constructor(play, ch = new Character(), { levelPerMeters = 28, seed = 1, faction = 'marik', size = 'medium', opened = [], storage = null } = {}) {
+    this.faction = faction; this.size = size; this.storage = storage; this.saveT = 0;
     this.play = play; this.ch = ch; this.foot = play.foot; this.v = play.v; this.now = 0; this.terms = []; this.tags = []; this.alarm = 0; this.seed = seed; this.lpm = levelPerMeters; this.open = null; this.t = 0;
     let s = seed >>> 0 || 1; this.rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
     this.buildDom(); this.patch(); this.syncHp(true); this.populate(); this.ifight = new InteriorFight(this); this.restore(opened); this.hud();
-    this._k = (e) => { if (!play.active) return; if (e.code === 'Tab') { e.preventDefault(); this.toggleSheet(); } if (e.code === 'Escape' && this.open) this.close(); if (e.code === 'KeyQ' && !this.open && !(this.v.interior && this.v.interior.active)) this.medkit(); };
+    this._k = (e) => { if (!play.active) return; if (e.code === 'Tab') { e.preventDefault(); this.toggleSheet(); } if (e.code === 'Escape' && this.open) this.close(); if (e.code === 'KeyM') this.toggleMap(); if (e.code === 'KeyQ' && !this.open && !(this.v.interior && this.v.interior.active)) this.medkit(); };
     addEventListener('keydown', this._k);
   }
   /* ---------- enganche con worldgen ---------- */
@@ -67,7 +69,7 @@ export class RpgSession {
   /* efectos de objetos sobre el motor FPS */
   fx() { const f = this.foot; return { unlockWeapon: (id) => { f.unlock ? f.unlock(id, 60) : f.owned.add(id); this.toast(ITEMS[id] ? ITEMS[id].name : id); }, ammo: (n) => { for (const id of f.owned) if (f.guns[id] && !f.guns[id].def.melee) f.guns[id].addAmmo(f.guns[id].def.mag * 2 * n); } }; }
   /* guardado: al cambiar algo importante y cada 20 s */
-  save() { if (this.storage) saveGame(this.storage, { ch: this.ch, faction: this.faction, seed: this.seed, terms: this.terms }); }
+  save() { if (this.storage) saveGame(this.storage, { ch: this.ch, faction: this.faction, seed: this.seed, size: this.size, terms: this.terms }); }
   restore(opened) {
     for (const f of this.ch.flags) if (typeof f === 'string' && f.startsWith('w:')) this.fx().unlockWeapon(f.slice(2)); this.foot.maxHp = this.ch.maxHp; this.foot.hp = Math.max(1, this.ch.hp);
     for (const t of this.terms) if (opened.includes(t.id)) { t.state = 'open'; t.loot = 0; } this.vestSync();
@@ -76,21 +78,32 @@ export class RpgSession {
   medkit() { const n = useMedkit(this.ch); if (!n) { this.toast(this.ch.inv.botiquin ? 'Ya tienes la vida al máximo' : 'No te quedan botiquines'); return; } this.foot.hp = this.ch.hp; this.toast(`+${n} de vida (botiquín)`); this.hud(); }
   guards() { return this.foot.enemies.filter((e) => !e.dead && e.guard).map((e) => { e.guard.x = e.x; e.guard.z = e.z; e.guard.hd = e.hd; return e.guard; }); }
   kill(e) {
+    if (e.post) e.post.killed = true;
     const xp = xpReward(e.kind, e.level || 1, this.ch.level); this.gainXp(xp); if (!this.levelUp) this.toast(`+${xp} XP · ${e.k.label} nv ${e.level || 1}`);
   }
   /* unica puerta de entrada de XP: al subir de nivel sincroniza la vida del jugador (curada del todo) con el motor de combate */
   gainXp(n) { const ch = this.ch, ups = ch.addXp(n); this.save(); this.levelUp = ups.length > 0; if (ups.length) { this.foot.maxHp = ch.maxHp; this.foot.hp = ch.hp; this.toast(`¡Nivel ${ch.level}! Pulsa Tab: tienes puntos por gastar`); } this.hud(); return ups; }
   syncHp(init) { const f = this.foot; if (init) { f.maxHp = this.ch.maxHp; f.hp = this.ch.hp; } else this.ch.hp = f.hp; }
   /* ---------- mundo: guardias con nivel de zona y terminales ---------- */
+  /* toda la ciudad: guardias por distrito (aparecen/desaparecen por cercanía), terminales y armeros en cada zona + un puesto de inicio */
   populate() {
-    const pl = this.play, w = this.v.world, s = w.spawns.player; this.cx = s.x; this.cz = s.z;
-    const kinds = ['thug', 'gunner', 'gunner', 'trooper', 'thug', 'trooper', 'gunner', 'trooper']; let n = 0;
-    for (let i = 0; i < kinds.length; i++) { const a = this.rnd() * 6.283, r = 30 + i * 13 + this.rnd() * 10, q = { x: s.x + Math.cos(a) * r, y: 0, z: s.z + Math.sin(a) * r }; this.v.collide(q, .6); const e = this.foot.spawn(kinds[i], q.x, q.z, 'rpg'); e.hd = this.rnd() * 6.28; n++; }
-    const tk = ['correo', 'seguridad', 'banco'];
-    tk.forEach((k, i) => { const site = pl.findSite(3, 8 + i * 9) || { x: s.x + 8 + i * 6, z: s.z + 6 }, t = makeTerminal('t' + i, k, 1 + i * 2, this.rnd); t.x = site.x; t.z = site.z; t.y = pl.ground(site.x, site.z); t.mesh = this.termMesh(t); this.terms.push(t); });
-    const vs = pl.findSite(4, 6) || { x: s.x - 7, z: s.z + 5 }; this.vendor = { x: vs.x, z: vs.z, y: pl.ground(vs.x, vs.z) }; this.vendor.mesh = this.vendorMesh(this.vendor);
-    this.guardCount = n;
+    const pl = this.play, w = this.v.world, s = w.spawns.player; this.cx = s.x; this.cz = s.z; this.plan = planCity(w, this.seed); this.posts = this.plan.posts; this.vendors = []; this.streamT = 0;
+    const put = (q) => { const o = { x: q.x, y: 0, z: q.z }; this.v.collide(o, .8); return o; }, addTerm = (id, kind, sec, x, z) => { const o = put({ x, z }), t = makeTerminal(id, kind, Math.max(0, sec - TERMINAL_KINDS[kind].sec), this.rnd); t.x = o.x; t.z = o.z; t.y = pl.ground(o.x, o.z); t.mesh = this.termMesh(t); this.terms.push(t); };
+    const site = pl.findSite(3, 10) || { x: s.x + 8, z: s.z + 6 }; addTerm('t_ini', 'correo', 1, site.x, site.z);
+    for (const t of this.plan.terminals) addTerm(t.id, t.kind, t.sec, t.x, t.z);
+    const vs = pl.findSite(4, 6) || { x: s.x - 7, z: s.z + 5 }; for (const q of [{ id: 'v_ini', x: vs.x, z: vs.z }, ...this.plan.vendors]) { const o = put(q), y = pl.ground(o.x, o.z), v = { id: q.id, x: o.x, z: o.z, y }; v.mesh = this.vendorMesh(v); this.vendors.push(v); }
+    this.guardCount = this.posts.length; this.stream(99);
   }
+  /* aparece el puesto a < 130 m; si su guardia sigue tranquilo y estas a > 210 m, se retira (los muertos no vuelven) */
+  stream(dt) {
+    this.streamT += dt; if (this.streamT < .5) return; this.streamT = 0; const p = this.play.p, f = this.foot; let alive = f.enemies.filter((e) => !e.dead).length;
+    for (const q of this.posts) { if (q.killed) continue; const d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (!q.e && d < 130 && alive < 45) { const o = { x: q.x, y: 0, z: q.z }; this.v.collide(o, .6); const e = f.spawn(q.kind, o.x, o.z, 'rpg'); this.level(e, q.level); e.hd = this.rnd() * 6.28; e.post = q; q.e = e; alive++; }
+      else if (q.e && d > 210 && !q.e.dead && q.e.state === 'idle' && q.e.guard.state === STATE.UNAWARE) { f.enemies = f.enemies.filter((e) => e !== q.e); f.release(q.e); q.e = null; alive--; } }
+  }
+  /* nivel de la zona en un punto y su distrito */
+  zoneHere(x, z) { return zoneAt(this.plan, this.v.world, x, z); }
+  levelAt(x, z) { const q = this.zoneHere(x, z); return q ? q.level : 1; }
   termMesh(t) {
     const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.5, .5), new THREE.MeshStandardMaterial({ color: 0x2b3340, roughness: .6 })), scr = new THREE.Mesh(new THREE.PlaneGeometry(.7, .5), new THREE.MeshBasicMaterial({ color: 0x4dffb0 }));
     body.position.y = .75; scr.position.set(0, 1.1, .26); g.add(body, scr); g.position.set(t.x, t.y, t.z); t.scr = scr; this.v.scene.add(g); return g;
@@ -102,19 +115,19 @@ export class RpgSession {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c2 = cv.getContext && cv.getContext('2d'); if (c2) { c2.fillStyle = '#1b1510'; c2.fillRect(0, 0, 256, 64); c2.fillStyle = '#ffd36a'; c2.font = 'bold 34px sans-serif'; c2.textAlign = 'center'; c2.fillText('ARMERO', 128, 44); const t = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); t.position.set(0, 2.55, .62); g.add(t); }
     g.position.set(q.x, q.y, q.z); g.rotation.y = Math.atan2(this.cx - q.x, this.cz - q.z); this.v.scene.add(g); return g;
   }
-  vendorNear() { const q = this.vendor, p = this.play.p; return !!q && Math.hypot(q.x - p.x, q.z - p.z) < 3.2; }
+  vendorNear() { const p = this.play.p; return (this.vendors || []).find((q) => Math.hypot(q.x - p.x, q.z - p.z) < 3.2) || null; }
   near() { const p = this.play.p; let best = null, bd = 3; for (const t of this.terms) { const d = Math.hypot(t.x - p.x, t.z - p.z); if (d < bd) { bd = d; best = t; } } return best; }
   interact() { if (this.open) { this.close(); return true; } const t = this.near(); if (t) { this.showTerm(t); return true; } const c = this.nearCorpse(); if (c) return this.lootBody(c); if (this.vendorNear()) { this.showShop(); return true; } return false; }
   /* ---------- por fotograma ---------- */
   update(dt) {
     this.t += dt; this.now += dt; if ((this.saveT += dt) > 20) { this.saveT = 0; this.save(); } const icx = this.v.interior;
     if (icx && icx.active) { this.ifight.update(dt); this.syncHp(false); this.interiorHud(); this.hud(); this.tagsUpdate(); const nc = this.ifight.nearCorpse(); if (nc && !this.open) this.hint(`E · Registrar cadáver de ${nc.k.label} nv ${nc.level || 1}`); if (this.msgT > 0 && (this.msgT -= dt) <= 0) this.el.msg.style.display = 'none'; return; }
-    const pl = this.play, p = pl.p, f = this.foot, ch = this.ch; this.syncHp(false);
+    const pl = this.play, p = pl.p, f = this.foot, ch = this.ch; this.syncHp(false); this.stream(dt); if ((this.zoneT = (this.zoneT || 0) + dt) > .5) { this.zoneT = 0; this.zone = this.zoneHere(p.x, p.z); }
     const k = pl.v.keys || {}, mov = Math.hypot(p.vx || 0, p.vz || 0), night = this.v.todKey === 'night' ? .3 : this.v.todKey === 'sunset' ? .7 : 1;
     const vis = visibility({ crouch: !!(k.ControlLeft || k.KeyC), mov: mov < .3 ? 0 : mov > 5 ? 2 : 1, light: night, rank: ch.ranks.sigilo + ch.gearBonus('sigilo'), attr: ch.attrs.des });
     for (const e of f.enemies) { if (e.dead || !e.guard || e.guard.state === STATE.ALERT) continue; const g = e.guard; g.x = e.x; g.z = e.z; g.hd = e.hd; const blocked = f.env && f.env.los ? f.env.los({ x: e.x, y: e.y + 1.5, z: e.z }, { x: p.x, y: p.y + 1.4, z: p.z }) : false; detectStep(g, p, vis, dt, blocked); if (g.state === STATE.ALERT) this.toast('¡Te han visto!'); }
     if (this.alarmNow) { this.alarmNow = false; for (const e of f.enemies) if (!e.dead && e.guard) { e.guard.state = STATE.ALERT; e.guard.meter = 1; } }
-    this.hud(); this.tagsUpdate(); this.interiorHud();
+    this.hud(); this.tagsUpdate(); this.interiorHud(); if (this.mapOn && (this.mapT = (this.mapT || 0) + dt) > .3) { this.mapT = 0; this.drawMap(); }
     for (const t of this.terms) if (t.scr) t.scr.material.color.set(t.state === 'open' ? 0x5aa0ff : t.lockUntil > this.now ? 0xff4d4d : 0x4dffb0);
     if (this.msgT > 0 && (this.msgT -= dt) <= 0) this.el.msg.style.display = 'none';
     const nt = this.near(), nc = this.nearCorpse();
@@ -123,14 +136,24 @@ export class RpgSession {
   /* ---------- interfaz ---------- */
   buildDom() {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); const mk = (id) => { const d = document.createElement('div'); d.id = id; d.className = 'rp'; document.body.appendChild(d); return d; };
-    this.el = { hud: mk('rpHud'), msg: mk('rpMsg'), sheet: mk('rpSheet'), term: mk('rpTerm'), shop: mk('rpShop'), ind: mk('rpIn'), st };
+    this.el = { hud: mk('rpHud'), msg: mk('rpMsg'), sheet: mk('rpSheet'), term: mk('rpTerm'), shop: mk('rpShop'), ind: mk('rpIn'), map: mk('rpMap'), st };
   }
   interiorHud() { const ic = this.v.interior, d = this.el.ind; if (!ic || !ic.active) { d.style.display = 'none'; return; } const f = this.foot, g = f.gun; d.style.cssText = 'left:14px;bottom:14px;background:rgba(8,12,18,.72);border:1px solid #2a3442;border-radius:8px;padding:8px 10px;display:block'; d.innerHTML = `❤ ${Math.round(f.hp)}/${f.maxHp}${g ? ` · ${g.def.name}${g.def.melee ? '' : ` ${g.mag}/${g.reserve}`}` : ''}`; }
+  /* mapa de la ciudad entera (M): distritos coloreados por amenaza respecto a tu nivel, armeros ($), terminales (cuadrados) y tu posición */
+  toggleMap() { const m = this.el.map; this.mapOn = !this.mapOn; m.style.display = this.mapOn ? 'block' : 'none'; if (this.mapOn) { if (!this.mapCv) { this.mapCv = document.createElement('canvas'); this.mapCv.width = this.mapCv.height = 360; m.appendChild(this.mapCv); const sm = document.createElement('small'); sm.textContent = 'Verde fácil · amarillo igual · naranja/rojo peligroso · $ armero · ▣ terminal'; m.appendChild(sm); } this.drawMap(); } }
+  drawMap() {
+    const cv = this.mapCv, c2 = cv && cv.getContext && cv.getContext('2d'); if (!c2) return; const size = this.v.world.terrain.size, sc = 360 / size, X = (x) => (x + size / 2) * sc, Z = (z) => (z + size / 2) * sc, ch = this.ch;
+    c2.clearRect(0, 0, 360, 360); c2.fillStyle = '#0c1118'; c2.fillRect(0, 0, 360, 360); c2.lineWidth = 1;
+    for (const q of this.plan.zones) { if (!q.polygon) continue; const col = threat(q.level, ch.level).color; c2.beginPath(); q.polygon.forEach(([x, z], i) => (i ? c2.lineTo(X(x), Z(z)) : c2.moveTo(X(x), Z(z)))); c2.closePath(); c2.globalAlpha = .33; c2.fillStyle = col; c2.fill(); c2.globalAlpha = .9; c2.strokeStyle = col; c2.stroke(); c2.globalAlpha = 1; c2.fillStyle = '#dfe6ee'; c2.font = '10px sans-serif'; c2.textAlign = 'center'; c2.fillText(`${q.name.split(' ')[0]} ${q.level}`, X(q.cx), Z(q.cz)); }
+    c2.fillStyle = '#ffd36a'; c2.font = 'bold 11px sans-serif'; for (const q of this.vendors) c2.fillText('$', X(q.x), Z(q.z) + 4);
+    for (const t of this.terms) { c2.fillStyle = t.state === 'open' ? '#5aa0ff' : '#4dffb0'; c2.fillRect(X(t.x) - 2, Z(t.z) - 2, 4, 4); }
+    const p = this.play.p, yw = this.v.yaw, px = X(p.x), pz = Z(p.z), dx = -Math.sin(yw), dz = -Math.cos(yw); c2.fillStyle = '#fff'; c2.beginPath(); c2.moveTo(px + dx * 7, pz + dz * 7); c2.lineTo(px - dx * 4 - dz * 4, pz - dz * 4 + dx * 4); c2.lineTo(px - dx * 4 + dz * 4, pz - dz * 4 - dx * 4); c2.closePath(); c2.fill();
+  }
   hint(t) { this.el.msg.textContent = t; this.el.msg.style.display = 'block'; this.msgT = .25; }
   toast(t) { this.el.msg.textContent = t; this.el.msg.style.display = 'block'; this.msgT = 3; }
   hud() {
     const c = this.ch, lo = xpTotalFor(c.level), hi = xpTotalFor(c.level + 1), pct = Math.max(0, Math.min(100, ((c.xp - lo) / Math.max(1, hi - lo)) * 100)), pts = c.points.attr + c.points.skill;
-    this.el.hud.innerHTML = `<b>${c.name}</b> · nivel ${c.level}<div id="rpXp"><i style="width:${pct}%"></i></div>XP ${c.xp - lo}/${hi - lo} · ${c.cb} C-bills · 🩹${c.inv.botiquin || 0} (Q)${c.vest ? ` · chaleco -${Math.round(c.vest * 100)} %` : ''}${pts ? `<br><b>Tab: ${pts} puntos</b>` : ''}`;
+    this.el.hud.innerHTML = `<b>${c.name}</b> · nivel ${c.level}<div id="rpXp"><i style="width:${pct}%"></i></div>XP ${c.xp - lo}/${hi - lo} · ${c.cb} C-bills · 🩹${c.inv.botiquin || 0} (Q)${c.vest ? ` · chaleco -${Math.round(c.vest * 100)} %` : ''}${this.zone ? `<br><span style="color:${threat(this.zone.level, c.level).color}">${this.zone.name} · nv ${this.zone.level}</span> <small>(M mapa)</small>` : ''}${pts ? `<br><b>Tab: ${pts} puntos</b>` : ''}`;
   }
   tagsUpdate() {
     const v = this.v, cam = v.cam, f = this.foot, vec = new THREE.Vector3(), ic = v.interior, inside = !!(ic && ic.active && ic.group), list = inside ? this.ifight.list.filter((e) => !e.dead && ic.storeys.has(e.floorK)) : f.enemies.filter((e) => !e.dead && Math.hypot(e.x - this.play.p.x, e.z - this.play.p.z) < 55); const W = innerWidth, H = innerHeight;
@@ -170,5 +193,5 @@ export class RpgSession {
     T.querySelectorAll('button[data-a]').forEach((b) => (b.onclick = () => { const fx = { cameras: () => this.foot.enemies.forEach((e) => e.guard && (e.guard.cameraOff = true)), turrets: () => {}, openDoor: () => {} }; log(runAction(t, b.dataset.a, c, fx)); this.hud(); }));
     T.querySelector('#rpX').onclick = () => this.close();
   }
-  dispose() { removeEventListener('keydown', this._k); this._un && this._un(); for (const t of this.terms) t.mesh && t.mesh.removeFromParent(); this.vendor && this.vendor.mesh.removeFromParent(); this.ifight && this.ifight.dispose(); for (const d of this.tags) d.remove(); for (const e of Object.values(this.el)) e.remove && e.remove(); }
+  dispose() { removeEventListener('keydown', this._k); this._un && this._un(); for (const t of this.terms) t.mesh && t.mesh.removeFromParent(); for (const q of this.vendors || []) q.mesh.removeFromParent(); this.ifight && this.ifight.dispose(); for (const d of this.tags) d.remove(); for (const e of Object.values(this.el)) e.remove && e.remove(); }
 }

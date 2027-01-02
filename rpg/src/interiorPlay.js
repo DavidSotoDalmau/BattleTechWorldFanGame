@@ -24,7 +24,7 @@ export class InteriorFight {
     const { b, plan } = this.pending, ic = this.ic, w = ic.walker; this.pending = null; this.gw = new Walker(plan); const rpg = this.rpg;
     const area = (b.dimensions && b.dimensions.width * b.dimensions.depth) || 200, n = guardCount(b.archetype, area); if (!n || !ic.group) return;
     const floors = []; for (let k = 0; k < plan.nFloors; k++) { const f = plan.floor(k); floors.push({ k, rooms: f.rooms, boxes: this.gw.boxes(k) }); }
-    const spots = spawnSpots(floors, n, rpg.rnd, { k: 0, x: w.x, z: w.z }), lvl0 = Math.max(1, Math.round(1 + Math.hypot(b.position.x - rpg.cx, b.position.z - rpg.cz) / rpg.lpm) + 1);
+    const spots = spawnSpots(floors, n, rpg.rnd, { k: 0, x: w.x, z: w.z }), lvl0 = rpg.levelAt(b.position.x, b.position.z) + 1;
     const kinds = ['gunner', 'thug', 'trooper', 'gunner', 'trooper'];
     spots.forEach((s, i) => { const kind = kinds[i % kinds.length], e = rpg.makeEnemy(kind, s.x, plan.fh * s.k, s.z, Math.max(1, lvl0 + Math.round((rpg.rnd() - .5) * 2)));
       e.hd = rpg.rnd() * 6.28; e.k = s.k; e.floorK = s.k; e.mesh = enemyMesh(kind); ic.group.add(e.mesh); this.list.push(e); });
